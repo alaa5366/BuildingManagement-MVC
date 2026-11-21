@@ -59,6 +59,81 @@ public sealed class LegacyIdentityMappingServiceTests
     }
 
     [Fact]
+    public async Task ReviewAsync_RejectsReusingAccountForAnotherLegacyUserEvenWhenPhoneIsShared()
+    {
+        var factory = new TestContextFactory();
+        var now = DateTime.UtcNow;
+        var reviewer = await SeedReviewerAsync(factory, now);
+        var targetPersonId = Guid.NewGuid();
+        var targetAccountId = Guid.NewGuid();
+        var existingMappingId = Guid.NewGuid();
+        var pendingMappingId = Guid.NewGuid();
+
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            db.Persons.Add(Person(targetPersonId, now));
+            db.UserAccounts.Add(new UserAccountEntity
+            {
+                AccountId = targetAccountId,
+                PersonId = targetPersonId,
+                AccountStatus = 1,
+                SecurityStamp = "shared-phone-account",
+                CreatedAtUtc = now
+            });
+            db.LegacyIdentityMaps.Add(new LegacyIdentityMapEntity
+            {
+                LegacyIdentityMapId = existingMappingId,
+                SourceSystem = "legacy-sql",
+                SourceTable = "Users",
+                SourceKey = "legacy-admin-building-one",
+                PersonId = targetPersonId,
+                AccountId = targetAccountId,
+                MappingStatus = (byte)LegacyIdentityMappingStatus.Linked,
+                MatchMethod = "exact-source-review",
+                EvidenceReference = "evidence:building-one",
+                ReviewReason = "First administrator verified.",
+                ReviewedAtUtc = now,
+                ReviewedByAccountId = reviewer.AccountId,
+                CreatedAtUtc = now
+            });
+            db.LegacyIdentityMaps.Add(new LegacyIdentityMapEntity
+            {
+                LegacyIdentityMapId = pendingMappingId,
+                SourceSystem = "legacy-sql",
+                SourceTable = "Users",
+                SourceKey = "legacy-admin-building-two",
+                MappingStatus = (byte)LegacyIdentityMappingStatus.ManualReview,
+                CreatedAtUtc = now
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var service = CreateService(factory, now);
+        var actor = Principal(reviewer.AccountId, reviewer.SecurityStamp, now);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.ReviewAsync(
+            actor,
+            new ReviewLegacyIdentityMappingRequest(
+                pendingMappingId,
+                LegacyIdentityMappingStatus.Linked,
+                targetPersonId,
+                targetAccountId,
+                "manual-review",
+                "evidence:building-two",
+                "A second administrator shares the same contact phone but is a separate source identity.")));
+
+        Assert.Contains("already linked to another legacy Users identity", exception.Message);
+
+        await using var verify = await factory.CreateDbContextAsync();
+        var pending = await verify.LegacyIdentityMaps.SingleAsync(item => item.LegacyIdentityMapId == pendingMappingId);
+        Assert.Equal((byte)LegacyIdentityMappingStatus.ManualReview, pending.MappingStatus);
+        Assert.Null(pending.AccountId);
+        Assert.Null(pending.PersonId);
+        Assert.Equal(1, await verify.LegacyIdentityMaps.CountAsync(item =>
+            item.SourceTable == "Users" && item.AccountId == targetAccountId));
+    }
+
+    [Fact]
     public async Task ReviewAsync_RecordsValidUserMappingAndAppendOnlyAudit()
     {
         var factory = new TestContextFactory();

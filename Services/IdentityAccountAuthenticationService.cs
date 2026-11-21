@@ -60,8 +60,15 @@ public sealed class IdentityAccountAuthenticationService
             var normalizedPhone = AuthHelpers.NormalizePhone(match.Person.PrimaryPhone);
             if (string.IsNullOrWhiteSpace(normalizedPhone))
                 return AuthResult.Fail("wrong-credentials");
+            var superAdminPersonIds = await (
+                from account in db.UserAccounts.AsNoTracking()
+                join assignment in db.UserRoleAssignments.AsNoTracking()
+                    on account.AccountId equals assignment.AccountId
+                where assignment.RoleKey == "superadmin" && assignment.RevokedAtUtc == null
+                select account.PersonId).Distinct().ToListAsync(cancellationToken);
             var peopleWithPhone = await db.Persons.AsNoTracking()
-                .Where(person => person.PrimaryPhone != null)
+                .Where(person => !person.IsArchived && person.PrimaryPhone != null
+                    && !superAdminPersonIds.Contains(person.PersonId))
                 .Select(person => person.PrimaryPhone)
                 .ToListAsync(cancellationToken);
             if (peopleWithPhone.Count(phone => string.Equals(
@@ -116,8 +123,15 @@ public sealed class IdentityAccountAuthenticationService
         if (string.IsNullOrWhiteSpace(normalized)) return false;
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
         var now = DateTime.UtcNow;
+        var superAdminPersonIds = await (
+            from account in db.UserAccounts.AsNoTracking()
+            join assignment in db.UserRoleAssignments.AsNoTracking()
+                on account.AccountId equals assignment.AccountId
+            where assignment.RoleKey == "superadmin" && assignment.RevokedAtUtc == null
+            select account.PersonId).Distinct().ToListAsync(cancellationToken);
         var allPhones = await db.Persons.AsNoTracking()
-            .Where(person => person.PrimaryPhone != null)
+            .Where(person => !person.IsArchived && person.PrimaryPhone != null
+                && !superAdminPersonIds.Contains(person.PersonId))
             .Select(person => person.PrimaryPhone)
             .ToListAsync(cancellationToken);
         if (allPhones.Count(value => string.Equals(
@@ -156,88 +170,53 @@ public sealed class IdentityAccountAuthenticationService
         if (string.IsNullOrWhiteSpace(identifier) || credential is null)
             return AuthResult.Fail("wrong-credentials");
 
-        var email = identifier.Trim().ToUpperInvariant();
-        var phone = identifier.Contains('@')
-            ? ""
-            : AuthHelpers.NormalizePhone(identifier);
+        // SuperAdmin is the only email-login identity; all other roles use mobile + PIN.
+        if (identifier.Contains('@'))
+            return null;
+
+        var phone = AuthHelpers.NormalizePhone(identifier);
 
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
         var targetPersonMatchesPhone = false;
         if (!string.IsNullOrEmpty(phone))
         {
-            var phonePeople = await db.Persons
-                .Where(person => person.PrimaryPhone != null)
+            var superAdminPersonIds = await (
+                from account in db.UserAccounts.AsNoTracking()
+                join assignment in db.UserRoleAssignments.AsNoTracking()
+                    on account.AccountId equals assignment.AccountId
+                where assignment.RoleKey == "superadmin" && assignment.RevokedAtUtc == null
+                select account.PersonId).Distinct().ToListAsync(cancellationToken);
+            var phonePeople = await db.Persons.AsNoTracking()
+                .Where(person => !person.IsArchived && person.PrimaryPhone != null
+                    && !superAdminPersonIds.Contains(person.PersonId))
                 .Select(person => new { person.PersonId, person.PrimaryPhone })
                 .ToListAsync(cancellationToken);
             var phonePersonMatches = phonePeople.Count(person =>
                 string.Equals(AuthHelpers.NormalizePhone(person.PrimaryPhone), phone, StringComparison.Ordinal));
-            targetPersonMatchesPhone = phonePersonMatches == 1;
-            if (phonePersonMatches > 1)
-            {
-                // Never disclose the duplicated number or matching people in the login response/log.
-                _logger?.LogWarning(
-                    "Resident sign-in blocked: normalized primary phone matches {MatchCount} person records.",
-                    phonePersonMatches);
-                return AuthResult.Fail("wrong-credentials");
-            }
+            // A shared contact phone is not an identity key. Allow PIN verification to
+            // disambiguate independent accounts; reject only when zero or multiple
+            // accounts validate the supplied credential.
+            targetPersonMatchesPhone = phonePersonMatches > 0;
         }
 
-        var matches = await (
-            from account in db.UserAccounts
-            join person in db.Persons on account.PersonId equals person.PersonId
-            where account.NormalizedEmail == email
-            select new { Account = account, Person = person })
-            .Take(2)
-            .ToListAsync(cancellationToken);
+        var matches = new List<(UserAccountEntity Account, PersonEntity Person)>();
 
         if (!string.IsNullOrEmpty(phone))
         {
             var phoneCandidates = await (
                 from account in db.UserAccounts
                 join person in db.Persons on account.PersonId equals person.PersonId
-                where person.PrimaryPhone != null
+                where person.PrimaryPhone != null && !person.IsArchived
+                    && !db.UserRoleAssignments.Any(assignment =>
+                        assignment.AccountId == account.AccountId && assignment.RoleKey == "superadmin"
+                        && assignment.RevokedAtUtc == null)
                 select new { Account = account, Person = person })
                 .ToListAsync(cancellationToken);
             foreach (var candidate in phoneCandidates.Where(item =>
                 string.Equals(AuthHelpers.NormalizePhone(item.Person.PrimaryPhone), phone, StringComparison.Ordinal)))
             {
                 if (!matches.Any(item => item.Account.AccountId == candidate.Account.AccountId))
-                    matches.Add(candidate);
-            }
-        }
-
-        if (matches.Count == 0 && !string.IsNullOrEmpty(phone) &&
-            string.Equals(credential, "1234", StringComparison.Ordinal))
-        {
-            // First-time resident activation is deliberately limited to one unique,
-            // active Person.PrimaryPhone with at least one current occupancy.
-            // WhatsApp is not an authentication identifier and no legacy account is modified.
-            var provisioned = await ProvisionResidentAccountAsync(db, identifier, cancellationToken);
-            if (provisioned)
-            {
-                matches = await (
-                    from account in db.UserAccounts
-                    join person in db.Persons on account.PersonId equals person.PersonId
-                    where account.NormalizedEmail == email
-                    select new { Account = account, Person = person })
-                    .Take(2)
-                    .ToListAsync(cancellationToken);
-
-                if (!string.IsNullOrEmpty(phone))
-                {
-                    var phoneCandidates = await (
-                        from account in db.UserAccounts
-                        join person in db.Persons on account.PersonId equals person.PersonId
-                        where person.PrimaryPhone != null
-                        select new { Account = account, Person = person })
-                        .ToListAsync(cancellationToken);
-                    foreach (var candidate in phoneCandidates.Where(item =>
-                        string.Equals(AuthHelpers.NormalizePhone(item.Person.PrimaryPhone), phone, StringComparison.Ordinal)))
-                    {
-                        if (!matches.Any(item => item.Account.AccountId == candidate.Account.AccountId))
-                            matches.Add(candidate);
-                    }
-                }
+                    matches.Add((candidate.Account, candidate.Person));
             }
         }
 
@@ -245,36 +224,35 @@ public sealed class IdentityAccountAuthenticationService
             return targetPersonMatchesPhone
                 ? AuthResult.Fail("wrong-credentials")
                 : null;
-        if (matches.Count != 1) return AuthResult.Fail("wrong-credentials");
 
-        var match = matches[0];
+        var now = DateTime.UtcNow;
+        var candidateAccountIds = matches.Select(item => item.Account.AccountId).ToArray();
+        // Verify the submitted PIN against each independent account sharing this phone.
+        // Authentication succeeds only when exactly one account validates it.
+        var credentials = await db.UserCredentials.AsNoTracking()
+            .Where(item => candidateAccountIds.Contains(item.AccountId)
+                && item.CredentialType == 0
+                && item.RevokedAtUtc == null
+                && (item.ExpiresAtUtc == null || item.ExpiresAtUtc > now))
+            .OrderByDescending(item => item.CreatedAtUtc)
+            .Select(item => new { item.AccountId, item.CredentialHash, item.HashAlgorithm })
+            .ToListAsync(cancellationToken);
+
+        var credentialMatches = matches.Where(candidate => credentials.Any(item =>
+            item.AccountId == candidate.Account.AccountId
+            && (item.HashAlgorithm == "BCrypt.Net-Next" || item.HashAlgorithm == "bcrypt-v1")
+            && _hasher.Verify(credential, item.CredentialHash))).ToList();
+        if (credentialMatches.Count != 1)
+            return AuthResult.Fail("wrong-credentials");
+
+        var match = credentialMatches[0];
         var hasSuperAdminAssignment = await db.UserRoleAssignments.AsNoTracking().AnyAsync(item =>
             item.AccountId == match.Account.AccountId && item.RoleKey == "superadmin" && item.RevokedAtUtc == null,
             cancellationToken);
         if (hasSuperAdminAssignment || match.Account.AccountStatus != 1 || match.Person.IsArchived)
             return AuthResult.Fail("wrong-credentials");
 
-        var now = DateTime.UtcNow;
-
-        // Do not let a newer expired/revoked credential shadow an older still-valid
-        // credential. Credential material is opaque: the submitted value is never trimmed.
-        var credentials = await db.UserCredentials.AsNoTracking()
-            .Where(item => item.AccountId == match.Account.AccountId
-                && item.CredentialType == 0
-                && item.RevokedAtUtc == null
-                && (item.ExpiresAtUtc == null || item.ExpiresAtUtc > now))
-            .OrderByDescending(item => item.CreatedAtUtc)
-            .Select(item => new { item.CredentialHash, item.HashAlgorithm })
-            .Take(8)
-            .ToListAsync(cancellationToken);
-
-        var credentialValid = credentials.Any(item =>
-            (item.HashAlgorithm == "BCrypt.Net-Next" || item.HashAlgorithm == "bcrypt-v1") &&
-            _hasher.Verify(credential, item.CredentialHash));
-        if (!credentialValid)
-            return AuthResult.Fail("wrong-credentials");
-
-        var occupancy = await db.ApartmentOccupancies.AsNoTracking()
+        var occupancies = await db.ApartmentOccupancies.AsNoTracking()
             .Where(item => item.PersonId == match.Person.PersonId
                 && item.ValidFromUtc <= now
                 && (item.ValidToUtc == null || item.ValidToUtc > now)
@@ -283,31 +261,40 @@ public sealed class IdentityAccountAuthenticationService
             .OrderByDescending(item => item.IsPrimary)
             .ThenByDescending(item => item.ValidFromUtc)
             .Select(item => new { item.BuildingId, item.ApartmentId })
-            .FirstOrDefaultAsync(cancellationToken);
+            .Distinct()
+            .ToListAsync(cancellationToken);
 
-        if (occupancy == null)
-            return AuthResult.Fail("wrong-credentials");
+        var residentScopes = new List<ResidentLoginScope>();
+        foreach (var occupancy in occupancies)
+        {
+            var roleExists = await (
+                from assignment in db.UserRoleAssignments.AsNoTracking()
+                join role in db.RoleDefinitions.AsNoTracking() on assignment.RoleKey equals role.RoleKey
+                where assignment.AccountId == match.Account.AccountId
+                      && assignment.RoleKey == "resident"
+                      && role.IsActive
+                      && assignment.ValidFromUtc <= now
+                      && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
+                      && assignment.RevokedAtUtc == null
+                      && (
+                          (assignment.ScopeType == 1 && assignment.ScopeBuildingId == occupancy.BuildingId
+                              && assignment.ScopeApartmentId == null) ||
+                          (assignment.ScopeType == 2 && assignment.ScopeBuildingId == occupancy.BuildingId
+                              && assignment.ScopeApartmentId == occupancy.ApartmentId))
+                select assignment.RoleAssignmentId)
+                .AnyAsync(cancellationToken);
+            if (roleExists)
+                residentScopes.Add(new ResidentLoginScope
+                {
+                    BuildingId = occupancy.BuildingId,
+                    ApartmentId = occupancy.ApartmentId
+                });
+        }
 
-        var roleExists = await (
-            from assignment in db.UserRoleAssignments.AsNoTracking()
-            join role in db.RoleDefinitions.AsNoTracking() on assignment.RoleKey equals role.RoleKey
-            where assignment.AccountId == match.Account.AccountId
-                  && assignment.RoleKey == "resident"
-                  && role.IsActive
-                  && assignment.ValidFromUtc <= now
-                  && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
-                  && assignment.RevokedAtUtc == null
-                  && (
-                      (assignment.ScopeType == 1 && assignment.ScopeBuildingId == occupancy.BuildingId
-                          && assignment.ScopeApartmentId == null) ||
-                      (assignment.ScopeType == 2 && assignment.ScopeBuildingId == occupancy.BuildingId
-                          && assignment.ScopeApartmentId == occupancy.ApartmentId))
-            select assignment.RoleAssignmentId)
-            .AnyAsync(cancellationToken);
-        // Only a building- or apartment-scoped resident assignment can authorize
-        // the resolved occupancy. Unscoped/system/personal grants are not resident access.
-        if (!roleExists)
+        // Only active, explicitly scoped Resident grants authorize apartment access.
+        if (residentScopes.Count == 0)
             return AuthResult.Fail("wrong-credentials");
+        var primaryScope = residentScopes[0];
 
         match.Account.LastLoginAtUtc = now;
         await db.SaveChangesAsync(cancellationToken);
@@ -317,8 +304,9 @@ public sealed class IdentityAccountAuthenticationService
             role: "resident",
             email: match.Account.NormalizedEmail ?? "",
             name: match.Person.DisplayName,
-            buildingIds: occupancy == null ? new List<string>() : new List<string> { occupancy.BuildingId },
-            aptId: occupancy?.ApartmentId);
+            buildingIds: new List<string> { primaryScope.BuildingId },
+            aptId: primaryScope.ApartmentId);
+        result.ResidentScopes = residentScopes;
         result.UsesTargetIdentity = true;
         result.SecurityStamp = match.Account.SecurityStamp;
         result.MustChangePin = match.Account.MustChangePin;
@@ -495,29 +483,58 @@ public sealed class IdentityAccountAuthenticationService
     public async Task<AuthResult?> AuthenticateAdminAsync(
         string identifier, string credential, string? buildingId = null, CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(identifier) || identifier.Contains('@') || credential is null)
+            return AuthResult.Fail("wrong-credentials");
         var normalizedPhone = AuthHelpers.NormalizePhone(identifier);
-        if (string.IsNullOrWhiteSpace(normalizedPhone) || credential is null)
+        if (string.IsNullOrWhiteSpace(normalizedPhone))
             return AuthResult.Fail("wrong-credentials");
 
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
-        var people = await db.Persons.AsNoTracking()
-            .Where(person => person.PrimaryPhone != null)
-            .Select(person => new { person.PersonId, person.PrimaryPhone })
-            .ToListAsync(cancellationToken);
-        var matchingPeople = people.Where(person => string.Equals(
-            AuthHelpers.NormalizePhone(person.PrimaryPhone), normalizedPhone, StringComparison.Ordinal)).ToList();
-        if (matchingPeople.Count == 0) return null;
-        if (matchingPeople.Count != 1) return AuthResult.Fail("wrong-credentials");
-
-        var match = await (
-            from account in db.UserAccounts
-            join person in db.Persons on account.PersonId equals person.PersonId
-            where account.PersonId == matchingPeople[0].PersonId
-            select new { Account = account, Person = person })
-            .SingleOrDefaultAsync(cancellationToken);
-        if (match is null) return null;
-
         var now = DateTime.UtcNow;
+        // Resolve mobile identity inside the selected Admin authorization scope.
+        // Resident and Admin roles may coexist for one person; Resident-only records
+        // sharing a contact phone do not block a unique Admin account in this building.
+        // Multiple Admin accounts in the same scope continue to fail closed.
+        var candidates = await (
+            from account in db.UserAccounts.AsNoTracking()
+            join person in db.Persons.AsNoTracking() on account.PersonId equals person.PersonId
+            join assignment in db.UserRoleAssignments.AsNoTracking() on account.AccountId equals assignment.AccountId
+            join definition in db.RoleDefinitions.AsNoTracking() on assignment.RoleKey equals definition.RoleKey
+            where person.PrimaryPhone != null
+                && account.AccountStatus == 1
+                && !person.IsArchived
+                && (assignment.RoleKey == "admin" || assignment.RoleKey == "building-admin")
+                && definition.IsActive
+                && assignment.ValidFromUtc <= now
+                && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
+                && assignment.RevokedAtUtc == null
+                && assignment.ScopeType == 1
+                && assignment.ScopeBuildingId != null
+                && (buildingId == null || assignment.ScopeBuildingId == buildingId)
+            select new { Account = account, Person = person })
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        var matchingCandidates = candidates.Where(candidate => string.Equals(
+            AuthHelpers.NormalizePhone(candidate.Person.PrimaryPhone), normalizedPhone, StringComparison.Ordinal))
+            .GroupBy(candidate => candidate.Account.AccountId)
+            .Select(group => group.First())
+            .ToList();
+        if (matchingCandidates.Count == 0) return null;
+
+        var candidateAccountIds = matchingCandidates.Select(candidate => candidate.Account.AccountId).ToArray();
+        var candidateCredentials = await db.UserCredentials.AsNoTracking()
+            .Where(item => candidateAccountIds.Contains(item.AccountId) && item.CredentialType == 0
+                && item.RevokedAtUtc == null && (item.ExpiresAtUtc == null || item.ExpiresAtUtc > now))
+            .OrderByDescending(item => item.CreatedAtUtc)
+            .Select(item => new { item.AccountId, item.CredentialHash, item.HashAlgorithm })
+            .ToListAsync(cancellationToken);
+        var credentialMatches = matchingCandidates.Where(candidate => candidateCredentials.Any(item =>
+            item.AccountId == candidate.Account.AccountId
+            && (item.HashAlgorithm == "BCrypt.Net-Next" || item.HashAlgorithm == "bcrypt-v1")
+            && _hasher.Verify(credential, item.CredentialHash))).ToList();
+        if (credentialMatches.Count != 1) return AuthResult.Fail("wrong-credentials");
+
+        var match = credentialMatches[0];
         var hasSuperAdminRole = await db.UserRoleAssignments.AsNoTracking().AnyAsync(
             assignment => assignment.AccountId == match.Account.AccountId
                 && assignment.RoleKey == "superadmin" && assignment.RevokedAtUtc == null,
@@ -527,7 +544,7 @@ public sealed class IdentityAccountAuthenticationService
         var adminAssignments = await (
             from assignment in db.UserRoleAssignments.AsNoTracking()
             join definition in db.RoleDefinitions.AsNoTracking() on assignment.RoleKey equals definition.RoleKey
-            where assignment.AccountId == match.Account.AccountId && assignment.RoleKey == "admin"
+            where assignment.AccountId == match.Account.AccountId && (assignment.RoleKey == "admin" || assignment.RoleKey == "building-admin")
                 && definition.IsActive && assignment.ValidFromUtc <= now
                 && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
                 && assignment.RevokedAtUtc == null && assignment.ScopeType == 1
@@ -539,21 +556,9 @@ public sealed class IdentityAccountAuthenticationService
         if (match.Account.AccountStatus != 1 || match.Person.IsArchived)
             return AuthResult.Fail("wrong-credentials");
 
-        var credentials = await db.UserCredentials.AsNoTracking()
-            .Where(item => item.AccountId == match.Account.AccountId && item.CredentialType == 0
-                && item.RevokedAtUtc == null && (item.ExpiresAtUtc == null || item.ExpiresAtUtc > now))
-            .OrderByDescending(item => item.CreatedAtUtc)
-            .Select(item => new { item.CredentialHash, item.HashAlgorithm })
-            .Take(8)
-            .ToListAsync(cancellationToken);
-        var valid = credentials.Any(item =>
-            (item.HashAlgorithm == "BCrypt.Net-Next" || item.HashAlgorithm == "bcrypt-v1")
-            && _hasher.Verify(credential, item.CredentialHash));
-        if (!valid) return AuthResult.Fail("wrong-credentials");
-
         var scopedBuildings = buildingId == null ? adminAssignments : new List<string> { buildingId };
         var basePermissions = await db.RolePermissions.AsNoTracking()
-            .Where(item => item.RoleKey == "admin" && item.Effect == 1)
+            .Where(item => (item.RoleKey == "admin" || item.RoleKey == "building-admin") && item.Effect == 1)
             .Select(item => item.PermissionKey).Distinct().ToListAsync(cancellationToken);
         var permissionOverrides = await db.AccountPermissionOverrides.AsNoTracking()
             .Where(item => item.AccountId == match.Account.AccountId && item.ScopeType == 1
@@ -590,6 +595,100 @@ public sealed class IdentityAccountAuthenticationService
         result.MustChangePin = match.Account.MustChangePin;
         result.Phone = match.Person.PrimaryPhone;
         return result;
+    }
+
+    /// <summary>Revalidates the selected role scope, account state, and security stamp immediately before issuing a session.</summary>
+    public async Task<bool> IsRoleContextStillAuthorizedAsync(
+        AuthResult context, CancellationToken cancellationToken = default)
+    {
+        if (!context.Success || !context.UsesTargetIdentity ||
+            !Guid.TryParse(context.Uid, out var accountId) ||
+            string.IsNullOrWhiteSpace(context.SecurityStamp))
+            return false;
+
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        var account = await (
+            from userAccount in db.UserAccounts.AsNoTracking()
+            join person in db.Persons.AsNoTracking() on userAccount.PersonId equals person.PersonId
+            where userAccount.AccountId == accountId
+            select new
+            {
+                userAccount.AccountStatus,
+                userAccount.SecurityStamp,
+                userAccount.NormalizedEmail,
+                userAccount.PersonId,
+                person.IsArchived
+            }).SingleOrDefaultAsync(cancellationToken);
+
+        if (account == null || account.AccountStatus != 1 || account.IsArchived ||
+            !string.Equals(account.SecurityStamp, context.SecurityStamp, StringComparison.Ordinal))
+            return false;
+
+        var now = DateTime.UtcNow;
+        if (context.Role == "resident")
+        {
+            var buildingId = context.BuildingIds.SingleOrDefault();
+            var apartmentId = context.ApartmentId;
+            if (string.IsNullOrWhiteSpace(buildingId) || string.IsNullOrWhiteSpace(apartmentId))
+                return false;
+
+            var hasActiveOccupancy = await db.ApartmentOccupancies.AsNoTracking().AnyAsync(item =>
+                item.PersonId == account.PersonId
+                && item.BuildingId == buildingId && item.ApartmentId == apartmentId
+                && item.ValidFromUtc <= now && (item.ValidToUtc == null || item.ValidToUtc > now),
+                cancellationToken);
+            if (!hasActiveOccupancy) return false;
+
+            return await (
+                from assignment in db.UserRoleAssignments.AsNoTracking()
+                join definition in db.RoleDefinitions.AsNoTracking() on assignment.RoleKey equals definition.RoleKey
+                where assignment.AccountId == accountId && assignment.RoleKey == "resident"
+                    && definition.IsActive && assignment.RevokedAtUtc == null
+                    && assignment.ValidFromUtc <= now
+                    && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
+                    && ((assignment.ScopeType == 1 && assignment.ScopeBuildingId == buildingId
+                            && assignment.ScopeApartmentId == null) ||
+                        (assignment.ScopeType == 2 && assignment.ScopeBuildingId == buildingId
+                            && assignment.ScopeApartmentId == apartmentId))
+                select assignment.RoleAssignmentId).AnyAsync(cancellationToken);
+        }
+
+        if (context.Role == "superadmin")
+        {
+            var email = context.Email?.Trim();
+            if (!SuperAdminIdentityPolicy.IsEmailAllowed(email) ||
+                !string.Equals(account.NormalizedEmail, email!.ToUpperInvariant(), StringComparison.Ordinal))
+                return false;
+
+            return await (
+                from assignment in db.UserRoleAssignments.AsNoTracking()
+                join definition in db.RoleDefinitions.AsNoTracking() on assignment.RoleKey equals definition.RoleKey
+                where assignment.AccountId == accountId && assignment.RoleKey == "superadmin"
+                    && definition.IsActive && assignment.ScopeType == 0
+                    && assignment.ScopeBuildingId == null && assignment.ScopeApartmentId == null
+                    && assignment.RevokedAtUtc == null && assignment.ValidFromUtc <= now
+                    && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
+                select assignment.RoleAssignmentId).AnyAsync(cancellationToken);
+        }
+
+        if (context.Role != "admin" || context.BuildingIds.Count == 0)
+            return false;
+
+        foreach (var buildingId in context.BuildingIds.Distinct(StringComparer.Ordinal))
+        {
+            var hasAdminGrant = await (
+                from assignment in db.UserRoleAssignments.AsNoTracking()
+                join definition in db.RoleDefinitions.AsNoTracking() on assignment.RoleKey equals definition.RoleKey
+                where assignment.AccountId == accountId
+                    && (assignment.RoleKey == "admin" || assignment.RoleKey == "building-admin")
+                    && definition.IsActive && assignment.ScopeType == 1
+                    && assignment.ScopeBuildingId == buildingId && assignment.ScopeApartmentId == null
+                    && assignment.RevokedAtUtc == null && assignment.ValidFromUtc <= now
+                    && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
+                select assignment.RoleAssignmentId).AnyAsync(cancellationToken);
+            if (!hasAdminGrant) return false;
+        }
+        return true;
     }
 
     /// <summary>Changes the PIN for the specified resident account after validating the current credentials.</summary>
@@ -646,189 +745,13 @@ public sealed class IdentityAccountAuthenticationService
         return true;
     }
 
-    /// <summary>Resets PINs for all active target resident accounts occupying the selected apartment.</summary>
-    public async Task<int> ResetApartmentResidentPinsAsync(
+    /// <summary>Apartment-wide PIN reset is disabled for individual resident accounts.</summary>
+    public Task<int> ResetApartmentResidentPinsAsync(
         string buildingId, string apartmentId, string newPin, string actorReference,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(newPin) || newPin.Length != 4 ||
-            newPin.Any(character => character < '0' || character > '9') ||
-            string.Equals(newPin, "1234", StringComparison.Ordinal))
-            throw new ArgumentException("PIN must be four digits and cannot be the default value.", nameof(newPin));
-
-        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(
-            IsolationLevel.Serializable, cancellationToken);
-        var now = DateTime.UtcNow;
-        var accountIds = await (
-            from occupancy in db.ApartmentOccupancies
-            join person in db.Persons on occupancy.PersonId equals person.PersonId
-            join account in db.UserAccounts on person.PersonId equals account.PersonId
-            where occupancy.BuildingId == buildingId && occupancy.ApartmentId == apartmentId
-                && occupancy.ValidFromUtc <= now && (occupancy.ValidToUtc == null || occupancy.ValidToUtc > now)
-                && !person.IsArchived && account.AccountStatus == 1
-                && db.UserRoleAssignments.Any(assignment => assignment.AccountId == account.AccountId
-                    && assignment.RoleKey == "resident" && assignment.RevokedAtUtc == null
-                    && assignment.ValidFromUtc <= now
-                    && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
-                    && ((assignment.ScopeType == 1 && assignment.ScopeBuildingId == buildingId)
-                        || (assignment.ScopeType == 2 && assignment.ScopeBuildingId == buildingId
-                            && assignment.ScopeApartmentId == apartmentId)))
-            select account.AccountId)
-            .Distinct().ToListAsync(cancellationToken);
-        if (accountIds.Count == 0)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return 0;
-        }
-
-        foreach (var accountId in accountIds)
-        {
-            var account = await db.UserAccounts.SingleAsync(item => item.AccountId == accountId, cancellationToken);
-            var oldCredentials = await db.UserCredentials.Where(item => item.AccountId == accountId
-                && item.CredentialType == 0 && item.RevokedAtUtc == null).ToListAsync(cancellationToken);
-            var replacementId = Guid.NewGuid();
-            db.UserCredentials.Add(new UserCredentialEntity
-            {
-                CredentialId = replacementId,
-                AccountId = accountId,
-                CredentialType = 0,
-                CredentialHash = _hasher.HashPin(newPin),
-                HashAlgorithm = "BCrypt.Net-Next",
-                CreatedAtUtc = now
-            });
-            foreach (var old in oldCredentials)
-            {
-                old.RevokedAtUtc = now;
-                old.ReplacedByCredentialId = replacementId;
-            }
-            account.MustChangePin = false;
-            account.SecurityStamp = Guid.NewGuid().ToString("N");
-        }
-
-        db.AuditEvents.Add(new AuditEventEntity
-        {
-            AuditEventId = Guid.NewGuid(),
-            OccurredAtUtc = now,
-            ActorReference = actorReference,
-            BuildingId = buildingId,
-            EventCategory = "ResidentSecurity",
-            EventType = "resident.apartment_pin_reset",
-            ResourceType = "Apartment",
-            ResourceReference = apartmentId,
-            Outcome = 0,
-            SafeDetailsJson = System.Text.Json.JsonSerializer.Serialize(new { affectedAccounts = accountIds.Count })
-        });
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return accountIds.Count;
-    }
-
-    private async Task<bool> ProvisionResidentAccountAsync(
-        AppDbContext db,
-        string identifier,
-        CancellationToken cancellationToken)
-    {
-        var normalizedPhone = AuthHelpers.NormalizePhone(identifier);
-        if (string.IsNullOrWhiteSpace(normalizedPhone))
-            return false;
-
-        await using var transaction = await db.Database.BeginTransactionAsync(
-            IsolationLevel.Serializable, cancellationToken);
-        try
-        {
-            var people = await db.Persons
-                .Where(person => !person.IsArchived && person.PrimaryPhone != null)
-                .ToListAsync(cancellationToken);
-            var matches = people
-                .Where(person => string.Equals(
-                    AuthHelpers.NormalizePhone(person.PrimaryPhone),
-                    normalizedPhone,
-                    StringComparison.Ordinal))
-                .ToList();
-
-            // Ambiguous or missing phone numbers are never auto-linked.
-            if (matches.Count != 1)
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                return false;
-            }
-
-            var person = matches[0];
-            if (await db.UserAccounts.AnyAsync(
-                    account => account.PersonId == person.PersonId,
-                    cancellationToken))
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                return false;
-            }
-
-            var now = DateTime.UtcNow;
-            var occupancies = await db.ApartmentOccupancies
-                .Where(item => item.PersonId == person.PersonId
-                    && item.ValidFromUtc <= now
-                    && (item.ValidToUtc == null || item.ValidToUtc > now))
-                .Select(item => new { item.BuildingId, item.ApartmentId })
-                .Distinct()
-                .ToListAsync(cancellationToken);
-
-            var residentRoleActive = await db.RoleDefinitions.AnyAsync(
-                role => role.RoleKey == "resident" && role.IsActive,
-                cancellationToken);
-            if (occupancies.Count == 0 || !residentRoleActive)
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                return false;
-            }
-
-            var accountId = Guid.NewGuid();
-            var account = new UserAccountEntity
-            {
-                AccountId = accountId,
-                PersonId = person.PersonId,
-                AccountStatus = 1,
-                MustChangePin = true,
-                NormalizedEmail = string.IsNullOrWhiteSpace(person.PrimaryEmail)
-                    ? null
-                    : person.PrimaryEmail.Trim().ToUpperInvariant(),
-                SecurityStamp = Guid.NewGuid().ToString("N"),
-                CreatedAtUtc = now
-            };
-            db.UserAccounts.Add(account);
-            db.UserCredentials.Add(new UserCredentialEntity
-            {
-                CredentialId = Guid.NewGuid(),
-                AccountId = accountId,
-                CredentialType = 0,
-                CredentialHash = _hasher.HashPin("1234"),
-                HashAlgorithm = "BCrypt.Net-Next",
-                CreatedAtUtc = now
-            });
-
-            foreach (var occupancy in occupancies)
-            {
-                db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
-                {
-                    RoleAssignmentId = Guid.NewGuid(),
-                    AccountId = accountId,
-                    RoleKey = "resident",
-                    ScopeType = 2,
-                    ScopeBuildingId = occupancy.BuildingId,
-                    ScopeApartmentId = occupancy.ApartmentId,
-                    ValidFromUtc = now,
-                    GrantedAtUtc = now,
-                    GrantReason = "Initial resident account activation from verified active occupancy."
-                });
-            }
-
-            await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-            return true;
-        }
-        catch
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            throw;
-        }
+        // An apartment QR link cannot prove which individual resident is requesting a
+        // credential change. Each resident PIN must be reset against that person's account.
+        return Task.FromResult(0);
     }
 }

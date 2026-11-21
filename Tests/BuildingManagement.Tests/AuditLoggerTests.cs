@@ -87,6 +87,95 @@ public class AuditLoggerTests
     }
 
     [Fact]
+    public async Task QueryPage_EnrichesDepositReceiptsWithoutCrossingBuildingOrApartmentScope()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        var factory = new Mock<IDbContextFactory<AppDbContext>>();
+        factory.Setup(x => x.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new AppDbContext(options));
+        var depositId = Guid.NewGuid();
+        var receiptUrl = "https://res.cloudinary.com/example/image/upload/receipt.png";
+
+        await using (var db = new AppDbContext(options))
+        {
+            db.PaymentDeposits.Add(new PaymentDepositEntity
+            {
+                PaymentDepositId = depositId,
+                PeriodId = Guid.NewGuid(),
+                BuildingId = "b1",
+                ApartmentId = "a1",
+                Amount = 125m,
+                CurrencyCode = "EGP",
+                Status = PaymentDepositStatus.Pending,
+                SubmittedAtUtc = DateTime.UtcNow,
+                ReceiptMetadataJson = $$"""{"Url":"{{receiptUrl}}"}""",
+                SourceSystem = "application"
+            });
+
+            AuditEventEntity DepositEvent(string buildingId, string apartmentId)
+            {
+                var entry = Event(buildingId, apartmentId, 0, "PaymentDepositSubmitted");
+                entry.SafeDetailsJson = $$"""{"paymentDepositId":"{{depositId:D}}"}""";
+                return entry;
+            }
+
+            db.AuditEvents.AddRange(
+                DepositEvent("b1", "a1"),
+                DepositEvent("b1", "a2"),
+                DepositEvent("b2", "a1"));
+            await db.SaveChangesAsync();
+        }
+
+        var logger = new AuditLogger(factory.Object, NullLogger<AuditLogger>.Instance);
+        var page = await logger.QueryPageAsync(null, null, null, null, null, null, null, 1, 10);
+
+        var ownBuildingApartment = Assert.Single(page.Items.Where(item =>
+            item.BuildingId == "b1" && item.ApartmentId == "a1"));
+        Assert.Equal(receiptUrl, ownBuildingApartment.Metadata?["receiptUrl"]?.ToString());
+
+        var sameBuildingOtherApartment = Assert.Single(page.Items.Where(item =>
+            item.BuildingId == "b1" && item.ApartmentId == "a2"));
+        Assert.False(sameBuildingOtherApartment.Metadata?.ContainsKey("receiptUrl") == true);
+
+        var otherBuilding = Assert.Single(page.Items.Where(item =>
+            item.BuildingId == "b2" && item.ApartmentId == "a1"));
+        Assert.False(otherBuilding.Metadata?.ContainsKey("receiptUrl") == true);
+    }
+
+    [Fact]
+    public async Task QueryPage_UsesOrderedTopWindowForStablePageBoundaries()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        var factory = new Mock<IDbContextFactory<AppDbContext>>();
+        factory.Setup(x => x.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new AppDbContext(options));
+        var baseline = DateTime.UtcNow.AddMinutes(-10);
+        await using (var db = new AppDbContext(options))
+        {
+            for (var i = 1; i <= 5; i++)
+            {
+                var item = Event(null, null, 0, $"event-{i}");
+                item.OccurredAtUtc = baseline.AddMinutes(i);
+                db.AuditEvents.Add(item);
+            }
+            await db.SaveChangesAsync();
+        }
+
+        var logger = new AuditLogger(factory.Object, NullLogger<AuditLogger>.Instance);
+        var firstPage = await logger.QueryPageAsync(null, null, null, null, null, null, null, 1, 2);
+        var secondPage = await logger.QueryPageAsync(null, null, null, null, null, null, null, 2, 2);
+        var lastPage = await logger.QueryPageAsync(null, null, null, null, null, null, null, 3, 2);
+
+        Assert.Equal(new[] { "event-5", "event-4" }, firstPage.Items.Select(x => x.Action));
+        Assert.Equal(new[] { "event-3", "event-2" }, secondPage.Items.Select(x => x.Action));
+        Assert.Equal("event-1", Assert.Single(lastPage.Items).Action);
+        Assert.Equal(5, firstPage.TotalItems);
+        Assert.Equal(3, lastPage.CurrentPage);
+    }
+
+    [Fact]
     public async Task LogAsync_PersistsCorrelationAndActorRoleInSafeAuditMetadata()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()

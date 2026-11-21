@@ -250,9 +250,13 @@ public class AccountController : Controller
     [HttpGet]
     public IActionResult UnifiedLogin(string? returnUrl = null)
     {
+        var pending = GetPendingTwoFactorSignIn();
+        if (pending?.RequiresEnrollment == true)
+            return RedirectToAction(nameof(TwoFactorSetup));
+
         ViewBag.ReturnUrl = returnUrl;
         ViewBag.Error = TempData["Error"];
-        ViewBag.TwoFactorStep = GetPendingTwoFactorSignIn() != null;
+        ViewBag.TwoFactorStep = pending != null;
         return View(new UnifiedLoginVm());
     }
 
@@ -269,8 +273,11 @@ public class AccountController : Controller
     {
         // Once primary credentials have been accepted, every POST in this session must
         // complete the pending second factor; it cannot fall back to primary login.
-        if (GetPendingTwoFactorSignIn() != null)
-            return await CompleteTwoFactorVerificationAsync(vm.TwoFactorCode);
+        var pendingSignIn = GetPendingTwoFactorSignIn();
+        if (pendingSignIn != null)
+            return pendingSignIn.RequiresEnrollment
+                ? RedirectToAction(nameof(TwoFactorSetup))
+                : await CompleteTwoFactorVerificationAsync(vm.TwoFactorCode);
 
         if (!ModelState.IsValid) return View(vm);
 
@@ -299,39 +306,28 @@ public class AccountController : Controller
             return await CompleteSignInAsync(superAdminResult, throttleKey);
         }
 
-        var identityResult = await _identityAuth.AuthenticateResidentAsync(identifier, credential);
-        if (identityResult != null)
+        var authenticatedContexts = await AuthenticatePhonePinContextsAsync(identifier, credential);
+        if (authenticatedContexts.Count == 0)
         {
-            if (!identityResult.Success)
-            {
-                _throttle.RegisterFailure(throttleKey, ClientIp);
-                ViewBag.Error = Loc.T("Invalid_Login_Details");
-                return View(vm);
-            }
-
-            _throttle.Reset(throttleKey);
-            if (identityResult.MustChangePin)
-                return StartPinChangeChallenge(identityResult, identifier);
-            await SignInCookieAsync(identityResult);
-            return RedirectBasedOnRole(identityResult.Role!);
+            _throttle.RegisterFailure(throttleKey, ClientIp);
+            ViewBag.Error = Loc.T("Invalid_Login_Details");
+            return View(vm);
         }
 
-        var adminResult = await _identityAuth.AuthenticateAdminAsync(identifier, credential);
-        if (adminResult is not null)
+        _throttle.Reset(throttleKey);
+        if (authenticatedContexts.Any(result => result.MustChangePin))
         {
-            if (!adminResult.Success)
-            {
-                _throttle.RegisterFailure(throttleKey, ClientIp);
-                ViewBag.Error = Loc.T("Invalid_Login_Details");
-                return View(vm);
-            }
-
-            return await CompleteSignInAsync(adminResult, throttleKey);
+            var pinChangeResult = authenticatedContexts.FirstOrDefault(result => result.Role == "resident")
+                ?? authenticatedContexts[0];
+            return StartPinChangeChallenge(
+                pinChangeResult, identifier,
+                pinChangeRole: authenticatedContexts.Count > 1 ? "multi" : pinChangeResult.Role);
         }
 
-        _throttle.RegisterFailure(throttleKey, ClientIp);
-        ViewBag.Error = Loc.T("Invalid_Login_Details");
-        return View(vm);
+        if (authenticatedContexts.Count > 1)
+            return await StartRoleContextSelectionAsync(authenticatedContexts, throttleKey);
+
+        return await CompleteSignInAsync(authenticatedContexts[0], throttleKey);
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -390,11 +386,231 @@ public class AccountController : Controller
             return RedirectToAction("ChooseContext", new { token = sessionToken });
         }
 
-        // Contexts issued by the retired legacy SQL identity flow are no longer accepted.
-        // A fresh sign-in must resolve the account and its active role assignments in target identity tables.
+        // Legacy account-context tokens are never used to issue a target-identity session.
         HttpContext.Session.Remove("ctx_" + sessionToken);
-        TempData["Error"] = Loc.T("Invalid_Login_Details");
-        return RedirectToAction("UnifiedLogin");
+        TempData["Error"] = Loc.T("The_Session_Has_Expired_Please_Try");
+        return RedirectToAction(nameof(UnifiedLogin));
+    }
+
+    /// <summary>Displays the short-lived, session-bound role and scope choices after successful phone/PIN authentication.</summary>
+    [HttpGet]
+    public async Task<IActionResult> SelectRoleContext()
+    {
+        Response.Headers["Cache-Control"] = "no-store, no-cache, max-age=0";
+        Response.Headers["Pragma"] = "no-cache";
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        var token = HttpContext.Session.GetString("role_ctx_token") ?? "";
+        var pending = GetPendingRoleContexts(token);
+        if (pending == null)
+        {
+            TempData["Error"] = Loc.T("The_Session_Has_Expired_Please_Try");
+            return RedirectToAction(nameof(UnifiedLogin));
+        }
+
+        var vm = new RoleContextSelectionVm
+        {
+            FullName = pending.Contexts.FirstOrDefault()?.Name ?? Loc.T("User"),
+            SessionToken = token,
+            Contexts = await BuildRoleContextOptionsAsync(pending.Contexts)
+        };
+        return View(vm);
+    }
+
+    /// <summary>Completes sign-in for the selected role and scope after rechecking its current authorization.</summary>
+    [HttpPost]
+    [EnableRateLimiting("login")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SelectRoleContext(string sessionToken, string contextId)
+    {
+        var pending = GetPendingRoleContexts(sessionToken);
+        if (pending == null)
+        {
+            TempData["Error"] = Loc.T("The_Session_Has_Expired_Please_Try");
+            return RedirectToAction(nameof(UnifiedLogin));
+        }
+
+        var selected = pending.Contexts.FirstOrDefault(result =>
+            string.Equals(GetRoleContextId(result), contextId, StringComparison.Ordinal));
+        if (selected == null)
+        {
+            TempData["Error"] = Loc.T("The_Selected_Context_Does_Not_Exist");
+            return RedirectToAction(nameof(SelectRoleContext));
+        }
+
+        if (!await _identityAuth.IsRoleContextStillAuthorizedAsync(selected, HttpContext.RequestAborted))
+        {
+            HttpContext.Session.Remove("role_ctx_" + sessionToken);
+            TempData["Error"] = Loc.T("Invalid_Login_Details");
+            return RedirectToAction(nameof(UnifiedLogin));
+        }
+
+        HttpContext.Session.Remove("role_ctx_" + sessionToken);
+        HttpContext.Session.Remove("role_ctx_token");
+        return await CompleteSignInAsync(selected, pending.ThrottleKey);
+    }
+
+    private sealed class PendingRoleContexts
+    {
+        public List<AuthResult> Contexts { get; set; } = new();
+        public string? ThrottleKey { get; set; }
+        public DateTimeOffset ExpiresAt { get; set; }
+    }
+
+    private async Task<List<AuthResult>> AuthenticatePhonePinContextsAsync(string identifier, string credential)
+    {
+        var resident = await _identityAuth.AuthenticateResidentAsync(
+            identifier, credential, cancellationToken: HttpContext.RequestAborted);
+        var admin = await _identityAuth.AuthenticateAdminAsync(
+            identifier, credential, cancellationToken: HttpContext.RequestAborted);
+
+        var results = new List<AuthResult>();
+        if (resident?.Success == true)
+        {
+            var scopes = resident.ResidentScopes.Count > 0
+                ? resident.ResidentScopes
+                : new List<ResidentLoginScope>
+                {
+                    new() { BuildingId = resident.BuildingIds.FirstOrDefault() ?? "", ApartmentId = resident.ApartmentId ?? "" }
+                };
+            foreach (var scope in scopes.Where(scope =>
+                !string.IsNullOrWhiteSpace(scope.BuildingId) && !string.IsNullOrWhiteSpace(scope.ApartmentId)))
+            {
+                results.Add(CloneAuthResult(resident, "resident",
+                    new List<string> { scope.BuildingId }, scope.ApartmentId));
+            }
+        }
+
+        if (admin?.Success == true && admin.BuildingIds.Count > 0)
+        {
+            foreach (var buildingId in admin.BuildingIds.Distinct(StringComparer.Ordinal))
+            {
+                // Re-authenticate in the individual building scope so permission overrides
+                // are evaluated for this building rather than intersected across buildings.
+                var scopedAdmin = await _identityAuth.AuthenticateAdminAsync(
+                    identifier, credential, buildingId, HttpContext.RequestAborted);
+                if (scopedAdmin?.Success == true)
+                    results.Add(scopedAdmin);
+            }
+        }
+
+        return results
+            .GroupBy(GetRoleContextId, StringComparer.Ordinal)
+            .Select(group => group.First())
+            .ToList();
+    }
+
+    private static AuthResult CloneAuthResult(
+        AuthResult source, string role, List<string> buildingIds, string? apartmentId) => new()
+    {
+        Success = source.Success,
+        Uid = source.Uid,
+        Role = role,
+        Email = source.Email,
+        Name = source.Name,
+        Phone = source.Phone,
+        UsesTargetIdentity = source.UsesTargetIdentity,
+        MustChangePin = source.MustChangePin,
+        SecurityStamp = source.SecurityStamp,
+        BuildingIds = buildingIds,
+        Permissions = source.Permissions.ToList(),
+        ApartmentId = apartmentId,
+        ApartmentNumber = source.ApartmentNumber
+    };
+
+    private async Task<IActionResult> StartRoleContextSelectionAsync(
+        List<AuthResult> contexts, string throttleKey)
+    {
+        var token = Guid.NewGuid().ToString("N");
+        var pending = new PendingRoleContexts
+        {
+            Contexts = contexts,
+            ThrottleKey = throttleKey,
+            ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5)
+        };
+        HttpContext.Session.Clear();
+        HttpContext.Session.SetString("role_ctx_token", token);
+        HttpContext.Session.SetString(
+            "role_ctx_" + token, System.Text.Json.JsonSerializer.Serialize(pending));
+        return RedirectToAction(nameof(SelectRoleContext));
+    }
+
+    private PendingRoleContexts? GetPendingRoleContexts(string token)
+    {
+        if (!Guid.TryParseExact(token, "N", out _) ||
+            !string.Equals(HttpContext.Session.GetString("role_ctx_token"), token, StringComparison.Ordinal))
+            return null;
+        var json = HttpContext.Session.GetString("role_ctx_" + token);
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try
+        {
+            var pending = System.Text.Json.JsonSerializer.Deserialize<PendingRoleContexts>(json);
+            if (pending == null || pending.ExpiresAt <= DateTimeOffset.UtcNow ||
+                pending.Contexts.Count < 2 || pending.Contexts.Any(result =>
+                    !result.Success || !result.UsesTargetIdentity || result.Uid == null))
+            {
+                HttpContext.Session.Remove("role_ctx_" + token);
+                return null;
+            }
+            return pending;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            HttpContext.Session.Remove("role_ctx_" + token);
+            return null;
+        }
+    }
+
+    private static string GetRoleContextId(AuthResult result) =>
+        result.Role == "resident"
+            ? "resident:" + (result.BuildingIds.FirstOrDefault() ?? "") + ":" + (result.ApartmentId ?? "")
+            : result.Role == "admin"
+                ? "admin:" + (result.BuildingIds.FirstOrDefault() ?? "")
+                : result.Role ?? "";
+
+    private async Task<List<RoleContextOptionVm>> BuildRoleContextOptionsAsync(List<AuthResult> contexts)
+    {
+        var options = new List<RoleContextOptionVm>();
+        foreach (var context in contexts)
+        {
+            if (context.Role == "resident")
+            {
+                var buildingId = context.BuildingIds.FirstOrDefault() ?? "";
+                var building = await _buildings.GetByIdAsync(buildingId);
+                var apartment = building?.Apartments.FirstOrDefault(item => item.Id == context.ApartmentId);
+                var buildingLabel = building == null
+                    ? Loc.T("Building")
+                    : $"{building.Name} ({building.BuildingNumber})";
+                var apartmentLabel = apartment == null
+                    ? context.ApartmentId ?? ""
+                    : Loc.T("Apartment_N", apartment.Number);
+                options.Add(new RoleContextOptionVm
+                {
+                    Id = GetRoleContextId(context),
+                    Role = "resident",
+                    GroupTitle = buildingLabel,
+                    Title = apartmentLabel,
+                    Description = "دخول الساكن لهذه الشقة"
+                });
+            }
+            else if (context.Role == "admin")
+            {
+                var buildingId = context.BuildingIds.SingleOrDefault();
+                if (string.IsNullOrWhiteSpace(buildingId)) continue;
+                var building = await _buildings.GetByIdAsync(buildingId);
+                var buildingLabel = building == null
+                    ? Loc.T("Building")
+                    : $"{building.Name} ({building.BuildingNumber})";
+                options.Add(new RoleContextOptionVm
+                {
+                    Id = GetRoleContextId(context),
+                    Role = "admin",
+                    GroupTitle = buildingLabel,
+                    Title = "مدير العمارة",
+                    Description = $"إدارة وصلاحيات عمارة {buildingLabel}"
+                });
+            }
+        }
+        return options;
     }
 
     private IActionResult? EnsureAdministratorTwoFactorAccess()
@@ -410,6 +626,7 @@ public class AccountController : Controller
         public AuthResult Result { get; set; } = new();
         public string? ThrottleKey { get; set; }
         public DateTimeOffset ExpiresAt { get; set; }
+        public bool RequiresEnrollment { get; set; }
     }
 
     private PendingTwoFactorSignIn? GetPendingTwoFactorSignIn()
@@ -421,25 +638,27 @@ public class AccountController : Controller
             var pending = System.Text.Json.JsonSerializer.Deserialize<PendingTwoFactorSignIn>(json);
             if (pending == null || pending.ExpiresAt <= DateTimeOffset.UtcNow)
             {
-                HttpContext.Session.Remove("2fa_pending");
+                ClearPendingTwoFactorState();
                 return null;
             }
             return pending;
         }
         catch (System.Text.Json.JsonException)
         {
-            HttpContext.Session.Remove("2fa_pending");
+            ClearPendingTwoFactorState();
             return null;
         }
     }
 
-    private IActionResult StartPinChangeChallenge(AuthResult result, string identifier, string? buildingId = null, string? apartmentId = null)
+    private IActionResult StartPinChangeChallenge(
+        AuthResult result, string identifier, string? buildingId = null,
+        string? apartmentId = null, string? pinChangeRole = null)
     {
         HttpContext.Session.Clear();
         HttpContext.Session.SetString("resident_pin_change_account", result.Uid!);
         HttpContext.Session.SetString("resident_pin_change_stamp", result.SecurityStamp ?? "");
         HttpContext.Session.SetString("resident_pin_change_identifier", identifier);
-        HttpContext.Session.SetString("resident_pin_change_role", result.Role ?? "resident");
+        HttpContext.Session.SetString("resident_pin_change_role", pinChangeRole ?? result.Role ?? "resident");
         if (!string.IsNullOrWhiteSpace(buildingId))
             HttpContext.Session.SetString("resident_pin_change_building", buildingId);
         if (!string.IsNullOrWhiteSpace(apartmentId))
@@ -494,8 +713,23 @@ public class AccountController : Controller
         }
 
         var pinChangeRole = HttpContext.Session.GetString("resident_pin_change_role") ?? "resident";
+        if (pinChangeRole == "multi")
+        {
+            var contexts = await AuthenticatePhonePinContextsAsync(identifier, vm.NewPin);
+            if (contexts.Count == 0 || contexts.Any(result => result.MustChangePin))
+            {
+                HttpContext.Session.Clear();
+                TempData["Error"] = Loc.T("Invalid_Login_Details");
+                return RedirectToAction(nameof(UnifiedLogin));
+            }
+            if (contexts.Count > 1)
+                return await StartRoleContextSelectionAsync(contexts, AcctKey(identifier));
+            if (contexts.Count == 1)
+                return await CompleteSignInAsync(contexts[0], AcctKey(identifier));
+        }
+
         var result = pinChangeRole == "admin"
-            ? await _identityAuth.AuthenticateAdminAsync(identifier, vm.NewPin, buildingId ?? "", HttpContext.RequestAborted)
+            ? await _identityAuth.AuthenticateAdminAsync(identifier, vm.NewPin, buildingId, HttpContext.RequestAborted)
             : await _identityAuth.AuthenticateResidentAsync(identifier, vm.NewPin, buildingId, apartmentId);
         if (result == null || !result.Success || result.MustChangePin)
         {
@@ -520,16 +754,35 @@ public class AccountController : Controller
 
     private async Task<IActionResult> CompleteSignInAsync(AuthResult result, string? throttleKey)
     {
-        if ((result.Role is "admin" or "superadmin")
-            && await _twoFactor.IsEnabledAsync(result.Uid!))
+        if (AdministratorMfaPolicy.RequiresMfa(result.Role))
         {
+            if (!result.UsesTargetIdentity || !Guid.TryParse(result.Uid, out _))
+            {
+                _log.LogError("Refusing privileged sign-in without a canonical target identity for role {Role}", result.Role);
+                TempData["Error"] = Loc.T("Invalid_Login_Details");
+                return RedirectToAction(nameof(UnifiedLogin));
+            }
+
+            var mfaEnabled = await _twoFactor.IsEnabledAsync(result.Uid!);
+            HttpContext.Session.Clear();
             var pending = new PendingTwoFactorSignIn
             {
                 Result = result,
                 ThrottleKey = throttleKey ?? AcctKey(result.Email ?? result.Uid),
-                ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5)
+                ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(mfaEnabled ? 5 : 10),
+                RequiresEnrollment = !mfaEnabled
             };
             HttpContext.Session.SetString("2fa_pending", System.Text.Json.JsonSerializer.Serialize(pending));
+
+            if (!mfaEnabled)
+            {
+                HttpContext.Session.SetString("2fa_setup_secret", TwoFactorService.CreateSecret());
+                HttpContext.Session.SetString(
+                    "2fa_setup_expires",
+                    pending.ExpiresAt.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture));
+                return RedirectToAction(nameof(TwoFactorSetup));
+            }
+
             return RedirectToAction(nameof(UnifiedLogin));
         }
 
@@ -558,6 +811,8 @@ public class AccountController : Controller
     public IActionResult CancelTwoFactor()
     {
         HttpContext.Session.Remove("2fa_pending");
+        HttpContext.Session.Remove("2fa_setup_secret");
+        HttpContext.Session.Remove("2fa_setup_expires");
         return RedirectToAction(nameof(UnifiedLogin));
     }
 
@@ -565,6 +820,7 @@ public class AccountController : Controller
     {
         var pending = GetPendingTwoFactorSignIn();
         if (pending == null) return RedirectToAction(nameof(UnifiedLogin));
+        if (pending.RequiresEnrollment) return RedirectToAction(nameof(TwoFactorSetup));
 
         var throttleKey = pending.ThrottleKey ?? AcctKey(pending.Result.Email ?? pending.Result.Uid);
         ViewBag.TwoFactorStep = true;
@@ -580,8 +836,17 @@ public class AccountController : Controller
         {
             _log.LogWarning("Two-factor verification failed for account {Uid}", pending.Result.Uid);
             _throttle.RegisterFailure(throttleKey, ClientIp);
-            ViewBag.Error = "The verification code is invalid or has already been used.";
+            ViewBag.Error = Loc.T("Mfa_Invalid_Code_Try_Again");
             return View("UnifiedLogin", new UnifiedLoginVm());
+        }
+
+        if (pending.Result.UsesTargetIdentity &&
+            (pending.Result.Role is "admin" or "resident" or "superadmin") &&
+            !await _identityAuth.IsRoleContextStillAuthorizedAsync(pending.Result, HttpContext.RequestAborted))
+        {
+            HttpContext.Session.Remove("2fa_pending");
+            TempData["Error"] = Loc.T("Invalid_Login_Details");
+            return RedirectToAction(nameof(UnifiedLogin));
         }
 
         _log.LogInformation("Two-factor verification succeeded for account {Uid}", pending.Result.Uid);
@@ -621,15 +886,41 @@ public class AccountController : Controller
 
     /// <summary>Displays the authenticator provisioning details for the current setup session.</summary>
     [HttpGet]
-    public IActionResult TwoFactorSetup()
+    public async Task<IActionResult> TwoFactorSetup()
     {
+        var pending = GetPendingTwoFactorSignIn();
+        if (pending?.RequiresEnrollment == true)
+        {
+            var secret = HttpContext.Session.GetString("2fa_setup_secret");
+            var expiresText = HttpContext.Session.GetString("2fa_setup_expires");
+            if (!AdministratorMfaPolicy.RequiresMfa(pending.Result.Role) ||
+                !pending.Result.UsesTargetIdentity ||
+                string.IsNullOrWhiteSpace(secret) ||
+                !long.TryParse(expiresText, out var expires) ||
+                expires <= DateTimeOffset.UtcNow.ToUnixTimeSeconds())
+            {
+                ClearPendingTwoFactorState();
+                TempData["Error"] = Loc.T("Mfa_Enrollment_Expired_Sign_In_Again");
+                return RedirectToAction(nameof(UnifiedLogin));
+            }
+
+            if (!await _identityAuth.IsRoleContextStillAuthorizedAsync(pending.Result, HttpContext.RequestAborted))
+            {
+                ClearPendingTwoFactorState();
+                TempData["Error"] = Loc.T("Invalid_Login_Details");
+                return RedirectToAction(nameof(UnifiedLogin));
+            }
+
+            return RenderTwoFactorSetup(secret, pending.Result.Email ?? pending.Result.Name ?? "administrator", mandatory: true);
+        }
+
         var access = EnsureAdministratorTwoFactorAccess();
         if (access != null) return access;
-        var secret = HttpContext.Session.GetString("2fa_setup_secret");
-        var expiresText = HttpContext.Session.GetString("2fa_setup_expires");
-        if (string.IsNullOrWhiteSpace(secret)
-            || !long.TryParse(expiresText, out var expires)
-            || expires <= DateTimeOffset.UtcNow.ToUnixTimeSeconds())
+        var setupSecret = HttpContext.Session.GetString("2fa_setup_secret");
+        var setupExpiresText = HttpContext.Session.GetString("2fa_setup_expires");
+        if (string.IsNullOrWhiteSpace(setupSecret)
+            || !long.TryParse(setupExpiresText, out var setupExpires)
+            || setupExpires <= DateTimeOffset.UtcNow.ToUnixTimeSeconds())
         {
             HttpContext.Session.Remove("2fa_setup_secret");
             HttpContext.Session.Remove("2fa_setup_expires");
@@ -638,10 +929,68 @@ public class AccountController : Controller
 
         var account = User.FindFirstValue(ClaimTypes.Email);
         if (string.IsNullOrWhiteSpace(account)) account = User.FindFirstValue(ClaimTypes.Name) ?? "administrator";
+        return RenderTwoFactorSetup(setupSecret, account, mandatory: false);
+    }
+
+    private IActionResult RenderTwoFactorSetup(string secret, string account, bool mandatory, TwoFactorVerifyVm? model = null)
+    {
         var uri = TwoFactorService.CreateProvisioningUri(secret, account);
         ViewBag.Secret = secret;
         ViewBag.QrDataUri = "data:image/png;base64," + Convert.ToBase64String(_qrGenerator.GeneratePng(uri));
-        return View(new TwoFactorVerifyVm());
+        ViewBag.MandatoryEnrollment = mandatory;
+        return View("TwoFactorSetup", model ?? new TwoFactorVerifyVm());
+    }
+
+    private void ClearPendingTwoFactorState()
+    {
+        HttpContext.Session.Remove("2fa_pending");
+        HttpContext.Session.Remove("2fa_setup_secret");
+        HttpContext.Session.Remove("2fa_setup_expires");
+    }
+
+    private async Task<IActionResult> CompleteMandatoryTwoFactorEnrollmentAsync(TwoFactorVerifyVm vm)
+    {
+        var pending = GetPendingTwoFactorSignIn();
+        var secret = HttpContext.Session.GetString("2fa_setup_secret");
+        var expiresText = HttpContext.Session.GetString("2fa_setup_expires");
+        if (pending?.RequiresEnrollment != true ||
+            string.IsNullOrWhiteSpace(secret) ||
+            !long.TryParse(expiresText, out var expires) ||
+            expires <= DateTimeOffset.UtcNow.ToUnixTimeSeconds())
+        {
+            ClearPendingTwoFactorState();
+            TempData["Error"] = Loc.T("Mfa_Enrollment_Expired_Sign_In_Again");
+            return RedirectToAction(nameof(UnifiedLogin));
+        }
+
+        if (!AdministratorMfaPolicy.RequiresMfa(pending.Result.Role) ||
+            !pending.Result.UsesTargetIdentity ||
+            !await _identityAuth.IsRoleContextStillAuthorizedAsync(pending.Result, HttpContext.RequestAborted))
+        {
+            ClearPendingTwoFactorState();
+            TempData["Error"] = Loc.T("Invalid_Login_Details");
+            return RedirectToAction(nameof(UnifiedLogin));
+        }
+
+        var throttleKey = pending.ThrottleKey ?? AcctKey(pending.Result.Email ?? pending.Result.Uid);
+        if (_throttle.IsLocked(throttleKey, ClientIp))
+        {
+            ViewBag.Error = LockedMsg;
+            return RenderTwoFactorSetup(secret, pending.Result.Email ?? pending.Result.Name ?? "administrator", mandatory: true, vm);
+        }
+
+        var codes = await _twoFactor.EnableAsync(pending.Result.Uid!, secret, vm.Code, HttpContext.RequestAborted);
+        if (codes == null)
+        {
+            _throttle.RegisterFailure(throttleKey, ClientIp);
+            ViewBag.Error = Loc.T("Mfa_Invalid_Code_Try_Again");
+            return RenderTwoFactorSetup(secret, pending.Result.Email ?? pending.Result.Name ?? "administrator", mandatory: true, vm);
+        }
+
+        _throttle.Reset(throttleKey);
+        TempData["TwoFactorRecoveryCodes"] = System.Text.Json.JsonSerializer.Serialize(codes);
+        await SignInCookieAsync(pending.Result, twoFactorVerified: true);
+        return RedirectToAction(nameof(TwoFactorRecoveryCodes));
     }
 
     /// <summary>Validates the first authenticator code and enables two-factor authentication.</summary>
@@ -651,6 +1000,9 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EnableTwoFactor(TwoFactorVerifyVm vm)
     {
+        if (GetPendingTwoFactorSignIn()?.RequiresEnrollment == true)
+            return await CompleteMandatoryTwoFactorEnrollmentAsync(vm);
+
         var access = EnsureAdministratorTwoFactorAccess();
         if (access != null) return access;
         var secret = HttpContext.Session.GetString("2fa_setup_secret");
@@ -666,7 +1018,7 @@ public class AccountController : Controller
         var codes = await _twoFactor.EnableAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!, secret, vm.Code);
         if (codes == null)
         {
-            ViewBag.Error = "The code could not be verified. Check your authenticator app and try again.";
+            ViewBag.Error = Loc.T("Mfa_Invalid_Code_Try_Again");
             var uri = TwoFactorService.CreateProvisioningUri(secret, User.FindFirstValue(ClaimTypes.Email) ?? "administrator");
             ViewBag.Secret = secret;
             ViewBag.QrDataUri = "data:image/png;base64," + Convert.ToBase64String(_qrGenerator.GeneratePng(uri));
@@ -708,13 +1060,7 @@ public class AccountController : Controller
     {
         var access = EnsureAdministratorTwoFactorAccess();
         if (access != null) return access;
-        var uid = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        if (!await _twoFactor.DisableAsync(uid, vm.Code))
-        {
-            TempData["Error"] = "The verification code is invalid. Two-factor authentication remains enabled.";
-            return RedirectToAction("Own", "Settings");
-        }
-        TempData["Message"] = "Two-factor authentication has been disabled.";
+        TempData["Error"] = Loc.T("Mfa_Disable_Not_Allowed");
         return RedirectToAction("Own", "Settings");
     }
 
@@ -1097,6 +1443,7 @@ public class AccountController : Controller
     [HttpPost]
     [AllowAnonymous]
     [EnableRateLimiting("login")]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetPin(
         string token, string newPin, string confirmPin,
         [FromServices] QrSecurityService qrSecurity)
@@ -1136,7 +1483,10 @@ public class AccountController : Controller
             var affectedAccounts = await _identityAuth.ResetApartmentResidentPinsAsync(
                 ctx.Payload!.BuildingId, ctx.Payload.AptId, newPin, "setpin-link", HttpContext.RequestAborted);
             if (affectedAccounts == 0)
-                throw new InvalidOperationException("No active target resident accounts are linked to this apartment.");
+            {
+                ViewBag.Error = "رابط الشقة المشترك لا يغيّر PIN الحسابات الشخصية. اطلب من إدارة العمارة إصدار PIN مستقل من مركز إدارة الحسابات.";
+                return View("QuickLoginError");
+            }
             _log.LogInformation("[SetPin] PIN set via link for apartment {Apt} in building {B}",
                 ctx.Apartment.ApartmentNumber, ctx.Payload.BuildingId);
         }

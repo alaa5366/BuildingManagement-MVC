@@ -60,6 +60,7 @@
                     <th>@Loc.T("Name")</th>
                     <th>@Loc.T("No")</th>
                     <th>@Loc.T("Email_2")</th>
+                    <th>@Loc.T("Building")</th>
                     <th>@Loc.T("Permissions")</th>
                     <th>@Loc.T("Last_Login")</th>
                     <th>@Loc.T("Status")</th>
@@ -73,7 +74,22 @@
                         <td>@a.Name</td>
                         <td>@a.Phone</td>
                         <td><small>@a.Email</small></td>
-                        <td>@(a.Permissions?.Count ?? 0)</td>
+                        <td><small>@string.Join(", ", a.BuildingIds)</small></td>
+                        <td>
+                            @if (a.Permissions?.Count > 0)
+                            {
+                                <div class="d-flex flex-wrap gap-1">
+                                    @foreach (var permission in a.Permissions)
+                                    {
+                                        <span class="badge bg-light text-dark border">@BuildingManagementMvc.Models.AdminPermissions.LabelAr(permission)</span>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <span class="text-muted">?</span>
+                            }
+                        </td>
                         <td>@(string.IsNullOrEmpty(a.LastLoginAt) ? "—" : a.LastLoginAt)</td>
                         <td>@(a.IsActive && !a.Disabled ? Loc.T("Active_2") : Loc.T("Disabled"))</td>
                         <td>

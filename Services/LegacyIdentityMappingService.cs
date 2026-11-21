@@ -120,6 +120,26 @@ public sealed class LegacyIdentityMappingService
             throw new InvalidOperationException("The mapping candidate has an unsupported source table.");
         LegacyIdentityMappingValidator.ValidateSourceSpecificFields(map.SourceTable, request);
 
+        if (map.SourceTable == "Users" &&
+            (request.Status is LegacyIdentityMappingStatus.Linked or LegacyIdentityMappingStatus.Separate) &&
+            request.AccountId is Guid selectedAccountId)
+        {
+            // A phone number or shared Person record is not proof that two legacy
+            // administrative source identities are the same login account. Keep
+            // each Users source key mapped to its own target account.
+            var accountAlreadyMappedToAnotherUser = await db.LegacyIdentityMaps.AsNoTracking().AnyAsync(item =>
+                item.LegacyIdentityMapId != map.LegacyIdentityMapId &&
+                item.SourceSystem == SourceSystem &&
+                item.SourceTable == "Users" &&
+                item.AccountId == selectedAccountId &&
+                (item.MappingStatus == (byte)LegacyIdentityMappingStatus.Linked ||
+                 item.MappingStatus == (byte)LegacyIdentityMappingStatus.Separate),
+                cancellationToken);
+            if (accountAlreadyMappedToAnotherUser)
+                throw new InvalidOperationException(
+                    "A target account is already linked to another legacy Users identity. Create or select a separate account.");
+        }
+
         await VerifyTargetsAsync(db, map.SourceTable, request, cancellationToken);
 
         map.MappingStatus = (byte)request.Status;

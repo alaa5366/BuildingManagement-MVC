@@ -31,12 +31,16 @@ public sealed class AdminManagementService
             from account in db.UserAccounts.AsNoTracking()
             join person in db.Persons.AsNoTracking() on account.PersonId equals person.PersonId
             join assignment in db.UserRoleAssignments.AsNoTracking() on account.AccountId equals assignment.AccountId
-            where assignment.RoleKey == "admin" && assignment.ScopeType == 1
-                && assignment.RevokedAtUtc == null
-                && (assignment.ValidFromUtc <= now)
+            where (assignment.RoleKey == "admin" || assignment.RoleKey == "building-admin") && assignment.ScopeType == 1
+                && (assignment.RevokedAtUtc == null || assignment.RevocationReason == "Administrator account deactivated")
+                && assignment.ValidFromUtc <= now
                 && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
                 && (buildingId == null || assignment.ScopeBuildingId == buildingId)
-            select new { Account = account, Person = person, assignment.ScopeBuildingId })
+            select new
+            {
+                Account = account, Person = person, assignment.ScopeBuildingId,
+                assignment.RevokedAtUtc, assignment.ValidFromUtc, assignment.ValidToUtc
+            })
             .ToListAsync();
 
         var result = new List<AppUserDoc>();
@@ -45,8 +49,14 @@ public sealed class AdminManagementService
             var first = group.First();
             var buildings = group.Select(x => x.ScopeBuildingId).Where(x => x != null)
                 .Cast<string>().Distinct(StringComparer.Ordinal).ToList();
+            var activeBuildings = group.Where(x => x.RevokedAtUtc == null
+                    && x.ValidFromUtc <= now && (x.ValidToUtc == null || x.ValidToUtc > now))
+                .Select(x => x.ScopeBuildingId).Where(x => x != null).Cast<string>()
+                .Distinct(StringComparer.Ordinal).ToList();
+            // Keep the configured permission profile visible for disabled admins too.
             var permissions = await GetEffectivePermissionsAsync(db, first.Account.AccountId, buildings, now);
-            result.Add(Map(first.Account, first.Person, buildings, permissions));
+            var adminActive = first.Account.AccountStatus == 1 && activeBuildings.Count > 0;
+            result.Add(Map(first.Account, first.Person, buildings, permissions, adminActive));
         }
         return result.OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
@@ -64,32 +74,37 @@ public sealed class AdminManagementService
             select new { Account = account, Person = person }).SingleOrDefaultAsync();
         if (record is null) return null;
 
-        var buildings = await db.UserRoleAssignments.AsNoTracking()
-            .Where(item => item.AccountId == accountId && item.RoleKey == "admin"
-                && item.ScopeType == 1 && item.RevokedAtUtc == null
+        var assignments = await db.UserRoleAssignments.AsNoTracking()
+            .Where(item => item.AccountId == accountId && (item.RoleKey == "admin" || item.RoleKey == "building-admin")
+                && item.ScopeType == 1
+                && (item.RevokedAtUtc == null || item.RevocationReason == "Administrator account deactivated")
                 && item.ValidFromUtc <= now && (item.ValidToUtc == null || item.ValidToUtc > now))
-            .Select(item => item.ScopeBuildingId!).Distinct().ToListAsync();
-        if (buildings.Count == 0) return null;
+            .ToListAsync();
+        if (assignments.Count == 0) return null;
+        var buildings = assignments.Select(item => item.ScopeBuildingId!).Distinct().ToList();
+        var activeBuildings = assignments.Where(item => item.RevokedAtUtc == null)
+            .Select(item => item.ScopeBuildingId!).Distinct().ToList();
+        // A disabled administrator still retains a permission profile for review/reactivation.
         var permissions = await GetEffectivePermissionsAsync(db, accountId, buildings, now);
-        return Map(record.Account, record.Person, buildings, permissions);
+        var adminActive = record.Account.AccountStatus == 1 && activeBuildings.Count > 0;
+        return Map(record.Account, record.Person, buildings, permissions, adminActive);
     }
 
     /// <summary> Creates or saves data through CreateAdminAsync. </summary>
     public async Task<string> CreateAdminAsync(
         string name, string phone, string buildingId, string pin,
-        List<string> permissions, string createdBy)
+        List<string> permissions, string createdBy, bool linkExistingResident = false)
     {
         var displayName = (name ?? "").Trim();
         var normalizedPhone = AuthHelpers.NormalizePhone(phone);
         if (displayName.Length is < 2 or > 160 || string.IsNullOrWhiteSpace(normalizedPhone))
             throw new ArgumentException("A valid administrator name and phone number are required.");
-        if (!IsValidPin(pin)) throw new ArgumentException("PIN must contain 4 to 12 digits.");
+        if (!linkExistingResident && !IsValidPin(pin))
+            throw new ArgumentException("PIN must contain 4 to 12 digits.");
         if (string.IsNullOrWhiteSpace(buildingId) || buildingId.Length > 64)
             throw new ArgumentException("A valid building is required.");
 
         var now = DateTime.UtcNow;
-        var accountId = Guid.NewGuid();
-        var personId = Guid.NewGuid();
         var grantedBy = Guid.TryParse(createdBy, out var actorId) ? actorId : (Guid?)null;
         var selectedPermissions = NormalizePermissions(permissions);
 
@@ -98,58 +113,189 @@ public sealed class AdminManagementService
         var buildingExists = await db.Buildings.AnyAsync(item => item.Id == buildingId);
         if (!buildingExists) throw new InvalidOperationException("The selected building does not exist.");
 
-        var duplicatePhone = await db.Persons.AsNoTracking().Where(item => item.PrimaryPhone != null)
-            .Select(item => item.PrimaryPhone).ToListAsync();
-        if (duplicatePhone.Any(value => string.Equals(AuthHelpers.NormalizePhone(value), normalizedPhone, StringComparison.Ordinal)))
-            throw new InvalidOperationException("This phone number is already linked to another person.");
+        PersonEntity? person = null;
+        Guid? linkedResidentAccountId = null;
+        if (linkExistingResident)
+        {
+            var matchingPeople = await db.Persons
+                .Where(item => !item.IsArchived && item.PrimaryPhone != null)
+                .ToListAsync();
+            matchingPeople = matchingPeople.Where(item => string.Equals(
+                AuthHelpers.NormalizePhone(item.PrimaryPhone), normalizedPhone, StringComparison.Ordinal)).ToList();
+            var matchingPersonIds = matchingPeople.Select(item => item.PersonId).ToHashSet();
+            var matchingAccounts = await db.UserAccounts.AsNoTracking()
+                .Where(item => matchingPersonIds.Contains(item.PersonId)).ToListAsync();
+            var matchingAccountIds = matchingAccounts.Select(item => item.AccountId).ToHashSet();
+            var activeAssignments = await db.UserRoleAssignments.AsNoTracking()
+                .Where(item => matchingAccountIds.Contains(item.AccountId)
+                    && item.RevokedAtUtc == null && item.ValidFromUtc <= now
+                    && (item.ValidToUtc == null || item.ValidToUtc > now))
+                .ToListAsync();
+            var eligibleAccountIds = activeAssignments
+                .Where(item => item.RoleKey == "resident" && item.ScopeType == 2)
+                .Select(item => item.AccountId).ToHashSet();
+            var alreadyAdminAccountIds = activeAssignments
+                .Where(item => item.RoleKey == "admin" || item.RoleKey == "building-admin" || item.RoleKey == "superadmin")
+                .Select(item => item.AccountId).ToHashSet();
+            var eligibleAccounts = matchingAccounts
+                .Where(item => eligibleAccountIds.Contains(item.AccountId)
+                    && !alreadyAdminAccountIds.Contains(item.AccountId))
+                .ToList();
+            if (eligibleAccounts.Count == 0)
+                throw new InvalidOperationException("admin-link-existing-resident-not-found");
+            if (eligibleAccounts.Count != 1)
+                throw new InvalidOperationException("admin-link-existing-resident-ambiguous");
+            linkedResidentAccountId = eligibleAccounts[0].AccountId;
+            person = matchingPeople.Single(item => item.PersonId == eligibleAccounts[0].PersonId);
+        }
 
-        var person = new PersonEntity
+        var personCreated = person is null;
+        if (person is null)
         {
-            PersonId = personId,
-            DisplayName = displayName,
-            PrimaryPhone = normalizedPhone,
-            Whatsapp = normalizedPhone,
-            CreatedAtUtc = now
-        };
-        var account = new UserAccountEntity
+            person = new PersonEntity
+            {
+                PersonId = Guid.NewGuid(),
+                DisplayName = displayName,
+                PrimaryPhone = normalizedPhone,
+                Whatsapp = normalizedPhone,
+                CreatedAtUtc = now
+            };
+            db.Persons.Add(person);
+        }
+
+        var account = linkedResidentAccountId.HasValue
+            ? await db.UserAccounts.SingleOrDefaultAsync(item => item.AccountId == linkedResidentAccountId.Value)
+            : await db.UserAccounts.SingleOrDefaultAsync(item => item.PersonId == person.PersonId);
+        var accountCreated = account is null;
+        if (account is null)
         {
-            AccountId = accountId,
-            PersonId = personId,
-            AccountStatus = 1,
-            MustChangePin = false,
-            NormalizedEmail = AuthHelpers.AdminEmailForPhone(buildingId, normalizedPhone).ToUpperInvariant(),
-            SecurityStamp = Guid.NewGuid().ToString("N"),
-            CreatedAtUtc = now
-        };
-        db.Persons.Add(person);
-        db.UserAccounts.Add(account);
-        db.UserCredentials.Add(new UserCredentialEntity
+            var newAccountId = Guid.NewGuid();
+            account = new UserAccountEntity
+            {
+                AccountId = newAccountId,
+                PersonId = person.PersonId,
+                AccountStatus = 1,
+                MustChangePin = false,
+                NormalizedEmail = AuthHelpers.AdminEmailForPhone(buildingId, normalizedPhone)
+                    .Replace("@building.local", $"-{newAccountId:N}@building.local", StringComparison.Ordinal)
+                    .ToUpperInvariant(),
+                SecurityStamp = Guid.NewGuid().ToString("N"),
+                CreatedAtUtc = now
+            };
+            db.UserAccounts.Add(account);
+        }
+        else if (account.AccountStatus is 2 or 3)
         {
-            CredentialId = Guid.NewGuid(),
-            AccountId = accountId,
-            CredentialType = 0,
-            CredentialHash = _hasher.HashPin(pin),
-            HashAlgorithm = "BCrypt.Net-Next",
-            CreatedAtUtc = now
-        });
-        db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+            throw new InvalidOperationException("admin-existing-account-disabled");
+        }
+        else if (linkExistingResident && account.AccountStatus != 1)
         {
-            RoleAssignmentId = Guid.NewGuid(),
-            AccountId = accountId,
-            RoleKey = "admin",
-            ScopeType = 1,
-            ScopeBuildingId = buildingId,
-            ValidFromUtc = now,
-            GrantedAtUtc = now,
-            GrantedByAccountId = grantedBy,
-            GrantReason = "Administrator account created"
-        });
-        AddPermissionOverrides(db, accountId, new[] { buildingId }, selectedPermissions, grantedBy, now);
+            throw new InvalidOperationException("admin-linked-resident-account-must-be-active");
+        }
+
+        var activeCredentialExists = await db.UserCredentials.AnyAsync(item =>
+            item.AccountId == account.AccountId && item.CredentialType == 0
+            && item.RevokedAtUtc == null && (item.ExpiresAtUtc == null || item.ExpiresAtUtc > now));
+        var credentialCreated = false;
+        if (linkExistingResident && !activeCredentialExists)
+            throw new InvalidOperationException("admin-linked-resident-account-has-no-active-pin");
+        if (!activeCredentialExists)
+        {
+            db.UserCredentials.Add(new UserCredentialEntity
+            {
+                CredentialId = Guid.NewGuid(),
+                AccountId = account.AccountId,
+                CredentialType = 0,
+                CredentialHash = _hasher.HashPin(pin),
+                HashAlgorithm = "BCrypt.Net-Next",
+                CreatedAtUtc = now
+            });
+            account.MustChangePin = false;
+            credentialCreated = true;
+        }
+        account.AccountStatus = 1;
+        account.NormalizedEmail ??= AuthHelpers.AdminEmailForPhone(buildingId, normalizedPhone).Replace("@building.local", $"-{account.AccountId:N}@building.local", StringComparison.Ordinal).ToUpperInvariant();
+        account.SecurityStamp = Guid.NewGuid().ToString("N");
+
+        var adminRole = await db.RoleDefinitions.SingleOrDefaultAsync(item => item.RoleKey == "building-admin");
+        if (adminRole is null)
+            db.RoleDefinitions.Add(new RoleDefinitionEntity
+            {
+                RoleKey = "building-admin", DisplayName = "Building Administrator",
+                IsSystemRole = true, IsActive = true
+            });
+        else if (!adminRole.IsActive)
+            throw new InvalidOperationException("building-admin-role-inactive");
+
+        // If this person already occupies apartments but did not yet have a login,
+        // provision the Resident scopes on the same account instead of creating an
+        // Admin-only identity for someone who is also a resident.
+        var activeOccupancies = await db.ApartmentOccupancies.Where(item =>
+            item.PersonId == person.PersonId && item.ValidFromUtc <= now
+            && (item.ValidToUtc == null || item.ValidToUtc > now)).ToListAsync();
+        if (activeOccupancies.Count > 0)
+        {
+            var residentRole = await db.RoleDefinitions.SingleOrDefaultAsync(item => item.RoleKey == "resident");
+            if (residentRole is null)
+                db.RoleDefinitions.Add(new RoleDefinitionEntity
+                {
+                    RoleKey = "resident", DisplayName = "Resident", IsSystemRole = true, IsActive = true
+                });
+            else if (!residentRole.IsActive)
+                throw new InvalidOperationException("resident-role-inactive");
+
+            foreach (var occupancy in activeOccupancies)
+            {
+                var residentScopeExists = await db.UserRoleAssignments.AnyAsync(item =>
+                    item.AccountId == account.AccountId && item.RoleKey == "resident" && item.ScopeType == 2
+                    && item.ScopeBuildingId == occupancy.BuildingId && item.ScopeApartmentId == occupancy.ApartmentId
+                    && item.RevokedAtUtc == null && item.ValidFromUtc <= now
+                    && (item.ValidToUtc == null || item.ValidToUtc > now));
+                if (!residentScopeExists)
+                {
+                    db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+                    {
+                        RoleAssignmentId = Guid.NewGuid(), AccountId = account.AccountId,
+                        RoleKey = "resident", ScopeType = 2,
+                        ScopeBuildingId = occupancy.BuildingId, ScopeApartmentId = occupancy.ApartmentId,
+                        ValidFromUtc = now, GrantedAtUtc = now, GrantedByAccountId = grantedBy,
+                        GrantReason = "Resident access linked to the shared account during Admin activation"
+                    });
+                }
+            }
+        }
+
+        var assignmentExists = await db.UserRoleAssignments.AnyAsync(item =>
+            item.AccountId == account.AccountId && item.RoleKey == "building-admin"
+            && item.ScopeType == 1 && item.ScopeBuildingId == buildingId
+            && item.RevokedAtUtc == null && item.ValidFromUtc <= now
+            && (item.ValidToUtc == null || item.ValidToUtc > now));
+        if (!assignmentExists)
+        {
+            db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+            {
+                RoleAssignmentId = Guid.NewGuid(),
+                AccountId = account.AccountId,
+                RoleKey = "building-admin",
+                ScopeType = 1,
+                ScopeBuildingId = buildingId,
+                ValidFromUtc = now,
+                GrantedAtUtc = now,
+                GrantedByAccountId = grantedBy,
+                GrantReason = "Administrator access granted"
+            });
+        }
+        AddPermissionOverrides(db, account.AccountId, new[] { buildingId }, selectedPermissions, grantedBy, now);
         db.AuditEvents.Add(CreateAudit(grantedBy, createdBy, buildingId, "admin.create",
-            accountId.ToString("D"), new { accountId, personId, phone = normalizedPhone, permissions = selectedPermissions }, now));
+            account.AccountId.ToString("D"), new
+            {
+                accountId = account.AccountId, personId = person.PersonId, personCreated, accountCreated,
+                credentialCreated, reusedExistingIdentity = !personCreated,
+                phone = normalizedPhone, permissions = selectedPermissions
+            }, now));
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
-        return accountId.ToString("D");
+        return account.AccountId.ToString("D");
     }
 
     /// <summary> Updates account or operational data through UpdateAdminAsync. </summary>
@@ -172,21 +318,40 @@ public sealed class AdminManagementService
         if (account is null || person is null) throw new InvalidOperationException(Loc.T("The_Admin_Does_Not_Exist"));
 
         var assignments = await db.UserRoleAssignments.Where(item => item.AccountId == accountId
-            && item.RoleKey == "admin" && item.ScopeType == 1 && item.RevokedAtUtc == null
+            && (item.RoleKey == "admin" || item.RoleKey == "building-admin") && item.ScopeType == 1
+            && (item.RevokedAtUtc == null || item.RevocationReason == "Administrator account deactivated")
             && item.ValidFromUtc <= now && (item.ValidToUtc == null || item.ValidToUtc > now)).ToListAsync();
         if (assignments.Count == 0) throw new InvalidOperationException(Loc.T("The_Admin_Does_Not_Exist"));
 
-        var duplicatePhone = await db.Persons.AsNoTracking()
-            .Where(item => item.PersonId != person.PersonId && item.PrimaryPhone != null)
-            .Select(item => item.PrimaryPhone).ToListAsync();
-        if (duplicatePhone.Any(value => string.Equals(AuthHelpers.NormalizePhone(value), normalizedPhone, StringComparison.Ordinal)))
-            throw new InvalidOperationException("This phone number is already linked to another person.");
-
+        // Multiple people may legitimately share a contact phone. This update is scoped
+        // to the selected account/person and never merges or rewrites another identity.
         person.DisplayName = displayName;
         person.PrimaryPhone = normalizedPhone;
         person.Whatsapp = normalizedPhone;
         person.UpdatedAtUtc = now;
-        account.AccountStatus = isActive ? (byte)1 : (byte)0;
+        foreach (var assignment in assignments)
+        {
+            if (isActive && assignment.RevokedAtUtc != null
+                && assignment.RevocationReason == "Administrator account deactivated")
+            {
+                assignment.RevokedAtUtc = null;
+                assignment.RevokedByAccountId = null;
+                assignment.RevocationReason = null;
+            }
+            else if (!isActive && assignment.RevokedAtUtc == null)
+            {
+                assignment.RevokedAtUtc = now;
+                assignment.RevokedByAccountId = grantedBy;
+                assignment.RevocationReason = "Administrator account deactivated";
+            }
+        }
+        var hasOtherActiveRole = await db.UserRoleAssignments.AnyAsync(item =>
+            item.AccountId == accountId
+            && item.RoleKey != "admin" && item.RoleKey != "building-admin"
+            && item.RevokedAtUtc == null && item.ValidFromUtc <= now
+            && (item.ValidToUtc == null || item.ValidToUtc > now));
+        var hasActiveAdminRole = isActive;
+        account.AccountStatus = hasActiveAdminRole || hasOtherActiveRole ? (byte)1 : (byte)0;
         account.SecurityStamp = Guid.NewGuid().ToString("N");
         var buildings = assignments.Select(item => item.ScopeBuildingId!).Distinct(StringComparer.Ordinal).ToArray();
         AddPermissionOverrides(db, accountId, buildings, selectedPermissions, grantedBy, now);
@@ -234,9 +399,35 @@ public sealed class AdminManagementService
         await using var db = await _factory.CreateDbContextAsync();
         var account = await db.UserAccounts.SingleOrDefaultAsync(item => item.AccountId == accountId)
             ?? throw new InvalidOperationException(Loc.T("The_Admin_Does_Not_Exist"));
-        account.AccountStatus = activate ? (byte)1 : (byte)0;
+        var assignments = await db.UserRoleAssignments.Where(item => item.AccountId == accountId
+            && (item.RoleKey == "admin" || item.RoleKey == "building-admin") && item.ScopeType == 1
+            && (item.RevokedAtUtc == null || item.RevocationReason == "Administrator account deactivated")
+            && item.ValidFromUtc <= now && (item.ValidToUtc == null || item.ValidToUtc > now)).ToListAsync();
+        if (assignments.Count == 0)
+            throw new InvalidOperationException(Loc.T("The_Admin_Does_Not_Exist"));
+        var actorId = Guid.TryParse(updatedBy, out var parsedActor) ? parsedActor : (Guid?)null;
+        foreach (var assignment in assignments)
+        {
+            if (activate && assignment.RevokedAtUtc != null)
+            {
+                assignment.RevokedAtUtc = null;
+                assignment.RevokedByAccountId = null;
+                assignment.RevocationReason = null;
+            }
+            else if (!activate && assignment.RevokedAtUtc == null)
+            {
+                assignment.RevokedAtUtc = now;
+                assignment.RevokedByAccountId = actorId;
+                assignment.RevocationReason = "Administrator account deactivated";
+            }
+        }
+        var hasOtherActiveRole = await db.UserRoleAssignments.AnyAsync(item => item.AccountId == accountId
+            && item.RoleKey != "admin" && item.RoleKey != "building-admin"
+            && item.RevokedAtUtc == null && item.ValidFromUtc <= now
+            && (item.ValidToUtc == null || item.ValidToUtc > now));
+        account.AccountStatus = activate || hasOtherActiveRole ? (byte)1 : (byte)0;
         account.SecurityStamp = Guid.NewGuid().ToString("N");
-        db.AuditEvents.Add(CreateAudit(Guid.TryParse(updatedBy, out var actorId) ? actorId : null,
+        db.AuditEvents.Add(CreateAudit(actorId,
             updatedBy, null, activate ? "admin.activate" : "admin.deactivate",
             accountId.ToString("D"), new { accountId }, now));
         await db.SaveChangesAsync();
@@ -254,7 +445,9 @@ public sealed class AdminManagementService
         var account = await db.UserAccounts.SingleOrDefaultAsync(item => item.AccountId == accountId)
             ?? throw new InvalidOperationException(Loc.T("The_Admin_Does_Not_Exist"));
         var assignments = await db.UserRoleAssignments.Where(item => item.AccountId == accountId
-            && item.RoleKey == "admin" && item.RevokedAtUtc == null).ToListAsync();
+            && (item.RoleKey == "admin" || item.RoleKey == "building-admin")
+            && (item.RevokedAtUtc == null || item.RevocationReason == "Administrator account deactivated"))
+            .ToListAsync();
         if (assignments.Count == 0) throw new InvalidOperationException(Loc.T("The_Admin_Does_Not_Exist"));
         foreach (var assignment in assignments)
         {
@@ -263,7 +456,7 @@ public sealed class AdminManagementService
             assignment.RevocationReason = "Administrator access removed";
         }
         var hasOtherActiveRole = await db.UserRoleAssignments.AnyAsync(item => item.AccountId == accountId
-            && item.RoleKey != "admin" && item.RevokedAtUtc == null
+            && item.RoleKey != "admin" && item.RoleKey != "building-admin" && item.RevokedAtUtc == null
             && item.ValidFromUtc <= now && (item.ValidToUtc == null || item.ValidToUtc > now));
         if (!hasOtherActiveRole) account.AccountStatus = 0;
         account.SecurityStamp = Guid.NewGuid().ToString("N");
@@ -282,7 +475,7 @@ public sealed class AdminManagementService
         var actorId = Guid.TryParse(updatedBy, out var parsedActor) ? parsedActor : (Guid?)null;
         await using var db = await _factory.CreateDbContextAsync();
         var buildings = await db.UserRoleAssignments.Where(item => item.AccountId == accountId
-            && item.RoleKey == "admin" && item.RevokedAtUtc == null && item.ScopeBuildingId != null)
+            && (item.RoleKey == "admin" || item.RoleKey == "building-admin") && item.RevokedAtUtc == null && item.ScopeBuildingId != null)
             .Select(item => item.ScopeBuildingId!).Distinct().ToArrayAsync();
         if (buildings.Length == 0) return;
         AddPermissionOverrides(db, accountId, buildings, NormalizePermissions(permissions), actorId, now);
@@ -293,7 +486,7 @@ public sealed class AdminManagementService
     }
 
     private static AppUserDoc Map(UserAccountEntity account, PersonEntity person,
-        List<string> buildings, List<string> permissions) => new()
+        List<string> buildings, List<string> permissions, bool adminActive) => new()
     {
         Uid = account.AccountId.ToString("D"),
         Email = account.NormalizedEmail ?? person.PrimaryEmail ?? "",
@@ -303,8 +496,8 @@ public sealed class AdminManagementService
         PhotoUrl = person.PhotoUrl ?? "",
         Role = "admin",
         BuildingIds = buildings,
-        Disabled = account.AccountStatus != 1,
-        IsActive = account.AccountStatus == 1,
+        Disabled = !adminActive,
+        IsActive = adminActive,
         Permissions = permissions,
         LastLoginAt = account.LastLoginAtUtc?.ToString("o"),
         CreatedAt = account.CreatedAtUtc.ToString("o")
@@ -357,7 +550,7 @@ public sealed class AdminManagementService
     {
         if (buildingIds.Count == 0) return new List<string>();
         var basePermissions = await db.RolePermissions.AsNoTracking()
-            .Where(item => item.RoleKey == "admin" && item.Effect == 1)
+            .Where(item => (item.RoleKey == "admin" || item.RoleKey == "building-admin") && item.Effect == 1)
             .Select(item => item.PermissionKey).Distinct().ToListAsync();
         var overrides = await db.AccountPermissionOverrides.AsNoTracking()
             .Where(item => item.AccountId == accountId && item.ScopeType == 1
