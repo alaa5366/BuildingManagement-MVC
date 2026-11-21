@@ -1799,4 +1799,8 @@ Beispiel: Bewohner verreist – leere Wohnung – Wartung</value></data>
   <data name="Mfa_Last_Verified_At_Utc" xml:space="preserve">
     <value>Letzte MFA-Pr?fung (UTC)</value>
   </data>
+  <data name="Admin_Identity_Mode_Notice" xml:space="preserve"><value>Ein neuer Administrator erh?lt standardm??ig einen eigenen Zugang, auch wenn dieselbe Telefonnummer bereits verwendet wird.</value></data>
+  <data name="Link_Existing_Resident_Account" xml:space="preserve"><value>Diesen Administrator mit einem bestehenden Bewohnerkonto derselben Person verkn?pfen</value></data>
+  <data name="Admin_Shared_Phone_Login_Note" xml:space="preserve"><value>Mehrere Administratoren k?nnen dieselbe Telefonnummer verwenden. PIN und Berechtigungen bleiben je Administrator getrennt.</value></data>
+  <data name="Existing_Resident_PIN_Will_Be_Kept" xml:space="preserve"><value>Die aktuelle PIN des ausgew?hlten Bewohnerkontos bleibt erhalten.</value></data>
 </root>

@@ -53,7 +53,8 @@ public sealed class AdminManagementService
                     && x.ValidFromUtc <= now && (x.ValidToUtc == null || x.ValidToUtc > now))
                 .Select(x => x.ScopeBuildingId).Where(x => x != null).Cast<string>()
                 .Distinct(StringComparer.Ordinal).ToList();
-            var permissions = await GetEffectivePermissionsAsync(db, first.Account.AccountId, activeBuildings, now);
+            // Keep the configured permission profile visible for disabled admins too.
+            var permissions = await GetEffectivePermissionsAsync(db, first.Account.AccountId, buildings, now);
             var adminActive = first.Account.AccountStatus == 1 && activeBuildings.Count > 0;
             result.Add(Map(first.Account, first.Person, buildings, permissions, adminActive));
         }
@@ -83,7 +84,8 @@ public sealed class AdminManagementService
         var buildings = assignments.Select(item => item.ScopeBuildingId!).Distinct().ToList();
         var activeBuildings = assignments.Where(item => item.RevokedAtUtc == null)
             .Select(item => item.ScopeBuildingId!).Distinct().ToList();
-        var permissions = await GetEffectivePermissionsAsync(db, accountId, activeBuildings, now);
+        // A disabled administrator still retains a permission profile for review/reactivation.
+        var permissions = await GetEffectivePermissionsAsync(db, accountId, buildings, now);
         var adminActive = record.Account.AccountStatus == 1 && activeBuildings.Count > 0;
         return Map(record.Account, record.Person, buildings, permissions, adminActive);
     }
@@ -91,13 +93,14 @@ public sealed class AdminManagementService
     /// <summary> Creates or saves data through CreateAdminAsync. </summary>
     public async Task<string> CreateAdminAsync(
         string name, string phone, string buildingId, string pin,
-        List<string> permissions, string createdBy)
+        List<string> permissions, string createdBy, bool linkExistingResident = false)
     {
         var displayName = (name ?? "").Trim();
         var normalizedPhone = AuthHelpers.NormalizePhone(phone);
         if (displayName.Length is < 2 or > 160 || string.IsNullOrWhiteSpace(normalizedPhone))
             throw new ArgumentException("A valid administrator name and phone number are required.");
-        if (!IsValidPin(pin)) throw new ArgumentException("PIN must contain 4 to 12 digits.");
+        if (!linkExistingResident && !IsValidPin(pin))
+            throw new ArgumentException("PIN must contain 4 to 12 digits.");
         if (string.IsNullOrWhiteSpace(buildingId) || buildingId.Length > 64)
             throw new ArgumentException("A valid building is required.");
 
@@ -110,49 +113,42 @@ public sealed class AdminManagementService
         var buildingExists = await db.Buildings.AnyAsync(item => item.Id == buildingId);
         if (!buildingExists) throw new InvalidOperationException("The selected building does not exist.");
 
-        // A shared phone reuses the one canonical person/account so a resident can
-        // also administer the building without creating a second login identity.
-        var superAdminPersonIds = await (
-            from userAccountRow in db.UserAccounts.AsNoTracking()
-            join superAdminAssignment in db.UserRoleAssignments.AsNoTracking()
-                on userAccountRow.AccountId equals superAdminAssignment.AccountId
-            where superAdminAssignment.RoleKey == "superadmin" && superAdminAssignment.RevokedAtUtc == null
-            select userAccountRow.PersonId).Distinct().ToListAsync();
-        var phonePeople = await db.Persons.Where(item => !item.IsArchived && item.PrimaryPhone != null
-            && !superAdminPersonIds.Contains(item.PersonId)).ToListAsync();
-        var matchingPeople = phonePeople.Where(item => string.Equals(
-            AuthHelpers.NormalizePhone(item.PrimaryPhone), normalizedPhone, StringComparison.Ordinal)).ToList();
-        PersonEntity? person = matchingPeople.Count == 1 ? matchingPeople[0] : null;
-        if (matchingPeople.Count > 1)
+        PersonEntity? person = null;
+        Guid? linkedResidentAccountId = null;
+        if (linkExistingResident)
         {
+            var matchingPeople = await db.Persons
+                .Where(item => !item.IsArchived && item.PrimaryPhone != null)
+                .ToListAsync();
+            matchingPeople = matchingPeople.Where(item => string.Equals(
+                AuthHelpers.NormalizePhone(item.PrimaryPhone), normalizedPhone, StringComparison.Ordinal)).ToList();
             var matchingPersonIds = matchingPeople.Select(item => item.PersonId).ToHashSet();
             var matchingAccounts = await db.UserAccounts.AsNoTracking()
                 .Where(item => matchingPersonIds.Contains(item.PersonId)).ToListAsync();
             var matchingAccountIds = matchingAccounts.Select(item => item.AccountId).ToHashSet();
             var activeAssignments = await db.UserRoleAssignments.AsNoTracking()
-                .Where(item => matchingAccountIds.Contains(item.AccountId) && item.RevokedAtUtc == null
-                    && item.ValidFromUtc <= now && (item.ValidToUtc == null || item.ValidToUtc > now))
+                .Where(item => matchingAccountIds.Contains(item.AccountId)
+                    && item.RevokedAtUtc == null && item.ValidFromUtc <= now
+                    && (item.ValidToUtc == null || item.ValidToUtc > now))
                 .ToListAsync();
-            var credentials = await db.UserCredentials.AsNoTracking()
-                .Where(item => matchingAccountIds.Contains(item.AccountId) && item.CredentialType == 0
-                    && item.RevokedAtUtc == null && (item.ExpiresAtUtc == null || item.ExpiresAtUtc > now))
-                .ToListAsync();
-            person = matchingPeople
-                .OrderByDescending(candidate => matchingAccounts.Any(item => item.PersonId == candidate.PersonId))
-                .ThenByDescending(candidate => activeAssignments.Count(item =>
-                    matchingAccounts.Any(account => account.PersonId == candidate.PersonId && account.AccountId == item.AccountId)
-                    && item.RoleKey == "resident" && item.ScopeType == 2))
-                .ThenByDescending(candidate => activeAssignments.Count(item =>
-                    matchingAccounts.Any(account => account.PersonId == candidate.PersonId && account.AccountId == item.AccountId)
-                    && (item.RoleKey == "admin" || item.RoleKey == "building-admin")))
-                .ThenByDescending(candidate => matchingAccounts.Any(item =>
-                    item.PersonId == candidate.PersonId && item.AccountStatus == 1))
-                .ThenByDescending(candidate => credentials.Count(item =>
-                    matchingAccounts.Any(account => account.PersonId == candidate.PersonId && account.AccountId == item.AccountId)))
-                .ThenBy(candidate => candidate.CreatedAtUtc)
-                .ThenBy(candidate => candidate.PersonId)
-                .First();
+            var eligibleAccountIds = activeAssignments
+                .Where(item => item.RoleKey == "resident" && item.ScopeType == 2)
+                .Select(item => item.AccountId).ToHashSet();
+            var alreadyAdminAccountIds = activeAssignments
+                .Where(item => item.RoleKey == "admin" || item.RoleKey == "building-admin" || item.RoleKey == "superadmin")
+                .Select(item => item.AccountId).ToHashSet();
+            var eligibleAccounts = matchingAccounts
+                .Where(item => eligibleAccountIds.Contains(item.AccountId)
+                    && !alreadyAdminAccountIds.Contains(item.AccountId))
+                .ToList();
+            if (eligibleAccounts.Count == 0)
+                throw new InvalidOperationException("admin-link-existing-resident-not-found");
+            if (eligibleAccounts.Count != 1)
+                throw new InvalidOperationException("admin-link-existing-resident-ambiguous");
+            linkedResidentAccountId = eligibleAccounts[0].AccountId;
+            person = matchingPeople.Single(item => item.PersonId == eligibleAccounts[0].PersonId);
         }
+
         var personCreated = person is null;
         if (person is null)
         {
@@ -167,17 +163,22 @@ public sealed class AdminManagementService
             db.Persons.Add(person);
         }
 
-        var account = await db.UserAccounts.SingleOrDefaultAsync(item => item.PersonId == person.PersonId);
+        var account = linkedResidentAccountId.HasValue
+            ? await db.UserAccounts.SingleOrDefaultAsync(item => item.AccountId == linkedResidentAccountId.Value)
+            : await db.UserAccounts.SingleOrDefaultAsync(item => item.PersonId == person.PersonId);
         var accountCreated = account is null;
         if (account is null)
         {
+            var newAccountId = Guid.NewGuid();
             account = new UserAccountEntity
             {
-                AccountId = Guid.NewGuid(),
+                AccountId = newAccountId,
                 PersonId = person.PersonId,
                 AccountStatus = 1,
                 MustChangePin = false,
-                NormalizedEmail = AuthHelpers.AdminEmailForPhone(buildingId, normalizedPhone).ToUpperInvariant(),
+                NormalizedEmail = AuthHelpers.AdminEmailForPhone(buildingId, normalizedPhone)
+                    .Replace("@building.local", $"-{newAccountId:N}@building.local", StringComparison.Ordinal)
+                    .ToUpperInvariant(),
                 SecurityStamp = Guid.NewGuid().ToString("N"),
                 CreatedAtUtc = now
             };
@@ -187,11 +188,17 @@ public sealed class AdminManagementService
         {
             throw new InvalidOperationException("admin-existing-account-disabled");
         }
+        else if (linkExistingResident && account.AccountStatus != 1)
+        {
+            throw new InvalidOperationException("admin-linked-resident-account-must-be-active");
+        }
 
         var activeCredentialExists = await db.UserCredentials.AnyAsync(item =>
             item.AccountId == account.AccountId && item.CredentialType == 0
             && item.RevokedAtUtc == null && (item.ExpiresAtUtc == null || item.ExpiresAtUtc > now));
         var credentialCreated = false;
+        if (linkExistingResident && !activeCredentialExists)
+            throw new InvalidOperationException("admin-linked-resident-account-has-no-active-pin");
         if (!activeCredentialExists)
         {
             db.UserCredentials.Add(new UserCredentialEntity
@@ -207,7 +214,7 @@ public sealed class AdminManagementService
             credentialCreated = true;
         }
         account.AccountStatus = 1;
-        account.NormalizedEmail ??= AuthHelpers.AdminEmailForPhone(buildingId, normalizedPhone).ToUpperInvariant();
+        account.NormalizedEmail ??= AuthHelpers.AdminEmailForPhone(buildingId, normalizedPhone).Replace("@building.local", $"-{account.AccountId:N}@building.local", StringComparison.Ordinal).ToUpperInvariant();
         account.SecurityStamp = Guid.NewGuid().ToString("N");
 
         var adminRole = await db.RoleDefinitions.SingleOrDefaultAsync(item => item.RoleKey == "building-admin");
@@ -316,22 +323,8 @@ public sealed class AdminManagementService
             && item.ValidFromUtc <= now && (item.ValidToUtc == null || item.ValidToUtc > now)).ToListAsync();
         if (assignments.Count == 0) throw new InvalidOperationException(Loc.T("The_Admin_Does_Not_Exist"));
 
-        // A shared phone is accepted during role assignment (CreateAdminAsync reuses
-        // the canonical identity). A profile change cannot silently merge two existing people.
-        var superAdminPersonIdsForPhoneCheck = await (
-            from userAccountRow in db.UserAccounts.AsNoTracking()
-            join superAdminAssignment in db.UserRoleAssignments.AsNoTracking()
-                on userAccountRow.AccountId equals superAdminAssignment.AccountId
-            where superAdminAssignment.RoleKey == "superadmin" && superAdminAssignment.RevokedAtUtc == null
-            select userAccountRow.PersonId).Distinct().ToListAsync();
-        var phoneOwners = await db.Persons.AsNoTracking()
-            .Where(item => item.PersonId != person.PersonId && !item.IsArchived
-                && item.PrimaryPhone != null && !superAdminPersonIdsForPhoneCheck.Contains(item.PersonId))
-            .Select(item => item.PrimaryPhone).ToListAsync();
-        if (phoneOwners.Any(value => string.Equals(
-            AuthHelpers.NormalizePhone(value), normalizedPhone, StringComparison.Ordinal)))
-            throw new InvalidOperationException("admin-phone-change-requires-identity-resolution");
-
+        // Multiple people may legitimately share a contact phone. This update is scoped
+        // to the selected account/person and never merges or rewrites another identity.
         person.DisplayName = displayName;
         person.PrimaryPhone = normalizedPhone;
         person.Whatsapp = normalizedPhone;
@@ -452,7 +445,9 @@ public sealed class AdminManagementService
         var account = await db.UserAccounts.SingleOrDefaultAsync(item => item.AccountId == accountId)
             ?? throw new InvalidOperationException(Loc.T("The_Admin_Does_Not_Exist"));
         var assignments = await db.UserRoleAssignments.Where(item => item.AccountId == accountId
-            && (item.RoleKey == "admin" || item.RoleKey == "building-admin") && item.RevokedAtUtc == null).ToListAsync();
+            && (item.RoleKey == "admin" || item.RoleKey == "building-admin")
+            && (item.RevokedAtUtc == null || item.RevocationReason == "Administrator account deactivated"))
+            .ToListAsync();
         if (assignments.Count == 0) throw new InvalidOperationException(Loc.T("The_Admin_Does_Not_Exist"));
         foreach (var assignment in assignments)
         {

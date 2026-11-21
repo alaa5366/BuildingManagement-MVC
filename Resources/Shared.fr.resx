@@ -5535,4 +5535,8 @@ Cette opération peut prendre quelques secondes.</value>
   <data name="Mfa_Last_Verified_At_Utc" xml:space="preserve">
     <value>Derni?re v?rification MFA (UTC)</value>
   </data>
+  <data name="Admin_Identity_Mode_Notice" xml:space="preserve"><value>Un nouvel administrateur re?oit par d?faut un compte de connexion distinct, m?me si un autre compte utilise le m?me num?ro.</value></data>
+  <data name="Link_Existing_Resident_Account" xml:space="preserve"><value>Associer cet administrateur ? un compte r?sident existant appartenant ? la m?me personne</value></data>
+  <data name="Admin_Shared_Phone_Login_Note" xml:space="preserve"><value>Plusieurs administrateurs peuvent partager un num?ro. Chacun conserve son propre code PIN et ses autorisations.</value></data>
+  <data name="Existing_Resident_PIN_Will_Be_Kept" xml:space="preserve"><value>Le code PIN actuel du r?sident s?lectionn? sera conserv?.</value></data>
 </root>

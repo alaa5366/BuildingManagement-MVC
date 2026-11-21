@@ -38,12 +38,24 @@ public class AdminsController : Controller
     /// <summary>
     /// Shows the main page of the admins screen.
     /// </summary>
-    public IActionResult Index(string? buildingId, int page = 1, int pageSize = 50)
+    public async Task<IActionResult> Index(string? buildingId, int page = 1, int pageSize = 50)
     {
-        // The legacy Users table has been retired. Keep the old URL as a compatibility
-        // entry point, but send administrators to the canonical UserAccounts inventory.
-        // Do not fall back to recreating or querying the retired Users table.
-        return RedirectToAction("Index", "AccountManagement");
+        if (User.HasClaim("impersonated", "true")) return Forbid();
+        pageSize = Math.Clamp(pageSize, 10, 100);
+        var admins = await _admins.GetAdminsAsync(string.IsNullOrWhiteSpace(buildingId) ? null : buildingId.Trim());
+        var totalItems = admins.Count;
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
+        page = Math.Clamp(page, 1, totalPages);
+        ViewBag.Buildings = await _buildings.GetSummariesAsync();
+        ViewBag.SelectedBuildingId = buildingId;
+        ViewBag.RouteValues = string.IsNullOrWhiteSpace(buildingId)
+            ? new Dictionary<string, string>()
+            : new Dictionary<string, string> { ["buildingId"] = buildingId };
+        return View(new PagedResult<AppUserDoc>
+        {
+            Items = admins.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
+            CurrentPage = page, PageSize = pageSize, TotalItems = totalItems
+        });
     }
 
     /// <summary>
@@ -69,10 +81,11 @@ public class AdminsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
-        string name, string phone, string buildingId, string pin, List<string> permissions)
+        string name, string phone, string buildingId, string pin, List<string> permissions,
+        bool linkExistingResident = false)
     {
         if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(phone) ||
-            string.IsNullOrWhiteSpace(buildingId) || string.IsNullOrWhiteSpace(pin))
+            string.IsNullOrWhiteSpace(buildingId) || (!linkExistingResident && string.IsNullOrWhiteSpace(pin)))
         {
             TempData["Error"] = Loc.T("All_Fields_Are_Required");
             ViewBag.Buildings = await _buildings.GetSummariesAsync();
@@ -82,7 +95,8 @@ public class AdminsController : Controller
 
         try
         {
-            await _admins.CreateAdminAsync(name, phone, buildingId, pin, permissions ?? new(), CurrentUserId);
+            await _admins.CreateAdminAsync(name, phone, buildingId, pin, permissions ?? new(),
+                CurrentUserId, linkExistingResident);
             TempData["Message"] = Loc.T("Admin_Created_Successfully");
             return RedirectToAction(nameof(Index));
         }

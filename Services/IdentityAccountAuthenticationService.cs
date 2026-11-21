@@ -193,15 +193,10 @@ public sealed class IdentityAccountAuthenticationService
                 .ToListAsync(cancellationToken);
             var phonePersonMatches = phonePeople.Count(person =>
                 string.Equals(AuthHelpers.NormalizePhone(person.PrimaryPhone), phone, StringComparison.Ordinal));
-            if (phonePersonMatches > 1)
-            {
-                // Never disclose the duplicated number or matching people in the login response/log.
-                _logger?.LogWarning(
-                    "Phone sign-in blocked: normalized primary phone matches {MatchCount} non-SuperAdmin person records.",
-                    phonePersonMatches);
-                return AuthResult.Fail("wrong-credentials");
-            }
-            targetPersonMatchesPhone = phonePersonMatches == 1;
+            // A shared contact phone is not an identity key. Allow PIN verification to
+            // disambiguate independent accounts; reject only when zero or multiple
+            // accounts validate the supplied credential.
+            targetPersonMatchesPhone = phonePersonMatches > 0;
         }
 
         var matches = new List<(UserAccountEntity Account, PersonEntity Person)>();
@@ -229,33 +224,32 @@ public sealed class IdentityAccountAuthenticationService
             return targetPersonMatchesPhone
                 ? AuthResult.Fail("wrong-credentials")
                 : null;
-        if (matches.Count != 1) return AuthResult.Fail("wrong-credentials");
-
-        var match = matches[0];
-        var hasSuperAdminAssignment = await db.UserRoleAssignments.AsNoTracking().AnyAsync(item =>
-            item.AccountId == match.Account.AccountId && item.RoleKey == "superadmin" && item.RevokedAtUtc == null,
-            cancellationToken);
-        if (hasSuperAdminAssignment || match.Account.AccountStatus != 1 || match.Person.IsArchived)
-            return AuthResult.Fail("wrong-credentials");
 
         var now = DateTime.UtcNow;
-
-        // Do not let a newer expired/revoked credential shadow an older still-valid
-        // credential. Credential material is opaque: the submitted value is never trimmed.
+        var candidateAccountIds = matches.Select(item => item.Account.AccountId).ToArray();
+        // Verify the submitted PIN against each independent account sharing this phone.
+        // Authentication succeeds only when exactly one account validates it.
         var credentials = await db.UserCredentials.AsNoTracking()
-            .Where(item => item.AccountId == match.Account.AccountId
+            .Where(item => candidateAccountIds.Contains(item.AccountId)
                 && item.CredentialType == 0
                 && item.RevokedAtUtc == null
                 && (item.ExpiresAtUtc == null || item.ExpiresAtUtc > now))
             .OrderByDescending(item => item.CreatedAtUtc)
-            .Select(item => new { item.CredentialHash, item.HashAlgorithm })
-            .Take(8)
+            .Select(item => new { item.AccountId, item.CredentialHash, item.HashAlgorithm })
             .ToListAsync(cancellationToken);
 
-        var credentialValid = credentials.Any(item =>
-            (item.HashAlgorithm == "BCrypt.Net-Next" || item.HashAlgorithm == "bcrypt-v1") &&
-            _hasher.Verify(credential, item.CredentialHash));
-        if (!credentialValid)
+        var credentialMatches = matches.Where(candidate => credentials.Any(item =>
+            item.AccountId == candidate.Account.AccountId
+            && (item.HashAlgorithm == "BCrypt.Net-Next" || item.HashAlgorithm == "bcrypt-v1")
+            && _hasher.Verify(credential, item.CredentialHash))).ToList();
+        if (credentialMatches.Count != 1)
+            return AuthResult.Fail("wrong-credentials");
+
+        var match = credentialMatches[0];
+        var hasSuperAdminAssignment = await db.UserRoleAssignments.AsNoTracking().AnyAsync(item =>
+            item.AccountId == match.Account.AccountId && item.RoleKey == "superadmin" && item.RevokedAtUtc == null,
+            cancellationToken);
+        if (hasSuperAdminAssignment || match.Account.AccountStatus != 1 || match.Person.IsArchived)
             return AuthResult.Fail("wrong-credentials");
 
         var occupancies = await db.ApartmentOccupancies.AsNoTracking()
@@ -526,9 +520,21 @@ public sealed class IdentityAccountAuthenticationService
             .Select(group => group.First())
             .ToList();
         if (matchingCandidates.Count == 0) return null;
-        if (matchingCandidates.Count != 1) return AuthResult.Fail("wrong-credentials");
 
-        var match = matchingCandidates[0];
+        var candidateAccountIds = matchingCandidates.Select(candidate => candidate.Account.AccountId).ToArray();
+        var candidateCredentials = await db.UserCredentials.AsNoTracking()
+            .Where(item => candidateAccountIds.Contains(item.AccountId) && item.CredentialType == 0
+                && item.RevokedAtUtc == null && (item.ExpiresAtUtc == null || item.ExpiresAtUtc > now))
+            .OrderByDescending(item => item.CreatedAtUtc)
+            .Select(item => new { item.AccountId, item.CredentialHash, item.HashAlgorithm })
+            .ToListAsync(cancellationToken);
+        var credentialMatches = matchingCandidates.Where(candidate => candidateCredentials.Any(item =>
+            item.AccountId == candidate.Account.AccountId
+            && (item.HashAlgorithm == "BCrypt.Net-Next" || item.HashAlgorithm == "bcrypt-v1")
+            && _hasher.Verify(credential, item.CredentialHash))).ToList();
+        if (credentialMatches.Count != 1) return AuthResult.Fail("wrong-credentials");
+
+        var match = credentialMatches[0];
         var hasSuperAdminRole = await db.UserRoleAssignments.AsNoTracking().AnyAsync(
             assignment => assignment.AccountId == match.Account.AccountId
                 && assignment.RoleKey == "superadmin" && assignment.RevokedAtUtc == null,
@@ -549,18 +555,6 @@ public sealed class IdentityAccountAuthenticationService
             return AuthResult.Fail("wrong-credentials");
         if (match.Account.AccountStatus != 1 || match.Person.IsArchived)
             return AuthResult.Fail("wrong-credentials");
-
-        var credentials = await db.UserCredentials.AsNoTracking()
-            .Where(item => item.AccountId == match.Account.AccountId && item.CredentialType == 0
-                && item.RevokedAtUtc == null && (item.ExpiresAtUtc == null || item.ExpiresAtUtc > now))
-            .OrderByDescending(item => item.CreatedAtUtc)
-            .Select(item => new { item.CredentialHash, item.HashAlgorithm })
-            .Take(8)
-            .ToListAsync(cancellationToken);
-        var valid = credentials.Any(item =>
-            (item.HashAlgorithm == "BCrypt.Net-Next" || item.HashAlgorithm == "bcrypt-v1")
-            && _hasher.Verify(credential, item.CredentialHash));
-        if (!valid) return AuthResult.Fail("wrong-credentials");
 
         var scopedBuildings = buildingId == null ? adminAssignments : new List<string> { buildingId };
         var basePermissions = await db.RolePermissions.AsNoTracking()

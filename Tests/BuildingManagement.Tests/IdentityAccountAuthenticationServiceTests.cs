@@ -347,6 +347,103 @@ public sealed class IdentityAccountAuthenticationServiceTests
     }
 
     [Fact]
+    public async Task AuthenticateResidentAsync_DisambiguatesIndependentResidentAccountsSharingPhoneByPin()
+    {
+        var factory = new TestContextFactory();
+        var hasher = new BcryptPasswordHasher();
+        var now = DateTime.UtcNow;
+        var firstAccountId = Guid.NewGuid();
+        var secondAccountId = Guid.NewGuid();
+        var firstPersonId = Guid.NewGuid();
+        var secondPersonId = Guid.NewGuid();
+
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            db.RoleDefinitions.Add(new RoleDefinitionEntity
+            {
+                RoleKey = "resident", DisplayName = "Resident", IsActive = true
+            });
+            db.Persons.AddRange(
+                new PersonEntity
+                {
+                    PersonId = firstPersonId, DisplayName = "Resident One",
+                    PrimaryPhone = "+201119221000", CreatedAtUtc = now
+                },
+                new PersonEntity
+                {
+                    PersonId = secondPersonId, DisplayName = "Resident Two",
+                    PrimaryPhone = "01119221000", CreatedAtUtc = now
+                });
+            db.UserAccounts.AddRange(
+                new UserAccountEntity
+                {
+                    AccountId = firstAccountId, PersonId = firstPersonId, AccountStatus = 1,
+                    SecurityStamp = "resident-one-stamp", CreatedAtUtc = now
+                },
+                new UserAccountEntity
+                {
+                    AccountId = secondAccountId, PersonId = secondPersonId, AccountStatus = 1,
+                    SecurityStamp = "resident-two-stamp", CreatedAtUtc = now
+                });
+            db.UserRoleAssignments.AddRange(
+                new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(), AccountId = firstAccountId, RoleKey = "resident",
+                    ScopeType = 2, ScopeBuildingId = "building-1", ScopeApartmentId = "apt-1",
+                    ValidFromUtc = now.AddMinutes(-1), GrantedAtUtc = now.AddMinutes(-1)
+                },
+                new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(), AccountId = secondAccountId, RoleKey = "resident",
+                    ScopeType = 2, ScopeBuildingId = "building-1", ScopeApartmentId = "apt-2",
+                    ValidFromUtc = now.AddMinutes(-1), GrantedAtUtc = now.AddMinutes(-1)
+                });
+            db.ApartmentOccupancies.AddRange(
+                new ApartmentOccupancyEntity
+                {
+                    OccupancyId = Guid.NewGuid(), BuildingId = "building-1", ApartmentId = "apt-1",
+                    PersonId = firstPersonId, OccupancyType = 1, IsPrimary = true,
+                    ValidFromUtc = now.AddDays(-1), RecordedAtUtc = now.AddDays(-1)
+                },
+                new ApartmentOccupancyEntity
+                {
+                    OccupancyId = Guid.NewGuid(), BuildingId = "building-1", ApartmentId = "apt-2",
+                    PersonId = secondPersonId, OccupancyType = 1, IsPrimary = true,
+                    ValidFromUtc = now.AddDays(-1), RecordedAtUtc = now.AddDays(-1)
+                });
+            db.UserCredentials.AddRange(
+                new UserCredentialEntity
+                {
+                    CredentialId = Guid.NewGuid(), AccountId = firstAccountId, CredentialType = 0,
+                    CredentialHash = hasher.HashPin("135790"), HashAlgorithm = "BCrypt.Net-Next",
+                    CreatedAtUtc = now
+                },
+                new UserCredentialEntity
+                {
+                    CredentialId = Guid.NewGuid(), AccountId = secondAccountId, CredentialType = 0,
+                    CredentialHash = hasher.HashPin("246802"), HashAlgorithm = "BCrypt.Net-Next",
+                    CreatedAtUtc = now
+                });
+            await db.SaveChangesAsync();
+        }
+
+        var service = new IdentityAccountAuthenticationService(factory, hasher);
+        var firstLogin = await service.AuthenticateResidentAsync("01119221000", "135790", "building-1", "apt-1");
+        var secondLogin = await service.AuthenticateResidentAsync("+201119221000", "246802", "building-1", "apt-2");
+        var ambiguousPin = await service.AuthenticateResidentAsync("01119221000", "000000", "building-1");
+
+        Assert.NotNull(firstLogin);
+        Assert.True(firstLogin.Success);
+        Assert.Equal(firstAccountId.ToString("D"), firstLogin.Uid);
+        Assert.NotNull(secondLogin);
+        Assert.True(secondLogin.Success);
+        Assert.Equal(secondAccountId.ToString("D"), secondLogin.Uid);
+        Assert.NotNull(ambiguousPin);
+        Assert.False(ambiguousPin.Success);
+        Assert.Equal("wrong-credentials", ambiguousPin.Error);
+    }
+
+    [Fact]
     public async Task AuthenticateResidentAsync_DoesNotProvisionWhenPhoneIsAmbiguousAcrossPeople()
     {
         var factory = new TestContextFactory();

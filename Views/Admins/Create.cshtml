@@ -26,6 +26,15 @@
             <input name="phone" class="form-control" required />
         </div>
 
+        <div class="alert alert-info">
+            @Loc.T("Admin_Identity_Mode_Notice")
+        </div>
+
+        <div class="form-check mb-3">
+            <input id="linkExistingResident" type="checkbox" name="linkExistingResident" value="true" class="form-check-input" />
+            <label class="form-check-label" for="linkExistingResident">@Loc.T("Link_Existing_Resident_Account")</label>
+        </div>
+
         <div class="mb-3">
             <label class="form-label">@Loc.T("Building")</label>
             <select name="buildingId" class="form-select" required>
@@ -39,7 +48,8 @@
 
         <div class="mb-3">
             <label class="form-label">PIN</label>
-            <input name="pin" type="password" class="form-control" required />
+            <input id="adminPin" name="pin" type="password" class="form-control" required autocomplete="new-password" />
+            <small id="adminPinNote" class="form-text text-muted">@Loc.T("Admin_Shared_Phone_Login_Note")</small>
         </div>
 
         <div class="mb-3">
@@ -60,3 +70,22 @@
         <a asp-action="Index" class="btn btn-secondary">@Loc.T("Cancel")</a>
     </form>
 </div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const linkExisting = document.getElementById('linkExistingResident');
+            const pin = document.getElementById('adminPin');
+            const note = document.getElementById('adminPinNote');
+            const updatePinRequirement = () => {
+                pin.required = !linkExisting.checked;
+                pin.disabled = linkExisting.checked;
+                note.textContent = linkExisting.checked
+                    ? '@Loc.Js("Existing_Resident_PIN_Will_Be_Kept")'
+                    : '@Loc.Js("Admin_Shared_Phone_Login_Note")';
+            };
+            linkExisting.addEventListener('change', updatePinRequirement);
+            updatePinRequirement();
+        })();
+    </script>
+}

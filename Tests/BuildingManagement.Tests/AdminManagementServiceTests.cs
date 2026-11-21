@@ -37,13 +37,20 @@ public sealed class AdminManagementServiceTests
             });
             db.UserAccounts.Add(new UserAccountEntity
             {
-                AccountId = accountId, PersonId = personId, AccountStatus = 0,
-                MustChangePin = true, SecurityStamp = "pending-resident", CreatedAtUtc = now
+                AccountId = accountId, PersonId = personId, AccountStatus = 1,
+                MustChangePin = false, SecurityStamp = "resident-active", CreatedAtUtc = now
             });
             db.RoleDefinitions.Add(new RoleDefinitionEntity
             {
                 RoleKey = "resident", DisplayName = "Resident", IsSystemRole = true, IsActive = true
             });
+            db.UserCredentials.Add(new UserCredentialEntity
+            {
+                CredentialId = Guid.NewGuid(), AccountId = accountId, CredentialType = 0,
+                CredentialHash = hasher.HashPin("246810"), HashAlgorithm = "BCrypt.Net-Next",
+                CreatedAtUtc = now
+            });
+
             db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
             {
                 RoleAssignmentId = Guid.NewGuid(), AccountId = accountId, RoleKey = "resident",
@@ -106,7 +113,8 @@ public sealed class AdminManagementServiceTests
         var service = new AdminManagementService(factory, hasher);
         var returnedAccountId = await service.CreateAdminAsync(
             "Resident and Admin", "01000000123", "building-1", "583921",
-            new List<string> { AdminPermissions.ManageResidents }, "superadmin-test");
+            new List<string> { AdminPermissions.ManageResidents }, "superadmin-test",
+            linkExistingResident: true);
 
         Assert.Equal(accountId.ToString("D"), returnedAccountId);
 
@@ -129,11 +137,11 @@ public sealed class AdminManagementServiceTests
 
         var authentication = new IdentityAccountAuthenticationService(factory, hasher);
         var residentLogin = await authentication.AuthenticateResidentAsync(
-            "01000000123", "583921", "building-1", "apt-12");
+            "01000000123", "246810", "building-1", "apt-12");
         var secondApartmentLogin = await authentication.AuthenticateResidentAsync(
-            "01000000123", "583921", "building-1", "apt-13");
+            "01000000123", "246810", "building-1", "apt-13");
         var adminLogin = await authentication.AuthenticateAdminAsync(
-            "01000000123", "583921", "building-1");
+            "01000000123", "246810", "building-1");
 
         Assert.NotNull(residentLogin);
         Assert.True(residentLogin.Success);
@@ -150,9 +158,9 @@ public sealed class AdminManagementServiceTests
 
         await service.DeactivateAsync(accountId.ToString("D"), "superadmin-test");
         var residentAfterAdminDeactivation = await authentication.AuthenticateResidentAsync(
-            "01000000123", "583921", "building-1", "apt-12");
+            "01000000123", "246810", "building-1", "apt-12");
         var adminAfterDeactivation = await authentication.AuthenticateAdminAsync(
-            "01000000123", "583921", "building-1");
+            "01000000123", "246810", "building-1");
         var disabledAdmin = await service.GetAdminAsync(accountId.ToString("D"));
 
         Assert.NotNull(residentAfterAdminDeactivation);
@@ -163,9 +171,74 @@ public sealed class AdminManagementServiceTests
 
         await service.ActivateAsync(accountId.ToString("D"), "superadmin-test");
         var adminAfterReactivation = await authentication.AuthenticateAdminAsync(
-            "01000000123", "583921", "building-1");
+            "01000000123", "246810", "building-1");
         Assert.NotNull(adminAfterReactivation);
         Assert.True(adminAfterReactivation.Success);
+    }
+
+    [Fact]
+    public async Task CreateAdminAsync_CreatesIndependentAccountsAndPermissionsForAdminsSharingPhone()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options;
+        var factory = new TestFactory(options);
+        var hasher = new BcryptPasswordHasher();
+        await using (var db = new AppDbContext(options))
+        {
+            db.Buildings.Add(new BuildingEntity { Id = "building-1", Name = "Test Building", BuildingNumber = "1" });
+            await db.SaveChangesAsync();
+        }
+
+        var service = new AdminManagementService(factory, hasher);
+        var firstId = await service.CreateAdminAsync(
+            "First Administrator", "01119221000", "building-1", "135790",
+            new List<string> { AdminPermissions.ManageResidents }, "superadmin-test");
+        var secondId = await service.CreateAdminAsync(
+            "Second Administrator", "01119221000", "building-1", "246802",
+            new List<string> { AdminPermissions.ManageWallet }, "superadmin-test");
+
+        Assert.NotEqual(firstId, secondId);
+        var admins = await service.GetAdminsAsync("building-1");
+        Assert.Equal(2, admins.Count);
+        Assert.Contains(admins, item => item.Uid == firstId
+            && item.Permissions.Contains(AdminPermissions.ManageResidents)
+            && !item.Permissions.Contains(AdminPermissions.ManageWallet));
+        Assert.Contains(admins, item => item.Uid == secondId
+            && item.Permissions.Contains(AdminPermissions.ManageWallet)
+            && !item.Permissions.Contains(AdminPermissions.ManageResidents));
+
+        var authentication = new IdentityAccountAuthenticationService(factory, hasher);
+        var firstLogin = await authentication.AuthenticateAdminAsync("01119221000", "135790", "building-1");
+        var secondLogin = await authentication.AuthenticateAdminAsync("01119221000", "246802", "building-1");
+        Assert.NotNull(firstLogin);
+        Assert.True(firstLogin.Success);
+        Assert.Equal(firstId, firstLogin.Uid);
+        Assert.Contains(AdminPermissions.ManageResidents, firstLogin.Permissions);
+        Assert.DoesNotContain(AdminPermissions.ManageWallet, firstLogin.Permissions);
+        Assert.NotNull(secondLogin);
+        Assert.True(secondLogin.Success);
+        Assert.Equal(secondId, secondLogin.Uid);
+        Assert.Contains(AdminPermissions.ManageWallet, secondLogin.Permissions);
+        Assert.DoesNotContain(AdminPermissions.ManageResidents, secondLogin.Permissions);
+
+        await service.DeactivateAsync(firstId, "superadmin-test");
+        var disabledFirstLogin = await authentication.AuthenticateAdminAsync("01119221000", "135790", "building-1");
+        var activeSecondLogin = await authentication.AuthenticateAdminAsync("01119221000", "246802", "building-1");
+        Assert.NotNull(disabledFirstLogin);
+        Assert.False(disabledFirstLogin.Success);
+        Assert.NotNull(activeSecondLogin);
+        Assert.True(activeSecondLogin.Success);
+        Assert.Equal(secondId, activeSecondLogin.Uid);
+
+        var retainedDisabledAdmin = await service.GetAdminAsync(firstId);
+        Assert.NotNull(retainedDisabledAdmin);
+        Assert.False(retainedDisabledAdmin.IsActive);
+        Assert.Contains(AdminPermissions.ManageResidents, retainedDisabledAdmin.Permissions);
+        await service.DeleteAsync(firstId, "superadmin-test");
+        Assert.Null(await service.GetAdminAsync(firstId));
+        Assert.NotNull(await service.GetAdminAsync(secondId));
     }
 
     private sealed class TestFactory : IDbContextFactory<AppDbContext>
