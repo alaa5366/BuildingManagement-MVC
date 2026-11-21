@@ -1,4 +1,4 @@
-﻿﻿using BuildingManagementMvc.Data.Entities;
+﻿using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Models;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -28,6 +28,7 @@ public class AccountController : Controller
     private readonly QrGeneratorService _qrGenerator;
     private readonly TargetQrService _targetQr;
     private readonly ILogger<AccountController> _log;
+    private readonly bool _requireAdministratorMfa;
     private string? ClientIp => HttpContext.Connection.RemoteIpAddress?.ToString();
     // مفتاح قفل موحّد لكل طرق الدخول: الرقم بعد التطبيع (0100.. = +20100.. = 20100..) أو الإيميل
     private static string AcctKey(string? id)
@@ -50,7 +51,8 @@ public class AccountController : Controller
         TwoFactorService twoFactor,
         QrGeneratorService qrGenerator,
         TargetQrService targetQr,
-        ILogger<AccountController> logger)
+        ILogger<AccountController> logger,
+        IConfiguration? configuration = null)
     {
         _identityAuth = identityAuth;
         _buildings = buildings;
@@ -59,6 +61,7 @@ public class AccountController : Controller
         _qrGenerator = qrGenerator;
         _targetQr = targetQr;
         _log = logger;
+        _requireAdministratorMfa = configuration?.GetValue("Security:RequireAdministratorMfa", true) ?? true;
     }
 
     /// <summary>
@@ -315,17 +318,22 @@ public class AccountController : Controller
         }
 
         _throttle.Reset(throttleKey);
-        if (authenticatedContexts.Any(result => result.MustChangePin))
-        {
-            var pinChangeResult = authenticatedContexts.FirstOrDefault(result => result.Role == "resident")
-                ?? authenticatedContexts[0];
-            return StartPinChangeChallenge(
-                pinChangeResult, identifier,
-                pinChangeRole: authenticatedContexts.Count > 1 ? "multi" : pinChangeResult.Role);
-        }
 
+        // Show every authorized role/scope first. A mandatory PIN change is still
+        // enforced, but only after the user chooses the exact workspace to enter.
         if (authenticatedContexts.Count > 1)
             return await StartRoleContextSelectionAsync(authenticatedContexts, throttleKey);
+
+        if (authenticatedContexts[0].MustChangePin)
+        {
+            var pinChangeResult = authenticatedContexts[0];
+            return StartPinChangeChallenge(
+                pinChangeResult,
+                identifier,
+                pinChangeResult.BuildingIds.SingleOrDefault(),
+                pinChangeResult.Role == "resident" ? pinChangeResult.ApartmentId : null,
+                pinChangeResult.Role);
+        }
 
         return await CompleteSignInAsync(authenticatedContexts[0], throttleKey);
     }
@@ -407,6 +415,7 @@ public class AccountController : Controller
             return RedirectToAction(nameof(UnifiedLogin));
         }
 
+        ViewBag.MustChangePin = pending.Contexts.Any(result => result.MustChangePin);
         var vm = new RoleContextSelectionVm
         {
             FullName = pending.Contexts.FirstOrDefault()?.Name ?? Loc.T("User"),
@@ -442,6 +451,28 @@ public class AccountController : Controller
             HttpContext.Session.Remove("role_ctx_" + sessionToken);
             TempData["Error"] = Loc.T("Invalid_Login_Details");
             return RedirectToAction(nameof(UnifiedLogin));
+        }
+
+        // The primary PIN has already been verified. If this account requires
+        // PIN rotation, bind the challenge to the selected role and exact scope.
+        // This prevents the change-PIN flow from collapsing a multi-scope account
+        // into an arbitrary resident/admin context.
+        if (selected.MustChangePin)
+        {
+            var buildingId = selected.BuildingIds.SingleOrDefault();
+            if (string.IsNullOrWhiteSpace(selected.Phone) || string.IsNullOrWhiteSpace(buildingId))
+            {
+                HttpContext.Session.Remove("role_ctx_" + sessionToken);
+                TempData["Error"] = Loc.T("The_Session_Has_Expired_Please_Try");
+                return RedirectToAction(nameof(UnifiedLogin));
+            }
+
+            return StartPinChangeChallenge(
+                selected,
+                selected.Phone,
+                buildingId,
+                selected.Role == "resident" ? selected.ApartmentId : null,
+                selected.Role);
         }
 
         HttpContext.Session.Remove("role_ctx_" + sessionToken);
@@ -754,7 +785,7 @@ public class AccountController : Controller
 
     private async Task<IActionResult> CompleteSignInAsync(AuthResult result, string? throttleKey)
     {
-        if (AdministratorMfaPolicy.RequiresMfa(result.Role))
+        if (_requireAdministratorMfa && AdministratorMfaPolicy.RequiresMfa(result.Role))
         {
             if (!result.UsesTargetIdentity || !Guid.TryParse(result.Uid, out _))
             {
@@ -1183,8 +1214,9 @@ public class AccountController : Controller
 
         if (res.Role is "admin" or "superadmin")
         {
-            claims.Add(new Claim("twoFactorVerified", twoFactorVerified ? "true" : "false"));
-            if (twoFactorVerified)
+            var mfaSatisfied = twoFactorVerified || !_requireAdministratorMfa;
+            claims.Add(new Claim("twoFactorVerified", mfaSatisfied ? "true" : "false"));
+            if (mfaSatisfied)
                 claims.Add(new Claim("mfaVerifiedAtUtc", DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture)));
         }
 

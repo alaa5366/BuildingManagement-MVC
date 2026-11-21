@@ -859,6 +859,39 @@ public class BackupServiceTests
     }
 
     [Fact]
+    public async Task PresenceSession_WithLegacyNullStartedAtUtc_CanBeBackedUpAndRestored()
+    {
+        var sessionId = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+        _db.PresenceSessions.Add(new PresenceSessionEntity
+        {
+            PresenceSessionId = sessionId,
+            StartedAtUtc = null,
+            LastSeenAtUtc = now,
+            ExpiresAtUtc = now.AddMinutes(30),
+            Status = 1
+        });
+        await _db.SaveChangesAsync();
+
+        var selected = new List<string> { "presenceSessions" };
+        var (bytes, backup) = await _service.CreateBackupAsync(selected, "presence-null-start-test");
+        Assert.True(backup.Success, string.Join("; ", backup.Errors));
+        Assert.Equal(1, backup.TotalDocuments);
+
+        using var upload = new MemoryStream(bytes);
+        var preview = await _service.PreviewRestoreAsync(upload, "presence-null-start.zip", "presence-null-start-test");
+        Assert.True(preview.Success, string.Join("; ", preview.Errors));
+
+        var restored = await _service.RestoreSessionAsync(
+            preview.RestoreSessionId!, selected, overwrite: true, "presence-null-start-test");
+        Assert.True(restored.Success, string.Join("; ", restored.Errors));
+
+        _db.ChangeTracker.Clear();
+        var restoredSession = await _db.PresenceSessions.SingleAsync(item => item.PresenceSessionId == sessionId);
+        Assert.Null(restoredSession.StartedAtUtc);
+        Assert.Equal(now, restoredSession.LastSeenAtUtc);
+    }
+    [Fact]
     public void GetKnownCollections_DoesNotExposeRetiredLegacyCollections()
     {
         var collections = BackupService.GetKnownCollections();

@@ -9,6 +9,13 @@
         <div class="context-mark"><i class="bi bi-shield-lock"></i></div>
         <div><small>SECURE WORKSPACE</small><h1>أهلاً @Model.FullName</h1><p>تم التحقق من هويتك. اختر مساحة العمل التي تريد المتابعة إليها.</p></div>
     </header>
+    @if (ViewBag.MustChangePin == true)
+    {
+        <div class="context-notice" role="status">
+            <i class="bi bi-shield-check"></i>
+            <span>تم التحقق من رقمك السري. بعد اختيار العمارة أو الشقة، سيُطلب منك تعيين رقم سري جديد قبل الدخول.</span>
+        </div>
+    }
     @if (residents.Count > 0)
     {
         <section class="context-section">
@@ -61,6 +68,7 @@
 .choice-icon{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:11px;background:var(--bs-tertiary-bg);font-size:18px}
 .resident-choice .choice-icon{color:#0d6efd;background:rgba(13,110,253,.09)}.admin-choice .choice-icon{color:#198754;background:rgba(25,135,84,.1)}
 .context-choice>span:nth-child(2){flex:1;min-width:0}.context-choice strong,.context-choice small{display:block}.context-choice strong{font-size:13px;font-weight:800}.context-choice small{font-size:11px;color:var(--bs-secondary-color);margin-top:4px}.context-choice>i{color:var(--bs-secondary-color)}
+.context-notice{display:flex;align-items:center;gap:10px;margin-bottom:20px;padding:13px 16px;border:1px solid var(--bs-border-color);border-radius:12px;background:var(--bs-tertiary-bg);font-size:13px}.context-notice i{color:var(--bs-success);font-size:18px;flex:0 0 auto}
 .context-footer{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;color:var(--bs-secondary-color);font-size:11px}.context-footer a{text-decoration:none;font-weight:700}
 @@media(max-width:600px){.context-page{margin:18px auto;padding:0 10px}.context-header,.context-section{padding:17px}.context-heading{flex-wrap:wrap}.context-heading>b{margin-inline-start:auto}}
 </style>

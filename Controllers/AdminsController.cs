@@ -38,24 +38,13 @@ public class AdminsController : Controller
     /// <summary>
     /// Shows the main page of the admins screen.
     /// </summary>
-    public async Task<IActionResult> Index(string? buildingId, int page = 1, int pageSize = 50)
+    public IActionResult Index(string? buildingId, int page = 1, int pageSize = 50)
     {
         if (User.HasClaim("impersonated", "true")) return Forbid();
-        pageSize = Math.Clamp(pageSize, 10, 100);
-        var admins = await _admins.GetAdminsAsync(string.IsNullOrWhiteSpace(buildingId) ? null : buildingId.Trim());
-        var totalItems = admins.Count;
-        var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
-        page = Math.Clamp(page, 1, totalPages);
-        ViewBag.Buildings = await _buildings.GetSummariesAsync();
-        ViewBag.SelectedBuildingId = buildingId;
-        ViewBag.RouteValues = string.IsNullOrWhiteSpace(buildingId)
-            ? new Dictionary<string, string>()
-            : new Dictionary<string, string> { ["buildingId"] = buildingId };
-        return View(new PagedResult<AppUserDoc>
-        {
-            Items = admins.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
-            CurrentPage = page, PageSize = pageSize, TotalItems = totalItems
-        });
+
+        // The legacy /Admins landing page must open the unified identity inventory.
+        // The old Admins-only query intentionally excluded resident accounts.
+        return RedirectToAction("Index", "AccountManagement");
     }
 
     /// <summary>

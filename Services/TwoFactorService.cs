@@ -12,15 +12,17 @@ public sealed class TwoFactorService
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly IEncryptionService _encryption;
     private readonly ILogger<TwoFactorService> _logger;
+    private readonly bool _requireAdministratorMfa;
 
     public TwoFactorService(
         IDbContextFactory<AppDbContext> factory,
         IEncryptionService encryption,
-        ILogger<TwoFactorService> logger)
+        ILogger<TwoFactorService> logger, IConfiguration? configuration = null)
     {
         _factory = factory;
         _encryption = encryption;
         _logger = logger;
+        _requireAdministratorMfa = configuration?.GetValue("Security:RequireAdministratorMfa", true) ?? true;
     }
 
     /// <summary>Generates a cryptographically random Base32 secret for an authenticator application.</summary>
@@ -74,22 +76,63 @@ public sealed class TwoFactorService
         return await VerifyAndConsumeTargetAsync(accountId, code, cancellationToken);
     }
 
-    /// <summary>Rejects self-service MFA removal because active administrator roles require MFA.</summary>
-    /// <param name="uid">The unique administrator identifier.</param>
-    /// <param name="code">A current authenticator code or unused recovery code (not consumed).</param>
-    /// <param name="cancellationToken">A token used to cancel the operation.</param>
-    /// <returns>Always <see langword="false"/> while the mandatory administrator MFA policy is active.</returns>
-    public Task<bool> DisableAsync(
+    /// <summary>Disables MFA only when the configured environment policy permits it; production keeps mandatory administrator MFA.</summary>
+    /// <param name="uid">The administrator account identifier.</param>
+    /// <param name="code">A verification code when MFA is mandatory; ignored only when the environment policy disables MFA.</param>
+    /// <param name="cancellationToken">A token used to cancel the database operation.</param>
+    /// <returns>True when the account MFA settings and recovery codes were disabled successfully.</returns>
+    public async Task<bool> DisableAsync(
         string uid, string code, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (string.IsNullOrWhiteSpace(uid) || string.IsNullOrWhiteSpace(code) || !Guid.TryParse(uid, out _))
-            return Task.FromResult(false);
+        if (!Guid.TryParse(uid, out var accountId)) return false;
 
-        _logger.LogWarning("MFA disable rejected by mandatory administrator policy for account {AccountId}", uid);
-        return Task.FromResult(false);
+        if (_requireAdministratorMfa)
+        {
+            if (string.IsNullOrWhiteSpace(code)) return false;
+            _logger.LogWarning("MFA disable rejected by mandatory administrator policy for account {AccountId}", uid);
+            return false;
+        }
+
+        await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, cancellationToken);
+        if (!await db.UserAccounts.AnyAsync(item => item.AccountId == accountId, cancellationToken))
+            return false;
+
+        var now = DateTime.UtcNow;
+        var eligibleAdministrator = await (
+            from account in db.UserAccounts
+            join person in db.Persons on account.PersonId equals person.PersonId
+            join assignment in db.UserRoleAssignments on account.AccountId equals assignment.AccountId
+            join role in db.RoleDefinitions on assignment.RoleKey equals role.RoleKey
+            where account.AccountId == accountId && account.AccountStatus == 1 && !person.IsArchived
+                && (assignment.RoleKey == "admin" || assignment.RoleKey == "building-admin" || assignment.RoleKey == "superadmin")
+                && role.IsActive && assignment.RevokedAtUtc == null && assignment.ValidFromUtc <= now
+                && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
+            select account.AccountId).AnyAsync(cancellationToken);
+        if (!eligibleAdministrator) return false;
+        var setting = await db.UserTwoFactorSettings.SingleOrDefaultAsync(
+            item => item.AccountId == accountId, cancellationToken);
+        if (setting != null)
+        {
+            setting.IsEnabled = false;
+            setting.SecretCiphertext = null;
+            setting.KeyVersion = null;
+            setting.LastAcceptedTimeStep = null;
+            setting.EnrolledAtUtc = null;
+            setting.LastVerifiedAtUtc = null;
+            setting.UpdatedAtUtc = DateTime.UtcNow;
+        }
+
+        var recoveryCodes = await db.UserRecoveryCodes
+            .Where(item => item.AccountId == accountId).ToListAsync(cancellationToken);
+        db.UserRecoveryCodes.RemoveRange(recoveryCodes);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        _logger.LogInformation("MFA disabled for test-mode administrator account {AccountId}", accountId);
+        return true;
     }
-
     private async Task<bool> IsTargetAccountAsync(Guid accountId, CancellationToken cancellationToken)
     {
         await using var db = await _factory.CreateDbContextAsync(cancellationToken);

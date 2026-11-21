@@ -524,9 +524,7 @@ namespace BuildingManagementMvc.Migrations
                         .HasColumnType("datetime2(3)");
 
                     b.Property<byte>("Outcome")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("tinyint")
-                        .HasDefaultValue((byte)0);
+                        .HasColumnType("tinyint");
 
                     b.Property<byte[]>("PreviousHash")
                         .HasColumnType("varbinary(max)");
@@ -2882,7 +2880,7 @@ namespace BuildingManagementMvc.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
-                    b.Property<DateTime>("StartedAtUtc")
+                    b.Property<DateTime?>("StartedAtUtc")
                         .HasColumnType("datetime2(3)");
 
                     b.Property<byte>("Status")

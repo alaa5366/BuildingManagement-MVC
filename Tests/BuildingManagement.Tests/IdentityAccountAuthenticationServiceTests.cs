@@ -347,6 +347,93 @@ public sealed class IdentityAccountAuthenticationServiceTests
     }
 
     [Fact]
+    public async Task AuthenticateResidentAsync_DoesNotTreatSharedAdminPhoneAsAmbiguousWhenPinMatchesResident()
+    {
+        var factory = new TestContextFactory();
+        var hasher = new BcryptPasswordHasher();
+        var now = DateTime.UtcNow;
+        var residentPersonId = Guid.NewGuid();
+        var adminPersonId = Guid.NewGuid();
+        var residentAccountId = Guid.NewGuid();
+        var adminAccountId = Guid.NewGuid();
+
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            db.Persons.AddRange(
+                new PersonEntity
+                {
+                    PersonId = residentPersonId, DisplayName = "Resident With Shared Phone",
+                    PrimaryPhone = "+201000000777", CreatedAtUtc = now
+                },
+                new PersonEntity
+                {
+                    PersonId = adminPersonId, DisplayName = "Admin With Shared Phone",
+                    PrimaryPhone = "01000000777", CreatedAtUtc = now
+                });
+            db.UserAccounts.AddRange(
+                new UserAccountEntity
+                {
+                    AccountId = residentAccountId, PersonId = residentPersonId, AccountStatus = 1,
+                    SecurityStamp = "resident-stamp", CreatedAtUtc = now
+                },
+                new UserAccountEntity
+                {
+                    AccountId = adminAccountId, PersonId = adminPersonId, AccountStatus = 1,
+                    SecurityStamp = "admin-stamp", CreatedAtUtc = now
+                });
+            db.RoleDefinitions.AddRange(
+                new RoleDefinitionEntity { RoleKey = "resident", DisplayName = "Resident", IsActive = true },
+                new RoleDefinitionEntity { RoleKey = "building-admin", DisplayName = "Building Administrator", IsActive = true });
+            db.UserRoleAssignments.AddRange(
+                new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(), AccountId = residentAccountId, RoleKey = "resident",
+                    ScopeType = 2, ScopeBuildingId = "building-1", ScopeApartmentId = "apt-1",
+                    ValidFromUtc = now.AddMinutes(-1), GrantedAtUtc = now.AddMinutes(-1)
+                },
+                new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(), AccountId = adminAccountId, RoleKey = "building-admin",
+                    ScopeType = 1, ScopeBuildingId = "building-1",
+                    ValidFromUtc = now.AddMinutes(-1), GrantedAtUtc = now.AddMinutes(-1)
+                });
+            db.ApartmentOccupancies.Add(new ApartmentOccupancyEntity
+            {
+                OccupancyId = Guid.NewGuid(), BuildingId = "building-1", ApartmentId = "apt-1",
+                PersonId = residentPersonId, OccupancyType = 1, IsPrimary = true,
+                ValidFromUtc = now.AddDays(-1), RecordedAtUtc = now.AddDays(-1)
+            });
+            db.UserCredentials.AddRange(
+                new UserCredentialEntity
+                {
+                    CredentialId = Guid.NewGuid(), AccountId = residentAccountId, CredentialType = 0,
+                    CredentialHash = hasher.HashPin("111111"), HashAlgorithm = "BCrypt.Net-Next",
+                    CreatedAtUtc = now
+                },
+                new UserCredentialEntity
+                {
+                    CredentialId = Guid.NewGuid(), AccountId = adminAccountId, CredentialType = 0,
+                    CredentialHash = hasher.HashPin("111111"), HashAlgorithm = "BCrypt.Net-Next",
+                    CreatedAtUtc = now
+                });
+            await db.SaveChangesAsync();
+        }
+
+        var service = new IdentityAccountAuthenticationService(factory, hasher);
+        var resident = await service.AuthenticateResidentAsync("01000000777", "111111");
+        var admin = await service.AuthenticateAdminAsync("01000000777", "111111", "building-1");
+
+        Assert.NotNull(resident);
+        Assert.True(resident.Success);
+        Assert.Equal(residentAccountId.ToString("D"), resident.Uid);
+        Assert.Equal("resident", resident.Role);
+        Assert.NotNull(admin);
+        Assert.True(admin.Success);
+        Assert.Equal(adminAccountId.ToString("D"), admin.Uid);
+        Assert.Equal("admin", admin.Role);
+    }
+
+    [Fact]
     public async Task AuthenticateResidentAsync_DisambiguatesIndependentResidentAccountsSharingPhoneByPin()
     {
         var factory = new TestContextFactory();
@@ -549,12 +636,135 @@ public sealed class IdentityAccountAuthenticationServiceTests
         Assert.Equal(new[] { "building-b" }, result.BuildingIds);
         Assert.Contains("residents.manage", result.Permissions);
 
+        // Unified sign-in must retain both independent building-admin scopes
+        // for one account; the controller expands these into two choices.
+        var allAdminScopes = await service.AuthenticateAdminAsync("01000000555", "583921");
+        Assert.NotNull(allAdminScopes);
+        Assert.True(allAdminScopes.Success);
+        Assert.Equal(
+            new[] { "building-a", "building-b" },
+            allAdminScopes.BuildingIds.OrderBy(value => value, StringComparer.Ordinal).ToArray());
+
         var wrongPin = await service.AuthenticateAdminAsync("+201000000555", "000000", "building-b");
         Assert.NotNull(wrongPin);
         Assert.False(wrongPin.Success);
 
         var wrongBuilding = await service.AuthenticateAdminAsync("+201000000555", "583921", "building-c");
         Assert.Null(wrongBuilding);
+    }
+
+    [Fact]
+    public async Task AuthenticatePhonePin_ReturnsBothAdminBuildingsAndAllFiveResidentApartmentsForOneAccount()
+    {
+        var factory = new TestContextFactory();
+        var hasher = new BcryptPasswordHasher();
+        var now = DateTime.UtcNow;
+        var personId = Guid.NewGuid();
+        var accountId = Guid.NewGuid();
+        const string phone = "+201119221000";
+        const string pin = "583921";
+        var adminBuildings = new[] { "beirut", "al-noor" };
+        var residentScopes = new[]
+        {
+            (Building: "beirut", Apartment: "beirut-apt-1"),
+            (Building: "al-noor", Apartment: "noor-apt-1"),
+            (Building: "al-noor", Apartment: "noor-apt-2"),
+            (Building: "al-noor", Apartment: "noor-apt-3"),
+            (Building: "al-noor", Apartment: "noor-apt-4")
+        };
+
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            db.Persons.Add(new PersonEntity
+            {
+                PersonId = personId, DisplayName = "Unified Admin Resident",
+                PrimaryPhone = phone, CreatedAtUtc = now
+            });
+            db.UserAccounts.Add(new UserAccountEntity
+            {
+                AccountId = accountId, PersonId = personId, AccountStatus = 1,
+                MustChangePin = true, SecurityStamp = "unified-account-stamp", CreatedAtUtc = now
+            });
+            db.RoleDefinitions.AddRange(
+                new RoleDefinitionEntity { RoleKey = "building-admin", DisplayName = "Building Administrator", IsActive = true },
+                new RoleDefinitionEntity { RoleKey = "resident", DisplayName = "Resident", IsActive = true });
+
+            foreach (var buildingId in adminBuildings)
+            {
+                db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(), AccountId = accountId,
+                    RoleKey = "building-admin", ScopeType = 1, ScopeBuildingId = buildingId,
+                    ValidFromUtc = now.AddDays(-1), GrantedAtUtc = now.AddDays(-1)
+                });
+            }
+
+            foreach (var scope in residentScopes)
+            {
+                db.ApartmentOccupancies.Add(new ApartmentOccupancyEntity
+                {
+                    OccupancyId = Guid.NewGuid(), BuildingId = scope.Building,
+                    ApartmentId = scope.Apartment, PersonId = personId, OccupancyType = 1,
+                    IsPrimary = scope.Apartment == "beirut-apt-1",
+                    ValidFromUtc = now.AddDays(-1), RecordedAtUtc = now.AddDays(-1)
+                });
+                db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(), AccountId = accountId,
+                    RoleKey = "resident", ScopeType = 2, ScopeBuildingId = scope.Building,
+                    ScopeApartmentId = scope.Apartment, ValidFromUtc = now.AddDays(-1),
+                    GrantedAtUtc = now.AddDays(-1)
+                });
+            }
+
+            // An inactive legacy-separated account sharing the contact phone must not
+            // block PIN authentication for the active unified account.
+            var inactivePersonId = Guid.NewGuid();
+            var inactiveAccountId = Guid.NewGuid();
+            db.Persons.Add(new PersonEntity
+            {
+                PersonId = inactivePersonId, DisplayName = "Pending Legacy Admin",
+                PrimaryPhone = "01119221000", CreatedAtUtc = now
+            });
+            db.UserAccounts.Add(new UserAccountEntity
+            {
+                AccountId = inactiveAccountId, PersonId = inactivePersonId,
+                AccountStatus = 0, MustChangePin = true,
+                SecurityStamp = "pending-legacy-admin-stamp", CreatedAtUtc = now
+            });
+            db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+            {
+                RoleAssignmentId = Guid.NewGuid(), AccountId = inactiveAccountId,
+                RoleKey = "building-admin", ScopeType = 1, ScopeBuildingId = "beirut",
+                ValidFromUtc = now.AddDays(-1), GrantedAtUtc = now.AddDays(-1)
+            });
+            db.UserCredentials.Add(new UserCredentialEntity
+            {
+                CredentialId = Guid.NewGuid(), AccountId = accountId, CredentialType = 0,
+                CredentialHash = hasher.HashPin(pin), HashAlgorithm = "BCrypt.Net-Next",
+                CreatedAtUtc = now
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var service = new IdentityAccountAuthenticationService(factory, hasher);
+        var admin = await service.AuthenticateAdminAsync("01119221000", pin);
+        var resident = await service.AuthenticateResidentAsync("01119221000", pin);
+
+        Assert.NotNull(admin);
+        Assert.True(admin.Success);
+        Assert.Equal(2, admin.BuildingIds.Count);
+        Assert.Equal(adminBuildings.OrderBy(value => value), admin.BuildingIds.OrderBy(value => value));
+        Assert.True(admin.MustChangePin);
+
+        Assert.NotNull(resident);
+        Assert.True(resident.Success);
+        Assert.Equal(5, resident.ResidentScopes.Count);
+        Assert.Equal(4, resident.ResidentScopes.Count(scope => scope.BuildingId == "al-noor"));
+        Assert.Equal(1, resident.ResidentScopes.Count(scope => scope.BuildingId == "beirut"));
+        Assert.True(resident.MustChangePin);
+        Assert.Equal(accountId.ToString("D"), admin.Uid);
+        Assert.Equal(accountId.ToString("D"), resident.Uid);
     }
 
     [Fact]

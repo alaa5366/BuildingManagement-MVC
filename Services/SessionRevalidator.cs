@@ -19,6 +19,7 @@ public class SessionRevalidator
     private readonly IDbContextFactory<AppDbContext> _sqlFactory;
     private readonly IMemoryCache _cache;
     private readonly ILogger<SessionRevalidator> _logger;
+    private readonly bool _requireAdministratorMfa;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SessionRevalidator"/> class.
@@ -26,11 +27,12 @@ public class SessionRevalidator
     public SessionRevalidator(
         IDbContextFactory<AppDbContext> sqlFactory,
         IMemoryCache cache,
-        ILogger<SessionRevalidator> logger)
+        ILogger<SessionRevalidator> logger, IConfiguration? configuration = null)
     {
         _sqlFactory = sqlFactory;
         _cache = cache;
         _logger = logger;
+        _requireAdministratorMfa = configuration?.GetValue("Security:RequireAdministratorMfa", true) ?? true;
     }
 
     /// <summary>
@@ -99,7 +101,7 @@ public class SessionRevalidator
 
             var twoFactorEnabled = await db.UserTwoFactorSettings.AsNoTracking()
                 .AnyAsync(item => item.AccountId == accountId && item.IsEnabled);
-            if (!twoFactorEnabled || !user.HasClaim("twoFactorVerified", "true"))
+            if (_requireAdministratorMfa && (!twoFactorEnabled || !user.HasClaim("twoFactorVerified", "true")))
                 return new Result(false, null);
 
             var permissions = await db.RolePermissions.AsNoTracking()
@@ -230,7 +232,7 @@ public class SessionRevalidator
 
             var twoFactorEnabled = await db.UserTwoFactorSettings.AsNoTracking()
                 .AnyAsync(item => item.AccountId == accountId && item.IsEnabled);
-            if (!twoFactorEnabled || !user.HasClaim("twoFactorVerified", "true"))
+            if (_requireAdministratorMfa && (!twoFactorEnabled || !user.HasClaim("twoFactorVerified", "true")))
                 return new Result(false, null);
 
             var basePermissions = await db.RolePermissions.AsNoTracking()

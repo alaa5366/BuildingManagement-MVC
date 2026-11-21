@@ -199,18 +199,40 @@ public sealed class IdentityAccountAuthenticationService
             targetPersonMatchesPhone = phonePersonMatches > 0;
         }
 
+        var now = DateTime.UtcNow;
         var matches = new List<(UserAccountEntity Account, PersonEntity Person)>();
 
         if (!string.IsNullOrEmpty(phone))
         {
+            // Resolve Resident sign-in only against accounts that currently hold
+            // an active Resident grant. A shared contact phone may also belong to
+            // an Admin account; that separate role must not make the Resident PIN
+            // appear ambiguous. Disabled/expired/revoked Resident grants are not
+            // eligible candidates and still fail closed when no active account matches.
             var phoneCandidates = await (
                 from account in db.UserAccounts
                 join person in db.Persons on account.PersonId equals person.PersonId
+                join assignment in db.UserRoleAssignments on account.AccountId equals assignment.AccountId
+                join role in db.RoleDefinitions on assignment.RoleKey equals role.RoleKey
                 where person.PrimaryPhone != null && !person.IsArchived
-                    && !db.UserRoleAssignments.Any(assignment =>
-                        assignment.AccountId == account.AccountId && assignment.RoleKey == "superadmin"
-                        && assignment.RevokedAtUtc == null)
+                    && account.AccountStatus == 1
+                    && assignment.RoleKey == "resident"
+                    && role.IsActive
+                    && assignment.ValidFromUtc <= now
+                    && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
+                    && assignment.RevokedAtUtc == null
+                    && db.ApartmentOccupancies.Any(occupancy =>
+                        occupancy.PersonId == person.PersonId
+                        && occupancy.ValidFromUtc <= now
+                        && (occupancy.ValidToUtc == null || occupancy.ValidToUtc > now)
+                        && ((assignment.ScopeType == 1
+                                && assignment.ScopeBuildingId == occupancy.BuildingId
+                                && assignment.ScopeApartmentId == null)
+                            || (assignment.ScopeType == 2
+                                && assignment.ScopeBuildingId == occupancy.BuildingId
+                                && assignment.ScopeApartmentId == occupancy.ApartmentId)))
                 select new { Account = account, Person = person })
+                .Distinct()
                 .ToListAsync(cancellationToken);
             foreach (var candidate in phoneCandidates.Where(item =>
                 string.Equals(AuthHelpers.NormalizePhone(item.Person.PrimaryPhone), phone, StringComparison.Ordinal)))
@@ -225,7 +247,6 @@ public sealed class IdentityAccountAuthenticationService
                 ? AuthResult.Fail("wrong-credentials")
                 : null;
 
-        var now = DateTime.UtcNow;
         var candidateAccountIds = matches.Select(item => item.Account.AccountId).ToArray();
         // Verify the submitted PIN against each independent account sharing this phone.
         // Authentication succeeds only when exactly one account validates it.

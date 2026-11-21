@@ -57,12 +57,14 @@ public sealed class AuthorizationEvaluator
 
     private readonly AppDbContext _db;
     private readonly IAuthorizationPermissionCatalog _catalog;
+    private readonly bool _requireAdministratorMfa;
 
     /// <summary>Creates the evaluator for the current dependency-injection scope.</summary>
-    public AuthorizationEvaluator(AppDbContext db, IAuthorizationPermissionCatalog catalog)
+    public AuthorizationEvaluator(AppDbContext db, IAuthorizationPermissionCatalog catalog, IConfiguration? configuration = null)
     {
         _db = db;
         _catalog = catalog;
+        _requireAdministratorMfa = configuration?.GetValue("Security:RequireAdministratorMfa", true) ?? true;
     }
 
     /// <summary>Evaluates an authenticated principal against current account, role, and override data.</summary>
@@ -157,7 +159,7 @@ public sealed class AuthorizationEvaluator
             applicableEffects.Contains((byte)AuthorizationEffect.Deny))
             return Deny(AuthorizationReason.ExplicitDeny);
 
-        if (applicableEffects.Contains((byte)AuthorizationEffect.Allow) && definition.RequiresFreshMfa)
+        if (applicableEffects.Contains((byte)AuthorizationEffect.Allow) && definition.RequiresFreshMfa && _requireAdministratorMfa)
         {
             var mfaEnabled = await db.UserTwoFactorSettings.AsNoTracking()
                 .AnyAsync(item => item.AccountId == accountId && item.IsEnabled, cancellationToken);

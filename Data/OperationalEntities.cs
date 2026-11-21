@@ -9,7 +9,7 @@ public sealed class PresenceSessionEntity
     public string? BuildingId { get; set; }
     public string? ApartmentId { get; set; }
     public string? DeviceReference { get; set; }
-    public DateTime StartedAtUtc { get; set; }
+    public DateTime? StartedAtUtc { get; set; }
     public DateTime LastSeenAtUtc { get; set; }
     public DateTime ExpiresAtUtc { get; set; }
     public DateTime? EndedAtUtc { get; set; }
