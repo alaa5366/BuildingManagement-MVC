@@ -93,14 +93,6 @@
                     <li><a asp-controller="ResidentMaintenance" asp-action="Index" class="nav-link @Active("ResidentMaintenance")"><i class="bi bi-tools"></i><span>@Loc.T("Nav_Maintenance")</span></a></li>
                     <li><a asp-controller="Notifications" asp-action="Index" class="nav-link @Active("Notifications")"><i class="bi bi-bell"></i><span>@Loc.T("Nav_Notifications")</span></a></li>
                     <li><a asp-controller="AuditLog" asp-action="Index" class="nav-link @Active("AuditLog")"><i class="bi bi-journal-text"></i><span>@Loc.T("Nav_MyLog")</span></a></li>
-                    <li>
-                        <a asp-controller="Cameras" asp-action="Live"
-                           asp-route-buildingId="@userBuildingId"
-                           class="nav-link @Active("Cameras")">
-                            <i class="bi bi-camera-video"></i>
-                            <span>@Loc.T("Nav_Cameras")</span>
-                        </a>
-                    </li>
                 </ul>
             </div>
         }

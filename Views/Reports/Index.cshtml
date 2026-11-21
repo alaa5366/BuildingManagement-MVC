@@ -7,6 +7,7 @@
 @model ReportsVm
 @{
     ViewData["Title"] = Loc.T("Reports_3");
+    var chartJsonOptions = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
     string RangeBtn(string key, string label) =>
         $"<a href='?range={key}' class='btn btn-sm {(Model.Range == key ? "btn-brand" : "btn-outline-secondary")} me-1'>{label}</a>";
 }
@@ -109,9 +110,9 @@
 
 <script src="~/lib/chart.js/dist/chart.umd.js"></script>
 <script>
-const monthly = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Monthly));
-const categories = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Categories));
-const wallet = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Wallet));
+const monthly = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Monthly, chartJsonOptions));
+const categories = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Categories, chartJsonOptions));
+const wallet = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Wallet, chartJsonOptions));
 
 new Chart(document.getElementById('chartMonthly'), {
     type: 'bar',
