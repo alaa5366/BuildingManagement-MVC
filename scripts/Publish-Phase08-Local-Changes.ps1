@@ -1,4 +1,4 @@
-# Publishes the approved local Phase08/identity implementation files and a compact verification report.
+﻿# Publishes the approved local Phase08/identity implementation files and a compact verification report.
 # Safe: no database update, reset, rebase, force push, or deletion.
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
