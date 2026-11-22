@@ -436,6 +436,12 @@
             document.getElementById('ocrStatus').innerText = '⏳ @Html.Raw(Loc.Js("Reading_The_Image_May_Take_5"))';
             document.getElementById('ocrResult').style.display = 'none';
             document.getElementById('ocrError').style.display = 'none';
+            // Keep the selected receipt attached even when OCR cannot read it.
+            // The resident can then enter the amount/note manually and submit it.
+            const fileInput = document.getElementById('receiptFileInput');
+            const dataTransfer = new DataTransfer();
+            dataTransfer.items.add(file);
+            fileInput.files = dataTransfer.files;
 
             try {
                 const response = await fetch('@Url.Action("ParseReceiptImage", "ResidentWallet")', {
@@ -456,11 +462,6 @@
                 if (data.success) {
                     document.getElementById('amountInput').value = data.amount;
                     document.getElementById('noteInput').value = data.note || '';
-
-                    const fileInput = document.getElementById('receiptFileInput');
-                    const dataTransfer = new DataTransfer();
-                    dataTransfer.items.add(file);
-                    fileInput.files = dataTransfer.files;
 
                     document.getElementById('ocrResult').style.display = 'block';
                     const details = document.getElementById('ocrDetails');
