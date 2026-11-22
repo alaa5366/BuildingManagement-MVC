@@ -1,4 +1,4 @@
-﻿﻿using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Text.Json;
 using BuildingManagementMvc.Data;
 using Microsoft.AspNetCore.Authorization;
@@ -360,10 +360,10 @@ public class ResidentWalletController : Controller
     private static string BuildNote(TransactionData d)
     {
         var parts = new List<string>();
-        if (!string.IsNullOrEmpty(d.Date)) parts.Add($"ًں“… {d.Date}");
-        if (!string.IsNullOrEmpty(d.Reference)) parts.Add($"ًں”¢ Ref: {d.Reference}");
-        if (!string.IsNullOrEmpty(d.RecipientAccount)) parts.Add($"ًںڈ¦ Acc: {d.RecipientAccount}");
-        if (!string.IsNullOrEmpty(d.From)) parts.Add($"ًں‘¤ {d.From}");
+        if (!string.IsNullOrEmpty(d.Date)) parts.Add($"التاريخ: {d.Date}");
+        if (!string.IsNullOrEmpty(d.Reference)) parts.Add($"المرجع: {d.Reference}");
+        if (!string.IsNullOrEmpty(d.RecipientAccount)) parts.Add($"حساب المستلم: {d.RecipientAccount}");
+        if (!string.IsNullOrEmpty(d.From)) parts.Add($"من: {d.From}");
         return string.Join(" | ", parts);
     }
 }

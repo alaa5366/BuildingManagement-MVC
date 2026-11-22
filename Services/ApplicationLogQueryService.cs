@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -395,7 +395,7 @@ public sealed class ApplicationLogQueryService
     }
 
     private static string Limit(string? value, int length) =>
-        string.IsNullOrEmpty(value) ? "" : value.Length <= length ? value : value[..length] + "â€¦";
+        string.IsNullOrEmpty(value) ? "" : value.Length <= length ? value : value[..length] + "…";
 
     private static DateTime SafeLastWriteTime(string path)
     {

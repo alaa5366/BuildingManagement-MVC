@@ -1,4 +1,4 @@
-﻿using BuildingManagementMvc.Data.Entities;
+using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Models;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -1330,7 +1330,7 @@ public class AccountController : Controller
             {
                 id = a.Id,
                 number = a.Number,
-                label = Loc.T("Apartment_N", a.Number) + (string.IsNullOrWhiteSpace(a.Label) ? "" : $" â€” {a.Label}")
+                label = Loc.T("Apartment_N", a.Number) + (string.IsNullOrWhiteSpace(a.Label) ? "" : $" — {a.Label}")
             })
             .ToList();
 
@@ -1358,7 +1358,7 @@ public class AccountController : Controller
         if (string.IsNullOrEmpty(token))
             return RedirectToAction("LoginChoice");
 
-        // âœ… GET مابيستهلكش التوكن â€” بيعرض صفحة تأكيد بس (معاينة الرابط في واتساب/الأنتي فايروس ماتحرقوش)
+        // âœ… GET مابيستهلكش التوكن — بيعرض صفحة تأكيد بس (معاينة الرابط في واتساب/الأنتي فايروس ماتحرقوش)
         var ctx = await ResolveQuickLoginAsync(token, qrSecurity);
         if (ctx.Error != null)
         {

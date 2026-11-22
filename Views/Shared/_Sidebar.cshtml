@@ -147,15 +147,15 @@
             <div class="nav-section">
                 <div class="nav-section-title">@Loc.T("Finance_2")</div>
                 <ul class="nav-list">
-                    @if (Has("wallet.manage"))
+                    @if (Has("wallet.read"))
                     {
                         <li><a asp-controller="Wallet" asp-action="Index" class="nav-link @Active("Wallet")"><i class="bi bi-wallet2"></i><span>@Loc.T("Nav_Wallet")</span></a></li>
                     }
-                    @if (Has("expenses.manage"))
+                    @if (Has("expense.read"))
                     {
                         <li><a asp-controller="Expenses" asp-action="Index" class="nav-link @Active("Expenses")"><i class="bi bi-receipt"></i><span>@Loc.T("Nav_Expenses")</span></a></li>
                     }
-                    @if (Has("revenues.manage"))
+                    @if (Has("revenue.read"))
                     {
                         <li><a asp-controller="Revenues" asp-action="Index" class="nav-link @Active("Revenues")"><i class="bi bi-cash-coin"></i><span>@Loc.T("Nav_Revenues")</span></a></li>
                     }
@@ -182,7 +182,7 @@
                         <li><a asp-controller="Maintenance" asp-action="Index" class="nav-link @Active("Maintenance")"><i class="bi bi-tools"></i><span>@Loc.T("Nav_Maintenance")</span></a></li>
                     }
                     <li><a asp-controller="Notifications" asp-action="Index" class="nav-link @Active("Notifications")"><i class="bi bi-bell"></i><span>@Loc.T("Nav_Notifications")</span></a></li>
-                    @if (Has("whatsapp.use"))
+                    @if (Has("integration.whatsapp.send"))
                     {
                         <li><a asp-controller="WhatsApp" asp-action="Index" class="nav-link @Active("WhatsApp")"><i class="bi bi-whatsapp"></i><span>@Loc.T("Nav_WhatsApp")</span></a></li>
                     }
