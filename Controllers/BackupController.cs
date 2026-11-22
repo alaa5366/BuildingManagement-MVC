@@ -422,6 +422,7 @@ public class BackupController : Controller
             return RedirectToAction(nameof(Index), new { tab = "import" });
         }
 
+        string? createdBuildingId = null;
         try
         {
             if (string.IsNullOrWhiteSpace(data.BuildingNumber))
@@ -433,13 +434,11 @@ public class BackupController : Controller
                 data.Name, data.AdminPin, data.AdminWhatsapp, data.LogoUrl, data.BuildingNumber,
                 addDefaultExpenseCategories: true,
                 addDefaultRevenueCategories: true);
+            createdBuildingId = buildingId;
 
             var building = await _buildings.GetByIdAsync(buildingId);
             if (building == null)
-            {
-                TempData["Error"] = Loc.T("Failed_To_Create_The_Building");
-                return RedirectToAction(nameof(Index), new { tab = "import" });
-            }
+                throw new InvalidOperationException("The imported building could not be reloaded after creation.");
 
             var floorsGrouped = data.Apartments
                 .GroupBy(a => new { a.FloorLabel, a.FloorOrder })
@@ -447,7 +446,7 @@ public class BackupController : Controller
                 .ToList();
 
             int globalAptNumber = 1;
-            var importedResidents = new List<(string ApartmentId, string Name, string Phone, string? Email)>();
+            var apartmentIdsByImportRow = new Dictionary<ApartmentImportData, string>();
 
             foreach (var group in floorsGrouped)
             {
@@ -486,30 +485,68 @@ public class BackupController : Controller
                         Disabled = aptData.IsDisabled,
                         DisabledReason = aptData.IsDisabled ? aptData.ClosedReason : ""
                     });
-                    if (!string.IsNullOrWhiteSpace(aptData.Owner) && aptData.Owner.Trim() != "0")
-                        importedResidents.Add((aptId, aptData.Owner.Trim(), phone, null));
+                    apartmentIdsByImportRow.Add(aptData, aptId);
                 }
             }
 
             await _buildings.SaveFullAsync(building);
 
-            // Convert imported apartment contact records into individual Person + Occupancy + Pending Account rows.
-            // The legacy apartment PIN column is deliberately ignored and no credential is generated.
-            var residentService = HttpContext.RequestServices.GetRequiredService<ResidentsService>();
-            foreach (var resident in importedResidents)
+            // Group apartments by their phone/PIN pair. One account can therefore own several
+            // apartments on a floor, while the same contact phone can identify separate accounts
+            // when each account has a different PIN.
+            var residentGroups = data.Apartments
+                .Where(item => !string.IsNullOrWhiteSpace(item.Owner) && item.Owner.Trim() != "0")
+                .GroupBy(item => new
+                {
+                    Phone = AuthHelpers.NormalizePhone(item.WhatsApp),
+                    item.Pin
+                })
+                .ToList();
+
+            var adminPhone = AuthHelpers.NormalizePhone(data.AdminWhatsapp);
+            var importedAccounts = residentGroups.Select(group => new ImportedResidentAccount(
+                group.First().Owner.Trim(),
+                group.Key.Phone!,
+                group.Key.Pin,
+                group.Select(item => apartmentIdsByImportRow[item]).ToArray(),
+                string.Equals(group.Key.Phone, adminPhone, StringComparison.Ordinal)
+                    && string.Equals(group.Key.Pin, data.AdminPin, StringComparison.Ordinal)))
+                .ToList();
+
+            // If the building-admin phone/PIN is not one of the resident identities, create a
+            // separate building-scoped administrator account. If it matches, that same account
+            // receives both BuildingAdmin and its apartment-scoped Resident permissions.
+            if (!importedAccounts.Any(item => item.IsBuildingAdmin))
             {
-                await residentService.CreateAsync(buildingId, resident.ApartmentId,
-                    resident.Name, resident.Phone, resident.Phone, resident.Email,
-                    isPrimary: true, isOwner: true, createdBy: CurrentUserId);
+                importedAccounts.Add(new ImportedResidentAccount(
+                    $"{data.Name} Admin",
+                    adminPhone!,
+                    data.AdminPin,
+                    Array.Empty<string>(),
+                    true));
             }
 
-            TempData["Message"] = Loc.T("Building_N_Imported_Successfully_N_Apartments",
-                data.Name, data.Apartments.Count);
+            var residentService = HttpContext.RequestServices.GetRequiredService<ResidentsService>();
+            var importedAccountCount = await residentService.CreateImportedAccountsAsync(
+                buildingId, importedAccounts, CurrentUserId);
+
+            TempData["Message"] = $"تم استيراد العمارة {data.Name} بنجاح: {data.Apartments.Count} شقة و{importedAccountCount} حساب، مع صلاحية أدمن واحدة.";
             return RedirectToAction("Details", "Buildings", new { id = buildingId });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "[Backup] ConfirmImport failed");
+            if (!string.IsNullOrWhiteSpace(createdBuildingId))
+            {
+                try
+                {
+                    await _buildings.DeleteAsync(createdBuildingId);
+                }
+                catch (Exception cleanupException)
+                {
+                    _logger.LogError(cleanupException, "[Backup] Failed to roll back incomplete Excel import {BuildingId}", createdBuildingId);
+                }
+            }
             TempData["Error"] = Loc.T("Import_Failed");
             return RedirectToAction(nameof(Index), new { tab = "import" });
         }

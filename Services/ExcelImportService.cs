@@ -14,7 +14,7 @@ public class ExcelImportService
     private readonly ExcelTemplateService _templateService;
     private readonly IDbContextFactory<AppDbContext> _sqlFactory;
     private readonly ILogger<ExcelImportService> _logger;
-    private const string TemplateId = "tpl_v3";
+    private const string TemplateId = "tpl_v4";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ExcelImportService"/> class.
@@ -79,9 +79,34 @@ public class ExcelImportService
             if (data.Apartments.Count == 0)
                 return ImportValidationResult.Fail(Loc.T("There_Are_No_Apartments_In_The"));
 
-            if (data.Apartments.Any(a => !string.IsNullOrWhiteSpace(a.Pin) &&
-                (a.Pin.Length != 4 || !a.Pin.All(char.IsDigit))))
-                return ImportValidationResult.Fail("كل PIN مدخل يجب أن يتكون من 4 أرقام.");
+            if (!IsValidImportPin(data.AdminPin))
+                return ImportValidationResult.Fail("PIN الأدمن يجب أن يتكون من 4 إلى 12 رقمًا.");
+
+            if (string.IsNullOrWhiteSpace(AuthHelpers.NormalizePhone(data.AdminWhatsapp)))
+                return ImportValidationResult.Fail("رقم واتساب الأدمن مطلوب ويجب أن يكون رقمًا صحيحًا.");
+
+            var residentRows = data.Apartments
+                .Where(a => !string.IsNullOrWhiteSpace(a.Owner) && a.Owner.Trim() != "0")
+                .ToList();
+
+            var incompleteResidentRows = data.Apartments.Where(a =>
+                !string.IsNullOrWhiteSpace(a.Owner) || !string.IsNullOrWhiteSpace(a.WhatsApp)
+                || !string.IsNullOrWhiteSpace(a.Pin))
+                .Where(a => string.IsNullOrWhiteSpace(a.Owner) || a.Owner.Trim() == "0"
+                    || string.IsNullOrWhiteSpace(AuthHelpers.NormalizePhone(a.WhatsApp))
+                    || !IsValidImportPin(a.Pin))
+                .ToList();
+
+            if (incompleteResidentRows.Count > 0)
+                return ImportValidationResult.Fail("كل شقة بها بيانات ساكن يجب أن تحتوي على الاسم ورقم الهاتف وPIN من 4 إلى 12 رقمًا.");
+
+            var duplicatePhonePinWithDifferentOwners = residentRows
+                .GroupBy(a => new { Phone = AuthHelpers.NormalizePhone(a.WhatsApp), a.Pin })
+                .Any(group => group.Select(a => a.Owner.Trim().Normalize(System.Text.NormalizationForm.FormKC))
+                    .Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1);
+
+            if (duplicatePhonePinWithDifferentOwners)
+                return ImportValidationResult.Fail("لا يمكن استخدام نفس رقم الهاتف وPIN لأسماء حسابات مختلفة. استخدم PIN مختلفًا لكل حساب.");
 
             return ImportValidationResult.Success(data);
         }
@@ -138,14 +163,6 @@ public class ExcelImportService
             // ✅ Apt Number — عدّاد تصاعدي
             int aptNumber = globalAptNumber++;
 
-            if (string.IsNullOrWhiteSpace(whatsapp))
-                whatsapp = "0";
-
-            if (string.IsNullOrWhiteSpace(pin))
-                pin = "0000";
-
-            if (pin.Length != 4)
-                pin = pin.PadRight(4, '0').Substring(0, 4);
 
             decimal monthlyFee = 0;
             if (decimal.TryParse(monthlyFeeStr, out var mf))
@@ -160,7 +177,7 @@ public class ExcelImportService
                 FloorLabel = floorLabel,
                 FloorOrder = floorOrder,
                 AptNumber = aptNumber,
-                Owner = string.IsNullOrWhiteSpace(owner) ? "0" : owner,
+                Owner = string.IsNullOrWhiteSpace(owner) ? "" : owner.Trim(),
                 WhatsApp = whatsapp,
                 Pin = pin,
                 MonthlyFee = monthlyFee,
@@ -176,6 +193,10 @@ public class ExcelImportService
 
         return data;
     }
+
+    private static bool IsValidImportPin(string? pin) =>
+        !string.IsNullOrEmpty(pin) && pin.Length is >= 4 and <= 12
+        && pin.All(character => character >= '0' && character <= '9');
 
     private static int MapFloorLabelToOrder(string floorLabel)
     {

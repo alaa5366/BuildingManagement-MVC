@@ -1,3 +1,4 @@
+using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Services;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -320,5 +321,106 @@ public sealed class ResidentsServiceTests
         var residents = await context.Service.GetByBuildingAsync("b1");
         Assert.Equal(2, residents.Count);
         Assert.All(residents, resident => Assert.Equal("b1", resident.BuildingId));
+    }
+
+    [Fact]
+    public async Task ExcelImport_CreatesSixIndependentAccountsForOnePhoneWithDistinctPinsAndOneDualRoleAdmin()
+    {
+        await using var context = new ResidentsServiceTestContext();
+        var phone = "01001234567";
+        var pins = Enumerable.Range(1, 6)
+            .Select(floor => new string((char)('0' + floor), 6))
+            .ToArray();
+
+        await using (var seed = context.CreateDb())
+        {
+            seed.Buildings.Add(new BuildingEntity
+            {
+                Id = "b1",
+                Name = "Excel Import Test",
+                BuildingNumber = "BLD-TEST"
+            });
+            seed.RoleDefinitions.AddRange(
+                new RoleDefinitionEntity { RoleKey = "resident", DisplayName = "Resident", IsSystemRole = true, IsActive = true },
+                new RoleDefinitionEntity { RoleKey = "building-admin", DisplayName = "Building Administrator", IsSystemRole = true, IsActive = true });
+
+            for (var floor = 1; floor <= 6; floor++)
+            {
+                var floorId = $"f{floor}";
+                seed.Floors.Add(new FloorEntity
+                {
+                    BuildingId = "b1",
+                    Id = floorId,
+                    Label = $"Floor {floor}",
+                    SortOrder = floor
+                });
+
+                for (var apartment = 1; apartment <= 4; apartment++)
+                {
+                    seed.Apartments.Add(new ApartmentEntity
+                    {
+                        BuildingId = "b1",
+                        Id = $"{floorId}-a{apartment}",
+                        FloorId = floorId,
+                        Number = ((floor - 1) * 4) + apartment,
+                        Owner = $"Floor {floor} resident",
+                        Phone = phone,
+                        Email = ""
+                    });
+                }
+            }
+
+            await seed.SaveChangesAsync();
+        }
+
+        var importedAccounts = Enumerable.Range(1, 6)
+            .Select(floor => new ImportedResidentAccount(
+                $"Floor {floor} resident",
+                phone,
+                pins[floor - 1],
+                Enumerable.Range(1, 4).Select(apartment => $"f{floor}-a{apartment}").ToArray(),
+                IsBuildingAdmin: floor == 1))
+            .ToArray();
+
+        var createdCount = await context.Service.CreateImportedAccountsAsync("b1", importedAccounts, "system");
+        Assert.Equal(6, createdCount);
+
+        await using (var verify = context.CreateDb())
+        {
+            Assert.Equal(6, await verify.Persons.CountAsync());
+            Assert.Equal(6, await verify.UserAccounts.CountAsync());
+            Assert.Equal(6, await verify.UserCredentials.CountAsync());
+            Assert.Equal(24, await verify.ApartmentOccupancies.CountAsync());
+            Assert.Equal(24, await verify.UserRoleAssignments.CountAsync(item =>
+                item.RoleKey == "resident" && item.RevokedAtUtc == null));
+            Assert.Single(await verify.UserRoleAssignments.Where(item =>
+                item.RoleKey == "building-admin" && item.RevokedAtUtc == null).ToListAsync());
+            Assert.All(await verify.UserAccounts.ToListAsync(), account =>
+            {
+                Assert.Equal((byte)1, account.AccountStatus);
+                Assert.False(account.MustChangePin);
+            });
+        }
+
+        var authentication = new IdentityAccountAuthenticationService(context.Factory, new BcryptPasswordHasher());
+        for (var floor = 1; floor <= 6; floor++)
+        {
+            var resident = await authentication.AuthenticateResidentAsync(phone, pins[floor - 1]);
+            Assert.NotNull(resident);
+            Assert.True(resident!.Success);
+            Assert.Equal(4, resident.ResidentScopes.Count);
+            Assert.All(resident.ResidentScopes, scope =>
+                Assert.StartsWith($"f{floor}-a", scope.ApartmentId));
+        }
+
+        var admin = (await authentication.AuthenticateAdminAsync(phone, pins[0], "b1"))!;
+        Assert.True(admin.Success);
+        Assert.Equal("admin", admin.Role);
+
+        for (var floor = 2; floor <= 6; floor++)
+        {
+            var notAdmin = (await authentication.AuthenticateAdminAsync(phone, pins[floor - 1], "b1"))!;
+            Assert.False(notAdmin.Success);
+        }
     }
 }

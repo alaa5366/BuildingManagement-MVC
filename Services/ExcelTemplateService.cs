@@ -12,7 +12,7 @@ public class ExcelTemplateService
     private readonly string _secretKey;
     private readonly ILogger<ExcelTemplateService> _logger;
     private const int ValidityDays = 7;
-    private const string TemplateId = "tpl_v3";
+    private const string TemplateId = "tpl_v4";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ExcelTemplateService"/> class.
@@ -72,13 +72,13 @@ public class ExcelTemplateService
         infoSheet.Cell(3, 2).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
 
         infoSheet.Cell(4, 1).Value = "Admin PIN";
-        infoSheet.Cell(4, 2).Value = "1234";
-        infoSheet.Cell(4, 3).Value = "PIN الأدمن (إلزامي - 4 أرقام بالظبط)";
+        infoSheet.Cell(4, 2).Value = "";
+        infoSheet.Cell(4, 3).Value = "PIN الأدمن (إلزامي - من 4 إلى 12 رقم)";
         infoSheet.Cell(4, 2).Style.Font.Italic = true;
         infoSheet.Cell(4, 2).Style.Font.FontColor = XLColor.FromHtml("#888888");
 
         infoSheet.Cell(5, 1).Value = "Admin WhatsApp";
-        infoSheet.Cell(5, 2).Value = "+201012345678";
+        infoSheet.Cell(5, 2).Value = "";
         infoSheet.Cell(5, 3).Value = "رقم واتساب الأدمن (إلزامي)";
         infoSheet.Cell(5, 2).Style.Font.Italic = true;
         infoSheet.Cell(5, 2).Style.Font.FontColor = XLColor.FromHtml("#888888");
@@ -88,6 +88,9 @@ public class ExcelTemplateService
 
         StyleHeaderRow(infoSheet, 3);
         AddInfoValidations(infoSheet);
+        // Preserve leading zeroes and the exact length of phone numbers and PINs.
+        infoSheet.Cell(4, 2).Style.NumberFormat.Format = "@";
+        infoSheet.Cell(5, 2).Style.NumberFormat.Format = "@";
         ProtectSheet(infoSheet, 3, startDataRow: 2);
 
         infoSheet.Column(1).Width = 25;
@@ -100,7 +103,7 @@ public class ExcelTemplateService
         var headers = new[]
         {
             "Floor Label", "Floor Order", "Apt Number", "Owner",
-            "WhatsApp", "Legacy PIN (ignored)", "Monthly Fee", "Apt Label",
+            "WhatsApp", "Resident PIN (4-12 digits)", "Monthly Fee", "Apt Label",
             "Status", "Is Disabled?", "Closed Reason", "Notes"
         };
 
@@ -153,6 +156,8 @@ public class ExcelTemplateService
         }
 
         AddDataValidations(aptsSheet);
+        // Keep mobile numbers and PINs as text so Excel preserves leading zeroes and exact credential length.
+        aptsSheet.Range("E6:F1000").Style.NumberFormat.Format = "@";
         ProtectSheet(aptsSheet, headers.Length, startDataRow: 6);
 
         // ✅ B و C مقفولين (Formulas، مش للكتابة)
@@ -239,14 +244,17 @@ public class ExcelTemplateService
         helpSheet.Cell(6, 1).Value = "3. اختر الدور من الـ ComboBox (العمود A)";
         helpSheet.Cell(7, 1).Value = "4. Floor Order و Apt Number بيتولّدوا تلقائياً";
         helpSheet.Cell(8, 1).Value = "5. رقم الواتساب: أرقام فقط، يقبل + في البداية";
-        helpSheet.Cell(9, 1).Value = "6. PIN لازم 4 أرقام بالظبط";
+        helpSheet.Cell(9, 1).Value = "6. PIN لازم من 4 إلى 12 رقم";
         helpSheet.Cell(10, 1).Value = "7. عمود Status: open أو closed";
         helpSheet.Cell(11, 1).Value = "8. عمود Is Disabled?: لا (متاح) أو نعم (معطل)";
         helpSheet.Cell(12, 1).Value = "9. ⚠️ Building Number بيتولّد تلقائياً — ماتكتبش فيه";
         helpSheet.Cell(13, 1).Value = "10. Floor Order: الأرضي = 0، الأول = 1، الثاني = 2، وهكذا";
         helpSheet.Cell(14, 1).Value = "11. Apt Number: 1، 2، 3، ... (متسلسل عبر كل الأدوار)";
-        helpSheet.Cell(16, 1).Value = $"هذا القالب صالح حتى: {expiresAtStr}";
-        helpSheet.Cell(17, 1).Value = "للدعم: alaa5366@gmail.com";
+        helpSheet.Cell(15, 1).Value = "12. يمكن تكرار رقم الهاتف إذا كان لكل حساب PIN مختلف.";
+        helpSheet.Cell(16, 1).Value = "13. الشقق بنفس رقم الهاتف وPIN تتجمع في حساب واحد بصلاحيات كل هذه الشقق.";
+        helpSheet.Cell(17, 1).Value = "14. إذا تطابق هاتف وPIN الأدمن مع حساب مقيم، يحصل الحساب نفسه على الصلاحيتين.";
+        helpSheet.Cell(19, 1).Value = $"هذا القالب صالح حتى: {expiresAtStr}";
+        helpSheet.Cell(20, 1).Value = "للدعم: alaa5366@gmail.com";
         helpSheet.Column(1).Width = 90;
 
         infoSheet.Columns().AdjustToContents();
@@ -315,11 +323,11 @@ public class ExcelTemplateService
         bldNumValidation.ErrorStyle = XLErrorStyle.Warning;
 
         var adminPinValidation = sheet.Range("B4").CreateDataValidation();
-        adminPinValidation.Custom("=AND(ISNUMBER(B4),LEN(B4)=4)");
+        adminPinValidation.Custom("=AND(ISNUMBER(VALUE(B4)),LEN(B4)>=4,LEN(B4)<=12)");
         adminPinValidation.IgnoreBlanks = false;
         adminPinValidation.ShowErrorMessage = true;
         adminPinValidation.ErrorTitle = "PIN الأدمن غير صحيح";
-        adminPinValidation.ErrorMessage = "PIN الأدمن لازم يكون 4 أرقام بالظبط";
+        adminPinValidation.ErrorMessage = "PIN الأدمن لازم يكون من 4 إلى 12 رقم";
         adminPinValidation.ErrorStyle = XLErrorStyle.Stop;
 
         var adminWhatsValidation = sheet.Range("B5").CreateDataValidation();
@@ -378,11 +386,11 @@ public class ExcelTemplateService
 
         // PIN (F)
         var pinValidation = sheet.Range("F6:F1000").CreateDataValidation();
-        pinValidation.Custom("=AND(ISNUMBER(F6),LEN(F6)=4)");
+        pinValidation.Custom("=AND(ISNUMBER(VALUE(F6)),LEN(F6)>=4,LEN(F6)<=12)");
         pinValidation.IgnoreBlanks = true;
         pinValidation.ShowErrorMessage = true;
         pinValidation.ErrorTitle = "PIN غير صحيح";
-        pinValidation.ErrorMessage = "PIN لازم 4 أرقام بالظبط";
+        pinValidation.ErrorMessage = "PIN لازم يكون من 4 إلى 12 رقم";
         pinValidation.ErrorStyle = XLErrorStyle.Stop;
 
         // Monthly Fee (G)

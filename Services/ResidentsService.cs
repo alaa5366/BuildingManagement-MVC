@@ -5,6 +5,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BuildingManagementMvc.Services;
 
+/// <summary>One independently authenticated resident account provisioned by the signed Excel building-import workflow.</summary>
+public sealed record ImportedResidentAccount(
+    string Name,
+    string Phone,
+    string Pin,
+    IReadOnlyCollection<string> ApartmentIds,
+    bool IsBuildingAdmin);
+
 /// <summary>Resident account operations backed exclusively by Persons, UserAccounts, credentials, roles and effective-dated occupancies.</summary>
 public sealed class ResidentsService
 {
@@ -23,6 +31,180 @@ public sealed class ResidentsService
         _audit = audit;
         _hasher = hasher;
         _logger = logger;
+    }
+
+    /// <summary>
+    /// Creates independent resident identities for a signed Excel import. A shared phone number is
+    /// intentionally allowed when each account has a distinct PIN; the PIN is stored only as a hash.
+    /// The first matching account may also receive the building-admin role while retaining its
+    /// apartment-scoped resident grants.
+    /// </summary>
+    public async Task<int> CreateImportedAccountsAsync(
+        string buildingId,
+        IReadOnlyCollection<ImportedResidentAccount> importedAccounts,
+        string createdBy,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(buildingId) || importedAccounts.Count == 0)
+            throw new ArgumentException("A building and at least one imported account are required.");
+
+        if (importedAccounts.Count(item => item.IsBuildingAdmin) != 1)
+            throw new InvalidOperationException("Exactly one building administrator must be provisioned.");
+
+        var normalizedAccounts = importedAccounts.Select(item =>
+        {
+            var phone = AuthHelpers.NormalizePhone(item.Phone);
+            if (string.IsNullOrWhiteSpace(item.Name) || item.Name.Trim().Length < 2 ||
+                string.IsNullOrWhiteSpace(phone) ||
+                string.IsNullOrEmpty(item.Pin) || item.Pin.Length is < 4 or > 12 ||
+                item.Pin.Any(character => character < '0' || character > '9') ||
+                string.Equals(item.Pin, "1234", StringComparison.Ordinal))
+                throw new ArgumentException("Each imported account requires a name, valid phone, and 4-12 digit PIN.");
+
+            return new ImportedResidentAccount(
+                item.Name.Trim(),
+                phone,
+                item.Pin,
+                item.ApartmentIds.Distinct(StringComparer.Ordinal).ToArray(),
+                item.IsBuildingAdmin);
+        }).ToList();
+
+        if (normalizedAccounts.GroupBy(item => new { item.Phone, item.Pin })
+            .Any(group => group.Count() > 1))
+            throw new InvalidOperationException("Duplicate phone/PIN combinations cannot identify independent accounts.");
+
+        var allApartmentIds = normalizedAccounts.SelectMany(item => item.ApartmentIds)
+            .Distinct(StringComparer.Ordinal).ToArray();
+        if (allApartmentIds.Length != normalizedAccounts.Sum(item => item.ApartmentIds.Count))
+            throw new InvalidOperationException("An apartment can belong to only one imported resident account.");
+
+        var actorId = Guid.TryParse(createdBy, out var parsedActor) ? parsedActor : (Guid?)null;
+        var now = DateTime.UtcNow;
+
+        await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, cancellationToken);
+
+        if (!await db.Buildings.AnyAsync(item => item.Id == buildingId, cancellationToken))
+            throw new InvalidOperationException("building-not-found");
+
+        var apartments = await db.Apartments.AsNoTracking()
+            .Where(item => item.BuildingId == buildingId && allApartmentIds.Contains(item.Id))
+            .Select(item => item.Id)
+            .ToListAsync(cancellationToken);
+        if (apartments.Count != allApartmentIds.Length)
+            throw new InvalidOperationException("An imported apartment does not belong to the new building.");
+
+        if (allApartmentIds.Length > 0 && await db.ApartmentOccupancies.AnyAsync(item =>
+            item.BuildingId == buildingId && allApartmentIds.Contains(item.ApartmentId)
+            && item.ValidFromUtc <= now && (item.ValidToUtc == null || item.ValidToUtc > now), cancellationToken))
+            throw new InvalidOperationException("An imported apartment already has an active resident.");
+
+        var requiredRoles = new List<string>();
+        if (normalizedAccounts.Any(item => item.ApartmentIds.Count > 0))
+            requiredRoles.Add("resident");
+        if (normalizedAccounts.Any(item => item.IsBuildingAdmin))
+            requiredRoles.Add("building-admin");
+
+        var activeRoles = await db.RoleDefinitions.AsNoTracking()
+            .Where(item => requiredRoles.Contains(item.RoleKey) && item.IsActive)
+            .Select(item => item.RoleKey)
+            .ToListAsync(cancellationToken);
+        if (requiredRoles.Any(role => !activeRoles.Contains(role, StringComparer.Ordinal)))
+            throw new InvalidOperationException("A required resident or building-admin role is not active.");
+
+        foreach (var imported in normalizedAccounts)
+        {
+            var personId = Guid.NewGuid();
+            var accountId = Guid.NewGuid();
+            var person = new PersonEntity
+            {
+                PersonId = personId,
+                DisplayName = imported.Name,
+                PrimaryPhone = imported.Phone,
+                Whatsapp = imported.Phone,
+                CreatedAtUtc = now
+            };
+            var account = new UserAccountEntity
+            {
+                AccountId = accountId,
+                PersonId = personId,
+                AccountStatus = 1,
+                MustChangePin = false,
+                SecurityStamp = Guid.NewGuid().ToString("N"),
+                CreatedAtUtc = now
+            };
+
+            db.Persons.Add(person);
+            db.UserAccounts.Add(account);
+            db.UserCredentials.Add(new UserCredentialEntity
+            {
+                CredentialId = Guid.NewGuid(),
+                AccountId = accountId,
+                CredentialType = 0,
+                CredentialHash = _hasher.HashPin(imported.Pin),
+                HashAlgorithm = "BCrypt.Net-Next",
+                CreatedAtUtc = now
+            });
+
+            foreach (var apartmentId in imported.ApartmentIds)
+            {
+                db.ApartmentOccupancies.Add(new ApartmentOccupancyEntity
+                {
+                    OccupancyId = Guid.NewGuid(),
+                    BuildingId = buildingId,
+                    ApartmentId = apartmentId,
+                    PersonId = personId,
+                    OccupancyType = 1,
+                    IsPrimary = true,
+                    ValidFromUtc = now,
+                    RecordedAtUtc = now,
+                    RecordedByAccountId = actorId,
+                    Notes = "Resident account provisioned from signed Excel building import."
+                });
+                db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(),
+                    AccountId = accountId,
+                    RoleKey = "resident",
+                    ScopeType = 2,
+                    ScopeBuildingId = buildingId,
+                    ScopeApartmentId = apartmentId,
+                    ValidFromUtc = now,
+                    GrantedAtUtc = now,
+                    GrantedByAccountId = actorId,
+                    GrantReason = "Resident account provisioned from Excel building import"
+                });
+                AddAudit(db, actorId, createdBy, buildingId, apartmentId,
+                    "resident.excel_import.create",
+                    new { accountId, personId, credentialIssued = true, pinLength = imported.Pin.Length }, now);
+            }
+
+            if (imported.IsBuildingAdmin)
+            {
+                db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(),
+                    AccountId = accountId,
+                    RoleKey = "building-admin",
+                    ScopeType = 1,
+                    ScopeBuildingId = buildingId,
+                    ScopeApartmentId = null,
+                    ValidFromUtc = now,
+                    GrantedAtUtc = now,
+                    GrantedByAccountId = actorId,
+                    GrantReason = "Building administrator provisioned from Excel building import"
+                });
+                AddAudit(db, actorId, createdBy, buildingId,
+                    imported.ApartmentIds.FirstOrDefault() ?? "building-admin",
+                    "building.admin.excel_import.grant",
+                    new { accountId, personId, roleKey = "building-admin" }, now);
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return normalizedAccounts.Count;
     }
 
     /// <summary>Lists active people already associated with a building, or all people for a SuperAdmin registration flow.</summary>

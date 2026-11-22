@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Models;
@@ -284,18 +284,52 @@ public sealed class DvrService
     private async Task RotateCredentialAsync(AppDbContext db, string deviceReference, string password, DateTime now)
     {
         var reference = await db.MediaCredentialReferences.SingleOrDefaultAsync(item =>
-            item.DvrLegacyId == deviceReference && item.RevokedAtUtc == null)
-            ?? throw new InvalidOperationException("Media credential reference is missing.");
-        if (!Guid.TryParse(reference.VaultSecretReference, out var secretId))
+            item.DvrLegacyId == deviceReference);
+
+        if (reference is null)
+        {
+            var secretId = Guid.NewGuid();
+            db.ProtectedIntegrationSecrets.Add(new ProtectedIntegrationSecretEntity
+            {
+                SecretId = secretId,
+                ScopeType = 1,
+                ScopeReference = deviceReference,
+                Provider = SecretProvider,
+                SecretName = SecretName,
+                Ciphertext = Encoding.UTF8.GetBytes(_enc.Encrypt(password)),
+                KeyVersion = SecretKeyVersion,
+                CreatedAtUtc = now
+            });
+            var buildingId = await db.MediaDevices
+                .Where(item => item.MediaDeviceId == Guid.Parse(deviceReference))
+                .Select(item => item.BuildingId)
+                .SingleAsync();
+            db.MediaCredentialReferences.Add(new MediaCredentialReferenceEntity
+            {
+                CredentialReferenceId = Guid.NewGuid(),
+                BuildingId = buildingId,
+                DvrLegacyId = deviceReference,
+                VaultProvider = "ProtectedIntegrationSecrets",
+                VaultSecretReference = secretId.ToString("D"),
+                KeyVersion = SecretKeyVersion,
+                CreatedAtUtc = now
+            });
+            return;
+        }
+
+        if (!Guid.TryParse(reference.VaultSecretReference, out var existingSecretId))
             throw new InvalidOperationException("Media credential reference is invalid.");
-        var secret = await db.ProtectedIntegrationSecrets.SingleOrDefaultAsync(item => item.SecretId == secretId)
+        var secret = await db.ProtectedIntegrationSecrets.SingleOrDefaultAsync(item =>
+            item.SecretId == existingSecretId)
             ?? throw new InvalidOperationException("Media secret is missing.");
         secret.Ciphertext = Encoding.UTF8.GetBytes(_enc.Encrypt(password));
         secret.KeyVersion = SecretKeyVersion;
         secret.RotatedAtUtc = now;
+        secret.RevokedAtUtc = null;
+        reference.KeyVersion = SecretKeyVersion;
         reference.RotatedAtUtc = now;
+        reference.RevokedAtUtc = null;
     }
-
     private static DvrEntity Map(MediaDeviceEntity device, List<MediaDeviceChannelEntity> channels) => new()
     {
         Id = device.MediaDeviceId.ToString("N"),
