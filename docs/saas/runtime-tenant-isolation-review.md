@@ -145,3 +145,15 @@ Subscription access is evaluated against the latest subscription record, not an 
 - A cancelled subscription is not reactivated by payment. A tenant Owner/BillingManager must create a new subscription against an active plan; the replacement starts PastDue with its own expired license and remains read-only until a platform SuperAdmin approves payment.
 - Replacement creation uses a serializable transaction and the filtered unique open-subscription index. Existing cancelled subscription, payment, proof, and license history remains intact.
 - Billing history is tenant-wide across subscription terms. This prevents a new subscription from hiding prior receipts and review decisions.
+
+
+## Multi-user and multi-screen concurrency review (2026-11-23)
+
+- Each repository/service operation obtains its own `AppDbContext` from `IDbContextFactory<AppDbContext>`; the long-lived `BuildingSqlStore` does not share one mutable DbContext between concurrent requests.
+- MVC write requests are serialized by `BuildingWriteLockFilter`/`KeyedLock` per building within one application process. Different buildings remain independent.
+- The in-process keyed lock is not a distributed lock. Cross-instance protection for the building aggregate is provided by SQL Server `Buildings.RowVersion`: the loaded token is validated and every aggregate save forces a parent-row update so EF's rowversion predicate rejects a stale concurrent save. A stale token is surfaced as a concurrency conflict (HTTP 409 through the error endpoint).
+- Financial target records use database transactions and idempotency/source unique keys. `FinancialPeriod`, `PaymentDeposit`, and `LedgerTransaction` have SQL Server rowversion mappings; posting/period creation paths use serializable transactions where required. Ledger entries are immutable postings under their parent transaction.
+- Identity, apartment access, resident provisioning, presence and QR workflows also contain serializable transaction boundaries; these are separate from tenant membership and do not merge building/apartment roles into tenant membership.
+- Tenant membership seat counting is now performed inside its serializable add/reactivate transaction. Existing active users remain usable when a plan limit is reduced; only new/reactivated membership is rejected when full.
+- Existing unit tests cover same-key in-process lock serialization, independent-key concurrency, stale/missing building rowversion rejection, and plan-capacity rejection. The current membership tests use EF InMemory, which ignores transaction isolation; they do not prove SQL Server range-lock behavior.
+- Before production, add/run SQL Server integration tests against the three local QA databases to verify simultaneous writes from separate DbContexts/app instances, stale aggregate updates, financial duplicate/idempotency races, and tenant seat-limit races. No production DB or production host was used for this review.
