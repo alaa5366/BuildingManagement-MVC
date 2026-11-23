@@ -118,3 +118,14 @@ These are local validation resources only. MonsterASP.NET still receives one pro
 - Enable paid customer onboarding only after post-deployment verification.
 
 **Hard gate:** production cutover and any production database update require a separate explicit go/no-go decision after local validation. No production action is authorized by this development plan.
+
+
+## Current execution checkpoint — 2026-11-23
+
+- SaaS foundation migration is present and was applied to the three authorized local QA databases: `BuildingManagement_RestoreTest`, `BuildingManagement_DeepQA_20261120`, and `BM_QA_MFA_20261121`.
+- Initial runtime inspection is documented in [runtime-tenant-isolation-review.md](runtime-tenant-isolation-review.md).
+- The current business root `BuildingEntity` has no tenant FK/column; tenant memberships are not yet incorporated into authentication/session validation.
+- Existing account sessions preserve account identity, role and building/apartment scope. Those scopes must remain independent from tenant membership.
+- Direct SQL/data-store access, singleton services, QR/files and background jobs remain in the Phase 0/3 review scope.
+- Backup/restore is currently database-wide/shared-folder oriented and must be split conceptually into platform disaster recovery and tenant-scoped customer operations before tenant access is enabled.
+- Phase 0 is **in progress**, not complete. No tenant runtime enforcement or first-tenant backfill has been enabled.

@@ -1,0 +1,89 @@
+# SaaS Runtime Tenant-Isolation Review
+
+**Status:** Repository inspection only; no tenant runtime behavior has been changed.
+**Branch:** `feature/saas-single-db-tenant-foundation`
+**Reviewed:** 2026-11-23
+
+## Executive finding
+
+The SaaS platform schema exists, but tenant isolation is not implemented in the request pipeline or business-data model. The current application must remain in single-tenant/legacy operating mode until the ownership backfill and runtime enforcement are implemented together. Adding a tenant claim or EF Core global query filter alone would not provide a safe boundary.
+
+## Confirmed implementation facts
+
+### 1. Tenant platform schema is currently disconnected from business roots
+
+- `TenantEntity` and `TenantMembershipEntity` exist.
+- `TenantMembershipEntity` links `TenantId` to canonical `AccountId`, with a unique tenant/account pair and membership role/status.
+- `BuildingEntity` currently has no `TenantId`; its primary key remains the existing string `Id`.
+- Floors, apartments, settings, categories and most operational/financial aggregates are rooted through `BuildingId` (including composite keys for floors/apartments).
+- No tenant ownership FK currently protects a building or its descendants.
+- Existing identity is canonicalized through `PersonEntity` and `UserAccountEntity`; role assignments retain their own building/apartment scopes.
+
+**Consequence:** tenant ownership should be introduced first at the Building root, then propagated/enforced through composite tenant-consistent relationships or rigorously validated joins. Do not replace existing business IDs or flatten role scopes.
+
+### 2. Authentication does not yet select or validate a tenant
+
+- `AccountController.SignInCookieAsync` issues account, role, security-stamp, building, apartment and permission claims.
+- It does not issue an active tenant/membership claim.
+- `SessionRevalidator` validates the canonical account, security stamp, role assignments, building/apartment scope and MFA; it does not validate a tenant membership or tenant status.
+- Admin sessions can carry multiple building claims. Resident sessions carry a building and apartment context.
+- SuperAdmin is validated as a platform-level role and should remain outside ordinary tenant membership enforcement.
+- Impersonation reconstructs and validates the initiating actor and target building/apartment, but has no tenant-boundary check yet.
+
+**Consequence:** an active tenant must be resolved server-side from a verified account membership and verified building scope. A tenant identifier supplied by a URL, form, header, query string or unsigned session value must never be treated as authorization. Tenant switching must validate membership server-side and refresh the authenticated context.
+
+### 3. Data access has multiple enforcement surfaces
+
+- EF Core is registered with `AddDbContextFactory<AppDbContext>`; many services create independent contexts.
+- `BuildingSqlStore` is registered Singleton and creates contexts through the factory. Its building reads/writes currently have no tenant parameter.
+- Multiple domain services are registered Singleton and use the factory, including building, wallet, expenses, revenues, audit, residents, presence and other services. Their lifetimes must be reviewed against any scoped tenant context before injecting one.
+- Direct SQL / ADO.NET and raw SQL paths were identified in the repository search and require per-method classification; an EF query filter will not cover them.
+- Static caches, QR tokens, exports, generated documents and file paths also require ownership-aware keys and authorization.
+- Platform-global tables (plans, features, languages and global configuration) must not be indiscriminately tenant-filtered.
+
+**Consequence:** prefer an explicit scoped tenant context for request-bound operations, but pass an immutable, validated tenant scope explicitly to background jobs and non-request workflows. Refactor singleton services only where tenant-aware request state is required; do not inject scoped services into singletons.
+
+### 4. Backup / restore is a cross-tenant critical boundary
+
+- `BackupService` exports/restores a registry of entity collections using `IDbContextFactory<AppDbContext>`.
+- The collection registry includes both tenant business data and platform/shared identity/configuration data.
+- Restore sessions are held in a static in-process dictionary keyed by session token and associated with a user, not a tenant.
+- `ScheduledBackupService` uses one global schedule record, a shared `Backups` directory, and one scheduled run over configured collections.
+- `BackupScheduler` is a hosted background service that invokes the scheduled backup without a tenant iteration/context.
+- Backup artifact/job metadata currently has no tenant ownership column.
+
+**Consequence:** define separate platform disaster-recovery backups versus tenant-scoped customer exports/restores. Tenant restore must never restore platform identity, another tenant, subscription/payment records, or global configuration. Scheduled backup must be explicitly classified as platform-wide encrypted backup or per-tenant backup; the present global job must not be relabeled tenant-scoped without redesign.
+
+### 5. Authorization semantics that must be preserved
+
+- A canonical account may hold several roles and several building/apartment scopes.
+- Resident access is tied to occupancy and a specific building/apartment.
+- BuildingAdmin access is tied to explicit building role assignments.
+- A user may be both a resident and a BuildingAdmin; these permissions must remain independent.
+- Tenant membership roles (Owner, Administrator, BillingManager, Viewer) are organization-level capabilities and must not replace building/apartment roles.
+- Platform SuperAdmin remains a separate platform authority and must be audited distinctly from tenant actors.
+
+## Blocking design decisions before tenant enforcement
+
+1. Define whether every tenant member may see all buildings or only buildings assigned by a separate building-level grant. Default to explicit building assignment; tenant membership alone must not manufacture business permissions.
+2. Define tenant context selection for accounts belonging to multiple tenants, including safe switching and session invalidation.
+3. Define resident tenant resolution through the active building/apartment and decide whether residents require explicit tenant membership or a derived, constrained membership model.
+4. Define platform-global versus tenant-owned classification for every table, view, file family, cache, QR capability, audit stream and backup artifact.
+5. Define platform DR backup and tenant export/restore as separate workflows with separate authorization and restore allowlists.
+6. Complete direct SQL and raw SQL review before enforcing query filters or non-null tenant ownership.
+
+## Safe implementation sequence
+
+1. Complete entity/table and read/write path inventory, including SQL and file storage.
+2. Add nullable `TenantId` to the Building root with a tenant FK and appropriate indexes; preserve current Building IDs.
+3. Build deterministic first-tenant backfill and validation reports. Stop if any orphan or ambiguous business row exists.
+4. Add tenant-consistent relationship constraints and indexes where SQL Server key design permits.
+5. Implement scoped `ITenantContext` and a server-side resolver that verifies account, active membership, tenant status, selected building scope and subscription policy.
+6. Integrate authentication, tenant switching, impersonation, MFA/session revalidation and authorization.
+7. Apply tenant constraints to EF Core, direct SQL, background work, files, exports, QR, audit and financial workflows.
+8. Add adversarial cross-tenant tests before enabling enforcement.
+9. Apply migrations only to the three authorized local QA databases after the code and migration pass review. Production remains untouched pending separate explicit approval.
+
+## Inspection boundary
+
+This review records repository evidence and risks only. No schema, application code, data, local secrets, or production settings were changed during this review.
