@@ -267,3 +267,12 @@ Remaining policy boundary: a platform-suspended Tenant is read-only and cannot s
 - Anonymous QR scan endpoints and platform-wide backup administration are not gated by this tenant module filter. Tenant-scoped backup/restore must be isolated and moved behind the backup entitlement before it is exposed to tenants.
 - Added authorization-filter tests for assigned-building missing-claim denial, legacy unassigned-building compatibility and platform SuperAdmin access.
 - Validation after module gating: build succeeded with 0 warnings/0 errors; full test suite passed 780/780. No schema migration or QA database update was required.
+### Feature catalog completeness review (2026-11-23)
+
+The initial eight-feature list was incomplete. The application already contains a dedicated DVR/CCTV module (`DvrService`, `DvrsController`, `CamerasController`) for DVR device configuration, attached camera management and live HLS streaming via MediaMTX. Added `dvr_cctv` to the server-owned plan catalog and applied its entitlement gate to both management and live-camera controllers.
+
+Expanded the plan catalog to cover the other implemented tenant-facing business modules discovered in the controller/navigation/permission inventory: building and apartment management, resident management, expenses, revenues, financial categories, invoices, in-app notifications and presence/activity, in addition to the original maintenance, polls, wallet, WhatsApp, QR, reports and audit-log modules.
+
+Platform-only capabilities (global backup/restore, platform logs/health, SuperAdmin account governance, impersonation, global settings, language administration, database maintenance/sync and SaaS billing/plan administration) are not commercial tenant feature toggles. The existing `BackupController` is SuperAdmin-only and global-oriented; it must not be sold as a tenant backup feature until tenant-isolated backup/restore is implemented and validated. Anonymous QR confirmation endpoints are not protected by tenant feature filters; only authenticated tenant QR management is a candidate for the QR entitlement.
+
+The catalog additions do not yet mean every listed module is fully enforced. Each controller/action must be reviewed for building/tenant context and gated safely; legacy unassigned buildings must remain compatible. This inventory is the baseline for the remaining entitlement enforcement work.

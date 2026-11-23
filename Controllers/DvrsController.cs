@@ -17,6 +17,7 @@ namespace BuildingManagementMvc.Controllers;
 /// </remarks>
 [Authorize(Roles = "superadmin,admin")]
 [AdminPermission(AdminPermissions.ManageDvrs)]
+[BuildingManagementMvc.Attributes.PlanFeature("dvr_cctv")]
 public class DvrsController : Controller
 {
     private readonly DvrService _dvrs;

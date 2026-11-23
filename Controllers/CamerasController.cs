@@ -18,6 +18,7 @@ namespace BuildingManagementMvc.Controllers;
 /// </remarks>
 [Authorize]
 [AdminPermission(BuildingManagementMvc.Models.AdminPermissions.ViewCameras)]
+[BuildingManagementMvc.Attributes.PlanFeature("dvr_cctv")]
 public class CamerasController : Controller
 {
     private readonly IDbContextFactory<AppDbContext> _sqlFactory;
