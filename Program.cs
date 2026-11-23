@@ -193,6 +193,7 @@ builder.Services.AddScoped<TargetQrService>();
     builder.Services.AddScoped<BackupService>();
     builder.Services.AddScoped<ScheduledBackupService>();
     builder.Services.AddHostedService<BackupScheduler>();
+builder.Services.AddHostedService<TenantSubscriptionLifecycleService>();
 
     builder.Services.AddScoped<AuditLogQueryService>();
     builder.Services.AddScoped<ApplicationLogQueryService>();
@@ -217,6 +218,7 @@ builder.Services.AddScoped<TargetQrService>();
     builder.Services.AddScoped<TenantProvisioningService>();
     builder.Services.AddScoped<TenantBillingService>();
     builder.Services.AddScoped<TenantMembershipManagementService>();
+builder.Services.AddSingleton<TenantSubscriptionAccessService>();
     builder.Services.AddSingleton<ResidentsService>();
 
     builder.Services.AddSession(options =>
@@ -577,6 +579,7 @@ builder.Services.AddScoped<TargetQrService>();
 
     app.UseSession();
     app.UseAuthentication();
+    app.UseMiddleware<TenantSubscriptionReadOnlyMiddleware>();
     app.UseAuthorization();
 
     // Liveness checks only that the process can serve requests; readiness checks SQL.

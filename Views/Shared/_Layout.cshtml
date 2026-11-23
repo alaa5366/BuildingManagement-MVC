@@ -1,4 +1,4 @@
-@* =============================================================================
+﻿@* =============================================================================
    View:        Shared/_Layout
    Rendered by: every page (master layout)
    Model:       none
@@ -72,6 +72,17 @@
                 </div>
             }
 
+            @if (Context.Items["TenantAccessMode"]?.ToString() == "ReadOnly")
+            {
+                <div class="alert alert-warning mx-3 mt-3 mb-0" role="alert">
+                    <strong>Tenant read-only mode.</strong>
+                    Trial or subscription entitlement has ended or entered its grace period. Your data remains available and is not deleted.
+                    @if (User.IsInRole("tenantbilling"))
+                    {
+                        <a asp-controller="TenantBilling" asp-action="Index" class="alert-link ms-1">Open billing to restore access</a>
+                    }
+                </div>
+            }
             @if (TempData["Message"] != null)
             {
                 <div class="alert alert-success alert-dismissible fade show mx-3 mt-3" role="alert">

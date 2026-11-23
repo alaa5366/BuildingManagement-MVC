@@ -17,7 +17,7 @@
 <div class="col-md-4"><div class="small text-muted">Period ends (UTC)</div>@Model.PeriodEndUtc.ToString("yyyy-MM-dd HH:mm")</div>
 <div class="col-md-4"><div class="small text-muted">Trial ends (UTC)</div>@(Model.TrialEndsAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</div>
 </div></div></div>
-@if (Model.TenantRole is "Owner" or "BillingManager")
+@if ((Model.TenantRole is "Owner" or "BillingManager") && Model.SubscriptionStatus != BuildingManagementMvc.Data.Entities.SubscriptionStatus.Cancelled)
 {
 <div class="card shadow-sm mb-4"><div class="card-header fw-semibold">Submit a manual payment</div><div class="card-body">
 <p class="text-muted">The amount and currency are calculated from the selected plan. Uploading proof submits a request only; the subscription and license change only after platform approval.</p>
@@ -33,7 +33,7 @@
 }
 else
 {
-    <div class="alert alert-info">Your tenant role is read-only for billing. Only the Owner or Billing Manager can submit payment requests.</div>
+    <div class="alert alert-info">@if (Model.SubscriptionStatus == BuildingManagementMvc.Data.Entities.SubscriptionStatus.Cancelled) { <span>The subscription was cancelled. Contact the platform team to start a new subscription.</span> } else { <span>Your tenant role is read-only for billing. Only the Owner or Billing Manager can submit payment requests.</span> }</div>
 }
 <div class="card shadow-sm"><div class="card-header fw-semibold">Payment history</div><div class="table-responsive"><table class="table table-hover align-middle mb-0">
 <thead><tr><th>Submitted (UTC)</th><th>Amount</th><th>Cycle</th><th>Method</th><th>Reference</th><th>Status</th><th>Proof / review</th></tr></thead><tbody>

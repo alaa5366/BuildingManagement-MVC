@@ -335,6 +335,54 @@ public sealed class TenantBillingServiceTests
     }
 
     [Fact]
+    public async Task Expired_trial_can_be_renewed_by_approved_manual_payment_without_deleting_tenant_data()
+    {
+        var factory = new Factory();
+        var seed = await SeedAsync(factory);
+        try
+        {
+            var expiredAt = DateTime.UtcNow.AddDays(-2);
+            await using (var db = factory.CreateDbContext())
+            {
+                var subscription = await db.Subscriptions.SingleAsync(item => item.SubscriptionId == seed.SubscriptionId);
+                subscription.Status = SubscriptionStatus.Expired;
+                subscription.CurrentPeriodEndUtc = expiredAt;
+                subscription.TrialEndsAtUtc = expiredAt;
+                var license = await db.Licenses.SingleAsync(item => item.LicenseId == seed.LicenseId);
+                license.Status = LicenseStatus.Expired;
+                license.ValidUntilUtc = expiredAt;
+                await db.SaveChangesAsync();
+            }
+
+            var service = CreateService(factory, seed.Root);
+            var submission = await service.SubmitPaymentAsync(
+                seed.TenantId, seed.OwnerId, SubscriptionBillingCycle.Annual,
+                ManualPaymentMethod.BankTransfer, "RENEW-AFTER-TRIAL", PdfProof());
+            Assert.True(submission.Success);
+
+            var approval = await service.ReviewPaymentAsync(
+                submission.PaymentId!.Value, seed.PlatformActorId, true, "Verified renewal");
+            Assert.True(approval.Success);
+
+            await using var verify = factory.CreateDbContext();
+            var subscriptionAfter = await verify.Subscriptions.SingleAsync(item => item.SubscriptionId == seed.SubscriptionId);
+            Assert.Equal(SubscriptionStatus.Active, subscriptionAfter.Status);
+            Assert.Equal(SubscriptionBillingCycle.Annual, subscriptionAfter.BillingCycle);
+            Assert.Equal(1200m, subscriptionAfter.PriceAmount);
+            Assert.True(subscriptionAfter.CurrentPeriodEndUtc > DateTime.UtcNow);
+
+            var licenseAfter = await verify.Licenses.SingleAsync(item => item.LicenseId == seed.LicenseId);
+            Assert.Equal(LicenseStatus.Active, licenseAfter.Status);
+            Assert.True(licenseAfter.ValidUntilUtc > DateTime.UtcNow);
+            Assert.Single(await verify.Tenants.ToListAsync());
+            Assert.Contains(await verify.TenantAuditEvents.ToListAsync(), item => item.EventType == "Subscription.TrialConvertedToPaid");
+        }
+        finally
+        {
+            if (Directory.Exists(seed.Root)) Directory.Delete(seed.Root, true);
+        }
+    }
+    [Fact]
     public async Task Unsupported_file_signature_is_rejected_before_creating_payment()
     {
         var factory = new Factory();

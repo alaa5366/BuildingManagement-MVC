@@ -124,3 +124,8 @@ When a platform SuperAdmin explicitly assigns existing buildings during tenant p
 ## 2026-11-23 — Membership lifecycle controls
 
 Platform SuperAdmin can now add/reactivate, change role, suspend and revoke tenant memberships. These operations only mutate `TenantMemberships` and append tenant audit events; they do not grant, revoke or rewrite BuildingAdmin/Resident/Apartment assignments. Account eligibility requires an active canonical account, phone and supported active PIN credential. The service independently checks a live platform-scope SuperAdmin assignment. Last-active-Owner protection prevents demotion/suspension/revocation from leaving a tenant ownerless. Existing suspended/revoked membership rows are reactivated in place.
+
+
+## 2026-11-23 — Subscription entitlement enforcement
+
+Subscription access is evaluated against the latest subscription record, not an arbitrary historical open record. Trial expiry immediately switches the tenant to read-only. Paid period expiry enters a configurable PastDue grace period (default 7 days); default policy is read-only throughout grace. At grace end the subscription/license are marked Expired. `TenantSubscriptionReadOnlyMiddleware` blocks tenant business writes (HTTP 423) but preserves Account identity/recovery and payment submission, allowing renewal without deleting tenant data. An expired non-cancelled subscription can be reactivated only after platform approval of a new manual payment. A cancelled subscription is not reactivated. A suspended Tenant remains read-only and requires a platform operator to reactivate it before billing can proceed.

@@ -91,8 +91,7 @@ public sealed class TenantBillingService
         if (tenant is null) return null;
 
         var subscription = await db.Subscriptions.AsNoTracking()
-            .Where(item => item.TenantId == tenantId &&
-                item.Status != SubscriptionStatus.Cancelled && item.Status != SubscriptionStatus.Expired)
+             .Where(item => item.TenantId == tenantId)
             .OrderByDescending(item => item.CreatedAtUtc)
             .FirstOrDefaultAsync(cancellationToken);
         if (subscription is null) return null;
@@ -171,7 +170,7 @@ public sealed class TenantBillingService
             var membership = await db.TenantMemberships.AsNoTracking()
                 .SingleOrDefaultAsync(item => item.TenantId == tenantId && item.AccountId == accountId &&
                     item.Status == TenantMembershipStatus.Active &&
-                (item.Role == TenantMembershipRole.Owner || item.Role == TenantMembershipRole.Administrator || item.Role == TenantMembershipRole.BillingManager),
+                    (item.Role == TenantMembershipRole.Owner || item.Role == TenantMembershipRole.BillingManager),
                 cancellationToken);
             if (membership is null) return new(false, null, "BillingMembershipRequired");
 
@@ -179,13 +178,13 @@ public sealed class TenantBillingService
                 .SingleOrDefaultAsync(item => item.TenantId == tenantId && item.Status == TenantStatus.Active, cancellationToken);
             if (tenant is null) return new(false, null, "TenantUnavailable");
 
-            var subscription = await db.Subscriptions.SingleOrDefaultAsync(item =>
-                item.TenantId == tenantId &&
-                item.Status != SubscriptionStatus.Cancelled &&
-                item.Status != SubscriptionStatus.Expired, cancellationToken);
-            if (subscription is null) return new(false, null, "SubscriptionUnavailable");
+            var subscription = await db.Subscriptions.Where(item => item.TenantId == tenantId)
+                .OrderByDescending(item => item.CreatedAtUtc)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (subscription is null || subscription.Status == SubscriptionStatus.Cancelled)
+                return new(false, null, "SubscriptionUnavailable");
             if (subscription.Status is not (SubscriptionStatus.Trial or SubscriptionStatus.Active or
-                SubscriptionStatus.PastDue or SubscriptionStatus.Suspended))
+                SubscriptionStatus.PastDue or SubscriptionStatus.Suspended or SubscriptionStatus.Expired))
                 return new(false, null, "SubscriptionUnavailable");
 
             if (await db.ManualPayments.AnyAsync(item =>
@@ -314,14 +313,14 @@ public sealed class TenantBillingService
                 var subscription = await db.Subscriptions.SingleOrDefaultAsync(item =>
                     item.SubscriptionId == payment.SubscriptionId && item.TenantId == payment.TenantId, cancellationToken);
                 if (subscription is null) return new(false, null, "SubscriptionUnavailable");
-                if (subscription.Status is not (SubscriptionStatus.Trial or SubscriptionStatus.Active or SubscriptionStatus.PastDue or SubscriptionStatus.Suspended))
+                if (subscription.Status is not (SubscriptionStatus.Trial or SubscriptionStatus.Active or SubscriptionStatus.PastDue or SubscriptionStatus.Suspended or SubscriptionStatus.Expired))
                     return new(false, null, "SubscriptionUnavailable");
                 var license = await db.Licenses.SingleOrDefaultAsync(item =>
                     item.SubscriptionId == payment.SubscriptionId && item.TenantId == payment.TenantId, cancellationToken);
                 if (license is null || license.Status == LicenseStatus.Revoked)
                     return new(false, null, "LicenseUnavailable");
 
-                var wasTrial = subscription.Status == SubscriptionStatus.Trial;
+                var wasTrial = subscription.Status == SubscriptionStatus.Trial || subscription.BillingCycle == SubscriptionBillingCycle.Trial;
 
                 var periodStart = subscription.Status == SubscriptionStatus.Trial
                     ? now
