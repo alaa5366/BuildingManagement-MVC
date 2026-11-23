@@ -278,12 +278,13 @@ Platform-only capabilities (global backup/restore, platform logs/health, SuperAd
 The catalog additions do not yet mean every listed module is fully enforced. Each controller/action must be reviewed for building/tenant context and gated safely; legacy unassigned buildings must remain compatible. This inventory is the baseline for the remaining entitlement enforcement work.
 ## Tenant plan-feature enforcement inventory (2026-11-23)
 
-The server-owned plan catalog contains 16 commercial feature keys. The current MVC enforcement coverage is:
+The server-owned plan catalog contains 17 commercial feature keys. The current MVC enforcement coverage is:
 
 | Feature key | Enforced entry points | Scope notes |
 | --- | --- | --- |
 | `building_management` | `AdminAptsController`, `BuildingsController.Details` | Apartment/floor administration for a selected building; platform building creation and tenant assignment remain SuperAdmin operations. |
-| `resident_management` | `AdminResidentsController`, `AdminAptsController` | Resident records and apartment-linked resident workflows. |
+| `resident_management` | `AdminResidentsController`, `AdminAptsController`, `PhoneCorrectionController.Index/Review` | Resident records and apartment-linked resident workflows. |
+| `building_settings` | `SettingsController.Building` GET/POST | Building-specific operational, financial and workflow configuration; personal/global settings remain outside the tenant feature gate. |
 | `maintenance` | `MaintenanceController`, `ResidentMaintenanceController` | Admin and resident maintenance workflows. |
 | `polls` | `PollsController`, `ResidentPollsController` | Admin and resident poll workflows. |
 | `wallet` | `WalletController`, `ResidentWalletController` | Admin and resident wallet workflows. |

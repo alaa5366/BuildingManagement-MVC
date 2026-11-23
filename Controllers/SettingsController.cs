@@ -121,6 +121,7 @@ public class SettingsController : Controller
     /// HTTP GET. Requires one of the roles <c>superadmin,admin</c>.
     /// </remarks>
     [HttpGet]
+    [PlanFeature("building_settings")]
     [Authorize(Roles = "superadmin,admin")]
     [AdminPermission(AdminPermissions.ManageSettingsBuilding)]
     public async Task<IActionResult> Building(string? id)
@@ -162,6 +163,7 @@ public class SettingsController : Controller
     /// </remarks>
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [PlanFeature("building_settings")]
     [Authorize(Roles = "superadmin,admin")]
     [AdminPermission(AdminPermissions.ManageSettingsBuilding)]
     public async Task<IActionResult> Building(string buildingId, BuildingSettings model)

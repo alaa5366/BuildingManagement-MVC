@@ -45,6 +45,7 @@ public sealed class PhoneCorrectionController : Controller
 
     /// <summary>Displays the administration page and its current records.</summary>
     [HttpGet]
+    [PlanFeature("resident_management")]
     [Authorize(Roles = "admin,superadmin")]
     [AdminPermission(AdminPermissions.ManageResidents)]
     public async Task<IActionResult> Index()
@@ -62,6 +63,7 @@ public sealed class PhoneCorrectionController : Controller
 
     /// <summary>Reviews a submitted phone-correction request.</summary>
     [HttpPost]
+    [PlanFeature("resident_management")]
     [Authorize(Roles = "admin,superadmin")]
     [AdminPermission(AdminPermissions.ManageResidents)]
     [ValidateAntiForgeryToken]

@@ -11,6 +11,7 @@ public static class PlanFeatureCatalog
     {
         new Definition("building_management", "Buildings and apartments", "Building, floor, apartment and occupancy administration."),
         new Definition("resident_management", "Resident management", "Resident records, account provisioning and apartment assignments."),
+        new Definition("building_settings", "Building settings", "Building-specific operational, financial and workflow configuration."),
         new Definition("maintenance", "Maintenance requests", "Resident and administrator maintenance workflows."),
         new Definition("polls", "Polls and voting", "Building polls, voting and results."),
         new Definition("wallet", "Resident wallet", "Resident wallet, deposits and financial self-service."),
