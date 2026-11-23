@@ -1,6 +1,4 @@
-﻿@using Microsoft.EntityFrameworkCore
-@inject BuildingManagementMvc.Services.TenantFeatureEntitlementService FeatureEntitlements
-@inject Microsoft.EntityFrameworkCore.IDbContextFactory<BuildingManagementMvc.Data.AppDbContext> DbFactory
+﻿@inject BuildingManagementMvc.Services.TenantFeatureEntitlementService FeatureEntitlements
 @* =============================================================================
    View:        Shared/_Sidebar
    Rendered by: shared layout or partial view (used by several controllers)
@@ -15,33 +13,7 @@
     var isSuperAdmin = role == "superadmin";
     var isAdmin = role == "admin";
     var isResident = role == "resident";
-    var tenantClaim = User.FindFirst("tenant_id")?.Value;
-    System.Collections.Generic.HashSet<string>? enabledFeatures = null;
-
-    // Legacy unassigned buildings and platform SuperAdmins keep the existing unrestricted menu.
-    // Tenant contexts load the effective grants once; an assigned building without a tenant claim fails closed.
-    if (!isSuperAdmin || !string.IsNullOrWhiteSpace(tenantClaim))
-    {
-        if (Guid.TryParse(tenantClaim, out var selectedTenantId))
-        {
-            enabledFeatures = (await FeatureEntitlements.GetEnabledFeaturesAsync(
-                selectedTenantId, Context.RequestAborted)).ToHashSet(StringComparer.Ordinal);
-        }
-        else if (!string.IsNullOrWhiteSpace(tenantClaim))
-        {
-            enabledFeatures = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
-        }
-        else if (!string.IsNullOrWhiteSpace(userBuildingId))
-        {
-            await using var db = await DbFactory.CreateDbContextAsync(Context.RequestAborted);
-            var assignedTenantId = await db.Buildings.AsNoTracking()
-                .Where(item => item.Id == userBuildingId)
-                .Select(item => item.TenantId)
-                .SingleOrDefaultAsync(Context.RequestAborted);
-            if (assignedTenantId.HasValue)
-                enabledFeatures = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
-        }
-    }
+    var enabledFeatures = await FeatureEntitlements.GetEnabledFeaturesForPrincipalAsync(User, Context.RequestAborted);
 
     bool Has(string perm) => User.HasClaim("perm", perm);
     bool HasFeature(string feature) => enabledFeatures is null || enabledFeatures.Contains(feature);

@@ -1,4 +1,5 @@
-﻿using BuildingManagementMvc.Data;
+﻿using System.Security.Claims;
+using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Services;
 using Microsoft.EntityFrameworkCore;
@@ -96,6 +97,54 @@ public sealed class TenantFeatureEntitlementServiceTests
         Assert.Equal("UnknownFeature", result.Reason);
     }
 
+    [Fact]
+    public async Task Assigned_building_without_tenant_claim_hides_all_tenant_features()
+    {
+        var factory = new Factory();
+        await using (var db = factory.CreateDbContext())
+        {
+            db.Buildings.Add(new BuildingEntity
+            {
+                Id = "assigned-building", BuildingNumber = "QA-ASSIGNED", Name = "Assigned",
+                DataVersion = "1", TenantId = Guid.NewGuid()
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim("buildingId", "assigned-building"), new Claim(ClaimTypes.Role, "admin")
+        }, "test"));
+        var result = await new TenantFeatureEntitlementService(factory)
+            .GetEnabledFeaturesForPrincipalAsync(principal);
+
+        Assert.NotNull(result);
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public async Task Legacy_unassigned_building_keeps_unrestricted_feature_visibility()
+    {
+        var factory = new Factory();
+        await using (var db = factory.CreateDbContext())
+        {
+            db.Buildings.Add(new BuildingEntity
+            {
+                Id = "legacy-menu-building", BuildingNumber = "QA-LEGACY", Name = "Legacy",
+                DataVersion = "1", TenantId = null
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim("buildingId", "legacy-menu-building"), new Claim(ClaimTypes.Role, "admin")
+        }, "test"));
+        var result = await new TenantFeatureEntitlementService(factory)
+            .GetEnabledFeaturesForPrincipalAsync(principal);
+
+        Assert.Null(result);
+    }
     [Fact]
     public async Task Past_due_subscription_inside_grace_retains_read_only_feature_visibility()
     {

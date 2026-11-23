@@ -1,4 +1,4 @@
-# BuildingManagement Cloud — Implementation & Migration Plan
+﻿# BuildingManagement Cloud — Implementation & Migration Plan
 
 **Baseline:** Single production SQL Server database on MonsterASP.NET; 14-day trial; monthly/annual plans; manual payment approval.
 
@@ -282,7 +282,7 @@ The server-owned plan catalog contains 16 commercial feature keys. The current M
 
 | Feature key | Enforced entry points | Scope notes |
 | --- | --- | --- |
-| `building_management` | `AdminAptsController` | Apartment/floor administration for a selected building; platform building creation and tenant assignment remain SuperAdmin operations. |
+| `building_management` | `AdminAptsController`, `BuildingsController.Details` | Apartment/floor administration for a selected building; platform building creation and tenant assignment remain SuperAdmin operations. |
 | `resident_management` | `AdminResidentsController`, `AdminAptsController` | Resident records and apartment-linked resident workflows. |
 | `maintenance` | `MaintenanceController`, `ResidentMaintenanceController` | Admin and resident maintenance workflows. |
 | `polls` | `PollsController`, `ResidentPollsController` | Admin and resident poll workflows. |
@@ -293,7 +293,7 @@ The server-owned plan catalog contains 16 commercial feature keys. The current M
 | `invoices` | `InvoiceController.Download`, `InvoiceController.Qr` | Signed public invoice verification is intentionally not gated. |
 | `whatsapp` | `WhatsAppController`, invoice WhatsApp action, notification Compose/Publish | WhatsApp-specific workflows require both the relevant module context and existing permission checks. |
 | `notifications` | `NotificationsController` | In-app notification inbox and read-state workflows. |
-| `qr_access` | `QrController`, `QrImageController` | Authenticated QR management/generation; anonymous signed QR access confirmation remains a separate public workflow. |
+| `qr_access` | `QrController`, `QrImageController`, `BuildingsController.GenerateQuickQr` | Authenticated QR management/generation; anonymous signed QR access confirmation remains a separate public workflow. |
 | `dvr_cctv` | `DvrsController`, `CamerasController` | DVR devices, cameras and video-stream configuration. |
 | `presence` | `PresenceController` | Authenticated heartbeat endpoint. |
 | `reports` | `ReportsController` | Tenant report workflows. |

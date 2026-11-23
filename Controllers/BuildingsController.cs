@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using BuildingManagementMvc.Attributes;
 using BuildingManagementMvc.Services;
 using BuildingManagementMvc.Models;
 
@@ -140,6 +141,7 @@ public class BuildingsController : Controller
     /// <remarks>
     /// Requires one of the roles <c>superadmin,admin</c>.
     /// </remarks>
+    [PlanFeature("building_management")]
     [Authorize(Roles = "superadmin,admin")]
     public async Task<IActionResult> Details(string id)
     {
@@ -277,6 +279,7 @@ public class BuildingsController : Controller
     /// <remarks>
     /// HTTP POST. Requires one of the roles <c>superadmin,admin</c>.
     /// </remarks>
+    [PlanFeature("qr_access")]
     [Authorize(Roles = "superadmin,admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]

@@ -1,4 +1,5 @@
-﻿using BuildingManagementMvc.Data;
+﻿using System.Security.Claims;
+using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,6 +13,36 @@ public sealed class TenantFeatureEntitlementService
     /// <summary>Initializes the tenant feature entitlement evaluator.</summary>
     public TenantFeatureEntitlementService(IDbContextFactory<AppDbContext> dbFactory) => _dbFactory = dbFactory;
 
+    /// <summary>Resolves the feature set from signed principal claims and persisted building ownership.</summary>
+    /// <returns>Null for unrestricted legacy/platform context; an empty or populated set for a tenant context.</returns>
+    public async Task<IReadOnlySet<string>?> GetEnabledFeaturesForPrincipalAsync(
+        ClaimsPrincipal principal, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+        var tenantClaim = principal.FindFirst("tenant_id")?.Value;
+        if (principal.IsInRole("superadmin") && string.IsNullOrWhiteSpace(tenantClaim))
+            return null;
+
+        if (!string.IsNullOrWhiteSpace(tenantClaim))
+        {
+            if (!Guid.TryParse(tenantClaim, out var tenantId))
+                return new HashSet<string>(StringComparer.Ordinal);
+            return await GetEnabledFeaturesAsync(tenantId, cancellationToken);
+        }
+
+        var buildingId = principal.FindFirst("buildingId")?.Value;
+        if (string.IsNullOrWhiteSpace(buildingId))
+            return null;
+
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        var assignedTenantId = await db.Buildings.AsNoTracking()
+            .Where(item => item.Id == buildingId)
+            .Select(item => item.TenantId)
+            .SingleOrDefaultAsync(cancellationToken);
+        return assignedTenantId.HasValue
+            ? new HashSet<string>(StringComparer.Ordinal)
+            : null;
+    }
     /// <summary>Returns all enabled feature keys for one tenant using a single subscription and feature lookup.</summary>
     public async Task<IReadOnlySet<string>> GetEnabledFeaturesAsync(
         Guid tenantId, CancellationToken cancellationToken = default)
