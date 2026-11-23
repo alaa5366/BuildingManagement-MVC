@@ -129,3 +129,12 @@ Platform SuperAdmin can now add/reactivate, change role, suspend and revoke tena
 ## 2026-11-23 — Subscription entitlement enforcement
 
 Subscription access is evaluated against the latest subscription record, not an arbitrary historical open record. Trial expiry immediately switches the tenant to read-only. Paid period expiry enters a configurable PastDue grace period (default 7 days); default policy is read-only throughout grace. At grace end the subscription/license are marked Expired. `TenantSubscriptionReadOnlyMiddleware` blocks tenant business writes (HTTP 423) but preserves Account identity/recovery and payment submission, allowing renewal without deleting tenant data. An expired non-cancelled subscription can be reactivated only after platform approval of a new manual payment. A cancelled subscription is not reactivated. A suspended Tenant remains read-only and requires a platform operator to reactivate it before billing can proceed.
+
+
+## Concurrent access and platform tenant status
+
+- Building aggregate saves use SQL Server rowversion as an optimistic concurrency token. The mapper validates the snapshot token and forces a parent-row update even for child-only aggregate changes; EF's rowversion predicate then detects a competing write that occurs after the initial read. Child synchronization and the parent token update share one transaction, so a failed parent update rolls back the child changes.
+- Independent finance workflows use their own rowversion, serializable transactions and/or idempotency constraints where applicable; they must not be serialized behind a process-local building-wide lock.
+- Tenant platform suspension/reactivation is a serializable, rowversion-protected transition with a mandatory reason and atomic append-only tenant audit event.
+- Application behavior must continue to assume multiple accounts, multiple browser sessions and multiple tabs are active concurrently. A process-local semaphore is not a cross-instance concurrency guarantee for the hosted SaaS deployment.
+- Remaining review scope: exercise SQL Server-level simultaneous writes (not just EF InMemory tests), inventory remaining aggregate-style writes and ensure each user-facing stale-write path communicates a conflict/reload action.

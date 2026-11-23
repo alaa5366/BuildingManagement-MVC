@@ -18,6 +18,7 @@ public sealed class SaasPlatformController : Controller
     private readonly TenantProvisioningService _provisioning;
     private readonly TenantBillingService _billing;
     private readonly TenantMembershipManagementService _memberships;
+    private readonly TenantPlatformStatusService _tenantStatus;
     private readonly IAuditLogger _audit;
     private readonly ILogger<SaasPlatformController> _logger;
 
@@ -27,6 +28,7 @@ public sealed class SaasPlatformController : Controller
         TenantProvisioningService provisioning,
         TenantBillingService billing,
         TenantMembershipManagementService memberships,
+        TenantPlatformStatusService tenantStatus,
         IAuditLogger audit,
         ILogger<SaasPlatformController> logger)
     {
@@ -34,6 +36,7 @@ public sealed class SaasPlatformController : Controller
         _provisioning = provisioning;
         _billing = billing;
         _memberships = memberships;
+        _tenantStatus = tenantStatus;
         _audit = audit;
         _logger = logger;
     }
@@ -316,6 +319,33 @@ public sealed class SaasPlatformController : Controller
         });
     }
 
+    /// <summary>Suspends or reactivates a tenant without deleting customer data or memberships.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetTenantStatus(
+        Guid tenantId, TenantStatus status, string? reason, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(CurrentActorId, out var actorId)) return Forbid();
+        var result = await _tenantStatus.SetStatusAsync(
+            actorId, tenantId, status, reason, HttpContext.TraceIdentifier, cancellationToken);
+        TempData[result.Success ? "Success" : "Error"] = result.Success
+            ? $"Tenant status changed to {result.Status}. All tenant data and memberships were preserved."
+            : TenantStatusError(result.Error);
+        return RedirectToAction(nameof(Details), new { id = tenantId });
+    }
+
+    private static string TenantStatusError(string? error) => error switch
+    {
+        "PlatformSuperAdminRequired" => "Only a platform SuperAdmin can change tenant status.",
+        "TenantNotFound" => "The tenant was not found.",
+        "TenantArchived" => "Archived tenants cannot be reactivated through this workflow.",
+        "TenantNotReady" => "The tenant has not completed provisioning.",
+        "AlreadyInRequestedState" => "The tenant is already in the requested state.",
+        "ReasonRequired" => "Enter a reason of at least 10 characters (maximum 500).",
+        "InvalidTenantStatus" => "Only Active and Suspended are supported here.",
+        "TenantConcurrencyConflict" => "Another platform operator changed this tenant. Reload and review its current state.",
+        _ => "The tenant status change could not be saved. No data was deleted."
+    };
     /// <summary>Adds or reactivates an existing canonical account as a tenant member.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]

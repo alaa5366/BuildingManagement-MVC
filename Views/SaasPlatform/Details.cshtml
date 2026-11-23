@@ -6,6 +6,29 @@
 </div>
 @if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
 @if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
+@if (Model.Status is "Active" or "Suspended")
+{
+    <div class="card border-warning mb-3">
+        <div class="card-body">
+            <h5 class="card-title">Platform tenant access control</h5>
+            <p class="text-muted mb-2">Suspension blocks tenant access. Reactivation restores access subject to the subscription and license state. No buildings, memberships, financial records or files are deleted.</p>
+            <form asp-action="SetTenantStatus" method="post" class="row g-2 align-items-end">
+                <input type="hidden" name="tenantId" value="@Model.TenantId" />
+                <input type="hidden" name="status" value="@(Model.Status == "Active" ? "2" : "1")" />
+                <div class="col-md-9">
+                    <label class="form-label" for="tenantStatusReason">Reason (required, 10 to 500 characters)</label>
+                    <textarea class="form-control" id="tenantStatusReason" name="reason" minlength="10" maxlength="500" rows="2" required></textarea>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn @(Model.Status == "Active" ? "btn-outline-danger" : "btn-success") w-100"
+                            onclick="return confirm('@(Model.Status == "Active" ? "Suspend" : "Reactivate") this tenant?')">
+                        @(Model.Status == "Active" ? "Suspend tenant" : "Reactivate tenant")
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
 <div class="row g-3 mb-3">
     <div class="col-md-6"><div class="card h-100"><div class="card-header fw-semibold">Assigned buildings (@Model.Buildings.Count)</div><div class="card-body">@if (Model.Buildings.Count == 0) { <span class="text-muted">No buildings assigned.</span> } else { <ul class="mb-0">@foreach (var item in Model.Buildings) { <li>@item</li> }</ul> }</div></div></div>
     <div class="col-md-6"><div class="card h-100"><div class="card-header fw-semibold">Subscriptions</div><div class="card-body">@if (Model.Subscriptions.Count == 0) { <span class="text-muted">No subscription records.</span> } else { <ul class="mb-0">@foreach (var item in Model.Subscriptions) { <li>@item</li> }</ul> }</div></div></div>

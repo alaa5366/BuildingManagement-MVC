@@ -210,3 +210,16 @@ Added `TenantSubscriptionLifecycleService` as a hosted worker (default hourly) a
 Verification: lifecycle tests cover trial expiry, paid grace transition, configurable read-only behavior, expiration, no tenant data deletion, and HTTP 423 enforcement while preserving payment submission. Billing tests cover renewal after trial expiry. Build succeeded with 0 warnings/errors; full suite passed 768/768 (0 failed). No schema migration or QA database mutation was required for this lifecycle checkpoint.
 
 Remaining policy boundary: a platform-suspended Tenant is read-only and cannot submit payment until a platform operator reactivates the Tenant; the platform tenant status control is not yet implemented. SQL Server integration tests for real transaction rollback/concurrent approval and hosting-provider file storage/backup controls remain required before production.
+
+
+## Platform tenant suspension/reactivation checkpoint (2026-11-23)
+
+- Added a platform-only tenant lifecycle service for Active <-> Suspended transitions.
+- Both transitions require an operator reason (10-500 characters) and append a tenant audit event in the same database transaction.
+- Archived tenants are terminal in this workflow; Provisioning tenants cannot be toggled through the operational control.
+- Tenant data, memberships, buildings, financial history, payment proofs and licenses are not deleted or rewritten by suspension/reactivation.
+- Tenant rowversion protects against concurrent platform operators; a stale update is returned as a conflict instead of silently overwriting another operator's change.
+- Added a SuperAdmin-only control to the tenant details page, with explicit confirmation and required reason.
+- Reactivation restores tenant access only subject to existing subscription/license lifecycle checks; it does not itself approve payment or bypass expiry/read-only rules.
+- Validation at this checkpoint: solution build succeeded (a concurrent test process briefly held localized output files, producing MSB3026 retry warnings); targeted tenant status tests passed 3/3. Full suite is being rerun after the XML documentation coverage fix.
+- No schema migration or QA database update was required.
