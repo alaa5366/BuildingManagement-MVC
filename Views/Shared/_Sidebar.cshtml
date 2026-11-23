@@ -1,5 +1,4 @@
-﻿@inject BuildingManagementMvc.Services.TenantFeatureEntitlementService FeatureEntitlements
-@* =============================================================================
+﻿@* =============================================================================
    View:        Shared/_Sidebar
    Rendered by: shared layout or partial view (used by several controllers)
    Model:       none
@@ -13,7 +12,7 @@
     var isSuperAdmin = role == "superadmin";
     var isAdmin = role == "admin";
     var isResident = role == "resident";
-    var enabledFeatures = await FeatureEntitlements.GetEnabledFeaturesForPrincipalAsync(User, Context.RequestAborted);
+    var enabledFeatures = ViewData["EnabledPlanFeatures"] as IReadOnlySet<string>;
 
     bool Has(string perm) => User.HasClaim("perm", perm);
     bool HasFeature(string feature) => enabledFeatures is null || enabledFeatures.Contains(feature);

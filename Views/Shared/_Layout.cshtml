@@ -5,6 +5,7 @@
    Purpose:     Application layout: header, navigation, language switch and footer.
    ============================================================================= *@
 @using Microsoft.AspNetCore.Localization
+@inject BuildingManagementMvc.Services.TenantFeatureEntitlementService FeatureEntitlements
 @{
     var currentCulture = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.UICulture?.Name ?? "ar";
     
@@ -15,6 +16,8 @@
     var isAuth = User.Identity?.IsAuthenticated == true;
     var showSidebar = isAuth && !string.IsNullOrEmpty(role);
     var isImpersonating = User.HasClaim("impersonated", "true");
+    if (showSidebar)
+        ViewData["EnabledPlanFeatures"] = await FeatureEntitlements.GetEnabledFeaturesForPrincipalAsync(User, Context.RequestAborted);
 }
 <!DOCTYPE html>
 <html lang="@currentCulture" dir="@dir">

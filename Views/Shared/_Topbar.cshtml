@@ -14,6 +14,8 @@
     var isSuperAdmin = role == "superadmin";
     var isAdmin = role == "admin";
     var isResident = role == "resident";
+    var enabledFeatures = ViewData["EnabledPlanFeatures"] as IReadOnlySet<string>;
+    var notificationsEnabled = enabledFeatures is null || enabledFeatures.Contains("notifications");
 }
 
 <header class="topbar" id="appTopbar">
@@ -33,7 +35,7 @@
         <div class="topbar-actions ms-auto">
 
             @* ===== Notifications — للأدمن والساكن بس ===== *@
-            @if (isAdmin || isResident)
+            @if ((isAdmin || isResident) && notificationsEnabled)
             {
                 <a asp-controller="Notifications" asp-action="Index"
                    class="topbar-btn" title="@Loc.T("Nav_Notifications")">
