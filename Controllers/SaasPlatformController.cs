@@ -534,6 +534,7 @@ public sealed class SaasPlatformController : Controller
         "PlatformSuperAdminRequired" => "Only a platform SuperAdmin can provision tenants.",
         "OwnerAccountUnavailable" => "The selected owner must have an active account, phone number and PIN credential.",
         "SubscriptionPlanUnavailable" => "The selected plan is no longer active.",
+        "PlanUserLimitExceeded" => "The selected plan user limit is lower than the number of tenant members required.",
         "PlanBuildingLimitExceeded" => "The selected buildings exceed this plan's building limit.",
         "TenantKeyAlreadyExists" => "This tenant key already exists.",
         "BuildingNotFound" => "One or more selected buildings no longer exist.",

@@ -183,4 +183,41 @@ public sealed class TenantMembershipManagementServiceTests
         Assert.False(changed.Success);
         Assert.Equal("PlatformSuperAdminRequired", changed.Error);
     }
+    [Fact]
+    public async Task Active_plan_user_limit_blocks_new_tenant_members_without_creating_membership_or_audit()
+    {
+        var factory = new Factory();
+        var seed = await SeedAsync(factory);
+        var planId = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+        await using (var db = factory.CreateDbContext())
+        {
+            db.SubscriptionPlans.Add(new SubscriptionPlanEntity
+            {
+                PlanId = planId, Code = "ONE-USER", Name = "One user",
+                CurrencyCode = "EGP", MonthlyPrice = 100m, AnnualPrice = 1000m,
+                MaxUsers = 1, IsActive = true, CreatedAtUtc = now
+            });
+            db.Subscriptions.Add(new SubscriptionEntity
+            {
+                SubscriptionId = Guid.NewGuid(), TenantId = seed.TenantId, PlanId = planId,
+                BillingCycle = SubscriptionBillingCycle.Trial, Status = SubscriptionStatus.Trial,
+                PriceAmount = 0m, CurrencyCode = "EGP", StartedAtUtc = now,
+                CurrentPeriodStartUtc = now, CurrentPeriodEndUtc = now.AddDays(14), CreatedAtUtc = now
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var service = CreateService(factory);
+        var result = await service.AddOrReactivateAsync(
+            seed.ActorId, seed.TenantId, seed.MemberId, TenantMembershipRole.Viewer);
+
+        Assert.False(result.Success);
+        Assert.Equal("PlanUserLimitExceeded", result.Error);
+        await using var verify = factory.CreateDbContext();
+        Assert.DoesNotContain(await verify.TenantMemberships.ToListAsync(),
+            item => item.TenantId == seed.TenantId && item.AccountId == seed.MemberId);
+        Assert.DoesNotContain(await verify.TenantAuditEvents.ToListAsync(),
+            item => item.TenantId == seed.TenantId && item.EventType == "Tenant.MembershipAdded");
+    }
 }

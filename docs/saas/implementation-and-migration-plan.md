@@ -237,3 +237,14 @@ Remaining policy boundary: a platform-suspended Tenant is read-only and cannot s
 - Targeted TenantBillingService tests passed 7/7; full suite and final commit validation remain in progress.
 
 - Final validation for the cancelled-subscription replacement checkpoint: `dotnet build BuildingManagementMvc.slnx --no-restore` succeeded with 0 warnings/0 errors; `dotnet test BuildingManagementMvc.slnx --no-build --no-restore` passed 772/772. No schema migration or QA database update was required.
+
+## Plan resource limit enforcement checkpoint (2026-11-23)
+
+- Enforced `SubscriptionPlan.MaxUsers` when provisioning a tenant, counting the canonical owner plus distinct explicitly auto-mapped building administrators and active residents. An account with multiple scoped roles is counted once.
+- Enforced `MaxUsers` on tenant membership add/reactivation, counting only active tenant memberships; suspended/revoked memberships do not consume seats. Existing active memberships are not blocked by a lower limit, but no additional member can be added until capacity is available or the plan is upgraded.
+- Membership capacity check executes inside the existing serializable transaction, alongside the tenant membership insert and audit event, to protect concurrent administrators adding different accounts.
+- Added a regression test proving that a full plan blocks a new member without writing either a membership or an audit event.
+- `MaxBuildings` remains enforced during initial tenant provisioning. Existing buildings and memberships are never removed when plan limits are lowered.
+- PlanFeatures remains a separate next checkpoint: its feature-key registry and per-feature enforcement must be defined before enabling feature gates; unknown feature keys will not be granted by default.
+- No schema migration or QA database update was required.
+- Validation for this resource-limit checkpoint: `dotnet build BuildingManagementMvc.slnx --no-restore` succeeded with 0 warnings/0 errors; full `dotnet test BuildingManagementMvc.slnx --no-build --no-restore` passed 773/773. Targeted membership tests passed 4/4.

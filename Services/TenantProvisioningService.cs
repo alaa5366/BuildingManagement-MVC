@@ -170,6 +170,13 @@ public sealed class TenantProvisioningService
                             && occupancy.ValidFromUtc <= now
                             && (occupancy.ValidToUtc == null || occupancy.ValidToUtc > now))
                     select account.AccountId).Distinct().ToListAsync(cancellationToken);
+            var initialMemberCount = 1 + buildingAdministratorAccountIds
+                .Concat(residentAccountIds)
+                .Where(id => id != request.OwnerAccountId)
+                .Distinct()
+                .Count();
+            if (plan.MaxUsers.HasValue && initialMemberCount > plan.MaxUsers.Value)
+                return new TenantProvisioningResult(false, null, null, null, "PlanUserLimitExceeded");
             var tenantId = Guid.NewGuid();
             var subscriptionId = Guid.NewGuid();
             var licenseId = Guid.NewGuid();

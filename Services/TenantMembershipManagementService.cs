@@ -1,4 +1,4 @@
-using System.Data;
+﻿using System.Data;
 using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -58,6 +58,30 @@ public sealed class TenantMembershipManagementService
             var now = DateTime.UtcNow;
             var membership = await db.TenantMemberships.SingleOrDefaultAsync(item =>
                 item.TenantId == tenantId && item.AccountId == accountId, cancellationToken);
+            // Count active canonical tenant memberships, not building/apartment role assignments.
+            // Serializable isolation protects this count-and-insert boundary from concurrent additions.
+            if (membership is null || membership.Status != TenantMembershipStatus.Active)
+            {
+                var latestSubscription = await db.Subscriptions.AsNoTracking()
+                    .Where(item => item.TenantId == tenantId)
+                    .OrderByDescending(item => item.CreatedAtUtc)
+                    .FirstOrDefaultAsync(cancellationToken);
+                if (latestSubscription is not null)
+                {
+                    var plan = await db.SubscriptionPlans.AsNoTracking()
+                        .SingleOrDefaultAsync(item => item.PlanId == latestSubscription.PlanId, cancellationToken);
+                    if (plan is null)
+                        return new(false, null, "SubscriptionPlanUnavailable");
+                    if (plan.MaxUsers.HasValue)
+                    {
+                        var activeMembers = await db.TenantMemberships.CountAsync(item =>
+                            item.TenantId == tenantId && item.Status == TenantMembershipStatus.Active,
+                            cancellationToken);
+                        if (activeMembers >= plan.MaxUsers.Value)
+                            return new(false, membership?.MembershipId, "PlanUserLimitExceeded");
+                    }
+                }
+            }
             var eventType = "Tenant.MembershipAdded";
             if (membership is null)
             {
