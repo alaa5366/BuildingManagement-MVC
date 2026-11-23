@@ -18,6 +18,7 @@ namespace BuildingManagementMvc.Controllers;
 /// Access: requires one of the roles <c>resident</c>.
 /// </remarks>
 [Authorize(Roles = "resident")]
+[BuildingManagementMvc.Attributes.PlanFeature("wallet")]
 public class ResidentWalletController : Controller
 {
     private readonly TargetWalletReadService _targetWallet;

@@ -21,6 +21,7 @@ namespace BuildingManagementMvc.Controllers;
 /// Access: requires one of the roles <c>superadmin,admin,resident</c>.
 /// </remarks>
 [Authorize(Roles = "superadmin,admin,resident")]
+[BuildingManagementMvc.Attributes.PlanFeature("audit_logs")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class AuditLogController : Controller
 {

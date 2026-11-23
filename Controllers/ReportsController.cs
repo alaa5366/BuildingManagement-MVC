@@ -16,6 +16,7 @@ namespace BuildingManagementMvc.Controllers;
 /// Access: requires one of the roles <c>admin</c>.
 /// </remarks>
 [Authorize(Roles = "admin")]
+[BuildingManagementMvc.Attributes.PlanFeature("reports")]
 [AdminPermission(BuildingManagementMvc.Models.AdminPermissions.ViewReports)]
 public class ReportsController : Controller
 {

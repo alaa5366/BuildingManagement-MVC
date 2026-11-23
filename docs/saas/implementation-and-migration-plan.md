@@ -258,3 +258,12 @@ Remaining policy boundary: a platform-suspended Tenant is read-only and cannot s
 - Feature grants are evaluated from the latest subscription, not from a tenant-supplied plan identifier. Existing subscriptions keep their plan reference; no schema change or QA DB update was required.
 - This is the entitlement foundation only: existing module controllers are not yet globally feature-gated. Apply explicit feature enforcement at each module boundary after the ownership inventory identifies tenant-scoped routes, including background jobs and APIs, to avoid breaking legacy non-SaaS accounts.
 - Validation: `dotnet build BuildingManagementMvc.slnx --no-restore` succeeded with 0 warnings/0 errors; `dotnet test BuildingManagementMvc.slnx --no-build --no-restore` passed 777/777, including four new feature-entitlement tests. No migrations or QA DB updates were needed.
+
+### Tenant module feature enforcement
+
+- Added an authorization filter driven by the server-owned feature catalog and applied it to tenant-scoped maintenance, polls, wallet, WhatsApp, QR administration, reports and audit-log controllers (including resident routes where applicable).
+- The filter resolves entitlement from the authenticated `tenant_id` claim and the latest persisted subscription; it never accepts a tenant or plan ID from request input.
+- A missing tenant claim cannot bypass the gate for an already assigned building: the filter checks the building's persisted TenantId and denies the request. Legacy unassigned buildings continue to operate without SaaS feature restrictions. Platform SuperAdmin retains platform-wide access when no building scope is selected.
+- Anonymous QR scan endpoints and platform-wide backup administration are not gated by this tenant module filter. Tenant-scoped backup/restore must be isolated and moved behind the backup entitlement before it is exposed to tenants.
+- Added authorization-filter tests for assigned-building missing-claim denial, legacy unassigned-building compatibility and platform SuperAdmin access.
+- Validation after module gating: build succeeded with 0 warnings/0 errors; full test suite passed 780/780. No schema migration or QA database update was required.

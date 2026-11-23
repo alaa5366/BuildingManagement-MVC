@@ -8,6 +8,7 @@ namespace BuildingManagementMvc.Controllers;
 
 /// <summary>QrController coordinates the corresponding application controller actions.</summary>
 [Authorize(Roles = "admin")]
+[BuildingManagementMvc.Attributes.PlanFeature("qr_access")]
 [AdminPermission(BuildingManagementMvc.Models.AdminPermissions.ManageResidents)]
 public class QrController : Controller
 {

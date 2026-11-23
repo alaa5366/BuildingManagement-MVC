@@ -8,6 +8,7 @@ namespace BuildingManagementMvc.Controllers;
 
 /// <summary>WhatsAppController coordinates the corresponding application functionality.</summary>
 [Authorize(Roles = "admin")]
+[BuildingManagementMvc.Attributes.PlanFeature("whatsapp")]
 [AdminPermission("integration.whatsapp.send")]
 public class WhatsAppController : Controller
 {

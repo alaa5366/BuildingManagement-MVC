@@ -8,6 +8,7 @@ namespace BuildingManagementMvc.Controllers;
 
 /// <summary>PollsController coordinates the corresponding application controller actions.</summary>
 [Authorize(Roles = "admin")]
+[BuildingManagementMvc.Attributes.PlanFeature("polls")]
 [AdminPermission(BuildingManagementMvc.Models.AdminPermissions.ManagePolls)]
 public class PollsController : Controller
 {

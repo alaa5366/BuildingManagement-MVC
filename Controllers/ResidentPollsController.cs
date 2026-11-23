@@ -7,6 +7,7 @@ namespace BuildingManagementMvc.Controllers;
 
 /// <summary>ResidentPollsController coordinates the corresponding application functionality.</summary>
 [Authorize(Roles = "resident")]
+[BuildingManagementMvc.Attributes.PlanFeature("polls")]
 public class ResidentPollsController : Controller
 {
     private readonly TargetPollsService _polls;

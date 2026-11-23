@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using BuildingManagementMvc.Attributes;
 using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Models;
@@ -10,6 +10,7 @@ namespace BuildingManagementMvc.Controllers;
 
 /// <summary>MaintenanceController coordinates the corresponding application controller actions.</summary>
 [Authorize(Roles = "admin")]
+[BuildingManagementMvc.Attributes.PlanFeature("maintenance")]
 [AdminPermission(AdminPermissions.ManageMaintenance)]
 public class MaintenanceController : Controller
 {

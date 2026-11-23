@@ -7,6 +7,7 @@ namespace BuildingManagementMvc.Controllers;
 
 /// <summary>ResidentMaintenanceController coordinates the corresponding application functionality.</summary>
 [Authorize(Roles = "resident")]
+[BuildingManagementMvc.Attributes.PlanFeature("maintenance")]
 public class ResidentMaintenanceController : Controller
 {
     private readonly TargetMaintenanceService _maintenance;
