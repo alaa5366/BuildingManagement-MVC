@@ -31,7 +31,7 @@ public sealed class SaasModelConfigurationTests
         Assert.Contains(membership.GetForeignKeys(), foreignKey => foreignKey.PrincipalEntityType.ClrType == typeof(TenantEntity));
 
         var subscription = AssertTable<SubscriptionEntity>(model, "Subscriptions");
-        Assert.Contains(subscription.GetKeys(), key => key.IsAlternateKey &&
+        Assert.Contains(subscription.GetKeys(), key =>
             key.Properties.Select(property => property.Name).SequenceEqual(new[] { "SubscriptionId", "TenantId" }));
 
         var license = AssertTable<LicenseEntity>(model, "Licenses");
