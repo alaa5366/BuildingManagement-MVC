@@ -153,3 +153,67 @@ Repository search identified no direct `SqlConnection`, `SqlCommand`, Dapper or 
 5. Only after the above gates: design additive Building.TenantId migration and tenant-consistent constraints, then tenant context/authentication enforcement, then service/store/raw SQL enforcement, then files/jobs/backups and adversarial isolation tests.
 
 No Global Query Filters, tenant backfill, or runtime tenant enforcement should be introduced until steps 1–4 are reviewed and their exceptions resolved.
+
+
+## Read-only QA database catalog reconciliation (2026-11-23)
+
+Executed read-only catalog queries with SQLCMD against the three explicitly approved local QA databases. No DDL/DML was issued. All three databases returned the same structural counts and the same latest migration:
+
+| QA database | Tables | Views | Foreign keys | Disabled FKs | Untrusted FKs | Check constraints | Disabled/untrusted checks | Applied migrations | Latest migration |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| BuildingManagement_RestoreTest | 90 | 0 | 102 | 0 | 0 | 87 | 0 / 0 | 39 | 20261123191724_SaasPlatformFoundation |
+| BuildingManagement_DeepQA_20261120 | 90 | 0 | 102 | 0 | 0 | 87 | 0 / 0 | 39 | 20261123191724_SaasPlatformFoundation |
+| BM_QA_MFA_20261121 | 90 | 0 | 102 | 0 | 0 | 87 | 0 / 0 | 39 | 20261123191724_SaasPlatformFoundation |
+
+`DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS` completed on all three databases without reporting constraint violations. The 102 foreign keys and 87 check constraints are enabled and trusted in all three. No stored procedures were found in the three catalogs.
+
+### Critical verified findings
+
+- `Buildings` has **no TenantId column** in all three databases. Building counts are 3, 5 and 1 respectively.
+- All nine SaaS foundation tables exist in all three databases, but `Tenants`, `TenantMemberships`, `Subscriptions`, `ManualPayments` and `TenantAuditEvents` all currently contain zero rows. The remaining four foundation tables are likewise empty in the catalog snapshots. Therefore no first tenant or business-data backfill has been performed.
+- Migration history is identical (39 migrations) and includes `20261123191724_SaasPlatformFoundation` in all three.
+- Migration-only / operational tables are real database objects, not just historical source artifacts: `DocumentAssets`, `DocumentAccessGrants`, `FileProcessingJobs`, `OutboxMessages`, `InboxMessages`, `ImportBatches`, `ImportRows`, `ExportJobs`, `GuestAccessSessions`, `PollDelegations`, `LegacyDataMigrationMap`, and `LegacyOperationalRecords` exist in the catalogs. They need classification even though some have no current DbSet.
+- `LegacyDataMigrationMap` contains 1,482 rows and `LegacyOperationalRecords` contains 329 rows in RestoreTest and DeepQA; both are empty in BM_QA_MFA. Preserve these records and their provenance during any future migration.
+- Business-data row counts differ across the three QA databases (for example Buildings 3/5/1; Apartments 79/127/0; PaymentDeposits 26/27/0; LedgerEntries 136/143/0). Treat each database independently; never copy counts or mappings from one to another.
+- The EF model maps `ApartmentWalletMovementsView` to `vw_ApartmentWalletMovements`, but all three catalogs report zero views and no object by that name was found. Repository search found the mapping and model snapshots, but no migration creating the view and no active C# consumer beyond the DbSet/model mapping. This is a pre-existing model/catalog discrepancy to resolve separately before relying on that view.
+- All three QA databases have 90 tables and no views. No procedures were found.
+
+### Additional runtime boundary evidence
+
+The file and export entry-point scan identified:
+- `BackupController`: platform SuperAdmin-only today; full backup/restore, collection exports, scheduled backup downloads, and Excel building import. The current import path creates a Building without tenant selection/ownership. In SaaS, retain platform-wide backup operations as explicit Platform SuperAdmin functions; add a separate tenant-scoped backup/export workflow if customers need it. Excel import must require a validated tenant context and attach the new building to that tenant.
+- `AuditLogController`, `ReportsController`, `InvoiceController`, `BuildingsController`, `QrController`, `QrImageController`, `ResidentWalletController`: building/account-facing exports, PDFs, QR images, invoice downloads, and receipt uploads. Each must resolve the target building/apartment and tenant from trusted authorization state, not a client-supplied TenantId.
+- `LanguageManagementController`: translation CSV import/export is platform-global under the current catalog; keep separate from tenant business file flows.
+- `CloudinaryService`: resident receipt uploads are external object storage. The stored receipt reference and retrieval URL must remain bound to the owning deposit/building/tenant and must not be treated as public authority.
+
+Singleton services in `Program.cs` that must not capture a scoped tenant context include `BuildingSqlStore`, `BuildingsService`, `WalletService`, `ExpensesService`, `RevenuesService`, `AuditLogService`, `InvoicePdfService`, `OcrService`, `TransactionParser`, `CloudinaryService`, `ExcelTemplateService`, `ExcelImportService`, `QrSecurityService`, `QrAuthService`, `LoginThrottle`, `TwoFactorService`, `SessionRevalidator`, `QrCodePdfService`, `QrGeneratorService`, `QrTokenStoreService`, `LanguageAdministrationService`, `PresenceService`, `IAuditLogger/AuditLogger`, `DvrService`, and `ResidentsService`. Their lifetimes are not automatically defects, but tenant scope must be passed explicitly per operation or the service lifetime deliberately changed after dependency review. The hosted `BackupScheduler` must create an isolated DI scope for each tenant job and must never infer tenant from an HTTP request.
+
+### Gate decision
+
+The QA catalog check confirms the additive SaaS schema is installed but intentionally unused: all Tenant root/membership/subscription/payment/audit data is empty and Buildings has no TenantId. This is the correct pre-backfill state. Do **not** create a tenant or backfill any of the three databases yet. Next work must first complete row-level ownership and exception reports independently for each QA database, then review deterministic mappings before adding runtime enforcement.
+
+
+## Row-level ownership and orphan checks (read-only; 2026-11-23)
+
+A dynamic read-only scan was run independently on all three QA databases. It enumerated every table containing a `BuildingId` column and every table containing both `BuildingId` and `ApartmentId`, counting total rows, null/blank scope values, and references that do not resolve to the current `Buildings` / composite `Apartments(BuildingId, Id)` roots.
+
+| QA database | BuildingId rows scanned | Null/blank BuildingId | Missing BuildingId parent | Building+Apartment rows scanned | Null/blank ApartmentId | Missing apartment pair |
+|---|---:|---:|---:|---:|---:|---:|
+| BuildingManagement_RestoreTest | 1,894 | 223 | 3 | 264 | 9 | 5 |
+| BuildingManagement_DeepQA_20261120 | 2,119 | 225 | 3 | 330 | 10 | 5 |
+| BM_QA_MFA_20261121 | 4 | 0 | 0 | 0 | 0 | 0 |
+
+The null counts include valid optional scope cases (for example building-level financial reconciliation differences, maintenance requests without an apartment, and platform/legacy audit records). They are **not automatically data defects**. Every non-null BuildingId on the scanned tables resolved except the three PresenceSessions references in each data-bearing QA database. Composite apartment checks found five PresenceSessions rows per data-bearing database with a non-null ApartmentId that did not resolve to the same BuildingId + ApartmentId pair; some overlap with the missing building references.
+
+### Explicit exceptions requiring a disposition before enforcement
+
+- `PresenceSessions`: RestoreTest has 11 rows and DeepQA has 13. All scanned rows have Status=0, AccountId=NULL, EndedAtUtc=NULL, and ExpiresAtUtc is still in the future at inspection time. In each database, 4 rows have null BuildingId, 3 have BuildingId values absent from Buildings, and 5 non-null apartment references fail the composite Apartments lookup. Do not delete, close, attach to an account, or tenant-map these sessions automatically. Determine whether these are retained legacy anonymous presence observations, and define a safe expiry/reconciliation policy.
+- `AuditEvents`: 133 (RestoreTest) / 136 (DeepQA) rows have null BuildingId. The category breakdown is 120 Legacy events and 13/16 Business events. Null-scoped Business events include backup lifecycle operations plus identity/resident migration events. Backup operations may be platform-level; identity/resident events require review to determine whether a building should have been recorded. Preserve the append-only audit evidence and classify event-by-event or by validated event family.
+- `LegacyOperationalRecords`: both data-bearing QA databases contain 329 rows; 86 have null BuildingId. All 86 are the legacy `UserPermissions` (81) and `Users` (5) evidence records. The other 243 rows are building-associated legacy evidence. These null-scoped identity/permission records need explicit platform-vs-tenant disposition; do not infer a tenant from the account/person alone.
+- `LegacyDataMigrationMap`: 1,482 rows exist in both data-bearing QA databases. Grouped provenance shows preserved legacy evidence for resident identity, user permissions, users, financial, media, poll and QR source families, as well as mapped audit, notification, presence and backup records. A coarse check found 8 rows with a missing target table/key field; inspect their exact disposition and preserve them as unresolved exceptions rather than treating the migration map as a complete tenant mapping.
+- `FinancialReconciliationDifferences` has two rows per data-bearing QA database with null ApartmentId; BuildingId is present and apartment scope is optional for building-level differences. `MaintenanceRequests` has one row per data-bearing QA database with null ApartmentId; it is building-scoped, not automatically orphaned.
+- `AuditEvents` has 133/136 null BuildingId rows; `LegacyOperationalRecords` has 86; and the view `vw_ApartmentWalletMovements` is missing from all three catalogs. These are explicit blockers for a simplistic "every row must have BuildingId" migration.
+
+### Tenant mapping conclusion
+
+The current QA records do not contain a TenantId on Buildings, and the SaaS tenant/membership tables are empty. The data checks can prove whether child rows resolve to existing buildings/apartments, but they cannot prove which group of buildings belongs to one legal customer/company. Do not assign all existing buildings to one tenant merely because they share one database. A reviewed building-to-company mapping is required before first-tenant backfill; platform identity and legacy user/permission evidence must remain independently classified.
