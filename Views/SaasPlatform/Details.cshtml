@@ -1,0 +1,9 @@
+@model BuildingManagementMvc.Models.SaasTenantDetailsVm
+@{ ViewData["Title"] = "Tenant details"; }
+<div class="d-flex justify-content-between align-items-start mb-3"><div><a asp-action="Index" class="text-decoration-none">← SaaS platform</a><h2 class="mt-2 mb-1">@Model.Name</h2><span class="text-muted">@Model.TenantKey · @Model.TenantId</span></div><span class="badge bg-@(Model.Status == "Active" ? "success" : "secondary") fs-6">@Model.Status</span></div>
+<div class="row g-3 mb-3">
+<div class="col-md-6"><div class="card h-100"><div class="card-header fw-semibold">Assigned buildings (@Model.Buildings.Count)</div><div class="card-body">@if (Model.Buildings.Count == 0) { <span class="text-muted">No buildings assigned.</span> } else { <ul class="mb-0">@foreach (var item in Model.Buildings) { <li>@item</li> }</ul> }</div></div></div>
+<div class="col-md-6"><div class="card h-100"><div class="card-header fw-semibold">Tenant memberships (@Model.Members.Count)</div><div class="card-body">@if (Model.Members.Count == 0) { <span class="text-muted">No members.</span> } else { <ul class="mb-0">@foreach (var item in Model.Members) { <li>@item</li> }</ul> }</div></div></div>
+</div>
+<div class="card mb-3"><div class="card-header fw-semibold">Subscriptions</div><div class="card-body">@if (Model.Subscriptions.Count == 0) { <span class="text-muted">No subscription records.</span> } else { <ul class="mb-0">@foreach (var item in Model.Subscriptions) { <li>@item</li> }</ul> }</div></div>
+<div class="card"><div class="card-header fw-semibold">Tenant audit history (latest 100)</div><div class="card-body">@if (Model.AuditEvents.Count == 0) { <span class="text-muted">No tenant audit events.</span> } else { <div class="list-group list-group-flush">@foreach (var item in Model.AuditEvents) { <div class="list-group-item px-0">@item</div> }</div> }</div></div>

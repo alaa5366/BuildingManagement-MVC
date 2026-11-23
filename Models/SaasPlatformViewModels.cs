@@ -1,0 +1,138 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.Rendering;
+
+namespace BuildingManagementMvc.Models;
+
+/// <summary>Summary of tenants and their current SaaS provisioning state.</summary>
+public sealed class SaasPlatformIndexVm
+{
+    /// <summary>Gets or sets the tenant rows.</summary>
+    public List<SaasTenantListItemVm> Tenants { get; set; } = new();
+}
+
+/// <summary>One tenant row in the platform overview.</summary>
+public sealed class SaasTenantListItemVm
+{
+    /// <summary>Gets or sets the tenant identifier.</summary>
+    public Guid TenantId { get; set; }
+    /// <summary>Gets or sets the tenant key.</summary>
+    public string TenantKey { get; set; } = "";
+    /// <summary>Gets or sets the display name.</summary>
+    public string Name { get; set; } = "";
+    /// <summary>Gets or sets the tenant status.</summary>
+    public string Status { get; set; } = "";
+    /// <summary>Gets or sets the number of assigned buildings.</summary>
+    public int BuildingCount { get; set; }
+    /// <summary>Gets or sets the number of memberships.</summary>
+    public int MembershipCount { get; set; }
+    /// <summary>Gets or sets the current subscription status.</summary>
+    public string SubscriptionStatus { get; set; } = "None";
+    /// <summary>Gets or sets the current plan name.</summary>
+    public string PlanName { get; set; } = "—";
+    /// <summary>Gets or sets the trial end timestamp.</summary>
+    public DateTime? TrialEndsAtUtc { get; set; }
+    /// <summary>Gets or sets the creation timestamp.</summary>
+    public DateTime CreatedAtUtc { get; set; }
+}
+
+/// <summary>Tenant provisioning form and its server-populated choices.</summary>
+public sealed class SaasTenantProvisionVm
+{
+    /// <summary>Gets or sets the unique tenant key.</summary>
+    [Required, StringLength(64, MinimumLength = 2), RegularExpression("^[A-Za-z0-9][A-Za-z0-9-]{1,63}$")]
+    public string TenantKey { get; set; } = "";
+    /// <summary>Gets or sets the tenant display name.</summary>
+    [Required, StringLength(160, MinimumLength = 2)]
+    public string Name { get; set; } = "";
+    /// <summary>Gets or sets the canonical owner account identifier.</summary>
+    [Required]
+    public Guid OwnerAccountId { get; set; }
+    /// <summary>Gets or sets the selected subscription plan identifier.</summary>
+    [Required]
+    public Guid PlanId { get; set; }
+    /// <summary>Gets or sets the explicitly selected unassigned building identifiers.</summary>
+    public List<string> BuildingIds { get; set; } = new();
+    /// <summary>Gets or sets active plan options populated by the server.</summary>
+    public List<SelectListItem> PlanOptions { get; set; } = new();
+    /// <summary>Gets or sets active canonical owner account options populated by the server.</summary>
+    public List<SelectListItem> OwnerOptions { get; set; } = new();
+    /// <summary>Gets or sets unassigned building options populated by the server.</summary>
+    public List<SelectListItem> BuildingOptions { get; set; } = new();
+}
+
+/// <summary>Platform subscription plan editor form.</summary>
+public sealed class SaasPlanEditorVm
+{
+    /// <summary>Gets or sets the unique plan code.</summary>
+    [Required, StringLength(32, MinimumLength = 2), RegularExpression("^[A-Za-z0-9][A-Za-z0-9-]{1,31}$")]
+    public string Code { get; set; } = "";
+    /// <summary>Gets or sets the plan display name.</summary>
+    [Required, StringLength(100, MinimumLength = 2)]
+    public string Name { get; set; } = "";
+    /// <summary>Gets or sets the ISO currency code.</summary>
+    [Required, StringLength(3, MinimumLength = 3), RegularExpression("^[A-Za-z]{3}$")]
+    public string CurrencyCode { get; set; } = "EGP";
+    /// <summary>Gets or sets the monthly price.</summary>
+    [Range(typeof(decimal), "0", "1000000000")]
+    public decimal MonthlyPrice { get; set; }
+    /// <summary>Gets or sets the annual price.</summary>
+    [Range(typeof(decimal), "0", "1000000000")]
+    public decimal AnnualPrice { get; set; }
+    /// <summary>Gets or sets the optional building limit.</summary>
+    [Range(1, 100000)]
+    public int? MaxBuildings { get; set; }
+    /// <summary>Gets or sets the optional user limit.</summary>
+    [Range(1, 1000000)]
+    public int? MaxUsers { get; set; }
+    /// <summary>Gets or sets the plan sort order.</summary>
+    [Range(0, 100000)]
+    public int SortOrder { get; set; }
+}
+
+/// <summary>Subscription plan row in the platform catalog.</summary>
+public sealed class SaasPlanListItemVm
+{
+    /// <summary>Gets or sets the plan identifier.</summary>
+    public Guid PlanId { get; set; }
+    /// <summary>Gets or sets the plan code.</summary>
+    public string Code { get; set; } = "";
+    /// <summary>Gets or sets the plan name.</summary>
+    public string Name { get; set; } = "";
+    /// <summary>Gets or sets the currency.</summary>
+    public string CurrencyCode { get; set; } = "";
+    /// <summary>Gets or sets the monthly price.</summary>
+    public decimal MonthlyPrice { get; set; }
+    /// <summary>Gets or sets the annual price.</summary>
+    public decimal AnnualPrice { get; set; }
+    /// <summary>Gets or sets the building limit.</summary>
+    public int? MaxBuildings { get; set; }
+    /// <summary>Gets or sets the user limit.</summary>
+    public int? MaxUsers { get; set; }
+    /// <summary>Gets or sets whether the plan is available for new subscriptions.</summary>
+    public bool IsActive { get; set; }
+    /// <summary>Gets or sets the number of subscriptions using the plan.</summary>
+    public int SubscriptionCount { get; set; }
+}
+
+/// <summary>Tenant detail page, including memberships, assigned buildings, subscription and audit history.</summary>
+public sealed class SaasTenantDetailsVm
+{
+    /// <summary>Gets or sets the tenant identifier.</summary>
+    public Guid TenantId { get; set; }
+    /// <summary>Gets or sets the tenant key.</summary>
+    public string TenantKey { get; set; } = "";
+    /// <summary>Gets or sets the tenant name.</summary>
+    public string Name { get; set; } = "";
+    /// <summary>Gets or sets the tenant status.</summary>
+    public string Status { get; set; } = "";
+    /// <summary>Gets or sets the creation timestamp.</summary>
+    public DateTime CreatedAtUtc { get; set; }
+    /// <summary>Gets or sets the assigned building labels.</summary>
+    public List<string> Buildings { get; set; } = new();
+    /// <summary>Gets or sets the member labels.</summary>
+    public List<string> Members { get; set; } = new();
+    /// <summary>Gets or sets the subscription summary labels.</summary>
+    public List<string> Subscriptions { get; set; } = new();
+    /// <summary>Gets or sets recent tenant audit event summaries.</summary>
+    public List<string> AuditEvents { get; set; } = new();
+}

@@ -7,9 +7,12 @@
 @model List<Building>
 @{ ViewData["Title"] = Loc.T("Super_Admin_Dashboard"); }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h3>@Loc.T("All_Buildings_2")</h3>
-    <a asp-controller="Buildings" asp-action="Create" class="btn btn-brand">@Loc.T("New_Building_2")</a>
+    <div class="d-flex gap-2">
+        <a asp-controller="SaasPlatform" asp-action="Index" class="btn btn-outline-primary">SaaS Platform</a>
+        <a asp-controller="Buildings" asp-action="Create" class="btn btn-brand">@Loc.T("New_Building_2")</a>
+    </div>
 </div>
 
 @if (Model.Count == 0)

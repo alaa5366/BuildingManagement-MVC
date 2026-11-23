@@ -1,0 +1,17 @@
+@model BuildingManagementMvc.Models.SaasTenantProvisionVm
+@{ ViewData["Title"] = "Provision tenant"; }
+<div class="mb-3"><a asp-action="Index" class="text-decoration-none">← SaaS platform</a><h2 class="mt-2">Provision tenant</h2><p class="text-muted">Creates the tenant, owner membership, 14-day trial and license in one transaction.</p></div>
+<div class="card shadow-sm"><div class="card-body">
+<form asp-action="CreateTenant" method="post">
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="row g-3">
+<div class="col-md-4"><label asp-for="TenantKey" class="form-label">Tenant key</label><input asp-for="TenantKey" class="form-control" placeholder="ACME-PROPERTY" /><span asp-validation-for="TenantKey" class="text-danger"></span></div>
+<div class="col-md-8"><label asp-for="Name" class="form-label">Customer / organization name</label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger"></span></div>
+<div class="col-12"><label asp-for="OwnerAccountId" class="form-label">Existing canonical owner account</label><select asp-for="OwnerAccountId" asp-items="Model.OwnerOptions" class="form-select"><option value="">Select an active account</option></select><span asp-validation-for="OwnerAccountId" class="text-danger"></span></div>
+<div class="col-12"><label asp-for="PlanId" class="form-label">Subscription plan</label><select asp-for="PlanId" asp-items="Model.PlanOptions" class="form-select"><option value="">Select an active plan</option></select><span asp-validation-for="PlanId" class="text-danger"></span></div>
+<div class="col-12"><label asp-for="BuildingIds" class="form-label">Existing buildings to assign (optional)</label><select asp-for="BuildingIds" asp-items="Model.BuildingOptions" class="form-select" size="7" multiple></select><div class="form-text">Only currently unassigned buildings are listed. No building is assigned unless explicitly selected.</div></div>
+</div>
+<div class="alert alert-warning mt-3">This operation changes ownership of the selected buildings. Verify the customer, owner account and building list before submitting.</div>
+<div class="d-flex gap-2"><button type="submit" class="btn btn-brand">Create tenant and start trial</button><a asp-action="Index" class="btn btn-outline-secondary">Cancel</a></div>
+</form></div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

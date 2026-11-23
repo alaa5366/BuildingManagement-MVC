@@ -1,0 +1,29 @@
+@model BuildingManagementMvc.Models.SaasPlatformIndexVm
+@{
+    ViewData["Title"] = "SaaS tenants";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div><h2 class="mb-1">SaaS platform</h2><p class="text-muted mb-0">Tenant portfolio, subscriptions and trial status</p></div>
+    <div class="d-flex gap-2">
+        <a asp-action="Plans" class="btn btn-outline-secondary">Subscription plans</a>
+        <a asp-action="CreateTenant" class="btn btn-brand">Provision tenant</a>
+    </div>
+</div>
+@if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
+<div class="card shadow-sm"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+<thead><tr><th>Tenant</th><th>Status</th><th>Buildings</th><th>Members</th><th>Plan / subscription</th><th>Trial ends (UTC)</th><th></th></tr></thead>
+<tbody>
+@if (Model.Tenants.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">No tenants have been provisioned.</td></tr> }
+@foreach (var tenant in Model.Tenants)
+{
+<tr>
+<td><strong>@tenant.Name</strong><div class="small text-muted">@tenant.TenantKey</div></td>
+<td><span class="badge bg-@(tenant.Status == "Active" ? "success" : "secondary")">@tenant.Status</span></td>
+<td>@tenant.BuildingCount</td><td>@tenant.MembershipCount</td>
+<td>@tenant.PlanName<div class="small text-muted">@tenant.SubscriptionStatus</div></td>
+<td>@(tenant.TrialEndsAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+<td><a asp-action="Details" asp-route-id="@tenant.TenantId" class="btn btn-sm btn-outline-primary">Details</a></td>
+</tr>
+}
+</tbody></table></div></div>
