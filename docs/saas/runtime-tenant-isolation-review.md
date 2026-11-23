@@ -119,3 +119,8 @@ Payment approval is a platform operation, not a tenant action. The review servic
 ## 2026-11-23 — Explicit building assignment preserves scoped users
 
 When a platform SuperAdmin explicitly assigns existing buildings during tenant provisioning, the provisioning transaction now derives tenant memberships for the active canonical users already scoped to those buildings: BuildingAdmin accounts become tenant `Administrator`; active resident accounts with matching active apartment occupancy become tenant `Viewer`; an account matching both retains its original roles and receives the tenant `Administrator` membership. The tenant Owner remains Owner. These membership records are not substitutes for or modifications to building/apartment role assignments. Users outside the selected buildings are not included. Resident Viewer membership permits the existing resident building session to pass the tenant boundary, but does not grant billing-portal access. Tenant Owner/Administrator/BillingManager can use the separate tenant portal; only Owner/BillingManager can submit payments and download receipts.
+
+
+## 2026-11-23 — Membership lifecycle controls
+
+Platform SuperAdmin can now add/reactivate, change role, suspend and revoke tenant memberships. These operations only mutate `TenantMemberships` and append tenant audit events; they do not grant, revoke or rewrite BuildingAdmin/Resident/Apartment assignments. Account eligibility requires an active canonical account, phone and supported active PIN credential. The service independently checks a live platform-scope SuperAdmin assignment. Last-active-Owner protection prevents demotion/suspension/revocation from leaving a tenant ownerless. Existing suspended/revoked membership rows are reactivated in place.

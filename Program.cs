@@ -216,6 +216,7 @@ builder.Services.AddScoped<TargetQrService>();
     builder.Services.AddScoped<IdentityAccountAuthenticationService>();
     builder.Services.AddScoped<TenantProvisioningService>();
     builder.Services.AddScoped<TenantBillingService>();
+    builder.Services.AddScoped<TenantMembershipManagementService>();
     builder.Services.AddSingleton<ResidentsService>();
 
     builder.Services.AddSession(options =>

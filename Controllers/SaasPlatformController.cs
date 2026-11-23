@@ -17,6 +17,7 @@ public sealed class SaasPlatformController : Controller
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly TenantProvisioningService _provisioning;
     private readonly TenantBillingService _billing;
+    private readonly TenantMembershipManagementService _memberships;
     private readonly IAuditLogger _audit;
     private readonly ILogger<SaasPlatformController> _logger;
 
@@ -25,12 +26,14 @@ public sealed class SaasPlatformController : Controller
         IDbContextFactory<AppDbContext> dbFactory,
         TenantProvisioningService provisioning,
         TenantBillingService billing,
+        TenantMembershipManagementService memberships,
         IAuditLogger audit,
         ILogger<SaasPlatformController> logger)
     {
         _dbFactory = dbFactory;
         _provisioning = provisioning;
         _billing = billing;
+        _memberships = memberships;
         _audit = audit;
         _logger = logger;
     }
@@ -250,7 +253,40 @@ public sealed class SaasPlatformController : Controller
             join person in db.Persons.AsNoTracking() on account.PersonId equals person.PersonId
             where membership.TenantId == id
             orderby person.DisplayName
-            select $"{person.DisplayName} — {membership.Role} ({membership.Status})").ToListAsync(cancellationToken);
+            select new SaasTenantMemberVm
+            {
+                MembershipId = membership.MembershipId,
+                AccountId = account.AccountId,
+                DisplayName = person.DisplayName,
+                Email = account.NormalizedEmail ?? person.PrimaryEmail,
+                Phone = person.PrimaryPhone,
+                Role = membership.Role,
+                Status = membership.Status,
+                CreatedAtUtc = membership.CreatedAtUtc
+            }).ToListAsync(cancellationToken);
+
+        var availableMemberOptions = await (
+            from account in db.UserAccounts.AsNoTracking()
+            join person in db.Persons.AsNoTracking() on account.PersonId equals person.PersonId
+            where account.AccountStatus == 1 && !person.IsArchived
+                && !string.IsNullOrWhiteSpace(person.PrimaryPhone)
+                && db.UserCredentials.Any(credential => credential.AccountId == account.AccountId
+                    && credential.CredentialType == 0
+                    && (credential.HashAlgorithm == "BCrypt.Net-Next" || credential.HashAlgorithm == "bcrypt-v1")
+                    && credential.RevokedAtUtc == null
+                    && (credential.ExpiresAtUtc == null || credential.ExpiresAtUtc > DateTime.UtcNow))
+                && !db.TenantMemberships.Any(membership => membership.TenantId == id
+                    && membership.AccountId == account.AccountId
+                    && membership.Status == TenantMembershipStatus.Active)
+            orderby person.DisplayName
+            select new SelectListItem(
+                $"{person.DisplayName} — {person.PrimaryPhone}",
+                account.AccountId.ToString("D")))
+            .ToListAsync(cancellationToken);
+
+        var membershipRoleOptions = Enum.GetValues<TenantMembershipRole>()
+            .Select(role => new SelectListItem(role.ToString(), ((byte)role).ToString()))
+            .ToList();
         var subscriptions = await (
             from subscription in db.Subscriptions.AsNoTracking()
             join plan in db.SubscriptionPlans.AsNoTracking() on subscription.PlanId equals plan.PlanId
@@ -273,11 +309,64 @@ public sealed class SaasPlatformController : Controller
             CreatedAtUtc = tenant.CreatedAtUtc,
             Buildings = buildings,
             Members = members,
+            AvailableMemberOptions = availableMemberOptions,
+            MembershipRoleOptions = membershipRoleOptions,
             Subscriptions = subscriptions,
             AuditEvents = auditEvents
         });
     }
 
+    /// <summary>Adds or reactivates an existing canonical account as a tenant member.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddMember(Guid tenantId, Guid accountId, TenantMembershipRole role, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(CurrentActorId, out var actorId)) return Forbid();
+        var result = await _memberships.AddOrReactivateAsync(actorId, tenantId, accountId, role, cancellationToken);
+        TempData[result.Success ? "Success" : "Error"] = result.Success
+            ? "Tenant membership added or reactivated. Existing building/apartment roles were not changed."
+            : MembershipError(result.Error);
+        return RedirectToAction(nameof(Details), new { id = tenantId });
+    }
+
+    /// <summary>Changes one tenant membership role without modifying its building-scoped roles.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateMemberRole(Guid tenantId, Guid membershipId, TenantMembershipRole role, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(CurrentActorId, out var actorId)) return Forbid();
+        var result = await _memberships.UpdateRoleAsync(actorId, membershipId, role, cancellationToken);
+        TempData[result.Success ? "Success" : "Error"] = result.Success
+            ? "Tenant membership role updated. Building/apartment roles remain unchanged."
+            : MembershipError(result.Error);
+        return RedirectToAction(nameof(Details), new { id = tenantId });
+    }
+
+    /// <summary>Suspends or revokes one tenant membership; the last active Owner is protected.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetMemberStatus(Guid tenantId, Guid membershipId, TenantMembershipStatus status, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(CurrentActorId, out var actorId)) return Forbid();
+        var result = await _memberships.SetStatusAsync(actorId, membershipId, status, cancellationToken);
+        TempData[result.Success ? "Success" : "Error"] = result.Success
+            ? $"Tenant membership status changed to {status}."
+            : MembershipError(result.Error);
+        return RedirectToAction(nameof(Details), new { id = tenantId });
+    }
+
+    private static string MembershipError(string? error) => error switch
+    {
+        "PlatformSuperAdminRequired" => "Only a platform SuperAdmin can manage tenant memberships.",
+        "TenantUnavailable" => "The tenant is not active.",
+        "AccountUnavailable" => "Select an active canonical account with a valid phone number and PIN credential.",
+        "MembershipAlreadyActive" => "This account is already an active member of the tenant.",
+        "MembershipNotFound" => "The tenant membership was not found.",
+        "LastActiveOwnerRequired" => "A tenant must retain at least one active Owner.",
+        "InvalidMembershipRole" => "The selected tenant membership role is invalid.",
+        "InvalidMembershipStatus" => "Only Suspended or Revoked membership states can be set here.",
+        _ => "The tenant membership change could not be saved."
+    };
     /// <summary>Lists pending manual payments for platform review.</summary>
     [HttpGet]
     public async Task<IActionResult> Payments(CancellationToken cancellationToken)

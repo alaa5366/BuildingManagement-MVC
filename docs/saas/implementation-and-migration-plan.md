@@ -192,3 +192,10 @@ Tenant provisioning now inventories active, non-archived canonical accounts atta
 The dedicated `tenantbilling` sign-in context is offered only to Owner, Administrator and BillingManager memberships. Viewer memberships exist to satisfy the tenant boundary for resident sessions but do not create a billing portal sign-in option. Tenant Administrator can view subscription/payment status read-only; only Owner and BillingManager can submit payments or download proof. Internal platform review notes are not exposed in the tenant payment history.
 
 Final verification for this checkpoint: `dotnet build BuildingManagementMvc.slnx --no-restore` succeeded with 0 warnings and 0 errors; `dotnet test BuildingManagementMvc.slnx --no-build --no-restore` passed 761 tests, 0 failed. The four payment migrations remain applied and verified on all three local QA databases. No production database was accessed.
+
+
+## 2026-11-23 — Platform tenant membership administration
+
+Added tenant membership management to the SuperAdmin tenant details page: add/reactivate an existing canonical account, change tenant role, suspend or revoke membership, and inspect contact/status details. Eligible accounts must be active and have a phone plus an unrevoked, supported PIN credential. Membership changes are tenant-audited and never alter BuildingAdmin, Resident, or Apartment role assignments. The service independently checks the platform-scoped SuperAdmin grant and uses serializable transactions; the last active Owner cannot be demoted, suspended or revoked. Re-adding a suspended/revoked account reactivates the existing membership row instead of creating a duplicate. No schema change or QA data mutation was needed.
+
+Verification: build succeeded with 0 warnings/errors; full test suite passed 764/764 (0 failed). Membership tests cover add/reactivate, role update, suspension, audit events, non-platform denial and last-owner protection.

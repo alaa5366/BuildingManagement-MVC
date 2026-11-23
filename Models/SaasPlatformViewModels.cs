@@ -1,3 +1,4 @@
+﻿using BuildingManagementMvc.Data.Entities;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -130,9 +131,31 @@ public sealed class SaasTenantDetailsVm
     /// <summary>Gets or sets the assigned building labels.</summary>
     public List<string> Buildings { get; set; } = new();
     /// <summary>Gets or sets the member labels.</summary>
-    public List<string> Members { get; set; } = new();
+    public List<SaasTenantMemberVm> Members { get; set; } = new();
+    public List<SelectListItem> AvailableMemberOptions { get; set; } = new();
+    public List<SelectListItem> MembershipRoleOptions { get; set; } = new();
     /// <summary>Gets or sets the subscription summary labels.</summary>
     public List<string> Subscriptions { get; set; } = new();
     /// <summary>Gets or sets recent tenant audit event summaries.</summary>
     public List<string> AuditEvents { get; set; } = new();
+}
+/// <summary>One canonical account membership in a tenant.</summary>
+public sealed class SaasTenantMemberVm
+{
+    /// <summary>Gets or sets the membership identifier.</summary>
+    public Guid MembershipId { get; set; }
+    /// <summary>Gets or sets the canonical account identifier.</summary>
+    public Guid AccountId { get; set; }
+    /// <summary>Gets or sets the member display name.</summary>
+    public string DisplayName { get; set; } = "";
+    /// <summary>Gets or sets the member email.</summary>
+    public string? Email { get; set; }
+    /// <summary>Gets or sets the member phone number.</summary>
+    public string? Phone { get; set; }
+    /// <summary>Gets or sets the tenant role.</summary>
+    public TenantMembershipRole Role { get; set; }
+    /// <summary>Gets or sets the membership status.</summary>
+    public TenantMembershipStatus Status { get; set; }
+    /// <summary>Gets or sets the membership creation time.</summary>
+    public DateTime CreatedAtUtc { get; set; }
 }

@@ -1,9 +1,68 @@
 @model BuildingManagementMvc.Models.SaasTenantDetailsVm
 @{ ViewData["Title"] = "Tenant details"; }
-<div class="d-flex justify-content-between align-items-start mb-3"><div><a asp-action="Index" class="text-decoration-none">← SaaS platform</a><h2 class="mt-2 mb-1">@Model.Name</h2><span class="text-muted">@Model.TenantKey · @Model.TenantId</span></div><span class="badge bg-@(Model.Status == "Active" ? "success" : "secondary") fs-6">@Model.Status</span></div>
-<div class="row g-3 mb-3">
-<div class="col-md-6"><div class="card h-100"><div class="card-header fw-semibold">Assigned buildings (@Model.Buildings.Count)</div><div class="card-body">@if (Model.Buildings.Count == 0) { <span class="text-muted">No buildings assigned.</span> } else { <ul class="mb-0">@foreach (var item in Model.Buildings) { <li>@item</li> }</ul> }</div></div></div>
-<div class="col-md-6"><div class="card h-100"><div class="card-header fw-semibold">Tenant memberships (@Model.Members.Count)</div><div class="card-body">@if (Model.Members.Count == 0) { <span class="text-muted">No members.</span> } else { <ul class="mb-0">@foreach (var item in Model.Members) { <li>@item</li> }</ul> }</div></div></div>
+<div class="d-flex justify-content-between align-items-start mb-3">
+    <div><a asp-action="Index" class="text-decoration-none">← SaaS platform</a><h2 class="mt-2 mb-1">@Model.Name</h2><span class="text-muted">@Model.TenantKey · @Model.TenantId</span></div>
+    <span class="badge bg-@(Model.Status == "Active" ? "success" : "secondary") fs-6">@Model.Status</span>
 </div>
-<div class="card mb-3"><div class="card-header fw-semibold">Subscriptions</div><div class="card-body">@if (Model.Subscriptions.Count == 0) { <span class="text-muted">No subscription records.</span> } else { <ul class="mb-0">@foreach (var item in Model.Subscriptions) { <li>@item</li> }</ul> }</div></div>
+@if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
+@if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
+<div class="row g-3 mb-3">
+    <div class="col-md-6"><div class="card h-100"><div class="card-header fw-semibold">Assigned buildings (@Model.Buildings.Count)</div><div class="card-body">@if (Model.Buildings.Count == 0) { <span class="text-muted">No buildings assigned.</span> } else { <ul class="mb-0">@foreach (var item in Model.Buildings) { <li>@item</li> }</ul> }</div></div></div>
+    <div class="col-md-6"><div class="card h-100"><div class="card-header fw-semibold">Subscriptions</div><div class="card-body">@if (Model.Subscriptions.Count == 0) { <span class="text-muted">No subscription records.</span> } else { <ul class="mb-0">@foreach (var item in Model.Subscriptions) { <li>@item</li> }</ul> }</div></div></div>
+</div>
+<div class="card shadow-sm mb-3">
+    <div class="card-header fw-semibold">Tenant memberships (@Model.Members.Count)</div>
+    <div class="card-body">
+        <p class="text-muted">Tenant roles are separate from BuildingAdmin and Resident roles. Adding or changing a tenant membership never changes existing building or apartment permissions.</p>
+        <form asp-action="AddMember" method="post" class="row g-2 align-items-end mb-3">
+            <input type="hidden" name="tenantId" value="@Model.TenantId" />
+            <div class="col-lg-6"><label class="form-label" for="accountId">Existing canonical account</label><select class="form-select" id="accountId" name="accountId" asp-items="Model.AvailableMemberOptions"><option value="">Select an eligible account</option></select></div>
+            <div class="col-lg-3"><label class="form-label" for="newRole">Tenant role</label><select class="form-select" id="newRole" name="role" asp-items="Model.MembershipRoleOptions"></select></div>
+            <div class="col-lg-3"><button type="submit" class="btn btn-brand w-100">Add / reactivate member</button></div>
+        </form>
+        <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Member</th><th>Contact</th><th>Tenant role</th><th>Status</th><th>Joined / created (UTC)</th><th>Actions</th></tr></thead>
+            <tbody>
+            @if (Model.Members.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-4">No tenant memberships.</td></tr> }
+            @foreach (var member in Model.Members)
+            {
+                <tr>
+                    <td><strong>@member.DisplayName</strong><div class="small text-muted">@member.AccountId</div></td>
+                    <td><div>@(member.Email ?? "—")</div><div class="small text-muted">@(member.Phone ?? "—")</div></td>
+                    <td>
+                        <form asp-action="UpdateMemberRole" method="post" class="d-flex gap-1">
+                            <input type="hidden" name="tenantId" value="@Model.TenantId" />
+                            <input type="hidden" name="membershipId" value="@member.MembershipId" />
+                            <select name="role" class="form-select form-select-sm">
+                                @foreach (var role in Model.MembershipRoleOptions)
+                                {
+                                    <option value="@role.Value" selected="@(role.Value == ((byte)member.Role).ToString())">@role.Text</option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                        </form>
+                    </td>
+                    <td><span class="badge bg-@(member.Status == BuildingManagementMvc.Data.Entities.TenantMembershipStatus.Active ? "success" : "secondary")">@member.Status</span></td>
+                    <td>@member.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>
+                        @if (member.Status == BuildingManagementMvc.Data.Entities.TenantMembershipStatus.Active)
+                        {
+                            <div class="d-flex gap-1">
+                                <form asp-action="SetMemberStatus" method="post">
+                                    <input type="hidden" name="tenantId" value="@Model.TenantId" /><input type="hidden" name="membershipId" value="@member.MembershipId" /><input type="hidden" name="status" value="2" />
+                                    <button type="submit" class="btn btn-sm btn-outline-warning">Suspend</button>
+                                </form>
+                                <form asp-action="SetMemberStatus" method="post">
+                                    <input type="hidden" name="tenantId" value="@Model.TenantId" /><input type="hidden" name="membershipId" value="@member.MembershipId" /><input type="hidden" name="status" value="3" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
+                                </form>
+                            </div>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    </div>
+</div>
 <div class="card"><div class="card-header fw-semibold">Tenant audit history (latest 100)</div><div class="card-body">@if (Model.AuditEvents.Count == 0) { <span class="text-muted">No tenant audit events.</span> } else { <div class="list-group list-group-flush">@foreach (var item in Model.AuditEvents) { <div class="list-group-item px-0">@item</div> }</div> }</div></div>
