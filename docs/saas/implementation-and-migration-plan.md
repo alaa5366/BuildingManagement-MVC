@@ -1,0 +1,120 @@
+# BuildingManagement Cloud — Implementation & Migration Plan
+
+**Baseline:** Single production SQL Server database on MonsterASP.NET; 14-day trial; monthly/annual plans; manual payment approval.
+
+## Repository workflow
+
+- Work on feature/saas-single-db-tenant-foundation.
+- Promote through integration/saas-single-db-2026-11 for combined validation.
+- Do not merge directly to main or deploy to MonsterASP.NET from the feature branch.
+- Local execution/build/test/database validation will be completed when the owner's development PC is connected.
+- GitHub source edits and review do not count as a successful local build or test run.
+- Never run a production database migration as part of this work.
+
+## Local database roles
+
+The real production database remains protected. The three available local test copies will be assigned as follows when the PC is available:
+
+1. Development copy — iterative schema/model work.
+2. Migration rehearsal copy — full legacy-data backfill and rollback rehearsal.
+3. QA/demo copy — multi-tenant isolation, trial, billing and regression scenarios.
+
+These are local validation resources only. MonsterASP.NET still receives one production database.
+
+## Phase 0 — Repository and schema inventory
+
+- Inventory all EF entities, table mappings, composite keys, foreign keys and indexes.
+- Inventory direct SQL, BuildingSqlStore, BuildingSqlMapper, raw SQL, views and stored procedures.
+- Inventory all singleton/scoped services, static state, caches and hosted jobs.
+- Classify each record as platform-global, tenant-owned, building-owned, apartment-owned, account-owned, or derived.
+- Map all business entities to their tenant ownership path.
+- Identify backup/export/import/restore formats and their tenant implications.
+- Produce a signed-off data ownership matrix before schema enforcement.
+
+**Exit criteria:** no unclassified persistent table or data access path remains.
+
+## Phase 1 — Platform schema and tenant identity
+
+- Add tenant, membership, plan, plan-feature, subscription, license, payment, payment-proof metadata and tenant audit entities.
+- Add model configuration, constraints, indexes and DbSets.
+- Define tenant context resolution from authenticated membership.
+- Keep legacy single-tenant behavior explicitly compatible during the additive stage.
+- Add model and service unit tests.
+
+**Exit criteria:** model builds; schema migration is additive; no current business operation is silently filtered or denied.
+
+## Phase 2 — First-tenant backfill design
+
+- Design a deterministic first-tenant bootstrap for the current real customer.
+- Backfill buildings first, then dependent records through verified foreign-key relationships.
+- Preserve all existing IDs, financial entries, posted ledger immutability, audit history, ownership and occupancy periods.
+- Add preflight checks for missing parents, ambiguous ownership, orphan records and cross-building references.
+- Generate before/after row-count and financial reconciliation reports.
+
+**Exit criteria:** dry-run reports show zero unexplained records, zero cross-tenant references and exact financial reconciliation.
+
+## Phase 3 — Tenant-aware runtime
+
+- Introduce request-scoped tenant context and authorization policies.
+- Make tenant membership selection explicit for multi-tenant accounts.
+- Apply tenant constraints in EF queries and all direct SQL/data-store access paths.
+- Review and refactor singleton services that cache customer-specific state.
+- Scope QR, files, notifications, audit, logs, exports, backup and restore.
+- Add tenant-aware background-job execution.
+
+**Exit criteria:** cross-tenant access tests fail closed across MVC, services, SQL, files, jobs and exports.
+
+## Phase 4 — Trial and licensing
+
+- Implement 14-day trial activation with idempotency and server timestamps.
+- Implement subscription lifecycle and monthly/annual terms.
+- Implement server-side feature entitlements and configurable limits.
+- Implement configurable expiration and grace/read-only behavior.
+- Preserve read/export access according to policy; never delete tenant data on expiry.
+
+**Exit criteria:** lifecycle transition tests cover trial start/replay/expiry, paid activation, renewal, past-due, suspension and cancellation.
+
+## Phase 5 — Manual billing and SuperAdmin console
+
+- Customer subscription request and payment instructions.
+- Protected payment-proof upload and metadata.
+- SuperAdmin payment review queue.
+- Atomic payment approval + subscription activation/renewal + audit.
+- Customer and platform subscription dashboards.
+- Idempotency and duplicate-payment protection.
+
+**Exit criteria:** no customer can self-approve a payment or activate a paid subscription by editing a request.
+
+## Phase 6 — Demo tenant and onboarding
+
+- Seed synthetic demo data only.
+- Demo credentials and role scenarios.
+- Trial onboarding for a new tenant.
+- Customer admin invitation and membership.
+- Prevent demo-to-production data leakage and demo privilege escalation.
+
+**Exit criteria:** demo and customer tenants are isolated; trial is exactly 14 days and cannot be reset by replay.
+
+## Phase 7 — Regression, security and release readiness
+
+- Full existing test suite.
+- Tenant isolation matrix for all record types and routes.
+- SQL integration tests against the designated local QA database.
+- Backup/export/restore tenant-boundary tests.
+- Finance immutability and reconciliation checks.
+- Concurrency, duplicate requests and multi-instance considerations.
+- MonsterASP.NET deployment compatibility review.
+
+**Exit criteria:** build and all tests pass locally; migrations apply and rollback/recovery are rehearsed on local test copies; no production migration has run.
+
+## Phase 8 — Production cutover (separate approval)
+
+- Take and verify a full production backup.
+- Prepare a maintenance window and exact deployment/migration commands.
+- Run preflight checks and record the production baseline.
+- Apply the approved additive/backfill migration.
+- Verify row counts, financial reconciliation, tenant isolation and health checks.
+- Keep a tested restore/rollback route.
+- Enable paid customer onboarding only after post-deployment verification.
+
+**Hard gate:** production cutover and any production database update require a separate explicit go/no-go decision after local validation. No production action is authorized by this development plan.
