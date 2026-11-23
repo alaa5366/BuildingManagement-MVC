@@ -6,6 +6,8 @@ namespace BuildingManagementMvc.Data;
 /// <summary>Relational mappings and integrity constraints for the additive SaaS platform model.</summary>
 internal static class SaasModelConfiguration
 {
+    /// <summary>Configures the SaaS platform entities, relationships, indexes, and database constraints.</summary>
+    /// <param name="mb">The EF Core model builder being configured.</param>
     public static void Configure(ModelBuilder mb)
     {
         mb.Entity<TenantEntity>(e =>

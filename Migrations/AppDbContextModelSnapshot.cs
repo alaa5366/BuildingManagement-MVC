@@ -1710,6 +1710,69 @@ namespace BuildingManagementMvc.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.LicenseEntity", b =>
+                {
+                    b.Property<Guid>("LicenseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("IssuedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<DateTime?>("LastValidatedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("LicenseCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("RevocationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid>("SubscriptionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ValidFromUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime>("ValidUntilUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("LicenseId");
+
+                    b.HasIndex("LicenseCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Licenses_LicenseCode");
+
+                    b.HasIndex("SubscriptionId", "TenantId");
+
+                    b.HasIndex("TenantId", "Status", "ValidUntilUtc")
+                        .HasDatabaseName("IX_Licenses_Tenant_Status_Expiry");
+
+                    b.ToTable("Licenses", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Licenses_Term", "[ValidUntilUtc] > [ValidFromUtc]");
+                        });
+                });
+
             modelBuilder.Entity("BuildingManagementMvc.Data.Entities.MaintenanceAssignmentEntity", b =>
                 {
                     b.Property<Guid>("AssignmentId")
@@ -1942,6 +2005,84 @@ namespace BuildingManagementMvc.Migrations
                     b.HasIndex("RequestId", "OccurredAtUtc");
 
                     b.ToTable("MaintenanceStatusEvents", (string)null);
+                });
+
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.ManualPaymentEntity", b =>
+                {
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("ExternalReference")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<byte>("Method")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("ReviewNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ReviewedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ReviewedByAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTime>("SubmittedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("SubscriptionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("PaymentId");
+
+                    b.HasIndex("ExternalReference")
+                        .HasDatabaseName("IX_ManualPayments_ExternalReference")
+                        .HasFilter("[ExternalReference] IS NOT NULL");
+
+                    b.HasIndex("ReviewedByAccountId");
+
+                    b.HasIndex("SubscriptionId", "TenantId");
+
+                    b.HasIndex("TenantId", "ExternalReference")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ManualPayments_Tenant_ExternalReference")
+                        .HasFilter("[ExternalReference] IS NOT NULL");
+
+                    b.HasIndex("TenantId", "Status", "SubmittedAtUtc")
+                        .HasDatabaseName("IX_ManualPayments_Tenant_Status_Submitted");
+
+                    b.ToTable("ManualPayments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ManualPayments_Amount", "[Amount] > 0 AND LEN([CurrencyCode]) = 3 AND (([Status] IN (0,3) AND [ReviewedAtUtc] IS NULL AND [ReviewedByAccountId] IS NULL) OR ([Status] IN (1,2,4) AND [ReviewedAtUtc] IS NOT NULL AND [ReviewedByAccountId] IS NOT NULL))");
+                        });
                 });
 
             modelBuilder.Entity("BuildingManagementMvc.Data.Entities.MediaAccessSessionEntity", b =>
@@ -2449,6 +2590,58 @@ namespace BuildingManagementMvc.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.PaymentProofEntity", b =>
+                {
+                    b.Property<Guid>("PaymentProofId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<long>("LengthBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<Guid>("UploadedByAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("PaymentProofId");
+
+                    b.HasIndex("PaymentId")
+                        .HasDatabaseName("IX_PaymentProofs_Payment");
+
+                    b.HasIndex("UploadedByAccountId");
+
+                    b.ToTable("PaymentProofs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PaymentProofs_Metadata", "[LengthBytes] > 0 AND LEN([Sha256]) = 64");
+                        });
+                });
+
             modelBuilder.Entity("BuildingManagementMvc.Data.Entities.PersonEntity", b =>
                 {
                     b.Property<Guid>("PersonId")
@@ -2581,6 +2774,41 @@ namespace BuildingManagementMvc.Migrations
                             t.HasCheckConstraint("CK_PersonPhoneChangeRequests_Review", "(([Status] = 0 AND [ReviewedAtUtc] IS NULL AND [ReviewedByUserId] IS NULL AND [ReviewReason] IS NULL) OR ([Status] IN (1,2) AND [ReviewedAtUtc] IS NOT NULL AND [ReviewedByUserId] IS NOT NULL AND [ReviewReason] IS NOT NULL AND LEN(LTRIM(RTRIM([ReviewReason]))) > 0))");
 
                             t.HasCheckConstraint("CK_PersonPhoneChangeRequests_Status", "[Status] IN (0,1,2)");
+                        });
+                });
+
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.PlanFeatureEntity", b =>
+                {
+                    b.Property<Guid>("PlanFeatureId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConfigurationJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("FeatureKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("LimitValue")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("PlanFeatureId");
+
+                    b.HasIndex("PlanId", "FeatureKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PlanFeatures_Plan_Feature");
+
+                    b.ToTable("PlanFeatures", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PlanFeatures_Limit", "[LimitValue] IS NULL OR [LimitValue] >= 0");
                         });
                 });
 
@@ -3164,6 +3392,300 @@ namespace BuildingManagementMvc.Migrations
                     b.ToTable("SavedWhatsAppTemplates", null, t =>
                         {
                             t.HasCheckConstraint("CK_SavedWhatsAppTemplates_Name", "LEN(LTRIM(RTRIM([Name]))) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.SubscriptionEntity", b =>
+                {
+                    b.Property<Guid>("SubscriptionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte>("BillingCycle")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTime?>("CancelledAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<DateTime>("CurrentPeriodEndUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime>("CurrentPeriodStartUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("GraceEndsAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("PriceAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime>("StartedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("TrialEndsAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("TrialStartedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("SubscriptionId");
+
+                    b.HasAlternateKey("SubscriptionId", "TenantId")
+                        .HasName("UQ_Subscriptions_Id_Tenant");
+
+                    b.HasIndex("PlanId");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Subscriptions_Tenant_Open")
+                        .HasFilter("[Status] IN (0, 1, 2, 3)");
+
+                    b.HasIndex("TenantId", "Status", "CurrentPeriodEndUtc")
+                        .HasDatabaseName("IX_Subscriptions_Tenant_Status_End");
+
+                    b.ToTable("Subscriptions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Subscriptions_Term", "[PriceAmount] >= 0 AND LEN([CurrencyCode]) = 3 AND [CurrentPeriodEndUtc] > [CurrentPeriodStartUtc] AND ([TrialEndsAtUtc] IS NULL OR [TrialStartedAtUtc] IS NOT NULL AND [TrialEndsAtUtc] > [TrialStartedAtUtc])");
+                        });
+                });
+
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.SubscriptionPlanEntity", b =>
+                {
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("AnnualPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("MaxBuildings")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaxUsers")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("MonthlyPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("PlanId");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SubscriptionPlans_Code");
+
+                    b.HasIndex("IsActive", "SortOrder")
+                        .HasDatabaseName("IX_SubscriptionPlans_Active_Sort");
+
+                    b.ToTable("SubscriptionPlans", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SubscriptionPlans_Pricing", "[MonthlyPrice] >= 0 AND [AnnualPrice] >= 0 AND LEN([CurrencyCode]) = 3 AND ([MaxBuildings] IS NULL OR [MaxBuildings] > 0) AND ([MaxUsers] IS NULL OR [MaxUsers] > 0)");
+                        });
+                });
+
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.TenantAuditEventEntity", b =>
+                {
+                    b.Property<Guid>("TenantAuditEventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ActorAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("ResourceReference")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ResourceType")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SafeDetailsJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("TenantAuditEventId");
+
+                    b.HasIndex("ActorAccountId");
+
+                    b.HasIndex("TenantId", "OccurredAtUtc")
+                        .HasDatabaseName("IX_TenantAuditEvents_Tenant_Occurred");
+
+                    b.ToTable("TenantAuditEvents", (string)null);
+                });
+
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.TenantEntity", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<bool>("IsDemo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("TenantKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("TenantId");
+
+                    b.HasIndex("TenantKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Tenants_TenantKey");
+
+                    b.HasIndex("Status", "IsDemo")
+                        .HasDatabaseName("IX_Tenants_Status_Demo");
+
+                    b.ToTable("Tenants", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Tenants_Key", "LEN(LTRIM(RTRIM([TenantKey]))) > 0 AND LEN(LTRIM(RTRIM([Name]))) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.TenantMembershipEntity", b =>
+                {
+                    b.Property<Guid>("MembershipId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(3)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<DateTime?>("JoinedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<byte>("Role")
+                        .HasColumnType("tinyint");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("MembershipId");
+
+                    b.HasIndex("AccountId", "Status")
+                        .HasDatabaseName("IX_TenantMemberships_Account_Status");
+
+                    b.HasIndex("TenantId", "AccountId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_TenantMemberships_Tenant_Account");
+
+                    b.ToTable("TenantMemberships", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TenantMemberships_Revocation", "(([Status] = 3 AND [RevokedAtUtc] IS NOT NULL) OR ([Status] <> 3 AND [RevokedAtUtc] IS NULL))");
                         });
                 });
 
@@ -3884,6 +4406,22 @@ namespace BuildingManagementMvc.Migrations
                         .OnDelete(DeleteBehavior.NoAction);
                 });
 
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.LicenseEntity", b =>
+                {
+                    b.HasOne("BuildingManagementMvc.Data.Entities.TenantEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("BuildingManagementMvc.Data.Entities.SubscriptionEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SubscriptionId", "TenantId")
+                        .HasPrincipalKey("SubscriptionId", "TenantId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("BuildingManagementMvc.Data.Entities.MaintenanceAssignmentEntity", b =>
                 {
                     b.HasOne("BuildingManagementMvc.Data.Entities.MaintenanceRequestEntity", "Request")
@@ -3937,6 +4475,27 @@ namespace BuildingManagementMvc.Migrations
                         .IsRequired();
 
                     b.Navigation("Request");
+                });
+
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.ManualPaymentEntity", b =>
+                {
+                    b.HasOne("BuildingManagementMvc.Data.Entities.UserAccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewedByAccountId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("BuildingManagementMvc.Data.Entities.TenantEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("BuildingManagementMvc.Data.Entities.SubscriptionEntity", null)
+                        .WithMany()
+                        .HasForeignKey("SubscriptionId", "TenantId")
+                        .HasPrincipalKey("SubscriptionId", "TenantId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("BuildingManagementMvc.Data.Entities.MediaDeviceChannelEntity", b =>
@@ -4021,11 +4580,35 @@ namespace BuildingManagementMvc.Migrations
                         .OnDelete(DeleteBehavior.NoAction);
                 });
 
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.PaymentProofEntity", b =>
+                {
+                    b.HasOne("BuildingManagementMvc.Data.Entities.ManualPaymentEntity", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("BuildingManagementMvc.Data.Entities.UserAccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("UploadedByAccountId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("BuildingManagementMvc.Data.Entities.PersonPhoneChangeRequestEntity", b =>
                 {
                     b.HasOne("BuildingManagementMvc.Data.Entities.PersonEntity", null)
                         .WithMany()
                         .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.PlanFeatureEntity", b =>
+                {
+                    b.HasOne("BuildingManagementMvc.Data.Entities.SubscriptionPlanEntity", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
@@ -4084,6 +4667,50 @@ namespace BuildingManagementMvc.Migrations
                     b.HasOne("BuildingManagementMvc.Data.Entities.RoleDefinitionEntity", null)
                         .WithMany()
                         .HasForeignKey("RoleKey")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.SubscriptionEntity", b =>
+                {
+                    b.HasOne("BuildingManagementMvc.Data.Entities.SubscriptionPlanEntity", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("BuildingManagementMvc.Data.Entities.TenantEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.TenantAuditEventEntity", b =>
+                {
+                    b.HasOne("BuildingManagementMvc.Data.Entities.UserAccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ActorAccountId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("BuildingManagementMvc.Data.Entities.TenantEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.TenantMembershipEntity", b =>
+                {
+                    b.HasOne("BuildingManagementMvc.Data.Entities.UserAccountEntity", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("BuildingManagementMvc.Data.Entities.TenantEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
