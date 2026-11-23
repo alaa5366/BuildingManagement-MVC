@@ -14,18 +14,21 @@ namespace BuildingManagementMvc.Controllers;
 /// Access: requires one of the roles <c>admin</c>.
 /// </remarks>
 [Authorize(Roles = "admin")]
+[BuildingManagementMvc.Attributes.PlanFeature("building_management")]
 public class AdminHomeController : Controller
 {
     private readonly TargetWalletReadService _targetWallet;
     private readonly BuildingMapService _map;
+    private readonly TenantFeatureEntitlementService _featureEntitlements;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AdminHomeController"/> class.
     /// </summary>
-    public AdminHomeController(TargetWalletReadService targetWallet, BuildingMapService map)
+    public AdminHomeController(TargetWalletReadService targetWallet, BuildingMapService map, TenantFeatureEntitlementService featureEntitlements)
     {
         _targetWallet = targetWallet;
         _map = map;
+        _featureEntitlements = featureEntitlements;
     }
 
     /// <summary>
@@ -39,8 +42,18 @@ public class AdminHomeController : Controller
         var building = await _targetWallet.GetBuildingShellAsync(buildingId, null, HttpContext.RequestAborted);
         if (building == null) return NotFound();
 
-        var currentMonth = await _targetWallet.GetCurrentPeriodKeyAsync(buildingId, cancellationToken: HttpContext.RequestAborted);
-        var vm = await _map.BuildAsync(building, currentMonth);
+        var features = await _featureEntitlements.GetEnabledFeaturesForPrincipalAsync(User, HttpContext.RequestAborted);
+        bool HasFeature(string key) => features is null || features.Contains(key);
+        ViewBag.HasWalletFeature = HasFeature("wallet");
+        ViewBag.HasPresenceFeature = HasFeature("presence");
+        ViewBag.HasQrFeature = HasFeature("qr_access");
+        ViewBag.HasReportsFeature = HasFeature("reports");
+        ViewBag.HasDvrFeature = HasFeature("dvr_cctv");
+        ViewBag.HasResidentFeature = HasFeature("resident_management");
+        var currentMonth = HasFeature("wallet")
+            ? await _targetWallet.GetCurrentPeriodKeyAsync(buildingId, cancellationToken: HttpContext.RequestAborted)
+            : DateTime.UtcNow.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+        var vm = await _map.BuildAsync(building, currentMonth, HasFeature("wallet"), HasFeature("presence"));
 
         return View(vm);
     }
@@ -63,8 +76,18 @@ public class AdminHomeController : Controller
             buildingId, aptId, HttpContext.RequestAborted);
         if (building == null) return NotFound();
 
-        var currentMonth = await _targetWallet.GetCurrentPeriodKeyAsync(buildingId, cancellationToken: HttpContext.RequestAborted);
-        var vm = await _map.GetApartmentDetailsAsync(building, aptId, currentMonth);
+        var features = await _featureEntitlements.GetEnabledFeaturesForPrincipalAsync(User, HttpContext.RequestAborted);
+        bool HasFeature(string key) => features is null || features.Contains(key);
+        ViewBag.HasWalletFeature = HasFeature("wallet");
+        ViewBag.HasPresenceFeature = HasFeature("presence");
+        ViewBag.HasQrFeature = HasFeature("qr_access");
+        ViewBag.HasInvoicesFeature = HasFeature("invoices");
+        ViewBag.HasWhatsAppFeature = HasFeature("whatsapp");
+        ViewBag.HasResidentFeature = HasFeature("resident_management");
+        var currentMonth = HasFeature("wallet")
+            ? await _targetWallet.GetCurrentPeriodKeyAsync(buildingId, cancellationToken: HttpContext.RequestAborted)
+            : DateTime.UtcNow.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+        var vm = await _map.GetApartmentDetailsAsync(building, aptId, currentMonth, HasFeature("wallet"), HasFeature("presence"));
         if (vm == null) return NotFound();
 
         return PartialView("_ApartmentDetailsModal", vm);

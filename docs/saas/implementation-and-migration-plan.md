@@ -1,4 +1,4 @@
-﻿# BuildingManagement Cloud — Implementation & Migration Plan
+# BuildingManagement Cloud — Implementation & Migration Plan
 
 **Baseline:** Single production SQL Server database on MonsterASP.NET; 14-day trial; monthly/annual plans; manual payment approval.
 
@@ -310,3 +310,10 @@ Important remaining boundaries:
 - This inventory is controller-entry-point coverage, not proof that every raw SQL, background job, file path, backup or integration is tenant-isolated. The broader ownership inventory and SQL Server cross-instance integration validation remain open work.
 
 Feature visibility note: the shared sidebar now loads the tenant's enabled feature set once and hides module links that are not in the current plan. For an assigned building with a missing/invalid tenant claim it fails closed; legacy unassigned buildings and platform SuperAdmins outside tenant context retain the existing menu. Some dashboard cards and topbar shortcuts still need feature-aware presentation. Direct route authorization remains authoritative regardless of menu visibility.
+
+
+### Dashboard entitlement behavior
+- The building administrator dashboard now requires the uilding_management entitlement. It loads wallet and presence summaries only when wallet and presence are enabled; corresponding cards, apartment values, last-seen indicators, and quick links are hidden when not entitled.
+- Apartment detail AJAX uses the same feature set to avoid querying financial ledger or presence data when those modules are not licensed. Invoice, WhatsApp welcome message, QR, resident detail/management, and wallet shortcuts are shown only when their respective entitlements are enabled.
+- The resident dashboard avoids wallet, polls, notifications, and maintenance reads when the matching feature is disabled, and hides the corresponding sections. Its all-module quick-action strip is shown only when every linked feature is included.
+- These dashboard checks complement endpoint authorization; they do not replace action-level [PlanFeature] checks. Legacy unassigned buildings and platform SuperAdmin behavior follow the documented entitlement resolver rules.

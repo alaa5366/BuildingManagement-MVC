@@ -1,4 +1,4 @@
-@* =============================================================================
+﻿@* =============================================================================
    View:        AdminHome/Index
    Rendered by: AdminHomeController.Index
    Model:       BuildingManagementMvc.ViewModels.BuildingMapViewModels
@@ -6,6 +6,12 @@
    ============================================================================= *@
 @model BuildingManagementMvc.ViewModels.BuildingMapViewModels
 @{
+    var hasWalletFeature = ViewBag.HasWalletFeature as bool? ?? true;
+    var hasPresenceFeature = ViewBag.HasPresenceFeature as bool? ?? true;
+    var hasQrFeature = ViewBag.HasQrFeature as bool? ?? true;
+    var hasReportsFeature = ViewBag.HasReportsFeature as bool? ?? true;
+    var hasDvrFeature = ViewBag.HasDvrFeature as bool? ?? true;
+    var hasResidentFeature = ViewBag.HasResidentFeature as bool? ?? true;
     ViewData["Title"] = Loc.T("Admin_Dashboard");
     var stats = Model.Stats;
 }
@@ -29,6 +35,7 @@
 
     @* ===== Stats Cards ===== *@
     <div class="row g-2 mb-4 justify-content-center">
+        @if (hasPresenceFeature) {
         <div class="col-md-2 col-6">
             <div class="stat-card stat-online">
                 <div class="stat-icon">🟢</div>
@@ -36,6 +43,8 @@
                 <div class="stat-label">@Loc.T("Online")</div>
             </div>
         </div>
+        }
+        @if (hasWalletFeature) {
         <div class="col-md-2 col-6">
             <div class="stat-card stat-balance">
                 <div class="stat-icon">💰</div>
@@ -57,6 +66,7 @@
                 <div class="stat-label">@Loc.T("Pending_Payments")</div>
             </div>
         </div>
+        }
     </div>
 
     @* ===== Building Map ===== *@
@@ -73,7 +83,7 @@
                     {
                         <span class="badge bg-success ms-1">🟢 @floor.OnlineCount</span>
                     }
-                    @if (floor.DebtorsCount > 0)
+                    @if (hasWalletFeature && floor.DebtorsCount > 0)
                     {
                         <span class="badge bg-danger ms-1">🔴 @floor.DebtorsCount</span>
                     }
@@ -91,10 +101,12 @@
     @* ===== Legend ===== *@
     <div class="legend-bar mt-4">
         <strong>@Loc.T("Legend")</strong>
+        @if (hasPresenceFeature) {
         <span class="legend-item"><span class="legend-dot" style="background:#2E7D5B;"></span> @Loc.T("Online")</span>
         <span class="legend-item"><span class="legend-dot" style="background:#D9B34A;"></span> @Loc.T("Seen_Recently")</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#999;"></span> @Loc.T("Offline")</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#A0432A;"></span> @Loc.T("Negative_Balance")</span>
+        }
+        @if (hasPresenceFeature) { <span class="legend-item"><span class="legend-dot" style="background:#999;"></span> @Loc.T("Offline")</span> }
+        @if (hasWalletFeature) { <span class="legend-item"><span class="legend-dot" style="background:#A0432A;"></span> @Loc.T("Negative_Balance")</span> }
         <span class="legend-item"><span class="legend-dot" style="background:#5B9BD5;"></span> @Loc.T("Closed")</span>
         <span class="legend-item"><span class="legend-dot" style="background:#8E6BB2;"></span> @Loc.T("Disabled_3")</span>
     </div>
@@ -102,6 +114,7 @@
     @* ===== Quick Actions ===== *@
     <div class="row justify-content-center g-3 mt-4 mb-5">
 
+        @if (hasWalletFeature) {
         @* المحفظة *@
         <div class="col-md-3 col-6">
             <a asp-controller="Wallet" asp-action="Index"
@@ -111,6 +124,8 @@
             </a>
         </div>
 
+        }
+        @if (hasResidentFeature) {
         @* إدارة الشقق *@
         <div class="col-md-3 col-6">
             <a asp-controller="AdminApts" asp-action="Index"
@@ -120,6 +135,8 @@
             </a>
         </div>
 
+        }
+        @if (hasReportsFeature) {
         @* التقارير *@
         <div class="col-md-3 col-6">
             <a asp-controller="Reports" asp-action="Index"
@@ -129,8 +146,9 @@
             </a>
         </div>
 
+        }
         @* الكاميرات *@
-        @if (User.HasClaim("perm", "cameras.view") || User.HasClaim("perm", "dvrs.manage"))
+        @if (hasDvrFeature && (User.HasClaim("perm", "cameras.view") || User.HasClaim("perm", "dvrs.manage")))
         {
             <div class="col-md-3 col-6">
                 <a asp-controller="Cameras" asp-action="Live"
@@ -145,7 +163,8 @@
 
 </div>
 
-@* ✅ Quick QR Modal *@
+@if (hasQrFeature) {
+@* Quick QR Modal *@
 <div class="modal fade" id="quickQrModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
@@ -215,6 +234,8 @@
     </div>
 </div>
 
+}
+
 @section Styles {
     <link rel="stylesheet" href="~/css/building-map.css" asp-append-version="true" />
 }
@@ -238,10 +259,10 @@
     </script>
     <script src="~/js/apartment-details.js" asp-append-version="true"></script>
 
+    @if (hasQrFeature) {
     <script>
         (function () {
-            // ═══════════════════════════════════════════════════════════
-            // ✅ Quick QR from Details
+            // Quick QR from Details
             // ═══════════════════════════════════════════════════════════
             var currentAptIdForQr = '';
             var currentBuildingIdForQr = '@Model.Building.Id';
@@ -347,4 +368,5 @@
             };
         })();
     </script>
+    }
 }

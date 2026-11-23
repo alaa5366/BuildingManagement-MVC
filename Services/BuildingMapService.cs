@@ -24,7 +24,7 @@ public class BuildingMapService
     /// <summary>
     /// Builds the operation on the building map.
     /// </summary>
-    public async Task<BuildingMapViewModels> BuildAsync(Building building, string currentMonth)
+    public async Task<BuildingMapViewModels> BuildAsync(Building building, string currentMonth, bool includeWallet = true, bool includePresence = true)
     {
         var vm = new BuildingMapViewModels
         {
@@ -33,14 +33,21 @@ public class BuildingMapService
         };
 
         // 1. جيب الـ Presence للعمارة
-        var presenceMap = await _presence.GetByBuildingAsync(building.Id);
-        var walletSnapshot = await _targetWallet.GetAdminSnapshotAsync(
-            building.Id, currentMonth);
-        var pendingCounts = walletSnapshot.PendingDeposits
-            .Where(item => item.MonthKey == currentMonth)
-            .GroupBy(item => item.ApartmentId, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
-
+        var presenceMap = includePresence
+            ? await _presence.GetByBuildingAsync(building.Id)
+            : new Dictionary<string, Presence>(StringComparer.Ordinal);
+        var balanceByApartment = new Dictionary<string, decimal>(StringComparer.Ordinal);
+        var pendingCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (includeWallet)
+        {
+            var walletSnapshot = await _targetWallet.GetAdminSnapshotAsync(building.Id, currentMonth);
+            foreach (var item in walletSnapshot.Balances)
+                balanceByApartment[item.Key] = item.Value;
+            pendingCounts = walletSnapshot.PendingDeposits
+                .Where(item => item.MonthKey == currentMonth)
+                .GroupBy(item => item.ApartmentId, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        }
         // 2. إحصائيات عامة
         var stats = new MapStatsVm
         {
@@ -68,7 +75,7 @@ public class BuildingMapService
             {
                 var card = BuildApartmentCard(
                     apt, presenceMap,
-                    walletSnapshot.Balances.GetValueOrDefault(apt.Id),
+                    balanceByApartment.GetValueOrDefault(apt.Id),
                     pendingCounts.GetValueOrDefault(apt.Id));
 
                 floorVm.Apartments.Add(card);
@@ -191,7 +198,7 @@ public class BuildingMapService
     public async Task<ApartmentDetailsVm?> GetApartmentDetailsAsync(
         Building building,
         string apartmentId,
-        string currentMonth)
+        string currentMonth, bool includeWallet = true, bool includePresence = true)
     {
         var apt = building.Apartments.FirstOrDefault(a => a.Id == apartmentId);
         if (apt == null) return null;
@@ -223,62 +230,54 @@ public class BuildingMapService
             CurrentMonth = currentMonth
         };
 
-        // Financial values and deposit history come from the canonical ledger.
-        var walletSnapshot = await _targetWallet.GetApartmentAsync(
-            building.Id, apt.Id, currentMonth, currentMonth);
-        vm.Balance = walletSnapshot.Balance;
-
-        var monthDeposits = walletSnapshot.Transactions
-            .Where(item => item.Type == "deposit")
-            .ToList();
-        var pendingDeposits = walletSnapshot.PendingDeposits;
-        vm.PendingDepositsCount = pendingDeposits.Count;
-        vm.ConfirmedDepositsCount = monthDeposits.Count(item => item.Status == "confirmed");
-        vm.TotalCollectedThisMonth = monthDeposits
-            .Where(item => item.Status == "confirmed")
-            .Sum(item => item.Amount);
-
-        vm.RecentDeposits = monthDeposits
-            .Select(item => new
-            {
-                item.CreatedAt,
-                Deposit = new RecentDepositVm
-                {
-                    Id = item.Id,
-                    Number = item.Number ?? string.Empty,
-                    Amount = item.Amount,
-                    Status = item.Status,
-                    Note = item.Note ?? string.Empty,
-                    DateText = FormatDate(item.CreatedAt)
-                }
-            })
-            .Concat(pendingDeposits.Select(item => new
-            {
-                CreatedAt = item.CreatedAt,
-                Deposit = new RecentDepositVm
-                {
-                    Id = item.Id,
-                    Number = item.Number,
-                    Amount = item.Amount,
-                    Status = item.Status,
-                    Note = item.Note ?? string.Empty,
-                    DateText = FormatDate(item.CreatedAt)
-                }
-            }))
-            .OrderByDescending(item => item.CreatedAt, StringComparer.Ordinal)
-            .Take(3)
-            .Select(item => item.Deposit)
-            .ToList();
-
-        // Presence
-        var presenceMap = await _presence.GetByBuildingAsync(building.Id);
-        if (presenceMap.TryGetValue(apt.Id, out var presence))
+        if (includeWallet)
         {
-            vm.IsOnline = PresenceService.IsOnline(presence);
-            vm.IsRecent = PresenceService.IsRecent(presence);
-            vm.LastSeenText = PresenceService.TimeAgo(presence);
+            // Financial values and deposit history come from the canonical ledger.
+            var walletSnapshot = await _targetWallet.GetApartmentAsync(
+                building.Id, apt.Id, currentMonth, currentMonth);
+            vm.Balance = walletSnapshot.Balance;
+            var monthDeposits = walletSnapshot.Transactions
+                .Where(item => item.Type == "deposit")
+                .ToList();
+            var pendingDeposits = walletSnapshot.PendingDeposits;
+            vm.PendingDepositsCount = pendingDeposits.Count;
+            vm.ConfirmedDepositsCount = monthDeposits.Count(item => item.Status == "confirmed");
+            vm.TotalCollectedThisMonth = monthDeposits
+                .Where(item => item.Status == "confirmed")
+                .Sum(item => item.Amount);
+            vm.RecentDeposits = monthDeposits
+                .Select(item => new
+                {
+                    item.CreatedAt,
+                    Deposit = new RecentDepositVm
+                    {
+                        Id = item.Id, Number = item.Number ?? string.Empty, Amount = item.Amount,
+                        Status = item.Status, Note = item.Note ?? string.Empty, DateText = FormatDate(item.CreatedAt)
+                    }
+                })
+                .Concat(pendingDeposits.Select(item => new
+                {
+                    CreatedAt = item.CreatedAt,
+                    Deposit = new RecentDepositVm
+                    {
+                        Id = item.Id, Number = item.Number, Amount = item.Amount,
+                        Status = item.Status, Note = item.Note ?? string.Empty, DateText = FormatDate(item.CreatedAt)
+                    }
+                }))
+                .OrderByDescending(item => item.CreatedAt, StringComparer.Ordinal)
+                .Take(3).Select(item => item.Deposit).ToList();
         }
 
+        if (includePresence)
+        {
+            var presenceMap = await _presence.GetByBuildingAsync(building.Id);
+            if (presenceMap.TryGetValue(apt.Id, out var presence))
+            {
+                vm.IsOnline = PresenceService.IsOnline(presence);
+                vm.IsRecent = PresenceService.IsRecent(presence);
+                vm.LastSeenText = PresenceService.TimeAgo(presence);
+            }
+        }
         // الحالة
         DetermineStatusForDetails(vm);
 

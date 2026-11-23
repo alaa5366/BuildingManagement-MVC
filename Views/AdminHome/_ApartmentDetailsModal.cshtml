@@ -7,6 +7,12 @@
 @model BuildingManagementMvc.ViewModels.ApartmentDetailsVm
 @{
     var balanceClass = Model.Balance < 0 ? "text-danger" : "text-success";
+    var hasWalletFeature = ViewBag.HasWalletFeature as bool? ?? true;
+    var hasPresenceFeature = ViewBag.HasPresenceFeature as bool? ?? true;
+    var hasQrFeature = ViewBag.HasQrFeature as bool? ?? true;
+    var hasInvoicesFeature = ViewBag.HasInvoicesFeature as bool? ?? true;
+    var hasWhatsAppFeature = ViewBag.HasWhatsAppFeature as bool? ?? true;
+    var hasResidentFeature = ViewBag.HasResidentFeature as bool? ?? true;
 }
 
 <div class="apartment-details-modal">
@@ -27,9 +33,9 @@
                 </h4>
                 <div class="text-muted small">
                     @Loc.T("N_Floor_N", Model.FloorLabel, Model.FloorOrder)
-                    <span class="ms-2 badge" style="background: @Model.StatusColor;">
+                    @if (hasPresenceFeature || (hasWalletFeature && Model.Balance < 0) || Model.IsDisabled || Model.IsClosed) { <span class="ms-2 badge" style="background: @Model.StatusColor;">
                         @Model.StatusIcon @Model.StatusLabel
-                    </span>
+                    </span> }
                 </div>
             </div>
         </div>
@@ -38,6 +44,7 @@
     @* ===== Content ===== *@
     <div class="apt-details-body">
 
+        @if (hasResidentFeature) {
         @* ===== Owner Info ===== *@
         <div class="details-section">
             <h6 class="details-section-title">@Loc.T("Resident")</h6>
@@ -55,12 +62,14 @@
                     <span class="pin-value" title="@Loc.T("Pin_Stored_Securely_Note")">@Loc.T("Pin_Hidden")</span>
                 </div>
                 <div class="detail-item">
-                    <label>@Loc.T("Last_Seen")</label>
-                    <span>@Model.LastSeenText</span>
+                    @if (hasPresenceFeature) { <label>@Loc.T("Last_Seen")</label> }
+                    @if (hasPresenceFeature) { <span>@Model.LastSeenText</span> }
                 </div>
             </div>
         </div>
 
+        }
+        @if (hasWalletFeature) {
         @* ===== Financial ===== *@
         <div class="details-section">
             <h6 class="details-section-title">@Loc.T("Finance")</h6>
@@ -115,11 +124,13 @@
             </div>
         }
 
+        }
         @* ===== Quick Actions ===== *@
         <div class="details-section">
             <h6 class="details-section-title">@Loc.T("Quick_Actions")</h6>
             <div class="quick-actions-grid">
 
+                @if (hasInvoicesFeature) {
                 @* 1. PDF Invoice *@
                 <a asp-controller="Invoice" asp-action="Download"
                    asp-route-aptId="@Model.AptId"
@@ -130,6 +141,8 @@
                     <span>@Loc.T("PDF_Invoice")</span>
                 </a>
 
+                }
+                @if (hasResidentFeature) {
                 @* 2. Edit Apartment *@
                 <a asp-controller="AdminApts" asp-action="Edit" asp-route-aptId="@Model.AptId"
                    class="qa-btn qa-edit">
@@ -137,6 +150,8 @@
                     <span>@Loc.T("Edit_Apartment")</span>
                 </a>
 
+                }
+                @if (hasWalletFeature) {
                 @* 3. Wallet (Impersonation) *@
                 <form method="post" asp-controller="Impersonation"
                       asp-action="EnterResidentWallet" class="qa-form">
@@ -150,6 +165,8 @@
                     </button>
                 </form>
 
+                }
+                @if (hasWhatsAppFeature) {
                 @* 4. Welcome Message *@
                 <button type="button" class="qa-btn qa-welcome"
                         onclick="sendWelcomeFromDetails('@Model.AptId')">
@@ -157,13 +174,17 @@
                     <span>@Loc.T("Welcome_Message")</span>
                 </button>
 
-                @* 5. Quick QR — ✅ مفتوح مباشرة *@
+                }
+                @if (hasQrFeature) {
+                @* 5. Quick QR *@
                 <button type="button" class="qa-btn qa-qr"
                         onclick="openQuickQrFromDetails('@Model.AptId', '@Model.AptNumber', '@Model.FloorLabel')">
                     <span class="qa-icon">⚡</span>
                     <span>@Loc.T("Quick_QR_4")</span>
                 </button>
 
+                }
+                @if (hasResidentFeature) {
                 @* 6. Enter as Resident (Impersonation) *@
                 <form method="post" asp-controller="Impersonation"
                       asp-action="EnterResidentHome" class="qa-form">
@@ -176,7 +197,7 @@
                         <span>@Loc.T("Log_In_As_Resident")</span>
                     </button>
                 </form>
-
+                }
             </div>
         </div>
 

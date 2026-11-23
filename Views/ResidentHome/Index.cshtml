@@ -9,6 +9,12 @@
     ViewData["Title"] = Loc.T("Resident_Dashboard_Title");
     var building = ViewBag.Building as Building;
     var hasData = ViewBag.HasData as bool? ?? false;
+    var hasWalletFeature = ViewBag.HasWalletFeature as bool? ?? true;
+    var hasPollsFeature = ViewBag.HasPollsFeature as bool? ?? true;
+    var hasNotificationsFeature = ViewBag.HasNotificationsFeature as bool? ?? true;
+    var hasMaintenanceFeature = ViewBag.HasMaintenanceFeature as bool? ?? true;
+    var hasInvoicesFeature = ViewBag.HasInvoicesFeature as bool? ?? true;
+    var hasDvrFeature = ViewBag.HasDvrFeature as bool? ?? true;
 
     var balance = (decimal)(ViewBag.Balance ?? 0m);
     var currentMonth = ViewBag.CurrentMonth as string ?? "";
@@ -132,6 +138,7 @@
             </p>
         </div>
         <div class="rh-greeting-actions">
+            @if (hasNotificationsFeature) {
             <a asp-controller="Notifications" asp-action="Index" class="rh-header-btn" title="@Loc.T("Notifications_3")">
                 <i class="bi bi-bell"></i>
                 @if (unreadCount > 0)
@@ -139,6 +146,7 @@
                     <span class="rh-header-badge">@unreadCount</span>
                 }
             </a>
+            }
             <a asp-controller="Settings" asp-action="Own" class="rh-header-btn" title="@Loc.T("My_Settings")">
                 <i class="bi bi-gear"></i>
             </a>
@@ -157,7 +165,7 @@
                 <span class="rh-action-center-count">@actionCount</span>
             </div>
             <div class="rh-action-list">
-                @if (hasPending)
+                @if (hasWalletFeature && hasPending)
                 {
                     <a asp-controller="ResidentWallet" asp-action="Index" class="rh-action-item rh-action-urgent">
                         <div class="rh-action-item-icon">⏳</div>
@@ -187,7 +195,7 @@
                         <i class="bi bi-chevron-left rh-action-item-arrow"></i>
                     </a>
                 }
-                @if (activePolls.Any())
+                @if (hasPollsFeature && activePolls.Any())
                 {
                     <a asp-controller="ResidentPolls" asp-action="Index" class="rh-action-item rh-action-info">
                         <div class="rh-action-item-icon">🗳️</div>
@@ -207,7 +215,8 @@
     }
 
     @* ============================================================ *@
-    @* 3. HERO                                                       *@
+        @if (hasWalletFeature) {
+@* 3. HERO                                                       *@
     @* ============================================================ *@
     <div class="rh-hero rh-animate rh-animate-d2">
         <div class="rh-hero-inner">
@@ -274,6 +283,7 @@
                     <i class="bi bi-wallet2"></i>
                     <span>@Loc.T("Financial_View_Statement")</span>
                 </a>
+                @if (hasInvoicesFeature) {
                 <a asp-controller="Invoice" asp-action="Download"
                    asp-route-month="@currentMonth"
                    target="_blank"
@@ -281,13 +291,16 @@
                     <i class="bi bi-file-earmark-pdf"></i>
                     <span>@Loc.T("Financial_Download_Invoice")</span>
                 </a>
+                }
             </div>
 
         </div>
     </div>
 
     @* ============================================================ *@
-    @* 4. STATS ROW                                                  *@
+        }
+    @if (hasWalletFeature) {
+@* 4. STATS ROW                                                  *@
     @* ============================================================ *@
     <div class="rh-stats-row rh-animate rh-animate-d3">
         <div class="rh-stat rh-stat-success">
@@ -313,7 +326,9 @@
     </div>
 
     @* ============================================================ *@
-    @* 5. INSIGHT (دايماً يظهر)                                       *@
+        }
+    @if (hasWalletFeature) {
+@* 5. INSIGHT (دايماً يظهر)                                       *@
     @* ============================================================ *@
     <div class="rh-insight @insightCss rh-animate rh-animate-d3">
         <div class="rh-insight-icon">@insightIcon</div>
@@ -321,7 +336,9 @@
     </div>
 
     @* ============================================================ *@
-    @* 6. QUICK ACTIONS (5 أزرار)                                     *@
+        }
+    @if (hasWalletFeature && hasInvoicesFeature && hasPollsFeature && hasMaintenanceFeature && hasDvrFeature) {
+@* 6. QUICK ACTIONS (5 أزرار)                                     *@
     @* ============================================================ *@
     <div>
         <div class="rh-section-header">
@@ -345,7 +362,7 @@
             <a asp-controller="ResidentPolls" asp-action="Index" class="rh-quick-card">
                 <span class="rh-quick-icon">🗳️</span>
                 <span class="rh-quick-label">@Loc.T("Quick_Action_Polls")</span>
-                @if (activePolls.Any())
+                @if (hasPollsFeature && activePolls.Any())
                 {
                     <span class="rh-quick-badge">@activePolls.Count</span>
                 }
@@ -364,7 +381,9 @@
     </div>
 
     @* ============================================================ *@
-    @* 7. TIMELINE (آخر 5 حركات)                                     *@
+        }
+    @if (hasWalletFeature) {
+@* 7. TIMELINE (آخر 5 حركات)                                     *@
     @* ============================================================ *@
     <div>
         <div class="rh-section-header">
@@ -463,9 +482,10 @@
     </div>
 
     @* ============================================================ *@
-    @* 8. PENDING PAYMENTS                                           *@
+        }
+@* 8. PENDING PAYMENTS                                           *@
     @* ============================================================ *@
-    @if (hasPending)
+    @if (hasWalletFeature && hasPending)
     {
         <div>
             <div class="rh-section-header">
@@ -501,7 +521,7 @@
     @* ============================================================ *@
     @* 9. ACTIVE POLLS                                               *@
     @* ============================================================ *@
-    @if (activePolls.Any())
+    @if (hasPollsFeature && activePolls.Any())
     {
         <div>
             <div class="rh-section-header">
@@ -559,7 +579,7 @@
     @* ============================================================ *@
     @* 10. NOTIFICATIONS                                             *@
     @* ============================================================ *@
-    @if (notifications.Any())
+    @if (hasNotificationsFeature && notifications.Any())
     {
         <div>
             <div class="rh-section-header">
@@ -598,7 +618,7 @@
     @* ============================================================ *@
     @* 11. MAINTENANCE                                               *@
     @* ============================================================ *@
-    @if (maintenance.Any())
+    @if (hasMaintenanceFeature && maintenance.Any())
     {
         <div>
             <div class="rh-section-header">

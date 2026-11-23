@@ -21,6 +21,7 @@ public class ResidentHomeController : Controller
     private readonly TargetPollsService _targetPolls;
     private readonly TargetMaintenanceService _targetMaintenance;
     private readonly TargetNotificationsService _targetNotifications;
+    private readonly TenantFeatureEntitlementService _featureEntitlements;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ResidentHomeController"/> class.
@@ -29,12 +30,14 @@ public class ResidentHomeController : Controller
         TargetWalletReadService targetWallet,
         TargetPollsService targetPolls,
         TargetMaintenanceService targetMaintenance,
-        TargetNotificationsService targetNotifications)
+        TargetNotificationsService targetNotifications,
+        TenantFeatureEntitlementService featureEntitlements)
     {
         _targetWallet = targetWallet;
         _targetPolls = targetPolls;
         _targetMaintenance = targetMaintenance;
         _targetNotifications = targetNotifications;
+        _featureEntitlements = featureEntitlements;
     }
 
     /// <summary>
@@ -61,15 +64,31 @@ public class ResidentHomeController : Controller
 
         ViewBag.HasData = true;
 
-        var currentMonth = await _targetWallet.GetCurrentPeriodKeyAsync(building.Id, cancellationToken: HttpContext.RequestAborted);
+        var features = await _featureEntitlements.GetEnabledFeaturesForPrincipalAsync(User, HttpContext.RequestAborted);
+        bool HasFeature(string key) => features is null || features.Contains(key);
+        var hasWallet = HasFeature("wallet");
+        var hasPolls = HasFeature("polls");
+        var hasNotifications = HasFeature("notifications");
+        var hasMaintenance = HasFeature("maintenance");
+        ViewBag.HasWalletFeature = hasWallet;
+        ViewBag.HasPollsFeature = hasPolls;
+        ViewBag.HasNotificationsFeature = hasNotifications;
+        ViewBag.HasMaintenanceFeature = hasMaintenance;
+        ViewBag.HasInvoicesFeature = HasFeature("invoices");
+        ViewBag.HasDvrFeature = HasFeature("dvr_cctv");
+        var currentMonth = hasWallet
+            ? await _targetWallet.GetCurrentPeriodKeyAsync(building.Id, cancellationToken: HttpContext.RequestAborted)
+            : DateTime.UtcNow.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
 
         // ============================================================
         // 1. المالية
         // ============================================================
-        var walletSnapshot = await _targetWallet.GetApartmentAsync(
-            building.Id, apt.Id, null, currentMonth, cancellationToken: HttpContext.RequestAborted);
-        var monthWalletSnapshot = await _targetWallet.GetApartmentAsync(
-            building.Id, apt.Id, currentMonth, currentMonth, cancellationToken: HttpContext.RequestAborted);
+        var walletSnapshot = hasWallet
+            ? await _targetWallet.GetApartmentAsync(building.Id, apt.Id, null, currentMonth, cancellationToken: HttpContext.RequestAborted)
+            : new TargetWalletSnapshot(0m, Array.Empty<WalletTransactionVm>(), Array.Empty<Deposit>());
+        var monthWalletSnapshot = hasWallet
+            ? await _targetWallet.GetApartmentAsync(building.Id, apt.Id, currentMonth, currentMonth, cancellationToken: HttpContext.RequestAborted)
+            : new TargetWalletSnapshot(0m, Array.Empty<WalletTransactionVm>(), Array.Empty<Deposit>());
         var balance = walletSnapshot.Balance;
 
         // ============================================================
@@ -97,7 +116,7 @@ public class ResidentHomeController : Controller
             .Where(t => t.Type == "revenue")
             .Sum(t => t.Amount);
 
-        var monthsCount = await _targetWallet.GetFinancialPeriodCountAsync(building.Id, HttpContext.RequestAborted);
+        var monthsCount = hasWallet ? await _targetWallet.GetFinancialPeriodCountAsync(building.Id, HttpContext.RequestAborted) : 0;
 
         // ============================================================
         // 4. آخر 5 حركات (بدون carry_over)
@@ -111,7 +130,7 @@ public class ResidentHomeController : Controller
         // ============================================================
         // 5. الدفعات المعلقة (آخر 3)
         // ============================================================
-        var pendingDeposits = (await _targetWallet.GetPendingForBuildingAsync(
+        var pendingDeposits = hasWallet ? (await _targetWallet.GetPendingForBuildingAsync(
                 building.Id, HttpContext.RequestAborted))
             .Where(item => item.ApartmentId == apt.Id && item.PeriodKey == currentMonth)
             .OrderByDescending(item => item.SubmittedAtUtc)
@@ -128,31 +147,32 @@ public class ResidentHomeController : Controller
                 CreatedAt = item.SubmittedAtUtc.ToString("O"),
                 CreatedBy = ""
             })
-            .ToList();
+            .ToList() : new List<Deposit>();
 
         // ============================================================
         // 6. التصويتات النشطة (آخر 3)
         // ============================================================
-        var activePolls = (await _targetPolls.GetPageAsync(
-                building.Id, 1, 3, activeOnly: true, HttpContext.RequestAborted))
-            .Items;
+        var activePolls = hasPolls
+            ? (await _targetPolls.GetPageAsync(building.Id, 1, 3, activeOnly: true, HttpContext.RequestAborted)).Items
+            : new List<Poll>();
 
         // ============================================================
         // 7. آخر 3 إشعارات + unread
         // ============================================================
-        var allNotifications = await _targetNotifications.GetForResidentAsync(
-            building.Id, apt.Id, 100, HttpContext.RequestAborted);
+        var allNotifications = hasNotifications
+            ? await _targetNotifications.GetForResidentAsync(building.Id, apt.Id, 100, HttpContext.RequestAborted)
+            : new List<Notification>();
         var notifications = allNotifications.Take(3).ToList();
-        var unreadCount = await _targetNotifications.GetUnreadCountForResidentAsync(
-            building.Id, apt.Id, HttpContext.RequestAborted);
+        var unreadCount = hasNotifications
+            ? await _targetNotifications.GetUnreadCountForResidentAsync(building.Id, apt.Id, HttpContext.RequestAborted)
+            : 0;
 
         // ============================================================
         // 8. آخر 3 صيانة
         // ============================================================
-        var maintenance = (await _targetMaintenance.GetResidentLogAsync(
-                building.Id, HttpContext.RequestAborted))
-            .Take(3)
-            .ToList();
+        var maintenance = hasMaintenance
+            ? (await _targetMaintenance.GetResidentLogAsync(building.Id, HttpContext.RequestAborted)).Take(3).ToList()
+            : new List<MaintenanceRecord>();
 
         // ============================================================
         // 9. آخر دفعة (للـ Hero) â€” الشهر الحالي فقط
