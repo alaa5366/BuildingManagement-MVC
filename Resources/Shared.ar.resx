@@ -4708,7 +4708,7 @@
     <value>حفظ الرقم السري الجديد</value>
   </data>
   <data name="Choose_New_PIN_And_Confirm" xml:space="preserve">
-    <value>اختر رقمًا سريًا من 4 إلى 12 رقمًا، مختلفًا عن 1234، ثم أكّده.</value>
+    <value>اختر رقم PIN جديدًا وأكّده.</value>
   </data>
   <data name="Phone_Correction_Requests" xml:space="preserve">
     <value>طلبات تصحيح أرقام الهاتف</value>
@@ -4848,88 +4848,113 @@
     <value>&lt;strong&gt;معكوس&lt;/strong&gt; — تم عكس إيداع سبق ترحيله، ويظل السجل المالي الأصلي متاحًا.</value>
   </data>
   <data name="Mfa_Setup_Title" xml:space="preserve">
-    <value>????? ???????? ????????</value>
+    <value>إعداد المصادقة الثنائية</value>
   </data>
   <data name="Mfa_Setup_Authenticator_App" xml:space="preserve">
-    <value>????? ????? ????????</value>
+    <value>إعداد تطبيق المصادقة</value>
   </data>
   <data name="Mfa_Admin_Security_Requirement" xml:space="preserve">
-    <value>????? ???? ?????????</value>
+    <value>متطلب أمان المسؤول</value>
   </data>
   <data name="Mfa_Mandatory_Enrollment_Notice" xml:space="preserve">
-    <value>??? ????? ???????? ?????? ??????? ??? ??? ?????? ???? ???????. ?? ??? ????? ????? ???.</value>
+    <value>يجب إعداد المصادقة الثنائية قبل الوصول إلى النظام. لن تتمكن من المتابعة حتى إكمال الإعداد.</value>
   </data>
   <data name="Mfa_Open_Authenticator_Instructions" xml:space="preserve">
-    <value>???? ????? ?????? ??? Microsoft Authenticator ?? Google Authenticator.</value>
+    <value>افتح تطبيق المصادقة مثل Microsoft Authenticator أو Google Authenticator.</value>
   </data>
   <data name="Mfa_Scan_Qr_Instructions" xml:space="preserve">
-    <value>???? ??? QR ??? ?? ???? ????? ??????? ??????.</value>
+    <value>امسح رمز QR باستخدام تطبيق المصادقة.</value>
   </data>
   <data name="Mfa_Confirm_Setup_Instructions" xml:space="preserve">
-    <value>???? ??? ?????? ?????? ??????? ?? ??? ????? ?????? ???????.</value>
+    <value>أدخل رمز التحقق المكوّن من ستة أرقام لتأكيد الإعداد.</value>
   </data>
   <data name="Mfa_Manual_Setup_Key" xml:space="preserve">
-    <value>????? ??????? ??????:</value>
+    <value>مفتاح الإعداد اليدوي:</value>
   </data>
   <data name="Mfa_Six_Digit_Verification_Code" xml:space="preserve">
-    <value>??? ?????? ??????? ?? ??? ?????</value>
+    <value>رمز التحقق المكوّن من ستة أرقام</value>
   </data>
   <data name="Mfa_Confirm_And_Enable" xml:space="preserve">
-    <value>????? ??????</value>
+    <value>تأكيد وتفعيل</value>
   </data>
   <data name="Mfa_Enrollment_Expiry_Notice" xml:space="preserve">
-    <value>????? ?????? ???? ??????? ??????? ???? ??? ?????. ??? ????? ??????? ??? ?????? ?????? ??? ???????.</value>
+    <value>تنتهي صلاحية جلسة الإعداد لأسباب أمنية بعد مدة قصيرة. إذا انتهت، ابدأ تسجيل الدخول مرة أخرى.</value>
   </data>
   <data name="Mfa_Cancel_And_Return_To_Sign_In" xml:space="preserve">
-    <value>????? ??????? ??? ????? ??????</value>
+    <value>إلغاء والعودة إلى تسجيل الدخول</value>
   </data>
   <data name="Mfa_Invalid_Code_Try_Again" xml:space="preserve">
-    <value>???? ?????? ?? ?????. ???? ?? ????? ???????? ????? ??? ????.</value>
+    <value>رمز التحقق غير صحيح. تحقق من الوقت في جهاز المصادقة ثم حاول مرة أخرى.</value>
   </data>
   <data name="Mfa_Enrollment_Expired_Sign_In_Again" xml:space="preserve">
-    <value>????? ?????? ???? ????? ???????? ????????. ???? ?????? ??? ????.</value>
+    <value>انتهت صلاحية جلسة الإعداد. سجّل الدخول مرة أخرى.</value>
   </data>
   <data name="Mfa_Disable_Not_Allowed" xml:space="preserve">
-    <value>???????? ?????? ??????? ??????? ???????? ???????? ?????? ??? ???? ??????? ?? ??? ????? ??????? ??????.</value>
+    <value>لا يمكن تعطيل المصادقة الثنائية للحسابات المحمية أو عندما تكون مطلوبة بموجب سياسة الأمان.</value>
   </data>
   <data name="Mfa_Administrator_Protected_Description" xml:space="preserve">
-    <value>???????? ?????? ??????? ??????? ??????? ???????? ?????? ??? ???? ??????? ?? ??? ??? ????? ??????. ????? ????? ????????? ?? ???? ???.</value>
+    <value>حساب المسؤول محمي بالمصادقة الثنائية. يجب إكمال التحقق قبل تنفيذ الإجراءات الحساسة. احتفظ برموز الاسترداد في مكان آمن.</value>
   </data>
   <data name="Mfa_Admin_Not_Enrolled_Title" xml:space="preserve">
-    <value>??????? ???????? ???????? ??? ??????.</value>
+    <value>لم يتم إعداد المصادقة الثنائية للمسؤول.</value>
   </data>
   <data name="Mfa_Admin_Enroll_Before_Access" xml:space="preserve">
-    <value>???? ????? ????? ???????? ??? ?????? ?????? ???????? ???????.</value>
+    <value>يجب إعداد المصادقة الثنائية قبل الوصول إلى وظائف الإدارة.</value>
   </data>
   <data name="Mfa_Authenticator_Setup_Qr_Alt" xml:space="preserve">
-    <value>??? QR ?????? ????? ????????</value>
+    <value>رمز QR لإعداد تطبيق المصادقة</value>
   </data>
   <data name="Mfa_Administrator_Protected_Title" xml:space="preserve">
-    <value>???? ??????? ????? ?? ????.</value>
+    <value>حساب المسؤول محمي.</value>
   </data>
   <data name="Mfa_Setup_Authenticator_Button" xml:space="preserve">
-    <value>????? ????? ????????</value>
+    <value>إعداد تطبيق المصادقة</value>
   </data>
   <data name="Mfa_Status_Label" xml:space="preserve">
-    <value>???????? ????????</value>
+    <value>حالة المصادقة الثنائية</value>
   </data>
   <data name="Mfa_Status_Enabled" xml:space="preserve">
-    <value>?????</value>
+    <value>مفعّلة</value>
   </data>
   <data name="Mfa_Status_Disabled" xml:space="preserve">
-    <value>??? ?????</value>
+    <value>غير مفعّلة</value>
   </data>
   <data name="Mfa_Unused_Recovery_Codes" xml:space="preserve">
-    <value>???? ????????? ??? ?????????</value>
+    <value>رموز الاسترداد غير المستخدمة</value>
   </data>
   <data name="Mfa_Enrolled_At_Utc" xml:space="preserve">
-    <value>????? ????? ????? ???????? (UTC)</value>
+    <value>تاريخ إعداد المصادقة (UTC)</value>
   </data>
   <data name="Mfa_Last_Verified_At_Utc" xml:space="preserve">
-    <value>??? ???? ????????? ???????? (UTC)</value>
+    <value>آخر تحقق ناجح للمصادقة (UTC)</value>
   </data>
-  <data name="Admin_Identity_Mode_Notice" xml:space="preserve"><value>??? ????? ???? ???? ????? ??? ???? ?????????? ??? ?? ??? ??? ?????? ???????? ?? ???? ???.</value></data>
-  <data name="Link_Existing_Resident_Account" xml:space="preserve"><value>??? ?????? ????? ???? ????? ??? ??? ?????? ??? ??? ?????</value></data>
-  <data name="Admin_Shared_Phone_Login_Note" xml:space="preserve"><value>???? ????? ?? ???? ??????? ??? ?????? ????? ?? ?????? ?? ???? ???? PIN ???????? ??????.</value></data>
-  <data name="Existing_Resident_PIN_Will_Be_Kept" xml:space="preserve"><value>???? ???????? ???? PIN ?????? ????? ?????? ??????.</value></data>
+  <data name="Admin_Identity_Mode_Notice" xml:space="preserve"><value>يعمل هذا الحساب في وضع هوية مشترك؛ قد تتمكن من ربط حساب ساكن موجود بدل إنشاء هوية جديدة.</value></data>
+  <data name="Link_Existing_Resident_Account" xml:space="preserve"><value>ربط حساب ساكن موجود بدل إنشاء حساب جديد</value></data>
+  <data name="Admin_Shared_Phone_Login_Note" xml:space="preserve"><value>قد يستخدم عدة مستخدمين رقم الهاتف نفسه لتسجيل الدخول، لكن يجب أن يكون لكل حساب رمز PIN شخصي مستقل.</value></data>
+  <data name="Existing_Resident_PIN_Will_Be_Kept" xml:space="preserve"><value>سيتم الاحتفاظ برمز PIN الخاص بالساكن الموجود دون تغييره.</value></data>
+  <data name="UserGuide_SystemCapabilities" xml:space="preserve"><value>إمكانات النظام</value></data>
+  <data name="UserGuide_SystemCapabilitiesDetails" xml:space="preserve"><value>تجمع المنصة إدارة المباني وخدمات السكان والعمليات المالية والاتصالات والأمان والتقارير وإدارة المنصة في مساحة عمل واحدة، مع التحكم في الوصول حسب الدور والعمارة وخطة العميل. وقد تختلف الوحدات المتاحة وفق صلاحيات المستخدم وخطة العميل.</value></data>
+  <data name="UserGuide_TenantWorkspace" xml:space="preserve"><value>مساحة عمل العميل</value></data>
+  <data name="UserGuide_TenantWorkspaceDetails" xml:space="preserve"><value>في إصدار SaaS، يمثل العميل المؤسسة أو الجهة المشتركة في الخدمة، وليس مبنى أو مستخدمًا منفردًا. ويمكن لمساحة العميل إدارة عدة مبانٍ وامتلاك اشتراك وترخيص وأعضاء وميزات خاصة بخطته.</value></data>
+  <data name="UserGuide_TenantRoles" xml:space="preserve"><value>أدوار عضوية العميل</value></data>
+  <data name="UserGuide_TenantRolesDetails" xml:space="preserve"><value>يتولى مالك العميل إدارة مساحة العمل والفوترة. ويدير المسؤولون عمليات العميل وأعضاءه. ويتولى مديرو الفوترة تقديم طلبات الدفع. أما المشاهدون فلهم صلاحية الاطلاع فقط. وهذه الأدوار مستقلة عن أدوار مسؤول العمارة والساكن المرتبطة بعمارة أو شقة محددة.</value></data>
+  <data name="UserGuide_BuildingAndResidents" xml:space="preserve"><value>المباني والشقق والسكان</value></data>
+  <data name="UserGuide_BuildingAndResidentsDetails" xml:space="preserve"><value>يدير الموظفون المصرح لهم المباني والطوابق والشقق وإعدادات المبنى وتعيينات السكان، ويمكنهم تهيئة دخول السكان وتحديث بيانات الشقق. وقد يجمع الحساب الواحد أكثر من دور، لكن يُتحقق من كل دور في نطاقه المستقل. ويقتصر وصول الساكن على إشغال الشقة النشط المرتبط بحسابه.</value></data>
+  <data name="UserGuide_FinanceAndReports" xml:space="preserve"><value>المالية والفواتير والتقارير</value></data>
+  <data name="UserGuide_FinanceAndReportsDetails" xml:space="preserve"><value>تشمل مساحة العمل المالية محافظ الشقق وأرصدتها والإيداعات ومراجعة المدفوعات والمصروفات والإيرادات والتصنيفات المالية والفترات الشهرية. ويمكن للمستخدمين المصرح لهم إصدار فواتير الشقق ومراجعة التقارير وتصدير البيانات المسموح بها. وقد تتطلب الإجراءات الحساسة مثل اعتماد المدفوعات أو عكس القيود أو إغلاق الفترات وإعادة فتحها صلاحيات مرتفعة ومصادقة ثنائية. احتفظ بالإيصالات والملاحظات الأصلية لضمان إمكانية التتبع.</value></data>
+  <data name="UserGuide_MaintenanceAndCommunication" xml:space="preserve"><value>الصيانة والتواصل</value></data>
+  <data name="UserGuide_MaintenanceAndCommunicationDetails" xml:space="preserve"><value>يسجل مسار الصيانة طلبات السكان والتكليفات والتعليقات والمرفقات وتغييرات الحالة. وتجمع الاستطلاعات ردود السكان. وتساعد إشعارات التطبيق ورسائل WhatsApp بعد إعدادها على إيصال التحديثات التشغيلية، وفق توافر مزود الخدمة وصحة بيانات الاتصال والصلاحيات الممنوحة للمستخدم.</value></data>
+  <data name="UserGuide_QrPresenceAndDvr" xml:space="preserve"><value>الدخول عبر QR والحضور والكاميرات</value></data>
+  <data name="UserGuide_QrPresenceAndDvrDetails" xml:space="preserve"><value>تدعم وظائف QR مسارات الدخول أو التحقق المعتمدة، وقد تكون بعض الرموز محددة المدة أو للاستخدام مرة واحدة. وتعرض مؤشرات الحضور نشاط التطبيق الأخير، ولا تمثل تتبعًا ماديًا مستمرًا. ولا تتاح شاشات أجهزة التسجيل والكاميرات إلا إذا سمحت خطة العميل وإعدادات المبنى وصلاحيات المستخدم. وتظل بيانات اعتماد الكاميرات والبث محمية بضوابط الوصول المصرح به.</value></data>
+  <data name="UserGuide_PlatformAdministration" xml:space="preserve"><value>إدارة المنصة</value></data>
+  <data name="UserGuide_PlatformAdministrationDetails" xml:space="preserve"><value>يدير مسؤول المنصة الأعلى تسجيل العملاء وحالاتهم والخطط وميزات الاشتراك والاشتراكات والتراخيص ومراجعة المدفوعات اليدوية. كما يدير إعدادات المنصة وحوكمة الهوية وإعدادات اللغات وسجلات التطبيق وصحة النظام. وتختلف صلاحيات المنصة عن عضوية العميل وصلاحيات إدارة المباني.</value></data>
+  <data name="UserGuide_SubscriptionsAndPayments" xml:space="preserve"><value>الاشتراكات والمدفوعات والتراخيص</value></data>
+  <data name="UserGuide_SubscriptionsAndPaymentsDetails" xml:space="preserve"><value>يمكن أن يبدأ العميل الجديد بفترة تجريبية مدتها 14 يومًا وفق الإعدادات. وتكون الاشتراكات المدفوعة شهرية أو سنوية حسب الخطة المختارة. يقدم مالك العميل أو مدير الفوترة بيانات الدفع وإثباته، لكن الإرسال وحده لا يفعّل الخدمة. يراجع مسؤول المنصة الأعلى الطلب ويوافق عليه قبل تفعيل الاشتراك والترخيص. وقد يؤدي الانتهاء إلى فترة سماح أو وضع قراءة فقط وفق الإعدادات، ولا تُحذف بيانات العميل بسبب انتهاء الاشتراك.</value></data>
+  <data name="UserGuide_SecurityBackupAndLanguages" xml:space="preserve"><value>الأمان والنسخ الاحتياطي واللغات</value></data>
+  <data name="UserGuide_SecurityBackupAndLanguagesDetails" xml:space="preserve"><value>يُتحقق من الوصول وفق هوية المستخدم والدور النشط والنطاق المخصص له. وتحمي المصادقة الثنائية بعض الإجراءات ذات الامتيازات العالية، ويسجل سجل التدقيق الأحداث المهمة للأعمال والأمان. ويمكن لمشغلي المنصة المصرح لهم إنشاء النسخ الاحتياطية المدعومة وتنزيلها واستعادتها. وقد تستبدل الاستعادة بيانات موجودة، لذا فهي عملية عالية التأثير ويجب التحقق من البيئة والأرشيف أولًا. تدعم الواجهة العربية والإنجليزية والفرنسية والألمانية، مع اتجاه من اليمين إلى اليسار للعربية.</value></data>
+  <data name="Failed_To_Add_Expense" xml:space="preserve"><value>تعذر إضافة المصروف.</value></data>
+  <data name="Failed_To_Delete_Expense" xml:space="preserve"><value>تعذر حذف المصروف.</value></data>
+  <data name="Failed_To_Add_Revenue" xml:space="preserve"><value>تعذر إضافة الإيراد.</value></data>
+  <data name="Failed_To_Delete_Revenue" xml:space="preserve"><value>تعذر حذف الإيراد.</value></data>
+  <data name="Please_Check_The_Entered_Data" xml:space="preserve"><value>يرجى مراجعة البيانات المدخلة.</value></data>
 </root>

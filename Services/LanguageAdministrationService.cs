@@ -1,4 +1,4 @@
-﻿﻿using System.Globalization;
+﻿using System.Globalization;
 using System.Text.RegularExpressions;
 using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
@@ -197,7 +197,7 @@ public sealed class LanguageAdministrationService
             foreach (var file in Directory.EnumerateFiles(resources,"Shared*.resx",SearchOption.TopDirectoryOnly))
             {
                 var name=Path.GetFileNameWithoutExtension(file);
-                var culture=name=="Shared"?"ar":name.StartsWith("Shared.",StringComparison.OrdinalIgnoreCase)?name["Shared.".Length..]:"ar";
+                var culture=ResolveResourceCultureCode(name);
                 if (!await db.Languages.AnyAsync(x=>x.CultureCode==culture&&x.IsEnabled,ct)) continue;
                 var document=System.Xml.Linq.XDocument.Load(file);
                 foreach (var data in document.Root?.Elements("data") ?? [])
@@ -216,6 +216,16 @@ public sealed class LanguageAdministrationService
         return discovered.Count;
     }
 
+    /// <summary>Maps the neutral English resource and culture-specific resource files to their database cultures.</summary>
+    internal static string ResolveResourceCultureCode(string resourceName)
+    {
+        if (string.Equals(resourceName, "Shared", StringComparison.OrdinalIgnoreCase))
+            return "en";
+
+        return resourceName.StartsWith("Shared.", StringComparison.OrdinalIgnoreCase)
+            ? resourceName["Shared.".Length..]
+            : "en";
+    }
     /// <summary>Exports localization translations as a CSV file.</summary>
     public async Task<string> ExportCsvAsync(CancellationToken ct)
     {

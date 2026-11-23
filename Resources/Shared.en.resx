@@ -353,7 +353,7 @@
     <value>Save new PIN</value>
   </data>
   <data name="Choose_New_PIN_And_Confirm" xml:space="preserve">
-    <value>Choose a new 4–12 digit PIN, different from 1234, and confirm it.</value>
+    <value>Choose a new PIN and confirm it.</value>
   </data>
   <data name="Phone_Correction_Requests" xml:space="preserve">
     <value>Phone correction requests</value>
@@ -2741,4 +2741,29 @@
   <data name="Link_Existing_Resident_Account" xml:space="preserve"><value>Link this administrator to an existing resident account belonging to the same person</value></data>
   <data name="Admin_Shared_Phone_Login_Note" xml:space="preserve"><value>Administrators may share a phone number. Each separate administrator keeps an independent PIN and permission set.</value></data>
   <data name="Existing_Resident_PIN_Will_Be_Kept" xml:space="preserve"><value>The selected resident account keeps its current PIN.</value></data>
+  <data name="UserGuide_SystemCapabilities" xml:space="preserve"><value>System capabilities</value></data>
+  <data name="UserGuide_SystemCapabilitiesDetails" xml:space="preserve"><value>The platform brings building operations, resident services, finance, communications, security, reporting and platform administration into one role-controlled workspace. Available modules depend on the user role, building assignment and the tenant plan.</value></data>
+  <data name="UserGuide_TenantWorkspace" xml:space="preserve"><value>Tenant workspace</value></data>
+  <data name="UserGuide_TenantWorkspaceDetails" xml:space="preserve"><value>In the SaaS edition, a tenant represents the customer organization, not an individual building or user. One tenant can manage multiple buildings and has its own subscription, license, members and plan entitlements.</value></data>
+  <data name="UserGuide_TenantRoles" xml:space="preserve"><value>Tenant membership roles</value></data>
+  <data name="UserGuide_TenantRolesDetails" xml:space="preserve"><value>The Owner manages the tenant workspace and billing. Administrators manage tenant operations and members. Billing Managers submit payment requests. Viewers have read-only tenant access. These roles are separate from Building Admin and Resident roles, which remain scoped to a building or apartment.</value></data>
+  <data name="UserGuide_BuildingAndResidents" xml:space="preserve"><value>Buildings, apartments and residents</value></data>
+  <data name="UserGuide_BuildingAndResidentsDetails" xml:space="preserve"><value>Authorized staff manage buildings, floors, apartments, building settings and resident assignments. They can provision resident access and maintain apartment details. One account may hold multiple roles, but each role is checked in its own scope. Resident access is limited to the active apartment occupancy linked to the account.</value></data>
+  <data name="UserGuide_FinanceAndReports" xml:space="preserve"><value>Finance, invoices and reports</value></data>
+  <data name="UserGuide_FinanceAndReportsDetails" xml:space="preserve"><value>The finance workspace includes apartment wallets and balances, deposits and payment review, expenses, revenues, financial categories and monthly periods. Authorized users can issue apartment invoices, review reports and export permitted data. Sensitive actions such as payment approval, reversals, period closing or reopening may require elevated permission and MFA. Keep receipts and source notes for traceability.</value></data>
+  <data name="UserGuide_MaintenanceAndCommunication" xml:space="preserve"><value>Maintenance and communication</value></data>
+  <data name="UserGuide_MaintenanceAndCommunicationDetails" xml:space="preserve"><value>The maintenance workflow records resident requests, assignments, comments, attachments and status changes. Polls collect resident responses. In-app notifications and configured WhatsApp messages deliver operational updates according to provider availability, valid contact details and the permissions assigned to the operator.</value></data>
+  <data name="UserGuide_QrPresenceAndDvr" xml:space="preserve"><value>QR access, presence and cameras</value></data>
+  <data name="UserGuide_QrPresenceAndDvrDetails" xml:space="preserve"><value>QR features support approved sign-in or verification flows; some tokens are time-limited or single-use. Presence indicators show recent application activity, not continuous physical tracking. DVR and camera screens are available only when the tenant plan, building configuration and user permissions allow them. Camera credentials and streams remain protected by authenticated access controls.</value></data>
+  <data name="UserGuide_PlatformAdministration" xml:space="preserve"><value>Platform administration</value></data>
+  <data name="UserGuide_PlatformAdministrationDetails" xml:space="preserve"><value>Platform SuperAdmins manage tenant onboarding and status, plans, feature entitlements, subscriptions, licenses and manual payment reviews. They also administer platform settings, identity governance, language configuration, application logs and system health. Platform privileges are distinct from tenant membership and building-level permissions.</value></data>
+  <data name="UserGuide_SubscriptionsAndPayments" xml:space="preserve"><value>Subscriptions, payments and licenses</value></data>
+  <data name="UserGuide_SubscriptionsAndPaymentsDetails" xml:space="preserve"><value>A new tenant can begin with the configured 14-day trial. Paid subscriptions can be monthly or annual according to the selected plan. The tenant Owner or Billing Manager submits payment details and proof; submission alone does not activate service. A Platform SuperAdmin reviews and approves the payment before the subscription and license are activated. Expiry may trigger a configured grace or read-only state; customer data is not deleted because a subscription expires.</value></data>
+  <data name="UserGuide_SecurityBackupAndLanguages" xml:space="preserve"><value>Security, backup and languages</value></data>
+  <data name="UserGuide_SecurityBackupAndLanguagesDetails" xml:space="preserve"><value>Access is checked against the signed-in identity, active role and assigned scope. MFA protects selected privileged actions; audit logs record important business and security events. Authorized platform operators can create, download and restore supported backups. Restore may replace data and is a high-impact operation: verify the target environment and archive first. The interface supports Arabic, English, French and German, with right-to-left layout for Arabic.</value></data>
+  <data name="Failed_To_Add_Expense" xml:space="preserve"><value>Failed to add expense.</value></data>
+  <data name="Failed_To_Delete_Expense" xml:space="preserve"><value>Failed to delete expense.</value></data>
+  <data name="Failed_To_Add_Revenue" xml:space="preserve"><value>Failed to add revenue.</value></data>
+  <data name="Failed_To_Delete_Revenue" xml:space="preserve"><value>Failed to delete revenue.</value></data>
+  <data name="Please_Check_The_Entered_Data" xml:space="preserve"><value>Please check the entered data.</value></data>
 </root>
