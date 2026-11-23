@@ -23,7 +23,7 @@
 <p class="text-muted">The amount and currency are calculated from the selected plan. Uploading proof submits a request only; the subscription and license change only after platform approval.</p>
 <form asp-action="SubmitPayment" method="post" enctype="multipart/form-data">
 <div class="row g-3">
-<div class="col-md-4"><label class="form-label" for="BillingCycle">Billing cycle</label><select class="form-select" id="BillingCycle" name="BillingCycle"><option value="1">Monthly — @Model.CurrencyCode @Model.MonthlyPrice.ToString("N2")</option><option value="2">Annual — @Model.CurrencyCode @Model.AnnualPrice.ToString("N2")</option></select></div>
+<div class="col-md-4"><label class="form-label" for="BillingCycle">Billing cycle</label><select class="form-select" id="BillingCycle" name="BillingCycle"><option value="1">Monthly - @Model.CurrencyCode @Model.MonthlyPrice.ToString("N2")</option><option value="2">Annual - @Model.CurrencyCode @Model.AnnualPrice.ToString("N2")</option></select></div>
 <div class="col-md-4"><label class="form-label" for="Method">Payment method</label><select class="form-select" id="Method" name="Method"><option value="0">Bank transfer</option><option value="1">Cash</option><option value="2">Wallet</option><option value="3">Other</option></select></div>
 <div class="col-md-4"><label class="form-label" for="ExternalReference">Transfer / receipt reference (optional)</label><input class="form-control" id="ExternalReference" name="ExternalReference" maxlength="160" /></div>
 <div class="col-12"><label class="form-label" for="ProofFile">Payment proof (PDF, PNG or JPEG; maximum 10 MB)</label><input class="form-control" type="file" id="ProofFile" name="ProofFile" accept=".pdf,.png,.jpg,.jpeg" required /><div class="form-text">Files are stored privately outside the public website directory.</div></div>
@@ -31,9 +31,29 @@
 <div class="mt-3"><button type="submit" class="btn btn-brand">Submit payment for review</button></div>
 </form></div></div>
 }
+else if (Model.SubscriptionStatus == BuildingManagementMvc.Data.Entities.SubscriptionStatus.Cancelled
+    && (Model.TenantRole is "Owner" or "BillingManager"))
+{
+<div class="card shadow-sm mb-4"><div class="card-header fw-semibold">Start a new subscription</div><div class="card-body">
+<p class="text-muted">Choose an active plan and billing cycle. The new subscription remains read-only until you submit payment proof and the platform team approves it. Previous subscription and payment history are preserved.</p>
+<form asp-action="StartNewSubscription" method="post">
+<div class="row g-3">
+<div class="col-md-8"><label class="form-label" for="planId">Plan</label><select class="form-select" id="planId" name="planId" required>
+@foreach (var plan in Model.AvailablePlans)
+{
+<option value="@plan.PlanId">@plan.Name - Monthly @plan.CurrencyCode @plan.MonthlyPrice.ToString("N2") / Annual @plan.CurrencyCode @plan.AnnualPrice.ToString("N2")</option>
+}
+</select></div>
+<div class="col-md-4"><label class="form-label" for="newBillingCycle">Billing cycle</label><select class="form-select" id="newBillingCycle" name="billingCycle"><option value="1">Monthly</option><option value="2">Annual</option></select></div>
+</div>
+<div class="mt-3"><button type="submit" class="btn btn-brand" @(Model.AvailablePlans.Count == 0 ? "disabled" : null)>Create replacement subscription</button></div>
+</form>
+@if (Model.AvailablePlans.Count == 0) { <div class="alert alert-warning mt-3 mb-0">No active plans are currently available. Contact the platform team.</div> }
+</div></div>
+}
 else
 {
-    <div class="alert alert-info">@if (Model.SubscriptionStatus == BuildingManagementMvc.Data.Entities.SubscriptionStatus.Cancelled) { <span>The subscription was cancelled. Contact the platform team to start a new subscription.</span> } else { <span>Your tenant role is read-only for billing. Only the Owner or Billing Manager can submit payment requests.</span> }</div>
+    <div class="alert alert-info">Your tenant role is read-only for billing. Only the Owner or Billing Manager can submit payment requests.</div>
 }
 <div class="card shadow-sm"><div class="card-header fw-semibold">Payment history</div><div class="table-responsive"><table class="table table-hover align-middle mb-0">
 <thead><tr><th>Submitted (UTC)</th><th>Amount</th><th>Cycle</th><th>Method</th><th>Reference</th><th>Status</th><th>Proof / review</th></tr></thead><tbody>

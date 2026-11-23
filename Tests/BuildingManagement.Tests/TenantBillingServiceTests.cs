@@ -410,4 +410,82 @@ public sealed class TenantBillingServiceTests
             if (Directory.Exists(seed.Root)) Directory.Delete(seed.Root, true);
         }
     }
+    /// <summary>Replacement subscriptions preserve cancelled history and require a newly approved payment.</summary>
+    [Fact]
+    public async Task Cancelled_subscription_can_be_replaced_without_reactivating_a_revoked_license()
+    {
+        var factory = new Factory();
+        var seed = await SeedAsync(factory);
+        try
+        {
+            await using (var db = factory.CreateDbContext())
+            {
+                var oldSubscription = await db.Subscriptions.SingleAsync(item => item.SubscriptionId == seed.SubscriptionId);
+                oldSubscription.Status = SubscriptionStatus.Cancelled;
+                oldSubscription.CancelledAtUtc = DateTime.UtcNow;
+                var oldLicense = await db.Licenses.SingleAsync(item => item.LicenseId == seed.LicenseId);
+                oldLicense.Status = LicenseStatus.Revoked;
+                oldLicense.RevokedAtUtc = DateTime.UtcNow;
+                oldLicense.RevocationReason = "Legacy subscription was cancelled.";
+                await db.SaveChangesAsync();
+            }
+
+            var service = CreateService(factory, seed.Root);
+            var planId = await GetPlanIdAsync(factory);
+            var replacement = await service.StartNewSubscriptionAsync(
+                seed.TenantId, seed.OwnerId, planId, SubscriptionBillingCycle.Annual);
+            Assert.True(replacement.Success);
+            Assert.NotNull(replacement.SubscriptionId);
+
+            await using (var verify = factory.CreateDbContext())
+            {
+                var replacementSubscription = await verify.Subscriptions.SingleAsync(
+                    item => item.SubscriptionId == replacement.SubscriptionId);
+                Assert.Equal(SubscriptionStatus.PastDue, replacementSubscription.Status);
+                Assert.Equal(SubscriptionBillingCycle.Annual, replacementSubscription.BillingCycle);
+                Assert.Equal(1200m, replacementSubscription.PriceAmount);
+                Assert.Equal(DateTime.UtcNow.Date, replacementSubscription.CurrentPeriodEndUtc.Date);
+                var replacementLicense = await verify.Licenses.SingleAsync(
+                    item => item.SubscriptionId == replacement.SubscriptionId);
+                Assert.Equal(LicenseStatus.Expired, replacementLicense.Status);
+                Assert.Equal(LicenseStatus.Revoked,
+                    (await verify.Licenses.SingleAsync(item => item.LicenseId == seed.LicenseId)).Status);
+            }
+
+            var payment = await service.SubmitPaymentAsync(
+                seed.TenantId, seed.OwnerId, SubscriptionBillingCycle.Annual,
+                ManualPaymentMethod.BankTransfer, "REPLACEMENT-001", PdfProof());
+            Assert.True(payment.Success);
+            var approval = await service.ReviewPaymentAsync(
+                payment.PaymentId!.Value, seed.PlatformActorId, true, "Replacement subscription payment verified.");
+            Assert.True(approval.Success);
+
+            await using var finalDb = factory.CreateDbContext();
+            var activeSubscription = await finalDb.Subscriptions.SingleAsync(
+                item => item.SubscriptionId == replacement.SubscriptionId);
+            Assert.Equal(SubscriptionStatus.Active, activeSubscription.Status);
+            Assert.True(activeSubscription.CurrentPeriodEndUtc > DateTime.UtcNow.AddMonths(11));
+            var activeLicense = await finalDb.Licenses.SingleAsync(
+                item => item.SubscriptionId == replacement.SubscriptionId);
+            Assert.Equal(LicenseStatus.Active, activeLicense.Status);
+            Assert.Equal(LicenseStatus.Revoked,
+                (await finalDb.Licenses.SingleAsync(item => item.LicenseId == seed.LicenseId)).Status);
+            Assert.Contains(await finalDb.TenantAuditEvents.ToListAsync(),
+                item => item.EventType == "Subscription.ReplacementStarted");
+            var summary = await service.GetBillingSummaryAsync(seed.TenantId, seed.OwnerId);
+            Assert.NotNull(summary);
+            Assert.Contains(summary!.Payments, item => item.PaymentId == payment.PaymentId);
+            Assert.NotEmpty(summary.AvailablePlans);
+        }
+        finally
+        {
+            if (Directory.Exists(seed.Root)) Directory.Delete(seed.Root, true);
+        }
+    }
+
+    private static async Task<Guid> GetPlanIdAsync(Factory factory)
+    {
+        await using var db = factory.CreateDbContext();
+        return await db.SubscriptionPlans.Select(item => item.PlanId).SingleAsync();
+    }
 }

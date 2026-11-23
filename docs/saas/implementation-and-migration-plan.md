@@ -223,3 +223,17 @@ Remaining policy boundary: a platform-suspended Tenant is read-only and cannot s
 - Reactivation restores tenant access only subject to existing subscription/license lifecycle checks; it does not itself approve payment or bypass expiry/read-only rules.
 - Validation at this checkpoint: solution build succeeded (a concurrent test process briefly held localized output files, producing MSB3026 retry warnings); targeted tenant status tests passed 3/3. Full suite is being rerun after the XML documentation coverage fix.
 - No schema migration or QA database update was required.
+
+
+## Cancelled subscription replacement checkpoint (2026-11-23)
+
+- Tenant Owner or BillingManager can start a replacement subscription only when the latest subscription is Cancelled and the tenant is Active.
+- The tenant selects an active plan and monthly/annual cycle; amount and currency are resolved server-side.
+- A replacement subscription is created in PastDue/read-only state with a new, separate expired license. No access is granted until a platform SuperAdmin approves a manually submitted proof.
+- Approval uses the existing serializable payment review transaction and activates only the new subscription/license. A previously revoked license is never reactivated.
+- Pending payments block replacement creation to avoid leaving a payment request attached to an obsolete cancelled subscription.
+- Billing history now spans all subscriptions for the tenant, rather than hiding payment records from cancelled terms.
+- No schema migration or QA database update was required; the existing open-subscription filtered unique index protects the replacement creation race.
+- Targeted TenantBillingService tests passed 7/7; full suite and final commit validation remain in progress.
+
+- Final validation for the cancelled-subscription replacement checkpoint: `dotnet build BuildingManagementMvc.slnx --no-restore` succeeded with 0 warnings/0 errors; `dotnet test BuildingManagementMvc.slnx --no-build --no-restore` passed 772/772. No schema migration or QA database update was required.

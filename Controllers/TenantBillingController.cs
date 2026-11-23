@@ -44,7 +44,11 @@ public sealed class TenantBillingController : Controller
             PeriodStartUtc = summary.PeriodStartUtc,
             PeriodEndUtc = summary.PeriodEndUtc,
             TrialEndsAtUtc = summary.TrialEndsAtUtc,
-            Payments = summary.Payments.Select(item => new TenantPaymentSummaryVm
+            AvailablePlans = summary.AvailablePlans.Select(item => new TenantBillingPlanOptionVm
+            {
+                PlanId = item.PlanId, Name = item.Name, CurrencyCode = item.CurrencyCode,
+                MonthlyPrice = item.MonthlyPrice, AnnualPrice = item.AnnualPrice
+            }).ToList(),            Payments = summary.Payments.Select(item => new TenantPaymentSummaryVm
             {
                 PaymentId = item.PaymentId,
                 Amount = item.Amount,
@@ -89,6 +93,24 @@ public sealed class TenantBillingController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Starts a replacement subscription after cancellation; payment approval is still required before activation.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> StartNewSubscription(
+        Guid planId, SubscriptionBillingCycle billingCycle, CancellationToken cancellationToken)
+    {
+        if (!TryGetTenantActor(out var tenantId, out var accountId)) return Forbid();
+        var result = await _billing.StartNewSubscriptionAsync(
+            tenantId, accountId, planId, billingCycle, cancellationToken);
+        if (!result.Success)
+        {
+            TempData["Error"] = PaymentError(result.Error);
+            return RedirectToAction(nameof(Index));
+        }
+
+        TempData["Success"] = "A replacement subscription was created. Submit payment proof; access remains read-only until platform approval.";
+        return RedirectToAction(nameof(Index));
+    }
     /// <summary>Downloads a payment proof only for its tenant members or a platform SuperAdmin.</summary>
     [HttpGet]
     public async Task<IActionResult> DownloadProof(Guid id, CancellationToken cancellationToken)
@@ -118,6 +140,8 @@ public sealed class TenantBillingController : Controller
         "BillingMembershipRequired" => "Only the tenant Owner or Billing Manager can submit payments.",
         "TenantUnavailable" => "The tenant is not currently available for billing.",
         "SubscriptionUnavailable" => "There is no payable subscription for this tenant.",
+        "ReplacementSubscriptionNotAllowed" => "A new subscription can only be started after the previous subscription is cancelled.",
+        "SubscriptionStartConflict" => "Another subscription operation is in progress. Reload and try again.",
         "PaymentAlreadyPending" => "A payment is already awaiting review for this subscription.",
         "DuplicateExternalReference" => "This payment reference has already been submitted.",
         "PlanUnavailable" => "The subscription plan could not be found.",

@@ -138,3 +138,10 @@ Subscription access is evaluated against the latest subscription record, not an 
 - Tenant platform suspension/reactivation is a serializable, rowversion-protected transition with a mandatory reason and atomic append-only tenant audit event.
 - Application behavior must continue to assume multiple accounts, multiple browser sessions and multiple tabs are active concurrently. A process-local semaphore is not a cross-instance concurrency guarantee for the hosted SaaS deployment.
 - Remaining review scope: exercise SQL Server-level simultaneous writes (not just EF InMemory tests), inventory remaining aggregate-style writes and ensure each user-facing stale-write path communicates a conflict/reload action.
+
+
+## Subscription replacement and payment concurrency
+
+- A cancelled subscription is not reactivated by payment. A tenant Owner/BillingManager must create a new subscription against an active plan; the replacement starts PastDue with its own expired license and remains read-only until a platform SuperAdmin approves payment.
+- Replacement creation uses a serializable transaction and the filtered unique open-subscription index. Existing cancelled subscription, payment, proof, and license history remains intact.
+- Billing history is tenant-wide across subscription terms. This prevents a new subscription from hiding prior receipts and review decisions.

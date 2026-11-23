@@ -25,7 +25,8 @@ public sealed record TenantBillingSummary(
     DateTime PeriodStartUtc,
     DateTime PeriodEndUtc,
     DateTime? TrialEndsAtUtc,
-    IReadOnlyList<TenantPaymentSummary> Payments);
+    IReadOnlyList<TenantPaymentSummary> Payments,
+    IReadOnlyList<TenantBillingPlanOption> AvailablePlans);
 
 /// <summary>Safe payment history item without private storage paths.</summary>
 public sealed record TenantPaymentSummary(
@@ -42,6 +43,12 @@ public sealed record TenantPaymentSummary(
 
 /// <summary>Validated private payment-proof metadata and storage path for an authorized download.</summary>
 public sealed record PaymentProofDownload(string FilePath, string ContentType, string DownloadName);
+
+/// <summary>Active plan and server-calculated prices available for a replacement subscription.</summary>
+public sealed record TenantBillingPlanOption(Guid PlanId, string Name, string CurrencyCode, decimal MonthlyPrice, decimal AnnualPrice);
+
+/// <summary>Result of starting a replacement subscription after cancellation.</summary>
+public sealed record TenantSubscriptionOperationResult(bool Success, Guid? SubscriptionId, string? Error);
 
 /// <summary>Result of a manual payment submission or review operation.</summary>
 public sealed record ManualPaymentOperationResult(bool Success, Guid? PaymentId, string? Error);
@@ -104,7 +111,7 @@ public sealed class TenantBillingService
             from payment in db.ManualPayments.AsNoTracking()
             join proof in db.PaymentProofs.AsNoTracking() on payment.PaymentId equals proof.PaymentId into proofRows
             from proof in proofRows.DefaultIfEmpty()
-            where payment.TenantId == tenantId && payment.SubscriptionId == subscription.SubscriptionId
+            where payment.TenantId == tenantId
             orderby payment.SubmittedAtUtc descending
             select new TenantPaymentSummary(
                 payment.PaymentId, payment.Amount, payment.CurrencyCode, payment.Method,
@@ -121,14 +128,89 @@ public sealed class TenantBillingService
             _ => 0m
         };
 
+        var availablePlans = await db.SubscriptionPlans.AsNoTracking()
+            .Where(item => item.IsActive)
+            .OrderBy(item => item.SortOrder).ThenBy(item => item.Name)
+            .Select(item => new TenantBillingPlanOption(item.PlanId, item.Name, item.CurrencyCode, item.MonthlyPrice, item.AnnualPrice))
+            .ToListAsync(cancellationToken);
+
         return new TenantBillingSummary(
             tenant.TenantId, tenant.Name, tenant.TenantKey, membership.Role.ToString(),
             subscription.Status, subscription.BillingCycle, plan.Name,
             plan.MonthlyPrice, plan.AnnualPrice, currentPrice,
             subscription.CurrencyCode, subscription.CurrentPeriodStartUtc,
-            subscription.CurrentPeriodEndUtc, subscription.TrialEndsAtUtc, payments);
+            subscription.CurrentPeriodEndUtc, subscription.TrialEndsAtUtc, payments, availablePlans);
     }
 
+    /// <summary>Starts a new unpaid subscription after cancellation; access remains read-only until platform payment approval.</summary>
+    public async Task<TenantSubscriptionOperationResult> StartNewSubscriptionAsync(
+        Guid tenantId, Guid accountId, Guid planId, SubscriptionBillingCycle billingCycle,
+        CancellationToken cancellationToken = default)
+    {
+        if (billingCycle is not (SubscriptionBillingCycle.Monthly or SubscriptionBillingCycle.Annual))
+            return new(false, null, "InvalidBillingCycle");
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        try
+        {
+            var membership = await db.TenantMemberships.AsNoTracking().SingleOrDefaultAsync(item =>
+                item.TenantId == tenantId && item.AccountId == accountId &&
+                item.Status == TenantMembershipStatus.Active &&
+                (item.Role == TenantMembershipRole.Owner || item.Role == TenantMembershipRole.BillingManager), cancellationToken);
+            if (membership is null) return new(false, null, "BillingMembershipRequired");
+            var tenant = await db.Tenants.SingleOrDefaultAsync(item =>
+                item.TenantId == tenantId && item.Status == TenantStatus.Active, cancellationToken);
+            if (tenant is null) return new(false, null, "TenantUnavailable");
+            var latest = await db.Subscriptions.Where(item => item.TenantId == tenantId)
+                .OrderByDescending(item => item.CreatedAtUtc).FirstOrDefaultAsync(cancellationToken);
+            if (latest is null || latest.Status != SubscriptionStatus.Cancelled)
+                return new(false, null, "ReplacementSubscriptionNotAllowed");
+            if (await db.ManualPayments.AnyAsync(item =>
+                item.TenantId == tenantId && item.Status == ManualPaymentStatus.PendingReview, cancellationToken))
+                return new(false, null, "PaymentAlreadyPending");
+            var plan = await db.SubscriptionPlans.SingleOrDefaultAsync(
+                item => item.PlanId == planId && item.IsActive, cancellationToken);
+            if (plan is null) return new(false, null, "PlanUnavailable");
+            var amount = billingCycle == SubscriptionBillingCycle.Monthly ? plan.MonthlyPrice : plan.AnnualPrice;
+            if (amount <= 0m) return new(false, null, "NoPaymentDue");
+            var now = DateTime.UtcNow;
+            var subscriptionId = Guid.NewGuid();
+            var periodStart = now.AddDays(-1);
+            db.Subscriptions.Add(new SubscriptionEntity
+            {
+                SubscriptionId = subscriptionId, TenantId = tenantId, PlanId = plan.PlanId,
+                BillingCycle = billingCycle, Status = SubscriptionStatus.PastDue,
+                PriceAmount = amount, CurrencyCode = plan.CurrencyCode, StartedAtUtc = now,
+                CurrentPeriodStartUtc = periodStart, CurrentPeriodEndUtc = now,
+                GraceEndsAtUtc = now, CreatedAtUtc = now
+            });
+            db.Licenses.Add(new LicenseEntity
+            {
+                LicenseId = Guid.NewGuid(), TenantId = tenantId, SubscriptionId = subscriptionId,
+                LicenseCode = Convert.ToHexString(RandomNumberGenerator.GetBytes(24)),
+                Status = LicenseStatus.Expired, IssuedAtUtc = now,
+                ValidFromUtc = periodStart, ValidUntilUtc = now
+            });
+            db.TenantAuditEvents.Add(CreateAudit(tenantId, accountId, now,
+                "Subscription.ReplacementStarted", "Subscription", subscriptionId.ToString("D"),
+                $"previousSubscription={latest.SubscriptionId:D};plan={plan.Code};cycle={billingCycle};awaitingPaymentApproval"));
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return new(true, subscriptionId, null);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            _logger.LogWarning(ex, "Concurrent replacement subscription start for tenant {TenantId}", tenantId);
+            return new(false, null, "SubscriptionStartConflict");
+        }
+        catch (DbUpdateException ex)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            _logger.LogWarning(ex, "Replacement subscription start conflict for tenant {TenantId}", tenantId);
+            return new(false, null, "SubscriptionStartConflict");
+        }
+    }
     /// <summary>
     /// Submits a payment request with a server-calculated amount and a private, signature-validated proof file.
     /// The browser never supplies the amount or currency.

@@ -35,8 +35,24 @@ public sealed class TenantBillingIndexVm
     public DateTime? TrialEndsAtUtc { get; set; }
     /// <summary>Gets or sets recent payment requests.</summary>
     public List<TenantPaymentSummaryVm> Payments { get; set; } = new();
+    /// <summary>Gets or sets active plan choices for a replacement subscription.</summary>
+    public List<TenantBillingPlanOptionVm> AvailablePlans { get; set; } = new();
 }
 
+/// <summary>One active plan offered when starting a replacement subscription.</summary>
+public sealed class TenantBillingPlanOptionVm
+{
+    /// <summary>Gets or sets the plan identifier.</summary>
+    public Guid PlanId { get; set; }
+    /// <summary>Gets or sets the plan display name.</summary>
+    public string Name { get; set; } = "";
+    /// <summary>Gets or sets the ISO currency code.</summary>
+    public string CurrencyCode { get; set; } = "";
+    /// <summary>Gets or sets the monthly price.</summary>
+    public decimal MonthlyPrice { get; set; }
+    /// <summary>Gets or sets the annual price.</summary>
+    public decimal AnnualPrice { get; set; }
+}
 /// <summary>Safe tenant payment history row.</summary>
 public sealed class TenantPaymentSummaryVm
 {
