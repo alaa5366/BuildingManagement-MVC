@@ -215,6 +215,7 @@ builder.Services.AddScoped<TargetQrService>();
     builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
     builder.Services.AddScoped<IdentityAccountAuthenticationService>();
     builder.Services.AddScoped<TenantProvisioningService>();
+    builder.Services.AddScoped<TenantBillingService>();
     builder.Services.AddSingleton<ResidentsService>();
 
     builder.Services.AddSession(options =>

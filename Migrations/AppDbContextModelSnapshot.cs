@@ -2039,6 +2039,11 @@ namespace BuildingManagementMvc.Migrations
                     b.Property<byte>("Method")
                         .HasColumnType("tinyint");
 
+                    b.Property<byte>("RequestedBillingCycle")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint")
+                        .HasDefaultValue((byte)1);
+
                     b.Property<string>("ReviewNotes")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -2075,6 +2080,11 @@ namespace BuildingManagementMvc.Migrations
 
                     b.HasIndex("ReviewedByAccountId");
 
+                    b.HasIndex("SubscriptionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ManualPayments_Subscription_Pending")
+                        .HasFilter("[Status] = 0");
+
                     b.HasIndex("SubscriptionId", "TenantId");
 
                     b.HasIndex("TenantId", "ExternalReference")
@@ -2087,7 +2097,7 @@ namespace BuildingManagementMvc.Migrations
 
                     b.ToTable("ManualPayments", null, t =>
                         {
-                            t.HasCheckConstraint("CK_ManualPayments_Amount", "[Amount] > 0 AND LEN([CurrencyCode]) = 3 AND (([Status] IN (0,3) AND [ReviewedAtUtc] IS NULL AND [ReviewedByAccountId] IS NULL) OR ([Status] IN (1,2,4) AND [ReviewedAtUtc] IS NOT NULL AND [ReviewedByAccountId] IS NOT NULL))");
+                            t.HasCheckConstraint("CK_ManualPayments_Amount", "[Amount] > 0 AND LEN([CurrencyCode]) = 3 AND [RequestedBillingCycle] IN (1,2) AND (([Status] IN (0,3) AND [ReviewedAtUtc] IS NULL AND [ReviewedByAccountId] IS NULL) OR ([Status] IN (1,2,4) AND [ReviewedAtUtc] IS NOT NULL AND [ReviewedByAccountId] IS NOT NULL))");
                         });
                 });
 
@@ -2638,7 +2648,8 @@ namespace BuildingManagementMvc.Migrations
                     b.HasKey("PaymentProofId");
 
                     b.HasIndex("PaymentId")
-                        .HasDatabaseName("IX_PaymentProofs_Payment");
+                        .IsUnique()
+                        .HasDatabaseName("UX_PaymentProofs_Payment");
 
                     b.HasIndex("UploadedByAccountId");
 

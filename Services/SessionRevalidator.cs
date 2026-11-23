@@ -321,6 +321,49 @@ public class SessionRevalidator
         }
     }
 
+    private async Task<Result> ValidateTargetIdentityTenantBillingAsync(ClaimsPrincipal user, Guid accountId)
+    {
+        try
+        {
+            var tenantText = user.FindFirst("tenant_id")?.Value;
+            var tenantRole = user.FindFirst("tenant_role")?.Value;
+            if (!Guid.TryParse(tenantText, out var tenantId) || string.IsNullOrWhiteSpace(tenantRole))
+                return new Result(false, null);
+
+            await using var db = await _sqlFactory.CreateDbContextAsync();
+            var account = await (
+                from item in db.UserAccounts.AsNoTracking()
+                join person in db.Persons.AsNoTracking() on item.PersonId equals person.PersonId
+                where item.AccountId == accountId
+                select new { item.AccountStatus, item.SecurityStamp, person.IsArchived })
+                .SingleOrDefaultAsync();
+            if (account is null || account.AccountStatus != 1 || account.IsArchived ||
+                !string.Equals(account.SecurityStamp, user.FindFirst("securityStamp")?.Value, StringComparison.Ordinal))
+                return new Result(false, null);
+
+            var membership = await (
+                from item in db.TenantMemberships.AsNoTracking()
+                join tenant in db.Tenants.AsNoTracking() on item.TenantId equals tenant.TenantId
+                where item.AccountId == accountId && item.TenantId == tenantId
+                    && item.Status == TenantMembershipStatus.Active
+                    && item.Role.ToString() == tenantRole
+                    && tenant.Status == TenantStatus.Active
+                select new { item.Role }).SingleOrDefaultAsync();
+            if (membership is null) return new Result(false, null);
+
+            var twoFactorEnabled = await db.UserTwoFactorSettings.AsNoTracking()
+                .AnyAsync(item => item.AccountId == accountId && item.IsEnabled);
+            if (_requireAdministratorMfa && (!twoFactorEnabled || !user.HasClaim("twoFactorVerified", "true")))
+                return new Result(false, null);
+
+            return new Result(true, new List<string>());
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[SessionRevalidator] Tenant billing session validation failed for account {AccountId}; rejecting session", accountId);
+            return new Result(false, null);
+        }
+    }
     private async Task<Result> ValidateTargetIdentityAccountAsync(ClaimsPrincipal user)
     {
         var claimedRole = user.FindFirst(ClaimTypes.Role)?.Value;
@@ -328,6 +371,8 @@ public class SessionRevalidator
             return new Result(false, null);
         if (claimedRole == "superadmin")
             return await ValidateTargetIdentitySuperAdminAsync(user, accountId);
+        if (claimedRole == "tenantbilling")
+            return await ValidateTargetIdentityTenantBillingAsync(user, accountId);
         if (claimedRole == "admin")
             return await ValidateTargetIdentityAdminAsync(user, accountId);
         if (claimedRole != "resident")

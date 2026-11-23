@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Services;
@@ -286,5 +286,84 @@ public sealed class TenantSessionRevalidationTests
 
         var validator = CreateValidator(factory);
         Assert.False((await validator.ValidateAsync(AdminPrincipal(accountId, stamp, tenantId))).Valid);
+    }
+    [Fact]
+    public async Task Tenant_billing_session_is_valid_without_buildings_and_is_revoked_with_membership()
+    {
+        var factory = new Factory();
+        var tenantId = Guid.NewGuid();
+        var personId = Guid.NewGuid();
+        var accountId = Guid.NewGuid();
+        var membershipId = Guid.NewGuid();
+        var stamp = Guid.NewGuid().ToString("N");
+        var now = DateTime.UtcNow;
+
+        await using (var db = factory.CreateDbContext())
+        {
+            db.Tenants.Add(new TenantEntity
+            {
+                TenantId = tenantId,
+                TenantKey = "tenant-billing-session",
+                Name = "Tenant Billing Session",
+                Status = TenantStatus.Active,
+                CreatedAtUtc = now
+            });
+            db.Persons.Add(new PersonEntity
+            {
+                PersonId = personId,
+                DisplayName = "Tenant Billing Owner",
+                CreatedAtUtc = now
+            });
+            db.UserAccounts.Add(new UserAccountEntity
+            {
+                AccountId = accountId,
+                PersonId = personId,
+                AccountStatus = 1,
+                SecurityStamp = stamp,
+                CreatedAtUtc = now
+            });
+            db.TenantMemberships.Add(new TenantMembershipEntity
+            {
+                MembershipId = membershipId,
+                TenantId = tenantId,
+                AccountId = accountId,
+                Role = TenantMembershipRole.Owner,
+                Status = TenantMembershipStatus.Active,
+                CreatedAtUtc = now,
+                JoinedAtUtc = now
+            });
+            db.UserTwoFactorSettings.Add(new UserTwoFactorSettingEntity
+            {
+                AccountId = accountId,
+                IsEnabled = true,
+                SecretCiphertext = new byte[] { 1, 2, 3 },
+                KeyVersion = "aes-gcm-v1",
+                EnrolledAtUtc = now.AddDays(-1)
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, accountId.ToString("D")),
+            new Claim(ClaimTypes.Role, "tenantbilling"),
+            new Claim("targetIdentityAccount", "true"),
+            new Claim("securityStamp", stamp),
+            new Claim("tenant_id", tenantId.ToString("D")),
+            new Claim("tenant_role", "Owner"),
+            new Claim("twoFactorVerified", "true")
+        }, "test"));
+
+        var validator = CreateValidator(factory);
+        Assert.True((await validator.ValidateAsync(principal)).Valid);
+
+        await using (var db = factory.CreateDbContext())
+        {
+            var membership = await db.TenantMemberships.SingleAsync(item => item.MembershipId == membershipId);
+            membership.Status = TenantMembershipStatus.Revoked;
+            await db.SaveChangesAsync();
+        }
+
+        Assert.False((await validator.ValidateAsync(principal)).Valid);
     }
 }

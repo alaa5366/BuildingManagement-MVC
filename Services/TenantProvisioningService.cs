@@ -1,4 +1,4 @@
-using System.Data;
+﻿using System.Data;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using BuildingManagementMvc.Data;
@@ -104,6 +104,11 @@ public sealed class TenantProvisioningService
                 where account.AccountId == request.OwnerAccountId
                     && account.AccountStatus == 1
                     && !person.IsArchived
+                    && !string.IsNullOrWhiteSpace(person.PrimaryPhone)
+                    && db.UserCredentials.Any(credential => credential.AccountId == account.AccountId
+                        && credential.CredentialType == 0 && (credential.HashAlgorithm == "BCrypt.Net-Next" || credential.HashAlgorithm == "bcrypt-v1")
+                        && credential.RevokedAtUtc == null
+                        && (credential.ExpiresAtUtc == null || credential.ExpiresAtUtc > now))
                 select account.AccountId).AnyAsync(cancellationToken);
             if (!ownerIsActive)
                 return new TenantProvisioningResult(false, null, null, null, "OwnerAccountUnavailable");
@@ -126,6 +131,45 @@ public sealed class TenantProvisioningService
             if (buildings.Any(item => item.TenantId.HasValue))
                 return new TenantProvisioningResult(false, null, null, null, "BuildingAlreadyAssigned");
 
+            // Explicitly selected legacy buildings bring their existing active canonical users into the tenant boundary.
+            // Their building/apartment role assignments remain untouched; this only adds the separate tenant membership.
+            var buildingAdministratorAccountIds = buildingIds.Length == 0
+                ? new List<Guid>()
+                : await (
+                    from assignment in db.UserRoleAssignments.AsNoTracking()
+                    join role in db.RoleDefinitions.AsNoTracking() on assignment.RoleKey equals role.RoleKey
+                    join account in db.UserAccounts.AsNoTracking() on assignment.AccountId equals account.AccountId
+                    join person in db.Persons.AsNoTracking() on account.PersonId equals person.PersonId
+                    where (assignment.RoleKey == "admin" || assignment.RoleKey == "building-admin")
+                        && role.IsActive && account.AccountStatus == 1 && !person.IsArchived
+                        && assignment.ScopeType == 1 && assignment.ScopeBuildingId != null
+                        && buildingIds.Contains(assignment.ScopeBuildingId)
+                        && assignment.ScopeApartmentId == null
+                        && assignment.RevokedAtUtc == null && assignment.ValidFromUtc <= now
+                        && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
+                    select account.AccountId).Distinct().ToListAsync(cancellationToken);
+
+            var residentAccountIds = buildingIds.Length == 0
+                ? new List<Guid>()
+                : await (
+                    from assignment in db.UserRoleAssignments.AsNoTracking()
+                    join role in db.RoleDefinitions.AsNoTracking() on assignment.RoleKey equals role.RoleKey
+                    join account in db.UserAccounts.AsNoTracking() on assignment.AccountId equals account.AccountId
+                    join person in db.Persons.AsNoTracking() on account.PersonId equals person.PersonId
+                    where assignment.RoleKey == "resident" && role.IsActive
+                        && account.AccountStatus == 1 && !person.IsArchived
+                        && assignment.ScopeBuildingId != null && buildingIds.Contains(assignment.ScopeBuildingId)
+                        && (assignment.ScopeType == 1 || assignment.ScopeType == 2)
+                        && assignment.RevokedAtUtc == null && assignment.ValidFromUtc <= now
+                        && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
+                        && db.ApartmentOccupancies.Any(occupancy =>
+                            occupancy.PersonId == account.PersonId
+                            && occupancy.BuildingId == assignment.ScopeBuildingId
+                            && (assignment.ScopeType == 1 && assignment.ScopeApartmentId == null
+                                || assignment.ScopeType == 2 && assignment.ScopeApartmentId == occupancy.ApartmentId)
+                            && occupancy.ValidFromUtc <= now
+                            && (occupancy.ValidToUtc == null || occupancy.ValidToUtc > now))
+                    select account.AccountId).Distinct().ToListAsync(cancellationToken);
             var tenantId = Guid.NewGuid();
             var subscriptionId = Guid.NewGuid();
             var licenseId = Guid.NewGuid();
@@ -152,6 +196,42 @@ public sealed class TenantProvisioningService
                 JoinedAtUtc = now
             });
 
+            var autoMembershipAccountIds = new HashSet<Guid>();
+            foreach (var accountId in buildingAdministratorAccountIds.Where(id => id != request.OwnerAccountId))
+            {
+                if (!autoMembershipAccountIds.Add(accountId)) continue;
+                db.TenantMemberships.Add(new TenantMembershipEntity
+                {
+                    MembershipId = Guid.NewGuid(),
+                    TenantId = tenantId,
+                    AccountId = accountId,
+                    Role = TenantMembershipRole.Administrator,
+                    Status = TenantMembershipStatus.Active,
+                    CreatedAtUtc = now,
+                    JoinedAtUtc = now
+                });
+                db.TenantAuditEvents.Add(CreateAuditEvent(
+                    tenantId, actorAccountId, now, "Tenant.BuildingAdministratorMembershipCreated",
+                    "Account", accountId.ToString("D"), correlationId));
+            }
+
+            foreach (var accountId in residentAccountIds.Where(id => id != request.OwnerAccountId))
+            {
+                if (!autoMembershipAccountIds.Add(accountId)) continue;
+                db.TenantMemberships.Add(new TenantMembershipEntity
+                {
+                    MembershipId = Guid.NewGuid(),
+                    TenantId = tenantId,
+                    AccountId = accountId,
+                    Role = TenantMembershipRole.Viewer,
+                    Status = TenantMembershipStatus.Active,
+                    CreatedAtUtc = now,
+                    JoinedAtUtc = now
+                });
+                db.TenantAuditEvents.Add(CreateAuditEvent(
+                    tenantId, actorAccountId, now, "Tenant.ResidentViewerMembershipCreated",
+                    "Account", accountId.ToString("D"), correlationId));
+            }
             db.Subscriptions.Add(new SubscriptionEntity
             {
                 SubscriptionId = subscriptionId,
@@ -202,8 +282,8 @@ public sealed class TenantProvisioningService
             await transaction.CommitAsync(cancellationToken);
 
             _logger.LogInformation(
-                "Provisioned tenant {TenantId} with {BuildingCount} explicitly selected buildings and a {TrialDays}-day trial",
-                tenantId, buildings.Count, _trialDays);
+                "Provisioned tenant {TenantId} with {BuildingCount} explicitly selected buildings, {MembershipCount} memberships and a {TrialDays}-day trial",
+                tenantId, buildings.Count, autoMembershipAccountIds.Count + 1, _trialDays);
             return new TenantProvisioningResult(true, tenantId, subscriptionId, licenseId, null);
         }
         catch (DbUpdateException ex)

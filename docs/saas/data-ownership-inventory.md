@@ -47,3 +47,17 @@ For each persistent table/view/file family, record:
 ## First-tenant backfill invariant
 
 All existing real business data must be assigned to the first tenant without changing existing identifiers, posted financial data, audit evidence, ownership/occupancy history or source provenance. Any ambiguous/orphan row blocks enforcement and must be resolved through an explicit reviewed mapping; never silently discard it.
+
+
+## Billing and payment ownership update — 2026-11-23
+
+| Table | Ownership class | Ownership path | Isolation / access rule |
+|---|---|---|---|
+| `ManualPayments` | Tenant-owned | `TenantId` plus composite `(SubscriptionId,TenantId)` FK | Tenant Owner/BillingManager can submit; only platform SuperAdmin can approve/reject. Amount/currency are server-derived from the subscription plan and snapshotted. One pending payment per subscription and unique tenant/external reference are enforced. |
+| `PaymentProofs` | Tenant-owned child / private file metadata | `PaymentId` → `ManualPayments.TenantId`; uploader via `UploadedByAccountId` | Private binary stored outside web root; generated storage key, content signature, length and SHA-256 recorded. One proof per payment. Download checks active tenant membership and Owner/BillingManager role, or platform SuperAdmin. |
+| `TenantBilling` authentication context | Tenant membership-owned | `TenantId` + `AccountId` + exact membership role | Separate from Building/Apartment role scopes; active membership required; no client-supplied tenant identifier; session revalidated and MFA enforced. |
+
+Storage caveats: proof binaries currently use local private filesystem storage under `App_Data/Private/PaymentProofs`; hosting-provider writable path, ACLs, backup, retention, malware scanning and encryption-at-rest remain deployment controls to complete. These rows and binaries are not seeded in QA.
+
+
+Provisioning membership derivation: only when a platform SuperAdmin explicitly selects existing buildings for a new tenant, active `admin` / `building-admin` role assignments in those buildings produce tenant `Administrator` memberships, and active `resident` assignments with a matching current apartment occupancy produce tenant `Viewer` memberships. The same account receives one tenant membership (Administrator takes precedence over Viewer) while all original building/apartment assignments remain unchanged. The Owner is explicitly selected and receives Owner membership. No global user or building backfill is performed.

@@ -1,4 +1,4 @@
-using BuildingManagementMvc.Data.Entities;
+﻿using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Models;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -464,7 +464,7 @@ public class AccountController : Controller
         if (selected.MustChangePin)
         {
             var buildingId = selected.BuildingIds.SingleOrDefault();
-            if (string.IsNullOrWhiteSpace(selected.Phone) || string.IsNullOrWhiteSpace(buildingId))
+            if (string.IsNullOrWhiteSpace(selected.Phone) || (string.IsNullOrWhiteSpace(buildingId) && selected.Role != "tenantbilling"))
             {
                 HttpContext.Session.Remove("role_ctx_" + sessionToken);
                 TempData["Error"] = Loc.T("The_Session_Has_Expired_Please_Try");
@@ -499,6 +499,9 @@ public class AccountController : Controller
             identifier, credential, cancellationToken: HttpContext.RequestAborted);
 
         var results = new List<AuthResult>();
+        var tenantContexts = await _identityAuth.AuthenticateTenantMembershipContextsAsync(
+            identifier, credential, HttpContext.RequestAborted);
+        results.AddRange(tenantContexts);
         if (resident?.Success == true)
         {
             var scopes = resident.ResidentScopes.Count > 0
@@ -596,7 +599,9 @@ public class AccountController : Controller
     }
 
     private static string GetRoleContextId(AuthResult result) =>
-        result.Role == "resident"
+        result.Role == "tenantbilling"
+            ? "tenantbilling:" + result.TenantId?.ToString("D")
+            : result.Role == "resident"
             ? "resident:" + (result.BuildingIds.FirstOrDefault() ?? "") + ":" + (result.ApartmentId ?? "")
             : result.Role == "admin"
                 ? "admin:" + (result.BuildingIds.FirstOrDefault() ?? "")
@@ -644,6 +649,17 @@ public class AccountController : Controller
                     Description = $"إدارة وصلاحيات عمارة {buildingLabel}"
                 });
             }
+            else if (context.Role == "tenantbilling")
+            {
+                options.Add(new RoleContextOptionVm
+                {
+                    Id = GetRoleContextId(context),
+                    Role = "tenantbilling",
+                    GroupTitle = context.TenantName ?? "Tenant account",
+                    Title = context.TenantRole ?? "Tenant member",
+                    Description = "Tenant subscription and billing workspace"
+                });
+            }
         }
         return options;
     }
@@ -651,7 +667,7 @@ public class AccountController : Controller
     private IActionResult? EnsureAdministratorTwoFactorAccess()
     {
         if (User.Identity?.IsAuthenticated != true) return Challenge();
-        if (!User.IsInRole("admin") && !User.IsInRole("superadmin")) return Forbid();
+        if (!User.IsInRole("admin") && !User.IsInRole("superadmin") && !User.IsInRole("tenantbilling")) return Forbid();
         if (User.HasClaim("impersonated", "true")) return Forbid();
         return null;
     }
@@ -694,6 +710,8 @@ public class AccountController : Controller
         HttpContext.Session.SetString("resident_pin_change_stamp", result.SecurityStamp ?? "");
         HttpContext.Session.SetString("resident_pin_change_identifier", identifier);
         HttpContext.Session.SetString("resident_pin_change_role", pinChangeRole ?? result.Role ?? "resident");
+        if (result.TenantId.HasValue)
+            HttpContext.Session.SetString("resident_pin_change_tenant", result.TenantId.Value.ToString("D"));
         if (!string.IsNullOrWhiteSpace(buildingId))
             HttpContext.Session.SetString("resident_pin_change_building", buildingId);
         if (!string.IsNullOrWhiteSpace(apartmentId))
@@ -763,9 +781,17 @@ public class AccountController : Controller
                 return await CompleteSignInAsync(contexts[0], AcctKey(identifier));
         }
 
-        var result = pinChangeRole == "admin"
-            ? await _identityAuth.AuthenticateAdminAsync(identifier, vm.NewPin, buildingId, HttpContext.RequestAborted)
-            : await _identityAuth.AuthenticateResidentAsync(identifier, vm.NewPin, buildingId, apartmentId);
+        AuthResult? result;
+        if (pinChangeRole == "admin")
+            result = await _identityAuth.AuthenticateAdminAsync(identifier, vm.NewPin, buildingId, HttpContext.RequestAborted);
+        else if (pinChangeRole == "tenantbilling")
+        {
+            var tenantIdText = HttpContext.Session.GetString("resident_pin_change_tenant");
+            var tenantContexts = await _identityAuth.AuthenticateTenantMembershipContextsAsync(identifier, vm.NewPin, HttpContext.RequestAborted);
+            result = tenantContexts.SingleOrDefault(item => item.TenantId?.ToString("D") == tenantIdText);
+        }
+        else
+            result = await _identityAuth.AuthenticateResidentAsync(identifier, vm.NewPin, buildingId, apartmentId);
         if (result == null || !result.Success || result.MustChangePin)
         {
             HttpContext.Session.Clear();
@@ -880,7 +906,7 @@ public class AccountController : Controller
         }
 
         if (pending.Result.UsesTargetIdentity &&
-            (pending.Result.Role is "admin" or "resident" or "superadmin") &&
+            (pending.Result.Role is "admin" or "resident" or "superadmin" or "tenantbilling") &&
             !await _identityAuth.IsRoleContextStillAuthorizedAsync(pending.Result, HttpContext.RequestAborted))
         {
             HttpContext.Session.Remove("2fa_pending");
@@ -1176,6 +1202,7 @@ public class AccountController : Controller
         "superadmin" => RedirectToAction("Index", "SuperAdminHome"),
         "admin" => RedirectToAction("Index", "AdminHome"),
         "resident" => RedirectToAction("Index", "ResidentHome"),
+        "tenantbilling" => RedirectToAction("Index", "TenantBilling"),
         _ => RedirectToAction("UnifiedLogin")
     };
 
@@ -1222,6 +1249,8 @@ public class AccountController : Controller
         };
         if (res.TenantId.HasValue)
             claims.Add(new Claim("tenant_id", res.TenantId.Value.ToString("D")));
+        if (res.Role == "tenantbilling" && !string.IsNullOrWhiteSpace(res.TenantRole))
+            claims.Add(new Claim("tenant_role", res.TenantRole));
 
         if (res.UsesTargetIdentity)
         {
@@ -1239,7 +1268,7 @@ public class AccountController : Controller
         if (res.ApartmentId != null) claims.Add(new Claim("apartmentId", res.ApartmentId));
         if (res.ApartmentNumber != null) claims.Add(new Claim("apartmentNumber", res.ApartmentNumber.Value.ToString()));
 
-        if (res.Role is "admin" or "superadmin")
+        if (res.Role is "admin" or "superadmin" or "tenantbilling")
         {
             var mfaSatisfied = twoFactorVerified || !_requireAdministratorMfa;
             claims.Add(new Claim("twoFactorVerified", mfaSatisfied ? "true" : "false"));
@@ -1247,7 +1276,7 @@ public class AccountController : Controller
                 claims.Add(new Claim("mfaVerifiedAtUtc", DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture)));
         }
 
-        if (res.Role is "admin" or "superadmin")
+        if (res.Role is "admin" or "superadmin" or "tenantbilling")
         {
             // Permission claims are sourced from persisted grants for both administrator roles.
             // A role name or configured SuperAdmin allow-list never manufactures permissions.
@@ -1264,7 +1293,7 @@ public class AccountController : Controller
 
         // الأدمن والسوبر أدمن: جلسة 12 ساعة ومش بتتمدد (الساكن زي ما هو: 7 أيام متجددة)
         var props = new AuthenticationProperties();
-        if (res.Role == "admin" || res.Role == "superadmin")
+        if (res.Role == "admin" || res.Role == "superadmin" || res.Role == "tenantbilling")
         {
             props.ExpiresUtc = DateTimeOffset.UtcNow.AddHours(12);
             props.AllowRefresh = false;

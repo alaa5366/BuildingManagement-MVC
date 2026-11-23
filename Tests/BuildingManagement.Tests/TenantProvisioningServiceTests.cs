@@ -1,4 +1,4 @@
-using BuildingManagementMvc.Data;
+﻿using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Services;
 using Microsoft.EntityFrameworkCore;
@@ -44,6 +44,7 @@ public sealed class TenantProvisioningServiceTests
             {
                 PersonId = ownerPersonId,
                 DisplayName = "Tenant Owner",
+                PrimaryPhone = "+201000000099",
                 CreatedAtUtc = now
             });
         db.UserAccounts.AddRange(
@@ -63,6 +64,16 @@ public sealed class TenantProvisioningServiceTests
                 SecurityStamp = "owner-stamp",
                 CreatedAtUtc = now
             });
+        db.UserCredentials.Add(new UserCredentialEntity
+        {
+            CredentialId = Guid.NewGuid(),
+            AccountId = ownerId,
+            CredentialType = 0,
+            CredentialHash = "synthetic-test-pin-hash",
+            HashAlgorithm = "BCrypt.Net-Next",
+            CreatedAtUtc = now
+        });
+
         if (actorIsSuperAdmin)
         {
             db.RoleDefinitions.Add(new RoleDefinitionEntity
@@ -117,6 +128,82 @@ public sealed class TenantProvisioningServiceTests
         return (actorId, ownerId, planId);
     }
 
+    [Fact]
+    public async Task Provisioning_creates_separate_tenant_memberships_for_existing_building_admins_and_residents()
+    {
+        var factory = new Factory();
+        var seed = await SeedAsync(factory);
+        var now = DateTime.UtcNow;
+        var adminPersonId = Guid.NewGuid();
+        var residentPersonId = Guid.NewGuid();
+        var adminAccountId = Guid.NewGuid();
+        var residentAccountId = Guid.NewGuid();
+
+        await using (var db = factory.CreateDbContext())
+        {
+            db.Persons.AddRange(
+                new PersonEntity { PersonId = adminPersonId, DisplayName = "Existing Building Admin", CreatedAtUtc = now },
+                new PersonEntity { PersonId = residentPersonId, DisplayName = "Existing Resident", CreatedAtUtc = now });
+            db.UserAccounts.AddRange(
+                new UserAccountEntity { AccountId = adminAccountId, PersonId = adminPersonId, AccountStatus = 1, SecurityStamp = "admin-stamp", CreatedAtUtc = now },
+                new UserAccountEntity { AccountId = residentAccountId, PersonId = residentPersonId, AccountStatus = 1, SecurityStamp = "resident-stamp", CreatedAtUtc = now });
+            db.RoleDefinitions.AddRange(
+                new RoleDefinitionEntity { RoleKey = "admin", DisplayName = "Building Admin", IsActive = true },
+                new RoleDefinitionEntity { RoleKey = "resident", DisplayName = "Resident", IsActive = true });
+            db.UserRoleAssignments.AddRange(
+                new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(), AccountId = adminAccountId, RoleKey = "admin",
+                    ScopeType = 1, ScopeBuildingId = "building-a",
+                    ValidFromUtc = now.AddDays(-1), GrantedAtUtc = now.AddDays(-1)
+                },
+                new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(), AccountId = residentAccountId, RoleKey = "resident",
+                    ScopeType = 2, ScopeBuildingId = "building-a", ScopeApartmentId = "apt-a",
+                    ValidFromUtc = now.AddDays(-1), GrantedAtUtc = now.AddDays(-1)
+                });
+            db.Floors.Add(new FloorEntity { BuildingId = "building-a", Id = "floor-a", Label = "Ground" });
+            db.Apartments.Add(new ApartmentEntity { BuildingId = "building-a", Id = "apt-a", FloorId = "floor-a" });
+            db.ApartmentOccupancies.Add(new ApartmentOccupancyEntity
+            {
+                OccupancyId = Guid.NewGuid(),
+                BuildingId = "building-a",
+                ApartmentId = "apt-a",
+                PersonId = residentPersonId,
+                OccupancyType = 1,
+                IsPrimary = true,
+                ValidFromUtc = now.AddDays(-10),
+                RecordedAtUtc = now.AddDays(-10)
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var result = await CreateService(factory).ProvisionAsync(seed.ActorId, new TenantProvisioningRequest
+        {
+            TenantKey = "MAPPED-BUILDING",
+            Name = "Mapped Building Tenant",
+            OwnerAccountId = seed.OwnerId,
+            PlanId = seed.PlanId,
+            BuildingIds = new List<string> { "building-a" }
+        });
+
+        Assert.True(result.Success);
+        await using var verify = factory.CreateDbContext();
+        var memberships = await verify.TenantMemberships.Where(item => item.TenantId == result.TenantId).ToListAsync();
+        Assert.Equal(3, memberships.Count);
+        Assert.Equal(TenantMembershipRole.Owner, memberships.Single(item => item.AccountId == seed.OwnerId).Role);
+        Assert.Equal(TenantMembershipRole.Administrator, memberships.Single(item => item.AccountId == adminAccountId).Role);
+        Assert.Equal(TenantMembershipRole.Viewer, memberships.Single(item => item.AccountId == residentAccountId).Role);
+
+        var assignments = await verify.UserRoleAssignments.Where(item =>
+            item.AccountId == adminAccountId || item.AccountId == residentAccountId).ToListAsync();
+        Assert.Equal(2, assignments.Count);
+        Assert.Contains(assignments, item => item.AccountId == adminAccountId && item.RoleKey == "admin" && item.ScopeBuildingId == "building-a");
+        Assert.Contains(assignments, item => item.AccountId == residentAccountId && item.RoleKey == "resident" && item.ScopeApartmentId == "apt-a");
+        Assert.Contains(await verify.TenantAuditEvents.ToListAsync(), item => item.EventType == "Tenant.BuildingAdministratorMembershipCreated");
+        Assert.Contains(await verify.TenantAuditEvents.ToListAsync(), item => item.EventType == "Tenant.ResidentViewerMembershipCreated");
+    }
     private static TenantProvisioningService CreateService(Factory factory) =>
         new(factory, NullLogger<TenantProvisioningService>.Instance);
 

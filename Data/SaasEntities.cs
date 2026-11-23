@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace BuildingManagementMvc.Data.Entities;
 
@@ -129,6 +129,7 @@ public sealed class ManualPaymentEntity
     public decimal Amount { get; set; }
     public string CurrencyCode { get; set; } = "EGP";
     public ManualPaymentMethod Method { get; set; }
+    public SubscriptionBillingCycle RequestedBillingCycle { get; set; } = SubscriptionBillingCycle.Monthly;
     public ManualPaymentStatus Status { get; set; } = ManualPaymentStatus.PendingReview;
     public string? ExternalReference { get; set; }
     public DateTime SubmittedAtUtc { get; set; }

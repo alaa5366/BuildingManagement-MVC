@@ -60,6 +60,10 @@ public class AuthResult
     public bool MustChangePin { get; set; }
     /// <summary>Selected tenant resolved from the authenticated building scope; never supplied by the client.</summary>
     public Guid? TenantId { get; set; }
+    /// <summary>Tenant membership role for a dedicated tenant billing sign-in context.</summary>
+    public string? TenantRole { get; set; }
+    /// <summary>Tenant display name for role-context selection.</summary>
+    public string? TenantName { get; set; }
     /// <summary>Target account security stamp for session revalidation.</summary>
     public string? SecurityStamp { get; set; }
     /// <summary>

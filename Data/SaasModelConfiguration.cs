@@ -1,4 +1,4 @@
-using BuildingManagementMvc.Data.Entities;
+﻿using BuildingManagementMvc.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace BuildingManagementMvc.Data;
@@ -125,12 +125,13 @@ internal static class SaasModelConfiguration
         mb.Entity<ManualPaymentEntity>(e =>
         {
             e.ToTable("ManualPayments", t => t.HasCheckConstraint("CK_ManualPayments_Amount",
-                "[Amount] > 0 AND LEN([CurrencyCode]) = 3 AND (([Status] IN (0,3) AND [ReviewedAtUtc] IS NULL AND [ReviewedByAccountId] IS NULL) OR ([Status] IN (1,2,4) AND [ReviewedAtUtc] IS NOT NULL AND [ReviewedByAccountId] IS NOT NULL))"));
+                "[Amount] > 0 AND LEN([CurrencyCode]) = 3 AND [RequestedBillingCycle] IN (1,2) AND (([Status] IN (0,3) AND [ReviewedAtUtc] IS NULL AND [ReviewedByAccountId] IS NULL) OR ([Status] IN (1,2,4) AND [ReviewedAtUtc] IS NOT NULL AND [ReviewedByAccountId] IS NOT NULL))"));
             e.HasKey(x => x.PaymentId);
             e.Property(x => x.PaymentId).ValueGeneratedNever();
             e.Property(x => x.Amount).HasPrecision(18, 2);
             e.Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
             e.Property(x => x.Method).HasConversion<byte>();
+            e.Property(x => x.RequestedBillingCycle).HasConversion<byte>().HasDefaultValue(SubscriptionBillingCycle.Monthly);
             e.Property(x => x.Status).HasConversion<byte>();
             e.Property(x => x.ExternalReference).HasMaxLength(160);
             e.Property(x => x.SubmittedAtUtc).HasColumnType("datetime2(3)");
@@ -145,6 +146,7 @@ internal static class SaasModelConfiguration
                 .OnDelete(DeleteBehavior.NoAction);
             e.HasOne<UserAccountEntity>().WithMany().HasForeignKey(x => x.ReviewedByAccountId).OnDelete(DeleteBehavior.NoAction);
             e.HasIndex(x => new { x.TenantId, x.Status, x.SubmittedAtUtc }).HasDatabaseName("IX_ManualPayments_Tenant_Status_Submitted");
+            e.HasIndex(x => x.SubscriptionId).IsUnique().HasFilter("[Status] = 0").HasDatabaseName("UX_ManualPayments_Subscription_Pending");
             e.HasIndex(x => x.ExternalReference).HasDatabaseName("IX_ManualPayments_ExternalReference")
                 .HasFilter("[ExternalReference] IS NOT NULL");
             e.HasIndex(x => new { x.TenantId, x.ExternalReference }).IsUnique()
@@ -165,7 +167,7 @@ internal static class SaasModelConfiguration
             e.Property(x => x.UploadedAtUtc).HasColumnType("datetime2(3)").HasDefaultValueSql("SYSUTCDATETIME()");
             e.HasOne<ManualPaymentEntity>().WithMany().HasForeignKey(x => x.PaymentId).OnDelete(DeleteBehavior.NoAction);
             e.HasOne<UserAccountEntity>().WithMany().HasForeignKey(x => x.UploadedByAccountId).OnDelete(DeleteBehavior.NoAction);
-            e.HasIndex(x => x.PaymentId).HasDatabaseName("IX_PaymentProofs_Payment");
+            e.HasIndex(x => x.PaymentId).IsUnique().HasDatabaseName("UX_PaymentProofs_Payment");
         });
 
         mb.Entity<TenantAuditEventEntity>(e =>

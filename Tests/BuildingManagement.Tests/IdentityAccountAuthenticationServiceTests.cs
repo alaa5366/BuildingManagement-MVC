@@ -1004,6 +1004,147 @@ public sealed class IdentityAccountAuthenticationServiceTests
         Assert.False(await service.IsRoleContextStillAuthorizedAsync(context));
     }
 
+    [Fact]
+    public async Task AuthenticateTenantMembershipContextsAsync_AllowsTenantOwnerWithoutAnyBuildingRoleOrBuildingAssignment()
+    {
+        var factory = new TestContextFactory();
+        var hasher = new BcryptPasswordHasher();
+        var accountId = Guid.NewGuid();
+        var personId = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            db.Persons.Add(new PersonEntity
+            {
+                PersonId = personId,
+                DisplayName = "Tenant Owner Without Building Role",
+                PrimaryPhone = "+201000000877",
+                CreatedAtUtc = now
+            });
+            db.UserAccounts.Add(new UserAccountEntity
+            {
+                AccountId = accountId,
+                PersonId = personId,
+                AccountStatus = 1,
+                SecurityStamp = "tenant-owner-stamp",
+                CreatedAtUtc = now
+            });
+            db.Tenants.Add(new TenantEntity
+            {
+                TenantId = tenantId,
+                TenantKey = "TENANT-OWNER-LOGIN",
+                Name = "Tenant Owner Login",
+                Status = TenantStatus.Active,
+                CreatedAtUtc = now
+            });
+            db.TenantMemberships.Add(new TenantMembershipEntity
+            {
+                MembershipId = Guid.NewGuid(),
+                TenantId = tenantId,
+                AccountId = accountId,
+                Role = TenantMembershipRole.Owner,
+                Status = TenantMembershipStatus.Active,
+                CreatedAtUtc = now,
+                JoinedAtUtc = now
+            });
+            db.UserCredentials.Add(new UserCredentialEntity
+            {
+                CredentialId = Guid.NewGuid(),
+                AccountId = accountId,
+                CredentialType = 0,
+                CredentialHash = hasher.Hash("Tenant-Owner-PIN-8877"),
+                HashAlgorithm = "BCrypt.Net-Next",
+                CreatedAtUtc = now
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var service = new IdentityAccountAuthenticationService(factory, hasher);
+        var contexts = await service.AuthenticateTenantMembershipContextsAsync("+201000000877", "Tenant-Owner-PIN-8877");
+
+        var context = Assert.Single(contexts);
+        Assert.True(context.Success);
+        Assert.True(context.UsesTargetIdentity);
+        Assert.Equal("tenantbilling", context.Role);
+        Assert.Equal(tenantId, context.TenantId);
+        Assert.Equal("Owner", context.TenantRole);
+        Assert.Empty(context.BuildingIds);
+        Assert.True((await service.ResolveTenantSignInContextAsync(context)).Valid);
+        Assert.True(await service.IsRoleContextStillAuthorizedAsync(context));
+    }
+
+    [Fact]
+    public async Task TenantBillingRoleContextRevalidationRejectsRevokedMembership()
+    {
+        var factory = new TestContextFactory();
+        var hasher = new BcryptPasswordHasher();
+        var accountId = Guid.NewGuid();
+        var personId = Guid.NewGuid();
+        var tenantId = Guid.NewGuid();
+        var membershipId = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            db.Persons.Add(new PersonEntity
+            {
+                PersonId = personId,
+                DisplayName = "Tenant Billing Member",
+                PrimaryPhone = "+201000000878",
+                CreatedAtUtc = now
+            });
+            db.UserAccounts.Add(new UserAccountEntity
+            {
+                AccountId = accountId,
+                PersonId = personId,
+                AccountStatus = 1,
+                SecurityStamp = "tenant-billing-stamp",
+                CreatedAtUtc = now
+            });
+            db.Tenants.Add(new TenantEntity
+            {
+                TenantId = tenantId,
+                TenantKey = "TENANT-BILLING-REVOKE",
+                Name = "Tenant Billing Revoke",
+                Status = TenantStatus.Active,
+                CreatedAtUtc = now
+            });
+            db.TenantMemberships.Add(new TenantMembershipEntity
+            {
+                MembershipId = membershipId,
+                TenantId = tenantId,
+                AccountId = accountId,
+                Role = TenantMembershipRole.BillingManager,
+                Status = TenantMembershipStatus.Active,
+                CreatedAtUtc = now,
+                JoinedAtUtc = now
+            });
+            db.UserCredentials.Add(new UserCredentialEntity
+            {
+                CredentialId = Guid.NewGuid(),
+                AccountId = accountId,
+                CredentialType = 0,
+                CredentialHash = hasher.Hash("Tenant-Billing-PIN-8878"),
+                HashAlgorithm = "BCrypt.Net-Next",
+                CreatedAtUtc = now
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var service = new IdentityAccountAuthenticationService(factory, hasher);
+        var context = Assert.Single(await service.AuthenticateTenantMembershipContextsAsync("+201000000878", "Tenant-Billing-PIN-8878"));
+        Assert.True(await service.IsRoleContextStillAuthorizedAsync(context));
+
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            var membership = await db.TenantMemberships.SingleAsync(item => item.MembershipId == membershipId);
+            membership.Status = TenantMembershipStatus.Revoked;
+            await db.SaveChangesAsync();
+        }
+
+        Assert.False(await service.IsRoleContextStillAuthorizedAsync(context));
+        Assert.False((await service.ResolveTenantSignInContextAsync(context)).Valid);
+    }
     private sealed class TestContextFactory : IDbContextFactory<AppDbContext>
     {
         private readonly DbContextOptions<AppDbContext> _options = new DbContextOptionsBuilder<AppDbContext>()
