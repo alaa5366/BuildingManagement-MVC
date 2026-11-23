@@ -13,6 +13,8 @@ namespace BuildingManagementMvc.Data.Entities;
 /// </summary>
 public class BuildingEntity
 {
+    /// <summary>Gets or sets the owning SaaS tenant; null is retained for unmapped legacy buildings.</summary>
+    public Guid? TenantId { get; set; }
     /// <summary>
     /// Gets or sets the unique identifier.
     /// </summary>

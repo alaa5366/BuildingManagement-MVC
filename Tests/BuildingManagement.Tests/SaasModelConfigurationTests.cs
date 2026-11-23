@@ -84,6 +84,25 @@ public sealed class SaasModelConfigurationTests
         Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
     }
 
+    [Fact]
+    public void Buildings_HaveOptionalTenantOwnershipWithoutChangingLegacyBuildingKeys()
+    {
+        using var db = CreateContext();
+        var model = db.GetService<IDesignTimeModel>().Model;
+        var building = AssertTable<BuildingEntity>(model, "Buildings");
+
+        Assert.Equal(new[] { "Id" }, building.FindPrimaryKey()!.Properties.Select(property => property.Name));
+        var tenantId = building.FindProperty(nameof(BuildingEntity.TenantId));
+        Assert.NotNull(tenantId);
+        Assert.True(tenantId!.IsNullable);
+        Assert.Contains(building.GetForeignKeys(), foreignKey =>
+            foreignKey.Properties.Select(property => property.Name).SequenceEqual(new[] { nameof(BuildingEntity.TenantId) }) &&
+            foreignKey.PrincipalEntityType.ClrType == typeof(TenantEntity) &&
+            foreignKey.DeleteBehavior == DeleteBehavior.NoAction);
+        Assert.Contains(building.GetIndexes(), index =>
+            index.Properties.Select(property => property.Name).SequenceEqual(new[] { nameof(BuildingEntity.TenantId) }) &&
+            index.GetDatabaseName() == "IX_Buildings_TenantId");
+    }
     private static IEntityType AssertTable<TEntity>(IModel model, string tableName)
     {
         var entity = Assert.IsAssignableFrom<IEntityType>(model.FindEntityType(typeof(TEntity)));

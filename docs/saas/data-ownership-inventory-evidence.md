@@ -217,3 +217,26 @@ The null counts include valid optional scope cases (for example building-level f
 ### Tenant mapping conclusion
 
 The current QA records do not contain a TenantId on Buildings, and the SaaS tenant/membership tables are empty. The data checks can prove whether child rows resolve to existing buildings/apartments, but they cannot prove which group of buildings belongs to one legal customer/company. Do not assign all existing buildings to one tenant merely because they share one database. A reviewed building-to-company mapping is required before first-tenant backfill; platform identity and legacy user/permission evidence must remain independently classified.
+
+
+## Additive building ownership column applied (2026-11-23)
+
+After the read-only ownership checks, an additive nullable ownership link was introduced:
+- `BuildingEntity.TenantId : Guid?`
+- Optional FK `Buildings.TenantId -> Tenants.TenantId` with `DeleteBehavior.NoAction`
+- Index `IX_Buildings_TenantId`
+- Existing `Buildings.Id` remains the sole primary key; no child composite key was changed.
+- Migration: `20261123194943_AddBuildingTenantOwnership`
+
+The migration contains only: nullable `uniqueidentifier TenantId` column on `Buildings`, its index, and its optional FK to `Tenants`. It contains no data update, tenant creation, backfill, business-table rewrite, or deletion.
+
+The migration was applied and verified on all three approved QA databases:
+| QA database | TenantId column | Existing buildings left unassigned | Migration history row | FK | Index |
+|---|---|---:|---:|---:|---:|
+| BuildingManagement_RestoreTest | nullable uniqueidentifier | 3 | 1 | 1 | 1 |
+| BuildingManagement_DeepQA_20261120 | nullable uniqueidentifier | 5 | 1 | 1 | 1 |
+| BM_QA_MFA_20261121 | nullable uniqueidentifier | 1 | 1 | 1 | 1 |
+
+All existing buildings remain `TenantId = NULL`. The original User Secret connection string was restored after each target update. No production database was connected or changed. Build/test evidence for the code change: solution build succeeded with 0 warnings/0 errors; 741 tests passed, 0 failed, 0 skipped.
+
+The model test `Buildings_HaveOptionalTenantOwnershipWithoutChangingLegacyBuildingKeys` verifies the nullable property, FK target/delete behavior, index name, and unchanged `Id` primary key. The final solution verification after the migration and file-encoding cleanup succeeded: `dotnet build BuildingManagementMvc.slnx --no-restore` (0 warnings, 0 errors) and `dotnet test BuildingManagementMvc.slnx --no-build --no-restore` (741 passed, 0 failed, 0 skipped).

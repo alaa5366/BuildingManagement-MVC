@@ -216,6 +216,10 @@ public class AppDbContext : DbContext
         {
             e.ToTable("Buildings");
             e.HasKey(x => x.Id);
+            e.Property(x => x.TenantId).IsRequired(false);
+            e.HasOne<TenantEntity>().WithMany().HasForeignKey(x => x.TenantId)
+                .OnDelete(DeleteBehavior.NoAction);
+            e.HasIndex(x => x.TenantId).HasDatabaseName("IX_Buildings_TenantId");
             e.HasIndex(x => x.BuildingNumber).IsUnique();
             e.Property(x => x.RowVersion).IsRowVersion();
         });

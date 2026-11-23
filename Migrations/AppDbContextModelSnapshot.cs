@@ -789,10 +789,16 @@ namespace BuildingManagementMvc.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BuildingNumber")
                         .IsUnique();
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("IX_Buildings_TenantId");
 
                     b.ToTable("Buildings", (string)null);
                 });
@@ -4200,6 +4206,14 @@ namespace BuildingManagementMvc.Migrations
                         .HasForeignKey("BackupArtifactId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.BuildingEntity", b =>
+                {
+                    b.HasOne("BuildingManagementMvc.Data.Entities.TenantEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("BuildingManagementMvc.Data.Entities.BuildingSettingsEntity", b =>
