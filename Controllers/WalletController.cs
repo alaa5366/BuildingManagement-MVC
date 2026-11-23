@@ -318,6 +318,21 @@ public class WalletController : Controller
         return RedirectToAction("Index", new { month = mk });
     }
 
+    /// <summary>Streams a wallet receipt only to an administrator scoped to the owning building.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Receipt(Guid depositId,
+        [FromServices] WalletReceiptAccessService receiptAccess)
+    {
+        var receipt = await receiptAccess.GetForAdminAsync(
+            BuildingId, depositId, HttpContext.RequestAborted);
+        if (receipt is null) return NotFound();
+
+        Response.Headers.CacheControl = "private, no-store, no-cache, max-age=0";
+        Response.Headers.Pragma = "no-cache";
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers["Content-Disposition"] = "inline";
+        return File(receipt.Bytes, receipt.ContentType);
+    }
     private async Task TryCreateDepositNoticeAsync(string apartmentId, string title, string body)
     {
         try

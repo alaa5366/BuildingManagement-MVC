@@ -297,13 +297,13 @@ public class AuditLogger : IAuditLogger
             try
             {
                 var receipt = JObject.Parse(deposit.ReceiptMetadataJson);
-                var url = receipt["Url"]?.Value<string>();
-                if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
-                    uri.Scheme != Uri.UriSchemeHttps)
+                var path = receipt["Path"]?.Value<string>();
+                var success = receipt["Success"]?.Value<bool>() ?? false;
+                if (!success || string.IsNullOrWhiteSpace(path))
                     continue;
 
                 reference.Entry.Metadata ??= new Dictionary<string, object>();
-                reference.Entry.Metadata["receiptUrl"] = uri.AbsoluteUri;
+                reference.Entry.Metadata["hasReceipt"] = true;
             }
             catch (JsonException)
             {
@@ -350,7 +350,9 @@ public class AuditLogger : IAuditLogger
         {
             try
             {
-                metadata = JObject.Parse(e.SafeDetailsJson).ToObject<Dictionary<string, object>>();
+                var safeDetails = JObject.Parse(e.SafeDetailsJson);
+                RedactSensitiveValues(safeDetails);
+                metadata = safeDetails.ToObject<Dictionary<string, object>>();
             }
             catch (JsonException)
             {
@@ -368,7 +370,7 @@ public class AuditLogger : IAuditLogger
             UserRole = ReadActorRole(e.SafeDetailsJson),
             Severity = e.Outcome switch { 1 => "warning", 2 => "error", 3 => "critical", _ => "info" },
             Metadata = metadata,
-            Details = e.SafeDetailsJson,
+            Details = metadata is null ? e.SafeDetailsJson : JObject.FromObject(metadata).ToString(Formatting.None),
             CreatedAt = DateTime.SpecifyKind(e.OccurredAtUtc, DateTimeKind.Utc),
             Timestamp = DateTime.SpecifyKind(e.OccurredAtUtc, DateTimeKind.Utc)
         };
@@ -401,6 +403,7 @@ public class AuditLogger : IAuditLogger
             {
                 var key = property.Name;
                 if (key.Contains("password", StringComparison.OrdinalIgnoreCase) ||
+                    (key.Equals("url", StringComparison.OrdinalIgnoreCase) || key.EndsWith("url", StringComparison.OrdinalIgnoreCase)) ||
                     key.Contains("secret", StringComparison.OrdinalIgnoreCase) ||
                     key.Contains("token", StringComparison.OrdinalIgnoreCase) ||
                     key.Contains("credential", StringComparison.OrdinalIgnoreCase) ||

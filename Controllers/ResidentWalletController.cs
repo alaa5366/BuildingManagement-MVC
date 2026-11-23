@@ -244,9 +244,9 @@ public class ResidentWalletController : Controller
             }
 
             receipt = await cloudinary.UploadReceiptAsync(
-                stream, receiptImage.FileName, building.Id, apt.Id);
-            if (receipt is null || !receipt.Success || string.IsNullOrWhiteSpace(receipt.Url) ||
-                string.IsNullOrWhiteSpace(receipt.Path))
+                stream, receiptImage.FileName, building.Id, apt.Id, HttpContext.RequestAborted);
+            if (receipt is null || !receipt.Success || string.IsNullOrWhiteSpace(receipt.Path) ||
+                !string.Equals(receipt.DeliveryType, "authenticated", StringComparison.Ordinal))
             {
                 TempData["Error"] = "تعذر رفع صورة الإيصال. لم يتم تسجيل الدفعة.";
                 return RedirectToAction("Index", new { month = mk });
@@ -285,6 +285,21 @@ public class ResidentWalletController : Controller
         return RedirectToAction("Index", new { month = mk });
     }
 
+    /// <summary>Streams a wallet receipt only to the resident who owns the deposit apartment.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Receipt(Guid depositId,
+        [FromServices] WalletReceiptAccessService receiptAccess)
+    {
+        var receipt = await receiptAccess.GetForResidentAsync(
+            BuildingId, ApartmentId, depositId, HttpContext.RequestAborted);
+        if (receipt is null) return NotFound();
+
+        Response.Headers.CacheControl = "private, no-store, no-cache, max-age=0";
+        Response.Headers.Pragma = "no-cache";
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers["Content-Disposition"] = "inline";
+        return File(receipt.Bytes, receipt.ContentType);
+    }
     // ============================================================
     // âœ… ParseReceiptImage (OCR)
     // ============================================================

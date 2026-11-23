@@ -198,3 +198,14 @@ Anonymous login/correction workflows still require building/floor/apartment sele
 
 ## Resident wallet receipt privacy
 Legacy wallet receipt images are uploaded to Cloudinary as ordinary image assets and the resulting secure URL is persisted in receipt metadata. Possession of that URL may permit access outside application authorization. Existing audit-log visibility checks reduce link disclosure inside the app but do not make the CDN asset private. Do not claim end-to-end private receipt delivery until existing legacy assets are migrated to authenticated/private storage and all wallet/audit views use an authorization-checked download endpoint. This requires a separate migration and retention-safe rollout; no assets were deleted or changed in this review.
+
+
+## Wallet receipt delivery hardening (2026-11-24)
+
+- New wallet receipt uploads now request Cloudinary `authenticated` delivery and `authenticated` access mode. Receipt metadata records the delivery type and Cloudinary public ID; the public CDN URL is no longer stored in the new receipt record.
+- Resident and building-admin receipt display now uses application endpoints. The endpoint resolves the deposit from the database and checks the signed building scope; the resident endpoint additionally requires the exact apartment claim. Unknown, cross-building and cross-apartment deposit IDs return not found.
+- The application retrieves the asset server-side using a Cloudinary-generated signed URL. It validates the Cloudinary host, rejects redirects, caps the response at 12 MiB, validates the returned media type and image signature, and sends no-store/no-cache headers.
+- Wallet statement and admin history view models now carry the deposit ID for receipt navigation instead of the CDN URL. Audit-log enrichment exposes only a receipt-present flag; receipt URLs are redacted from audit metadata.
+- Tests cover the resident apartment boundary, admin building boundary, invalid asset-folder ownership and receipt URL suppression. Full test suite passed: 803/803; application build passed with 0 warnings and 0 errors.
+- **Legacy asset caveat:** previously uploaded assets remain Cloudinary `upload` delivery assets unless separately migrated at Cloudinary. The application no longer emits their direct CDN URLs in wallet/audit views and serves them through the authorization-checked proxy, but an old URL copied before this change may still work until that asset is changed to authenticated delivery or otherwise revoked. Do not claim legacy CDN revocation is complete.
+- No Cloudinary asset mutation, database migration, QA database update, production-host change or data deletion was performed. A controlled migration of existing Cloudinary assets and verification of old URL revocation remains a separate deployment task.

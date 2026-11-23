@@ -101,7 +101,7 @@
                             {
                                 <button type="button" class="btn btn-sm btn-outline-primary"
                                         data-bs-toggle="modal" data-bs-target="#receiptModal"
-                                        data-receipt-url="@tx.ReceiptUrl"
+                                        data-receipt-url="@Url.Action("Receipt", "ResidentWallet", new { depositId = tx.ReceiptDepositId })"
                                         data-receipt-name="@(Loc.T("Payment") + tx.Number)"
                                         title="@Loc.T("View_Receipt")">
                                     📎 @Loc.T("View_3")

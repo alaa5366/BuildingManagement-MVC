@@ -1,4 +1,4 @@
-@* =============================================================================
+﻿@* =============================================================================
    View:        ResidentWallet/Index
    Rendered by: ResidentWalletController.Index
    Model:       none
@@ -117,11 +117,11 @@
                             <td>@deposit.Amount.ToString("0.##")</td>
                             <td><span class="text-warning">⏳ @Loc.T("Pending")</span></td>
                             <td>
-                                @if (!string.IsNullOrWhiteSpace(deposit.Receipt?.Url))
+                                @if (deposit.Receipt is { Success: true } && !string.IsNullOrWhiteSpace(deposit.Receipt.Path))
                                 {
                                     <button type="button" class="btn btn-sm btn-outline-primary"
                                             data-bs-toggle="modal" data-bs-target="#receiptModal"
-                                            data-receipt-url="@deposit.Receipt.Url"
+                                            data-receipt-url="@Url.Action("Receipt", "ResidentWallet", new { depositId = deposit.Id })"
                                             data-receipt-name="@Loc.T("Payment") @deposit.Number"
                                             title="@Loc.T("View_Receipt")">
                                         📎 @Loc.T("View_3")

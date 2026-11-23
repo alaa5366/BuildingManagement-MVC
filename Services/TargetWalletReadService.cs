@@ -661,7 +661,7 @@ public sealed class TargetWalletReadService
                     : "",
                 Amount = entry.SignedAmount,
                 Note = entry.DepositNote ?? entry.Description ?? "",
-                ReceiptUrl = receipt?.Url ?? "",
+                ReceiptDepositId = HasUsableReceipt(entry.ReceiptMetadataJson) ? entry.DepositPaymentId : null,
                 CreatedAt = entry.EffectiveAtUtc.ToString("O")
             };
         }).ToList();
@@ -692,7 +692,7 @@ public sealed class TargetWalletReadService
             Note = string.IsNullOrWhiteSpace(deposit.ResolutionReason)
                 ? "Deposit cancelled"
                 : deposit.ResolutionReason,
-            ReceiptUrl = DeserializeReceipt(deposit.ReceiptMetadataJson)?.Url ?? "",
+            ReceiptDepositId = HasUsableReceipt(deposit.ReceiptMetadataJson) ? deposit.PaymentDepositId : null,
             CreatedAt = deposit.OccurredAtUtc.ToString("O")
         }));
 
@@ -729,6 +729,11 @@ public sealed class TargetWalletReadService
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
+    private static bool HasUsableReceipt(string? json)
+    {
+        var receipt = DeserializeReceipt(json);
+        return receipt is { Success: true } && !string.IsNullOrWhiteSpace(receipt.Path);
+    }
     private static ReceiptData? DeserializeReceipt(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return null;

@@ -171,6 +171,7 @@ builder.Services.AddScoped<TargetQrService>();
     builder.Services.AddSingleton<OcrService>();
     builder.Services.AddSingleton<TransactionParser>();
     builder.Services.AddSingleton<CloudinaryService>();
+    builder.Services.AddScoped<WalletReceiptAccessService>();
     builder.Services.AddSingleton<ExcelTemplateService>();
     builder.Services.AddSingleton<ExcelImportService>();
     builder.Services.AddSingleton<QrSecurityService>();

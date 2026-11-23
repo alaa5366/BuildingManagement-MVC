@@ -328,10 +328,10 @@ public class WalletTransactionVm
     /// Gets or sets the receipt URL.
     /// </summary>
     public string? ReceiptUrl { get; set; }
-    /// <summary>
-    /// Gets a value indicating whether it has receipt.
-    /// </summary>
-    public bool HasReceipt => !string.IsNullOrWhiteSpace(ReceiptUrl);
+    /// <summary>Database identifier used by the authorization-checked receipt endpoint.</summary>
+    public Guid? ReceiptDepositId { get; set; }
+    /// <summary>Gets a value indicating whether it has receipt.</summary>
+    public bool HasReceipt => ReceiptDepositId.HasValue || !string.IsNullOrWhiteSpace(ReceiptUrl);
 }
 
 /// <summary>
@@ -347,6 +347,8 @@ public class ReceiptData
     /// Gets or sets the path.
     /// </summary>
     public string Path { get; set; } = "";
+    /// <summary>Cloudinary delivery mode; legacy records without this field use public upload delivery.</summary>
+    public string DeliveryType { get; set; } = "upload";
     /// <summary>
     /// Gets or sets the file name.
     /// </summary>

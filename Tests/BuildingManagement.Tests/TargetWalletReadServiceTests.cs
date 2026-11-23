@@ -1,4 +1,4 @@
-using BuildingManagementMvc.Data;
+﻿using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Services;
 using Microsoft.EntityFrameworkCore;
@@ -586,7 +586,7 @@ public sealed class TargetWalletReadServiceTests
                 ApartmentId = "A1", Amount = 125m, CurrencyCode = "EGP",
                 Status = PaymentDepositStatus.Cancelled, SubmittedAtUtc = now.AddDays(-2),
                 CancelledAtUtc = now.AddDays(-1), ResolutionReason = "Duplicate transfer",
-                ReceiptMetadataJson = """{"Url":"https://example.test/cancelled-receipt.png","Success":true}""",
+                ReceiptMetadataJson = """{"Url":"https://example.test/cancelled-receipt.png","Path":"buildings/B1/receipts/receipt-A1-cancelled","Success":true}""",
                 SourceSystem = "application"
             });
             await seed.SaveChangesAsync();
@@ -602,7 +602,8 @@ public sealed class TargetWalletReadServiceTests
         Assert.Equal("cancelled", cancelled.Status);
         Assert.Equal(125m, cancelled.Amount);
         Assert.Equal("Duplicate transfer", cancelled.Note);
-        Assert.Equal("https://example.test/cancelled-receipt.png", cancelled.ReceiptUrl);
+        Assert.Equal(cancelledId, cancelled.ReceiptDepositId);
+        Assert.Null(cancelled.ReceiptUrl);
         Assert.True(cancelled.HasReceipt);
         Assert.Empty(snapshot.PendingDeposits);
     }
@@ -690,7 +691,7 @@ public sealed class TargetWalletReadServiceTests
         var depositId = Guid.NewGuid();
         var transactionId = Guid.NewGuid();
         var now = DateTime.UtcNow;
-        const string receiptJson = """{"Url":"https://example.test/receipt.png","Success":true}""";
+        const string receiptJson = """{"Url":"https://example.test/receipt.png","Path":"buildings/B1/receipts/receipt-A1-confirmed","Success":true}""";
 
         await using (var seed = new AppDbContext(options))
         {
@@ -730,7 +731,8 @@ public sealed class TargetWalletReadServiceTests
         var entry = Assert.Single(snapshot.Transactions);
         Assert.Equal("Bank transfer", entry.Note);
         Assert.Equal(depositId.ToString("N")[..8].ToUpperInvariant(), entry.Number);
-        Assert.Equal("https://example.test/receipt.png", entry.ReceiptUrl);
+        Assert.Equal(depositId, entry.ReceiptDepositId);
+        Assert.Null(entry.ReceiptUrl);
         Assert.True(entry.HasReceipt);
     }
 

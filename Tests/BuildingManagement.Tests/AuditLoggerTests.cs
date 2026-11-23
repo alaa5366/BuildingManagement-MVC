@@ -1,4 +1,4 @@
-using BuildingManagementMvc.Data;
+﻿using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Services;
 using System.Diagnostics;
@@ -109,14 +109,14 @@ public class AuditLoggerTests
                 CurrencyCode = "EGP",
                 Status = PaymentDepositStatus.Pending,
                 SubmittedAtUtc = DateTime.UtcNow,
-                ReceiptMetadataJson = $$"""{"Url":"{{receiptUrl}}"}""",
+                ReceiptMetadataJson = $$"""{"Url":"{{receiptUrl}}","Path":"buildings/b1/receipts/receipt-a1-test","Success":true}""",
                 SourceSystem = "application"
             });
 
             AuditEventEntity DepositEvent(string buildingId, string apartmentId)
             {
                 var entry = Event(buildingId, apartmentId, 0, "PaymentDepositSubmitted");
-                entry.SafeDetailsJson = $$"""{"paymentDepositId":"{{depositId:D}}"}""";
+                entry.SafeDetailsJson = $$"""{"paymentDepositId":"{{depositId:D}}","receiptUrl":"https://res.cloudinary.com/demo/image/upload/old.png"}""";
                 return entry;
             }
 
@@ -132,15 +132,17 @@ public class AuditLoggerTests
 
         var ownBuildingApartment = Assert.Single(page.Items.Where(item =>
             item.BuildingId == "b1" && item.ApartmentId == "a1"));
-        Assert.Equal(receiptUrl, ownBuildingApartment.Metadata?["receiptUrl"]?.ToString());
+        Assert.Equal("True", ownBuildingApartment.Metadata?["hasReceipt"]?.ToString());
+        Assert.Equal("[REDACTED]", ownBuildingApartment.Metadata?["receiptUrl"]?.ToString());
+        Assert.DoesNotContain("https://res.cloudinary.com", ownBuildingApartment.Details, StringComparison.OrdinalIgnoreCase);
 
         var sameBuildingOtherApartment = Assert.Single(page.Items.Where(item =>
             item.BuildingId == "b1" && item.ApartmentId == "a2"));
-        Assert.False(sameBuildingOtherApartment.Metadata?.ContainsKey("receiptUrl") == true);
+        Assert.False(sameBuildingOtherApartment.Metadata?.ContainsKey("hasReceipt") == true);
 
         var otherBuilding = Assert.Single(page.Items.Where(item =>
             item.BuildingId == "b2" && item.ApartmentId == "a1"));
-        Assert.False(otherBuilding.Metadata?.ContainsKey("receiptUrl") == true);
+        Assert.False(otherBuilding.Metadata?.ContainsKey("hasReceipt") == true);
     }
 
     [Fact]
