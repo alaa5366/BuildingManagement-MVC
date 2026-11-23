@@ -248,3 +248,13 @@ Remaining policy boundary: a platform-suspended Tenant is read-only and cannot s
 - PlanFeatures remains a separate next checkpoint: its feature-key registry and per-feature enforcement must be defined before enabling feature gates; unknown feature keys will not be granted by default.
 - No schema migration or QA database update was required.
 - Validation for this resource-limit checkpoint: `dotnet build BuildingManagementMvc.slnx --no-restore` succeeded with 0 warnings/0 errors; full `dotnet test BuildingManagementMvc.slnx --no-build --no-restore` passed 773/773. Targeted membership tests passed 4/4.
+
+## Plan feature catalog and entitlement foundation (2026-11-23)
+
+- Added a server-owned feature-key catalog: `maintenance`, `polls`, `wallet`, `whatsapp`, `qr_access`, `reports`, `backup`, and `audit_logs`.
+- Platform SuperAdmin plan creation now explicitly selects included features. Feature keys, names and descriptions are normalized from the server catalog; client-supplied feature metadata is not trusted.
+- Plan and feature rows are inserted in one serializable database transaction. Plan catalog displays the enabled feature names.
+- Added `TenantFeatureEntitlementService` to evaluate a known feature against the tenant's latest subscription and plan. Unknown feature keys, missing configuration, inactive tenants, expired/cancelled/suspended subscriptions and disabled features all fail closed.
+- Feature grants are evaluated from the latest subscription, not from a tenant-supplied plan identifier. Existing subscriptions keep their plan reference; no schema change or QA DB update was required.
+- This is the entitlement foundation only: existing module controllers are not yet globally feature-gated. Apply explicit feature enforcement at each module boundary after the ownership inventory identifies tenant-scoped routes, including background jobs and APIs, to avoid breaking legacy non-SaaS accounts.
+- Validation: `dotnet build BuildingManagementMvc.slnx --no-restore` succeeded with 0 warnings/0 errors; `dotnet test BuildingManagementMvc.slnx --no-build --no-restore` passed 777/777, including four new feature-entitlement tests. No migrations or QA DB updates were needed.

@@ -1,11 +1,11 @@
-@model List<BuildingManagementMvc.Models.SaasPlanListItemVm>
+﻿@model List<BuildingManagementMvc.Models.SaasPlanListItemVm>
 @{ ViewData["Title"] = "Subscription plans"; }
 <div class="d-flex justify-content-between align-items-center mb-3"><div><h2>Subscription plans</h2><p class="text-muted mb-0">Commercial catalog used for new tenant subscriptions</p></div><div class="d-flex gap-2"><a asp-action="Index" class="btn btn-outline-secondary">Tenants</a><a asp-action="CreatePlan" class="btn btn-brand">Create plan</a></div></div>
 @if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
 <div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
-<thead><tr><th>Plan</th><th>Monthly</th><th>Annual</th><th>Limits</th><th>Subscriptions</th><th>Status</th><th></th></tr></thead><tbody>
-@if (Model.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">No plans configured. Create an approved commercial plan before provisioning tenants.</td></tr> }
+<thead><tr><th>Plan</th><th>Monthly</th><th>Annual</th><th>Limits</th><th>Features</th><th>Subscriptions</th><th>Status</th><th></th></tr></thead><tbody>
+@if (Model.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-4">No plans configured. Create an approved commercial plan before provisioning tenants.</td></tr> }
 @foreach (var plan in Model) {
-<tr><td><strong>@plan.Name</strong><div class="small text-muted">@plan.Code</div></td><td>@plan.CurrencyCode @plan.MonthlyPrice.ToString("N2")</td><td>@plan.CurrencyCode @plan.AnnualPrice.ToString("N2")</td><td>Buildings: @(plan.MaxBuildings?.ToString() ?? "Unlimited")<br />Users: @(plan.MaxUsers?.ToString() ?? "Unlimited")</td><td>@plan.SubscriptionCount</td><td><span class="badge bg-@(plan.IsActive ? "success" : "secondary")">@(plan.IsActive ? "Active" : "Inactive")</span></td><td><form asp-action="TogglePlanStatus" method="post"><input type="hidden" name="id" value="@plan.PlanId" /><button class="btn btn-sm btn-outline-@(plan.IsActive ? "danger" : "success")" type="submit">@(plan.IsActive ? "Deactivate" : "Activate")</button></form></td></tr>
+<tr><td><strong>@plan.Name</strong><div class="small text-muted">@plan.Code</div></td><td>@plan.CurrencyCode @plan.MonthlyPrice.ToString("N2")</td><td>@plan.CurrencyCode @plan.AnnualPrice.ToString("N2")</td><td>Buildings: @(plan.MaxBuildings?.ToString() ?? "Unlimited")<br />Users: @(plan.MaxUsers?.ToString() ?? "Unlimited")</td><td>@(plan.EnabledFeatures.Count == 0 ? "No feature modules" : string.Join(", ", plan.EnabledFeatures))</td><td>@plan.SubscriptionCount</td><td><span class="badge bg-@(plan.IsActive ? "success" : "secondary")">@(plan.IsActive ? "Active" : "Inactive")</span></td><td><form asp-action="TogglePlanStatus" method="post"><input type="hidden" name="id" value="@plan.PlanId" /><button class="btn btn-sm btn-outline-@(plan.IsActive ? "danger" : "success")" type="submit">@(plan.IsActive ? "Deactivate" : "Activate")</button></form></td></tr>
 }
 </tbody></table></div></div>

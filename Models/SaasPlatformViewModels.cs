@@ -85,11 +85,23 @@ public sealed class SaasPlanEditorVm
     /// <summary>Gets or sets the optional user limit.</summary>
     [Range(1, 1000000)]
     public int? MaxUsers { get; set; }
+    /// <summary>Gets or sets the plan feature selections.</summary>
+    public List<SaasPlanFeatureEditorVm> Features { get; set; } = new();
     /// <summary>Gets or sets the plan sort order.</summary>
     [Range(0, 100000)]
     public int SortOrder { get; set; }
 }
 
+/// <summary>One server-catalogued plan feature selection.</summary>
+public sealed class SaasPlanFeatureEditorVm
+{
+    public string FeatureKey { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Description { get; set; } = "";
+    public bool IsEnabled { get; set; }
+    [Range(0, 1000000)]
+    public int? LimitValue { get; set; }
+}
 /// <summary>Subscription plan row in the platform catalog.</summary>
 public sealed class SaasPlanListItemVm
 {
@@ -111,7 +123,8 @@ public sealed class SaasPlanListItemVm
     public int? MaxUsers { get; set; }
     /// <summary>Gets or sets whether the plan is available for new subscriptions.</summary>
     public bool IsActive { get; set; }
-    /// <summary>Gets or sets the number of subscriptions using the plan.</summary>
+    /// <summary>Gets or sets enabled feature names for display.</summary>
+    public List<string> EnabledFeatures { get; set; } = new();    /// <summary>Gets or sets the number of subscriptions using the plan.</summary>
     public int SubscriptionCount { get; set; }
 }
 

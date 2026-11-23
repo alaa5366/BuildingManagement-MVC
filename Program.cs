@@ -218,6 +218,7 @@ builder.Services.AddHostedService<TenantSubscriptionLifecycleService>();
     builder.Services.AddScoped<TenantProvisioningService>();
     builder.Services.AddScoped<TenantBillingService>();
     builder.Services.AddScoped<TenantMembershipManagementService>();
+builder.Services.AddScoped<TenantFeatureEntitlementService>();
     builder.Services.AddScoped<TenantPlatformStatusService>();
 builder.Services.AddSingleton<TenantSubscriptionAccessService>();
     builder.Services.AddSingleton<ResidentsService>();

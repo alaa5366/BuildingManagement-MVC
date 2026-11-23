@@ -114,6 +114,18 @@ public sealed class SaasPlatformController : Controller
                 IsActive = item.IsActive
             }).ToListAsync(cancellationToken);
 
+        var featureRows = await db.PlanFeatures.AsNoTracking()
+            .Where(item => item.IsEnabled)
+            .Join(db.SubscriptionPlans.AsNoTracking(), feature => feature.PlanId, plan => plan.PlanId,
+                (feature, plan) => new { plan.PlanId, feature.FeatureKey })
+            .ToListAsync(cancellationToken);
+        var featureNames = featureRows
+            .Select(item => new { item.PlanId, Name = PlanFeatureCatalog.Find(item.FeatureKey)?.Name })
+            .Where(item => item.Name != null)
+            .ToList();
+        foreach (var plan in plans)
+            plan.EnabledFeatures = featureNames.Where(item => item.PlanId == plan.PlanId)
+                .Select(item => item.Name!).OrderBy(item => item).ToList();
         var counts = await db.Subscriptions.AsNoTracking()
             .GroupBy(item => item.PlanId)
             .Select(group => new { PlanId = group.Key, Count = group.Count() })
@@ -126,7 +138,7 @@ public sealed class SaasPlatformController : Controller
 
     /// <summary>Displays the new plan form.</summary>
     [HttpGet]
-    public IActionResult CreatePlan() => View(new SaasPlanEditorVm());
+    public IActionResult CreatePlan() => View(new SaasPlanEditorVm { Features = PlanFeatureCatalog.All.Select(item => new SaasPlanFeatureEditorVm { FeatureKey = item.Key, Name = item.Name, Description = item.Description }).ToList() });
 
     /// <summary>Creates a new immutable commercial plan version.</summary>
     [HttpPost]
@@ -136,6 +148,19 @@ public sealed class SaasPlatformController : Controller
         model.Code = (model.Code ?? "").Trim().ToUpperInvariant();
         model.Name = (model.Name ?? "").Trim();
         model.CurrencyCode = (model.CurrencyCode ?? "").Trim().ToUpperInvariant();
+        // Feature keys and descriptions are server-owned; ignore client-supplied catalog metadata.
+        model.Features = PlanFeatureCatalog.All.Select(definition =>
+        {
+            var submitted = model.Features?.FirstOrDefault(item => item.FeatureKey == definition.Key);
+            return new SaasPlanFeatureEditorVm
+            {
+                FeatureKey = definition.Key,
+                Name = definition.Name,
+                Description = definition.Description,
+                IsEnabled = submitted?.IsEnabled == true,
+                LimitValue = definition.SupportsLimit ? submitted?.LimitValue : null
+            };
+        }).ToList();
         if (model.AnnualPrice > 0 && model.MonthlyPrice > 0 &&
             model.AnnualPrice > model.MonthlyPrice * 12)
             ModelState.AddModelError(nameof(model.AnnualPrice), "Annual price must not exceed twelve monthly payments.");
@@ -148,6 +173,7 @@ public sealed class SaasPlatformController : Controller
         if (!ModelState.IsValid)
             return View(model);
 
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
         var now = DateTime.UtcNow;
         var plan = new SubscriptionPlanEntity
         {
@@ -164,7 +190,16 @@ public sealed class SaasPlatformController : Controller
             CreatedAtUtc = now
         };
         db.SubscriptionPlans.Add(plan);
+        db.PlanFeatures.AddRange(model.Features.Select(item => new PlanFeatureEntity
+        {
+            PlanFeatureId = Guid.NewGuid(),
+            PlanId = plan.PlanId,
+            FeatureKey = item.FeatureKey,
+            IsEnabled = item.IsEnabled,
+            LimitValue = item.LimitValue
+        }));
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         await _audit.LogAsync("saas.plan.created", userId: CurrentActorId, userRole: "superadmin",
             metadata: new { plan.PlanId, plan.Code, plan.CurrencyCode, plan.MonthlyPrice, plan.AnnualPrice, plan.MaxBuildings, plan.MaxUsers });
         TempData["Success"] = $"Plan {plan.Code} created.";

@@ -1,4 +1,4 @@
-@model BuildingManagementMvc.Models.SaasPlanEditorVm
+﻿@model BuildingManagementMvc.Models.SaasPlanEditorVm
 @{ ViewData["Title"] = "Create subscription plan"; }
 <div class="mb-3"><a asp-action="Plans" class="text-decoration-none">← Subscription plans</a><h2 class="mt-2">Create subscription plan</h2><p class="text-muted">Prices and limits apply to newly created subscriptions. Existing subscriptions keep their price snapshot.</p></div>
 <div class="card shadow-sm"><div class="card-body">
@@ -14,7 +14,24 @@
 <div class="col-md-4"><label asp-for="MaxUsers" class="form-label">Maximum users (blank = unlimited)</label><input asp-for="MaxUsers" class="form-control" type="number" min="1" /></div>
 <div class="col-md-4"><label asp-for="SortOrder" class="form-label">Display order</label><input asp-for="SortOrder" class="form-control" type="number" min="0" /></div>
 </div>
-<div class="alert alert-info mt-3 mb-3">No default pricing is assumed. Enter the commercial prices approved by the platform owner.</div>
+<hr class="my-4" />
+<h5>Included features</h5>
+<p class="text-muted small">Feature grants are stored with the plan. Features not selected are not included.</p>
+<div class="row g-3">
+@for (var i = 0; i < Model.Features.Count; i++)
+{
+    <div class="col-md-6">
+        <div class="form-check border rounded p-3 ps-5 h-100">
+            <input type="hidden" asp-for="Features[i].FeatureKey" />
+            <input type="hidden" asp-for="Features[i].Name" />
+            <input type="hidden" asp-for="Features[i].Description" />
+            <input class="form-check-input" asp-for="Features[i].IsEnabled" />
+            <label class="form-check-label fw-semibold" asp-for="Features[i].IsEnabled">@Model.Features[i].Name</label>
+            <div class="small text-muted">@Model.Features[i].Description</div>
+        </div>
+    </div>
+}
+</div><div class="alert alert-info mt-3 mb-3">No default pricing is assumed. Enter the commercial prices approved by the platform owner.</div>
 <div class="d-flex gap-2"><button type="submit" class="btn btn-brand">Create plan</button><a asp-action="Plans" class="btn btn-outline-secondary">Cancel</a></div>
 </form></div></div>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }
