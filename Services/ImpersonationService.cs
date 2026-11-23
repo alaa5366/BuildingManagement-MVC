@@ -292,4 +292,8 @@ public class AdminBackupData
     public string ImpersonationActorTwoFactorVerified { get; set; } = "false";
     /// <summary>Security version of the original SuperAdmin actor, used to revoke nested impersonation after credential changes.</summary>
     public string ImpersonationActorSecurityStamp { get; set; } = "";
+    /// <summary>Selected tenant of the context being restored after impersonation.</summary>
+    public string TenantId { get; set; } = "";
+    /// <summary>Selected tenant of the original initiating actor for nested impersonation validation.</summary>
+    public string ImpersonationActorTenantId { get; set; } = "";
 }

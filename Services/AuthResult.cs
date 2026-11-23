@@ -16,6 +16,9 @@ public sealed class ResidentLoginScope
     public string ApartmentId { get; set; } = "";
 }
 
+/// <summary>Result of resolving the trusted tenant context for an authenticated building scope.</summary>
+public sealed record TenantSignInContext(bool Valid, Guid? TenantId);
+
 /// <summary>
 /// Outcome of a sign-in attempt: success with the identity data, or failure with a reason code.
 /// </summary>
@@ -55,6 +58,8 @@ public class AuthResult
     public bool UsesTargetIdentity { get; set; }
     /// <summary>Requires replacement of a temporary initial resident PIN before access is granted.</summary>
     public bool MustChangePin { get; set; }
+    /// <summary>Selected tenant resolved from the authenticated building scope; never supplied by the client.</summary>
+    public Guid? TenantId { get; set; }
     /// <summary>Target account security stamp for session revalidation.</summary>
     public string? SecurityStamp { get; set; }
     /// <summary>

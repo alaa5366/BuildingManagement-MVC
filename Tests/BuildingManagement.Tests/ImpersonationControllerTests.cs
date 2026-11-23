@@ -133,6 +133,7 @@ public sealed class ImpersonationControllerTests
                         new Claim(ClaimTypes.Email, "operator@example.test"),
                         new Claim(ClaimTypes.Role, role),
                         new Claim("securityStamp", stamp),
+                        new Claim("tenant_id", "44444444-4444-4444-4444-444444444444"),
                         new Claim("twoFactorVerified", "true")
                     }, "test"))
                 }
@@ -146,8 +147,37 @@ public sealed class ImpersonationControllerTests
         method.Invoke(controller, new object?[] { claims, "building-a", "apartment-a" });
 
         Assert.Equal(stamp, claims.Single(claim => claim.Type == "impersonationActorSecurityStamp").Value);
+        Assert.Equal("44444444-4444-4444-4444-444444444444", claims.Single(claim => claim.Type == "impersonationActorTenantId").Value);
     }
 
+    [Fact]
+    public void Restoring_an_impersonation_context_restores_selected_tenant_and_nested_actor_tenant()
+    {
+        var controller = new ImpersonationController(null!, null!, NullLogger<ImpersonationController>.Instance);
+        var method = typeof(ImpersonationController).GetMethod(
+            "BuildBackupClaims",
+            BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var tenantId = "55555555-5555-5555-5555-555555555555";
+        var actorTenantId = "66666666-6666-6666-6666-666666666666";
+        var backup = new AdminBackupData
+        {
+            Uid = "account-id",
+            Name = "Operator",
+            Email = "operator@example.test",
+            Role = "admin",
+            TenantId = tenantId,
+            ImpersonationActorTenantId = actorTenantId,
+            BuildingId = "building-a",
+            BuildingIds = new List<string> { "building-a" },
+            ImpersonationActorUid = "root-account",
+            ImpersonationActorRole = "admin"
+        };
+
+        var claims = (List<Claim>)method.Invoke(controller, new object?[] { backup, true })!;
+
+        Assert.Equal(tenantId, claims.Single(claim => claim.Type == "tenant_id").Value);
+        Assert.Equal(actorTenantId, claims.Single(claim => claim.Type == "impersonationActorTenantId").Value);
+    }
     [Fact]
     public void Backup_stack_refuses_a_sixth_layer_without_losing_existing_return_contexts()
     {

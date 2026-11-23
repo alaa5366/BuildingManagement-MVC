@@ -249,6 +249,9 @@ public class ImpersonationController : Controller
             ImpersonationActorSecurityStamp = User.FindFirst("impersonationActorSecurityStamp")?.Value
                 ?? User.FindFirst("legacySuperAdminSecurityStamp")?.Value
                 ?? User.FindFirst("securityStamp")?.Value ?? "",
+            TenantId = User.FindFirst("tenant_id")?.Value ?? "",
+            ImpersonationActorTenantId = User.FindFirst("impersonationActorTenantId")?.Value
+                ?? User.FindFirst("tenant_id")?.Value ?? "",
             TwoFactorVerified = User.HasClaim("twoFactorVerified", "true")
                 || User.HasClaim("impersonationActorTwoFactorVerified", "true"),
             StartedAt = DateTime.UtcNow.ToString("o")
@@ -318,6 +321,9 @@ public class ImpersonationController : Controller
         var actorTwoFactorVerified = User.HasClaim("impersonated", "true")
             ? User.FindFirst("impersonationActorTwoFactorVerified")?.Value
             : (User.HasClaim("twoFactorVerified", "true") ? "true" : "false");
+        var actorTenantId = User.HasClaim("impersonated", "true")
+            ? User.FindFirst("impersonationActorTenantId")?.Value
+            : User.FindFirst("tenant_id")?.Value;
         var actorSecurityStamp = User.HasClaim("impersonated", "true")
             ? User.FindFirst("impersonationActorSecurityStamp")?.Value
             : User.FindFirst("legacySuperAdminSecurityStamp")?.Value
@@ -335,6 +341,8 @@ public class ImpersonationController : Controller
             claims.Add(new Claim("impersonationActorTwoFactorVerified", actorTwoFactorVerified));
         if (!string.IsNullOrWhiteSpace(actorSecurityStamp))
             claims.Add(new Claim("impersonationActorSecurityStamp", actorSecurityStamp));
+        if (!string.IsNullOrWhiteSpace(actorTenantId))
+            claims.Add(new Claim("impersonationActorTenantId", actorTenantId));
 
         claims.Add(new Claim("impersonationTargetBuildingId", buildingId));
         if (!string.IsNullOrWhiteSpace(apartmentId))
@@ -359,6 +367,8 @@ public class ImpersonationController : Controller
 
         if (!string.IsNullOrWhiteSpace(backup.ImpersonationActorSecurityStamp))
             claims.Add(new Claim("securityStamp", backup.ImpersonationActorSecurityStamp));
+        if (!isSuperAdmin && Guid.TryParse(backup.TenantId, out _))
+            claims.Add(new Claim("tenant_id", backup.TenantId));
 
         if (backup.Role is "admin" or "superadmin")
             claims.Add(new Claim("twoFactorVerified", backup.TwoFactorVerified ? "true" : "false"));
@@ -389,6 +399,8 @@ public class ImpersonationController : Controller
                 claims.Add(new Claim("impersonationActorTwoFactorVerified", backup.ImpersonationActorTwoFactorVerified));
             if (!string.IsNullOrWhiteSpace(backup.ImpersonationActorSecurityStamp))
                 claims.Add(new Claim("impersonationActorSecurityStamp", backup.ImpersonationActorSecurityStamp));
+            if (Guid.TryParse(backup.ImpersonationActorTenantId, out _))
+                claims.Add(new Claim("impersonationActorTenantId", backup.ImpersonationActorTenantId));
             if (!string.IsNullOrWhiteSpace(backup.BuildingId))
                 claims.Add(new Claim("impersonationTargetBuildingId", backup.BuildingId));
         }

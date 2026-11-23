@@ -87,3 +87,12 @@ The SaaS platform schema exists, but tenant isolation is not implemented in the 
 ## Inspection boundary
 
 This review records repository evidence and risks only. No schema, application code, data, local secrets, or production settings were changed during this review.
+
+
+## 2026-11-23 — Tenant-aware sign-in and session boundary checkpoint
+
+After adding nullable `Buildings.TenantId`, target-identity sign-in now resolves the tenant exclusively from the authenticated building scope (`AuthResult.BuildingIds`) and the database. It rejects missing building records, mixed assigned/unassigned building sets, cross-tenant building scopes, suspended/inactive tenants, and accounts without an active `TenantMembership`. It never accepts a client-supplied TenantId. A `tenant_id` claim is issued only after this resolution succeeds; unassigned legacy buildings continue without the claim. Platform SuperAdmin remains tenantless/platform-scoped.
+
+`SessionRevalidator` now checks that a tenant claim matches an active tenant membership and every building in the principal belongs to that tenant. A legacy cookie without `tenant_id` is rejected as soon as any claimed building is assigned to a tenant, forcing re-authentication and preventing stale cross-tenant sessions. Impersonation preserves the initiating actor's tenant context through the encrypted backup stack, validates that actor against the tenant membership/building boundary, and includes the actor tenant in the impersonation validation cache key. Existing building/apartment role scopes and permission checks remain independent.
+
+This checkpoint does not create tenants, memberships, subscriptions or payment records, and it does not assign any existing building. The three QA databases still have 3/5/1 unassigned buildings. Runtime enforcement is therefore dormant for legacy data until a reviewed tenant-to-building assignment is provisioned.

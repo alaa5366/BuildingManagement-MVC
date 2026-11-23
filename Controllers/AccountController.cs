@@ -135,7 +135,11 @@ public class AccountController : Controller
         _throttle.Reset(throttleKey);
         if (res.MustChangePin)
             return StartPinChangeChallenge(res, vm.Phone, vm.BuildingId, vm.AptId);
-        await SignInCookieAsync(res);
+        if (!await SignInCookieAsync(res))
+        {
+            TempData["Error"] = Loc.T("Invalid_Login_Details");
+            return RedirectToAction(nameof(UnifiedLogin));
+        }
         return RedirectToAction("Index", "ResidentHome");
     }
 
@@ -818,7 +822,11 @@ public class AccountController : Controller
         }
 
         if (!string.IsNullOrWhiteSpace(throttleKey)) _throttle.Reset(throttleKey);
-        await SignInCookieAsync(result);
+        if (!await SignInCookieAsync(result))
+        {
+            TempData["Error"] = Loc.T("Invalid_Login_Details");
+            return RedirectToAction(nameof(UnifiedLogin));
+        }
         return RedirectBasedOnRole(result.Role!);
     }
 
@@ -883,7 +891,12 @@ public class AccountController : Controller
         _log.LogInformation("Two-factor verification succeeded for account {Uid}", pending.Result.Uid);
         HttpContext.Session.Remove("2fa_pending");
         _throttle.Reset(throttleKey);
-        await SignInCookieAsync(pending.Result, twoFactorVerified: true);
+        if (!await SignInCookieAsync(pending.Result, twoFactorVerified: true))
+        {
+            ClearPendingTwoFactorState();
+            TempData["Error"] = Loc.T("Invalid_Login_Details");
+            return RedirectToAction(nameof(UnifiedLogin));
+        }
         return RedirectBasedOnRole(pending.Result.Role!);
     }
 
@@ -1020,7 +1033,12 @@ public class AccountController : Controller
 
         _throttle.Reset(throttleKey);
         TempData["TwoFactorRecoveryCodes"] = System.Text.Json.JsonSerializer.Serialize(codes);
-        await SignInCookieAsync(pending.Result, twoFactorVerified: true);
+        if (!await SignInCookieAsync(pending.Result, twoFactorVerified: true))
+        {
+            ClearPendingTwoFactorState();
+            TempData["Error"] = Loc.T("Invalid_Login_Details");
+            return RedirectToAction(nameof(UnifiedLogin));
+        }
         return RedirectToAction(nameof(TwoFactorRecoveryCodes));
     }
 
@@ -1183,8 +1201,15 @@ public class AccountController : Controller
             properties);
     }
 
-    private async Task SignInCookieAsync(AuthResult res, bool twoFactorVerified = false)
+    private async Task<bool> SignInCookieAsync(AuthResult res, bool twoFactorVerified = false)
     {
+        var tenantContext = await _identityAuth.ResolveTenantSignInContextAsync(res, HttpContext.RequestAborted);
+        if (!tenantContext.Valid)
+        {
+            _log.LogWarning("Rejecting sign-in because the selected building scope has no active tenant membership for account {AccountId}", res.Uid);
+            return false;
+        }
+        res.TenantId = tenantContext.TenantId;
 
         HttpContext.Session.Clear();
 
@@ -1195,6 +1220,8 @@ public class AccountController : Controller
             new(ClaimTypes.Email, res.Email ?? ""),
             new(ClaimTypes.Role, res.Role!),
         };
+        if (res.TenantId.HasValue)
+            claims.Add(new Claim("tenant_id", res.TenantId.Value.ToString("D")));
 
         if (res.UsesTargetIdentity)
         {
@@ -1247,6 +1274,7 @@ public class AccountController : Controller
             CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(identity),
             props);
+        return true;
     }
 
     private static string MapError(string? error, string? reason = null) => error switch
@@ -1434,7 +1462,11 @@ public class AccountController : Controller
             return StartPinChangeChallenge(result, result.Phone, payload.BuildingId, payload.AptId);
         }
 
-        await SignInCookieAsync(result);
+        if (!await SignInCookieAsync(result))
+        {
+            ViewBag.Error = Loc.T("Invalid_Login_Details");
+            return View("QuickLoginError");
+        }
         _log.LogInformation("[QuickLogin] Target resident account logged in for apartment {Apt}",
             apartment.ApartmentNumber);
         return RedirectToAction("Index", "ResidentHome");

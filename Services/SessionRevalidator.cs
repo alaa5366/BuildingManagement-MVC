@@ -2,6 +2,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using BuildingManagementMvc.Data;
+using BuildingManagementMvc.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -69,7 +70,7 @@ public class SessionRevalidator
     private async Task<Result> ValidateTargetIdentitySuperAdminAsync(ClaimsPrincipal user, Guid accountId)
     {
         var email = user.FindFirst(ClaimTypes.Email)?.Value;
-        if (string.IsNullOrWhiteSpace(email) || !SuperAdminIdentityPolicy.IsEmailAllowed(email))
+        if (user.HasClaim(claim => claim.Type == "tenant_id") || string.IsNullOrWhiteSpace(email) || !SuperAdminIdentityPolicy.IsEmailAllowed(email))
             return new Result(false, null);
 
         try
@@ -116,6 +117,54 @@ public class SessionRevalidator
         }
     }
 
+    private async Task<bool> ValidateTenantScopeAsync(
+        AppDbContext db,
+        ClaimsPrincipal user,
+        Guid accountId,
+        IReadOnlyCollection<string> buildingIds)
+    {
+        try
+        {
+            var tenantValue = user.FindFirst("tenant_id")?.Value;
+            var distinctBuildingIds = buildingIds
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+
+            if (string.IsNullOrWhiteSpace(tenantValue))
+            {
+                // Legacy sessions remain valid only while every known building is still unassigned.
+                // Once a building receives a tenant, an old cookie without tenant context is revoked.
+                return !await db.Buildings.AsNoTracking()
+                    .AnyAsync(building => distinctBuildingIds.Contains(building.Id) && building.TenantId != null);
+            }
+
+            if (!Guid.TryParse(tenantValue, out var tenantId) || distinctBuildingIds.Length == 0)
+                return false;
+
+            var authorizedBuildingCount = await (
+                from building in db.Buildings.AsNoTracking()
+                join membership in db.TenantMemberships.AsNoTracking()
+                    on building.TenantId equals membership.TenantId
+                join tenant in db.Tenants.AsNoTracking()
+                    on membership.TenantId equals tenant.TenantId
+                where distinctBuildingIds.Contains(building.Id)
+                    && building.TenantId == tenantId
+                    && membership.AccountId == accountId
+                    && membership.Status == TenantMembershipStatus.Active
+                    && tenant.Status == TenantStatus.Active
+                select building.Id).Distinct().CountAsync();
+
+            return authorizedBuildingCount == distinctBuildingIds.Length;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex,
+                "[SessionRevalidator] Tenant membership/scope validation failed for account {AccountId}; rejecting session",
+                accountId);
+            return false;
+        }
+    }
     private async Task<Result> ValidateImpersonatedAsync(ClaimsPrincipal user)
     {
         var actorUid = user.FindFirst("impersonationActorUid")?.Value;
@@ -124,6 +173,7 @@ public class SessionRevalidator
         var actorPermissionsJson = user.FindFirst("impersonationActorPermissions")?.Value;
         var actorTwoFactorVerified = user.FindFirst("impersonationActorTwoFactorVerified")?.Value;
         var actorSecurityStamp = user.FindFirst("impersonationActorSecurityStamp")?.Value;
+        var actorTenantId = user.FindFirst("impersonationActorTenantId")?.Value;
         var buildingId = user.FindFirst("impersonationTargetBuildingId")?.Value;
         var apartmentId = user.FindFirst("impersonationTargetApartmentId")?.Value;
         var effectiveRole = user.FindFirst(ClaimTypes.Role)?.Value;
@@ -140,7 +190,7 @@ public class SessionRevalidator
             return new Result(false, null);
 
         var actorPermissionVersion = _permissionVersions.GetOrAdd(actorUid!, 0);
-        var cacheKey = $"sessval:imp:{actorUid}:v:{actorPermissionVersion}:{actorRole}:{buildingId}:{apartmentId ?? "-"}:{actorSecurityStamp}:{actorTwoFactorVerified}";
+        var cacheKey = $"sessval:imp:{actorUid}:v:{actorPermissionVersion}:{actorRole}:{buildingId}:{apartmentId ?? "-"}:{actorSecurityStamp}:{actorTwoFactorVerified}:{actorTenantId ?? "-"}";
         if (_cache.TryGetValue(cacheKey, out Result? cached) && cached != null)
             return cached;
 
@@ -157,6 +207,9 @@ public class SessionRevalidator
             };
             if (!string.IsNullOrWhiteSpace(actorEmail))
                 actorClaims.Add(new Claim(ClaimTypes.Email, actorEmail));
+            if (!string.IsNullOrWhiteSpace(actorTenantId))
+                actorClaims.Add(new Claim("tenant_id", actorTenantId));
+
             var actorPrincipal = new ClaimsPrincipal(new ClaimsIdentity(actorClaims, "ImpersonationValidation"));
 
             var actorResult = actorRole == "superadmin"
@@ -216,6 +269,8 @@ public class SessionRevalidator
             var claimedBuildings = user.FindAll("buildingId").Select(item => item.Value)
                 .ToHashSet(StringComparer.Ordinal);
             if (claimedBuildings.Count == 0) return new Result(false, null);
+            if (!await ValidateTenantScopeAsync(db, user, accountId, claimedBuildings))
+                return new Result(false, null);
 
             var activeBuildings = await db.UserRoleAssignments.AsNoTracking()
                 .Where(item => item.AccountId == accountId && (item.RoleKey == "admin" || item.RoleKey == "building-admin")
@@ -317,7 +372,9 @@ public class SessionRevalidator
             var activeOccupancy = await db.ApartmentOccupancies.AsNoTracking().AnyAsync(item =>
                 item.PersonId == account.PersonId && item.BuildingId == buildingId && item.ApartmentId == apartmentId
                 && item.ValidFromUtc <= now && (item.ValidToUtc == null || item.ValidToUtc > now));
-            return new Result(activeOccupancy, null);
+            if (!activeOccupancy) return new Result(false, null);
+            var tenantScopeValid = await ValidateTenantScopeAsync(db, user, accountId, new[] { buildingId });
+            return new Result(tenantScopeValid, null);
         }
         catch (Exception ex)
         {

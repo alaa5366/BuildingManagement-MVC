@@ -618,6 +618,57 @@ public sealed class IdentityAccountAuthenticationService
         return result;
     }
 
+
+    /// <summary>
+    /// Resolves the tenant from the authenticated building scope and requires an active tenant membership.
+    /// Legacy unassigned buildings remain in the pre-SaaS context; mixed or cross-tenant scopes fail closed.
+    /// </summary>
+    public async Task<TenantSignInContext> ResolveTenantSignInContextAsync(
+        AuthResult result,
+        CancellationToken cancellationToken = default)
+    {
+        if (!result.Success)
+            return new TenantSignInContext(false, null);
+        if (result.Role == "superadmin" || !result.UsesTargetIdentity)
+            return new TenantSignInContext(true, null);
+
+        var buildingIds = result.BuildingIds
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        if (buildingIds.Length == 0)
+            return new TenantSignInContext(false, null);
+
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        var buildings = await db.Buildings.AsNoTracking()
+            .Where(building => buildingIds.Contains(building.Id))
+            .Select(building => new { building.Id, building.TenantId })
+            .ToListAsync(cancellationToken);
+        if (buildings.Count != buildingIds.Length)
+            return new TenantSignInContext(false, null);
+
+        var tenantIds = buildings.Select(building => building.TenantId).Distinct().ToArray();
+        if (tenantIds.Length != 1)
+            return new TenantSignInContext(false, null);
+
+        var tenantId = tenantIds[0];
+        if (!tenantId.HasValue)
+            return new TenantSignInContext(true, null);
+
+        if (!Guid.TryParse(result.Uid, out var accountId))
+            return new TenantSignInContext(false, null);
+
+        var activeMembership = await (
+            from membership in db.TenantMemberships.AsNoTracking()
+            join tenant in db.Tenants.AsNoTracking() on membership.TenantId equals tenant.TenantId
+            where membership.AccountId == accountId
+                && membership.TenantId == tenantId.Value
+                && membership.Status == TenantMembershipStatus.Active
+                && tenant.Status == TenantStatus.Active
+            select membership.MembershipId).AnyAsync(cancellationToken);
+
+        return new TenantSignInContext(activeMembership, activeMembership ? tenantId : null);
+    }
     /// <summary>Revalidates the selected role scope, account state, and security stamp immediately before issuing a session.</summary>
     public async Task<bool> IsRoleContextStillAuthorizedAsync(
         AuthResult context, CancellationToken cancellationToken = default)
