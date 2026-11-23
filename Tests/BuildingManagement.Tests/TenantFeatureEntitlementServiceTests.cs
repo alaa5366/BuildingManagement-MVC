@@ -1,4 +1,4 @@
-using BuildingManagementMvc.Data;
+﻿using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Services;
 using Microsoft.EntityFrameworkCore;
@@ -45,7 +45,8 @@ public sealed class TenantFeatureEntitlementServiceTests
             BillingCycle = SubscriptionBillingCycle.Monthly, Status = status,
             PriceAmount = 100m, CurrencyCode = "EGP", StartedAtUtc = now,
             CurrentPeriodStartUtc = now.AddDays(-1), CurrentPeriodEndUtc = now.AddDays(29),
-            TrialStartedAtUtc = null, TrialEndsAtUtc = null, CreatedAtUtc = now
+            TrialStartedAtUtc = null, TrialEndsAtUtc = null,
+            GraceEndsAtUtc = status == SubscriptionStatus.PastDue ? now.AddDays(3) : null, CreatedAtUtc = now
         });
         db.PlanFeatures.Add(new PlanFeatureEntity
         {
@@ -95,6 +96,19 @@ public sealed class TenantFeatureEntitlementServiceTests
         Assert.Equal("UnknownFeature", result.Reason);
     }
 
+    [Fact]
+    public async Task Past_due_subscription_inside_grace_retains_read_only_feature_visibility()
+    {
+        var factory = new Factory();
+        var seed = await SeedAsync(factory, featureEnabled: true, SubscriptionStatus.PastDue);
+        var service = new TenantFeatureEntitlementService(factory);
+
+        var decision = await service.EvaluateAsync(seed.TenantId, "maintenance");
+        var enabledFeatures = await service.GetEnabledFeaturesAsync(seed.TenantId);
+
+        Assert.True(decision.Enabled);
+        Assert.Contains("maintenance", enabledFeatures);
+    }
     [Fact]
     public async Task Expired_subscription_does_not_grant_enabled_feature()
     {

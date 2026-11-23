@@ -1,4 +1,4 @@
-using BuildingManagementMvc.Data;
+﻿using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,6 +12,48 @@ public sealed class TenantFeatureEntitlementService
     /// <summary>Initializes the tenant feature entitlement evaluator.</summary>
     public TenantFeatureEntitlementService(IDbContextFactory<AppDbContext> dbFactory) => _dbFactory = dbFactory;
 
+    /// <summary>Returns all enabled feature keys for one tenant using a single subscription and feature lookup.</summary>
+    public async Task<IReadOnlySet<string>> GetEnabledFeaturesAsync(
+        Guid tenantId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        var tenantIsActive = await db.Tenants.AsNoTracking()
+            .AnyAsync(item => item.TenantId == tenantId && item.Status == TenantStatus.Active, cancellationToken);
+        if (!tenantIsActive)
+            return new HashSet<string>(StringComparer.Ordinal);
+
+        var subscription = await db.Subscriptions.AsNoTracking()
+            .Where(item => item.TenantId == tenantId)
+            .OrderByDescending(item => item.CreatedAtUtc)
+            .Select(item => new
+            {
+                item.PlanId,
+                item.Status,
+                item.CurrentPeriodEndUtc,
+                item.TrialEndsAtUtc,
+                item.GraceEndsAtUtc
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (subscription is null)
+            return new HashSet<string>(StringComparer.Ordinal);
+
+        var now = DateTime.UtcNow;
+        var active = subscription.Status switch
+        {
+            SubscriptionStatus.Trial => subscription.TrialEndsAtUtc > now,
+            SubscriptionStatus.Active => subscription.CurrentPeriodEndUtc > now,
+            SubscriptionStatus.PastDue => subscription.GraceEndsAtUtc > now,
+            _ => false
+        };
+        if (!active)
+            return new HashSet<string>(StringComparer.Ordinal);
+
+        var keys = await db.PlanFeatures.AsNoTracking()
+            .Where(item => item.PlanId == subscription.PlanId && item.IsEnabled)
+            .Select(item => item.FeatureKey)
+            .ToListAsync(cancellationToken);
+        return keys.Where(PlanFeatureCatalog.IsKnown).ToHashSet(StringComparer.Ordinal);
+    }
     /// <summary>Evaluates one known feature against the tenant's latest active subscription.</summary>
     public async Task<TenantFeatureDecision> EvaluateAsync(
         Guid tenantId, string featureKey, CancellationToken cancellationToken = default)
@@ -37,6 +79,7 @@ public sealed class TenantFeatureEntitlementService
         {
             SubscriptionStatus.Trial => subscription.TrialEndsAtUtc > now,
             SubscriptionStatus.Active => subscription.CurrentPeriodEndUtc > now,
+            SubscriptionStatus.PastDue => subscription.GraceEndsAtUtc > now,
             _ => false
         };
         if (!subscriptionActive)

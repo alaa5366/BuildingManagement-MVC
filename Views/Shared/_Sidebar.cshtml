@@ -1,4 +1,7 @@
-﻿@* =============================================================================
+﻿@using Microsoft.EntityFrameworkCore
+@inject BuildingManagementMvc.Services.TenantFeatureEntitlementService FeatureEntitlements
+@inject Microsoft.EntityFrameworkCore.IDbContextFactory<BuildingManagementMvc.Data.AppDbContext> DbFactory
+@* =============================================================================
    View:        Shared/_Sidebar
    Rendered by: shared layout or partial view (used by several controllers)
    Model:       none
@@ -9,12 +12,39 @@
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
     var userBuildingId = User.FindFirst("buildingId")?.Value;
-
     var isSuperAdmin = role == "superadmin";
     var isAdmin = role == "admin";
     var isResident = role == "resident";
+    var tenantClaim = User.FindFirst("tenant_id")?.Value;
+    System.Collections.Generic.HashSet<string>? enabledFeatures = null;
+
+    // Legacy unassigned buildings and platform SuperAdmins keep the existing unrestricted menu.
+    // Tenant contexts load the effective grants once; an assigned building without a tenant claim fails closed.
+    if (!isSuperAdmin || !string.IsNullOrWhiteSpace(tenantClaim))
+    {
+        if (Guid.TryParse(tenantClaim, out var selectedTenantId))
+        {
+            enabledFeatures = (await FeatureEntitlements.GetEnabledFeaturesAsync(
+                selectedTenantId, Context.RequestAborted)).ToHashSet(StringComparer.Ordinal);
+        }
+        else if (!string.IsNullOrWhiteSpace(tenantClaim))
+        {
+            enabledFeatures = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+        }
+        else if (!string.IsNullOrWhiteSpace(userBuildingId))
+        {
+            await using var db = await DbFactory.CreateDbContextAsync(Context.RequestAborted);
+            var assignedTenantId = await db.Buildings.AsNoTracking()
+                .Where(item => item.Id == userBuildingId)
+                .Select(item => item.TenantId)
+                .SingleOrDefaultAsync(Context.RequestAborted);
+            if (assignedTenantId.HasValue)
+                enabledFeatures = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+        }
+    }
 
     bool Has(string perm) => User.HasClaim("perm", perm);
+    bool HasFeature(string feature) => enabledFeatures is null || enabledFeatures.Contains(feature);
 
     string Active(string ctrl, string? action = null)
     {
@@ -23,7 +53,6 @@
         return "";
     }
 }
-
 <aside class="sidebar" id="appSidebar">
 
     @* ===== Brand ===== *@
@@ -88,11 +117,11 @@
                 <div class="nav-section-title">@Loc.T("Nav_Home")</div>
                 <ul class="nav-list">
                     <li><a asp-controller="ResidentHome" asp-action="Index" class="nav-link @Active("ResidentHome")"><i class="bi bi-house-door"></i><span>@Loc.T("Nav_Home")</span></a></li>
-                    <li><a asp-controller="ResidentWallet" asp-action="Index" class="nav-link @Active("ResidentWallet")"><i class="bi bi-wallet2"></i><span>@Loc.T("Nav_MyWallet")</span></a></li>
-                    <li><a asp-controller="ResidentPolls" asp-action="Index" class="nav-link @Active("ResidentPolls")"><i class="bi bi-bar-chart"></i><span>@Loc.T("Nav_Polls")</span></a></li>
-                    <li><a asp-controller="ResidentMaintenance" asp-action="Index" class="nav-link @Active("ResidentMaintenance")"><i class="bi bi-tools"></i><span>@Loc.T("Nav_Maintenance")</span></a></li>
-                    <li><a asp-controller="Notifications" asp-action="Index" class="nav-link @Active("Notifications")"><i class="bi bi-bell"></i><span>@Loc.T("Nav_Notifications")</span></a></li>
-                    <li><a asp-controller="AuditLog" asp-action="Index" class="nav-link @Active("AuditLog")"><i class="bi bi-journal-text"></i><span>@Loc.T("Nav_MyLog")</span></a></li>
+                    @if (HasFeature("wallet")) { <li><a asp-controller="ResidentWallet" asp-action="Index" class="nav-link @Active("ResidentWallet")"><i class="bi bi-wallet2"></i><span>@Loc.T("Nav_MyWallet")</span></a></li> }
+                    @if (HasFeature("polls")) { <li><a asp-controller="ResidentPolls" asp-action="Index" class="nav-link @Active("ResidentPolls")"><i class="bi bi-bar-chart"></i><span>@Loc.T("Nav_Polls")</span></a></li> }
+                    @if (HasFeature("maintenance")) { <li><a asp-controller="ResidentMaintenance" asp-action="Index" class="nav-link @Active("ResidentMaintenance")"><i class="bi bi-tools"></i><span>@Loc.T("Nav_Maintenance")</span></a></li> }
+                    @if (HasFeature("notifications")) { <li><a asp-controller="Notifications" asp-action="Index" class="nav-link @Active("Notifications")"><i class="bi bi-bell"></i><span>@Loc.T("Nav_Notifications")</span></a></li> }
+                    @if (HasFeature("audit_logs")) { <li><a asp-controller="AuditLog" asp-action="Index" class="nav-link @Active("AuditLog")"><i class="bi bi-journal-text"></i><span>@Loc.T("Nav_MyLog")</span></a></li> }
                 </ul>
             </div>
         }
@@ -107,7 +136,7 @@
                 <ul class="nav-list">
                     <li><a asp-controller="AdminHome" asp-action="Index" class="nav-link @Active("AdminHome")"><i class="bi bi-speedometer2"></i><span>@Loc.T("Nav_Home")</span></a></li>
 
-                    @if (Has("residents.manage"))
+                    @if (Has("residents.manage") && HasFeature("building_management") && HasFeature("resident_management"))
                     {
                         <li><a asp-controller="AdminApts" asp-action="Index" class="nav-link @Active("AdminApts")"><i class="bi bi-door-closed"></i><span>@Loc.T("Nav_Apts")</span></a></li>
                         <li><a asp-controller="PhoneCorrection" asp-action="Index" class="nav-link @Active("PhoneCorrection")"><i class="bi bi-telephone"></i><span>@Loc.T("Phone_Correction_Requests")</span></a></li>
@@ -116,7 +145,7 @@
             </div>
 
             @* ✅ قسم الكاميرات و DVR للأدمن *@
-            @if (Has("dvrs.manage") || Has("cameras.view"))
+            @if ((Has("dvrs.manage") || Has("cameras.view")) && HasFeature("dvr_cctv"))
             {
                 <div class="nav-section">
                     <div class="nav-section-title">@Loc.T("Nav_Cameras")</div>
@@ -147,23 +176,23 @@
             <div class="nav-section">
                 <div class="nav-section-title">@Loc.T("Finance_2")</div>
                 <ul class="nav-list">
-                    @if (Has("wallet.read"))
+                    @if (Has("wallet.read") && HasFeature("wallet"))
                     {
                         <li><a asp-controller="Wallet" asp-action="Index" class="nav-link @Active("Wallet")"><i class="bi bi-wallet2"></i><span>@Loc.T("Nav_Wallet")</span></a></li>
                     }
-                    @if (Has("expense.read"))
+                    @if (Has("expense.read") && HasFeature("expenses"))
                     {
                         <li><a asp-controller="Expenses" asp-action="Index" class="nav-link @Active("Expenses")"><i class="bi bi-receipt"></i><span>@Loc.T("Nav_Expenses")</span></a></li>
                     }
-                    @if (Has("revenue.read"))
+                    @if (Has("revenue.read") && HasFeature("revenues"))
                     {
                         <li><a asp-controller="Revenues" asp-action="Index" class="nav-link @Active("Revenues")"><i class="bi bi-cash-coin"></i><span>@Loc.T("Nav_Revenues")</span></a></li>
                     }
-                    @if (Has("categories.manage"))
+                    @if (Has("categories.manage") && HasFeature("financial_categories"))
                     {
                         <li><a asp-controller="Categories" asp-action="Index" class="nav-link @Active("Categories")"><i class="bi bi-tags"></i><span>@Loc.T("Nav_Categories")</span></a></li>
                     }
-                    @if (Has("reports.view"))
+                    @if (Has("reports.view") && HasFeature("reports"))
                     {
                         <li><a asp-controller="Reports" asp-action="Index" class="nav-link @Active("Reports")"><i class="bi bi-graph-up"></i><span>@Loc.T("Reports_3")</span></a></li>
                     }
@@ -173,16 +202,16 @@
             <div class="nav-section">
                 <div class="nav-section-title">@Loc.T("Services")</div>
                 <ul class="nav-list">
-                    @if (Has("polls.manage"))
+                    @if (Has("polls.manage") && HasFeature("polls"))
                     {
                         <li><a asp-controller="Polls" asp-action="Index" class="nav-link @Active("Polls")"><i class="bi bi-bar-chart"></i><span>@Loc.T("Nav_Polls")</span></a></li>
                     }
-                    @if (Has("maintenance.manage"))
+                    @if (Has("maintenance.manage") && HasFeature("maintenance"))
                     {
                         <li><a asp-controller="Maintenance" asp-action="Index" class="nav-link @Active("Maintenance")"><i class="bi bi-tools"></i><span>@Loc.T("Nav_Maintenance")</span></a></li>
                     }
-                    <li><a asp-controller="Notifications" asp-action="Index" class="nav-link @Active("Notifications")"><i class="bi bi-bell"></i><span>@Loc.T("Nav_Notifications")</span></a></li>
-                    @if (Has("integration.whatsapp.send"))
+                    @if (HasFeature("notifications")) { <li><a asp-controller="Notifications" asp-action="Index" class="nav-link @Active("Notifications")"><i class="bi bi-bell"></i><span>@Loc.T("Nav_Notifications")</span></a></li> }
+                    @if (Has("integration.whatsapp.send") && HasFeature("whatsapp"))
                     {
                         <li><a asp-controller="WhatsApp" asp-action="Index" class="nav-link @Active("WhatsApp")"><i class="bi bi-whatsapp"></i><span>@Loc.T("Nav_WhatsApp")</span></a></li>
                     }
@@ -192,7 +221,7 @@
             <div class="nav-section">
                 <div class="nav-section-title"><i class="bi bi-activity me-1"></i> @Loc.T("Log_Center_Eyebrow")</div>
                 <ul class="nav-list">
-                    <li><a asp-controller="AuditLog" asp-action="Index" class="nav-link @Active("AuditLog")"><i class="bi bi-shield-check"></i><span>@Loc.T("Nav_AuditLog")</span></a></li>
+                    @if (HasFeature("audit_logs")) { <li><a asp-controller="AuditLog" asp-action="Index" class="nav-link @Active("AuditLog")"><i class="bi bi-shield-check"></i><span>@Loc.T("Nav_AuditLog")</span></a></li> }
                     @if (Has("system.logs.view"))
                     {
                         <li><a asp-controller="ApplicationLogs" asp-action="Index" class="nav-link @Active("ApplicationLogs")"><i class="bi bi-terminal"></i><span>@Loc.T("Application_Logs")</span></a></li>
@@ -250,7 +279,7 @@
             <div class="nav-section">
                 <div class="nav-section-title"><i class="bi bi-activity me-1"></i> @Loc.T("Log_Center_Eyebrow")</div>
                 <ul class="nav-list">
-                    <li><a asp-controller="AuditLog" asp-action="Index" class="nav-link @Active("AuditLog")"><i class="bi bi-shield-check"></i><span>@Loc.T("Nav_AuditLog")</span></a></li>
+                    @if (HasFeature("audit_logs")) { <li><a asp-controller="AuditLog" asp-action="Index" class="nav-link @Active("AuditLog")"><i class="bi bi-shield-check"></i><span>@Loc.T("Nav_AuditLog")</span></a></li> }
                     @if (User.HasClaim("perm", "system.logs.view"))
                     {
                         <li><a asp-controller="ApplicationLogs" asp-action="Index" class="nav-link @Active("ApplicationLogs")"><i class="bi bi-terminal"></i><span>@Loc.T("Application_Logs")</span></a></li>
