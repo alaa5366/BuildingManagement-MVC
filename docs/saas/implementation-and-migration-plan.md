@@ -129,3 +129,8 @@ These are local validation resources only. MonsterASP.NET still receives one pro
 - Direct SQL/data-store access, singleton services, QR/files and background jobs remain in the Phase 0/3 review scope.
 - Backup/restore is currently database-wide/shared-folder oriented and must be split conceptually into platform disaster recovery and tenant-scoped customer operations before tenant access is enabled.
 - Phase 0 is **in progress**, not complete. No tenant runtime enforcement or first-tenant backfill has been enabled.
+
+
+## 2026-11-23 — Repository data-ownership evidence checkpoint
+
+Added `docs/saas/data-ownership-inventory-evidence.md` after reviewing the active `AppDbContext` DbSets, explicit table/view mappings in the four model-configuration files, C# raw-SQL/custom-store paths, background services, static caches, and checked-in migration SQL artifacts. The report classifies current model areas and records unresolved legacy/migration-only objects. This is a repository evidence checkpoint only: no TenantId backfill, global query filters, runtime enforcement, schema changes, data changes, or production access were performed. The next gate is read-only catalog reconciliation and data-integrity inspection on the three approved local QA databases.
