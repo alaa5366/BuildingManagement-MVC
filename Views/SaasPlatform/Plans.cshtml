@@ -1,6 +1,6 @@
 ﻿@model List<BuildingManagementMvc.Models.SaasPlanListItemVm>
 @{ ViewData["Title"] = "Subscription plans"; }
-<div class="d-flex justify-content-between align-items-center mb-3"><div><h2>Subscription plans</h2><p class="text-muted mb-0">Commercial catalog used for new tenant subscriptions</p></div><div class="d-flex gap-2"><a asp-action="Index" class="btn btn-outline-secondary">Tenants</a><a asp-action="CreatePlan" class="btn btn-brand">Create plan</a></div></div>
+<div class="d-flex justify-content-between align-items-center mb-3"><div><h2>Subscription plans</h2><p class="text-muted mb-0">Commercial catalog used for new tenant subscriptions</p><p class="small text-muted mb-0">Plans are immutable versions. Use <strong>New version</strong> to change pricing, limits or features without rewriting existing subscription history.</p></div><div class="d-flex gap-2"><a asp-action="Index" class="btn btn-outline-secondary">Tenants</a><a asp-action="CreatePlan" class="btn btn-brand">Create plan</a></div></div>
 @if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
 <div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
 <thead><tr><th>Plan</th><th>Monthly</th><th>Annual</th><th>Limits</th><th>Features</th><th>Subscriptions</th><th>Status</th><th></th></tr></thead><tbody>
