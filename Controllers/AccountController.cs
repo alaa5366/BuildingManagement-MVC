@@ -1340,6 +1340,7 @@ public class AccountController : Controller
     [HttpGet]
     [AllowAnonymous]
     [EnableRateLimiting("lookup")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> GetFloors(string buildingId)
     {
         if (string.IsNullOrWhiteSpace(buildingId))
@@ -1371,6 +1372,7 @@ public class AccountController : Controller
     [HttpGet]
     [AllowAnonymous]
     [EnableRateLimiting("lookup")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> GetApartments(string buildingId, string floorId)
     {
         if (string.IsNullOrWhiteSpace(buildingId) || string.IsNullOrWhiteSpace(floorId))
@@ -1387,7 +1389,7 @@ public class AccountController : Controller
             {
                 id = a.Id,
                 number = a.Number,
-                label = Loc.T("Apartment_N", a.Number) + (string.IsNullOrWhiteSpace(a.Label) ? "" : $" — {a.Label}")
+                label = Loc.T("Apartment_N", a.Number)
             })
             .ToList();
 

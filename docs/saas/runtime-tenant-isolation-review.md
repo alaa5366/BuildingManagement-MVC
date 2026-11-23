@@ -1,4 +1,4 @@
-﻿# SaaS Runtime Tenant-Isolation Review
+# SaaS Runtime Tenant-Isolation Review
 
 **Status:** Repository inspection only; no tenant runtime behavior has been changed.
 **Branch:** `feature/saas-single-db-tenant-foundation`
@@ -191,3 +191,10 @@ The SQL Server integration project now contains real-provider tests for (1) stal
 - `InvoiceService` uses parameterized `FromSqlInterpolated` with `BuildingId`, `ApartmentId` and `MonthKey`, and its invoice lookup is protected by a serializable transaction. `ResidentsService`'s dynamic SQL repoints canonical account foreign-key references using code-owned table/column identifiers and parameterized account IDs; it is a global identity-maintenance operation and must remain platform-only. These findings narrow the raw-SQL review but do not replace call-site authorization tests.
 - CCTV now uses an authenticated MVC HLS proxy: `GetHlsUrl` returns an application URL, and every playlist/segment request rechecks the caller role, building claim and `dvr_cctv` entitlement. Playlist URI references are rewritten to the application proxy and path traversal/absolute paths are rejected. Unit tests cover the HLS resource path policy. This reduces copied-link bypass through the application, but the raw MediaMTX origin must still be firewalled to the application network (otherwise a client who discovers the origin can bypass MVC). The proxy has not yet been exercised against a live MediaMTX server/real playlist in this environment; that end-to-end validation remains a production gate. `MediaAccessSessions` remains a legacy revocation table and is not currently used for proxy authorization because each HLS request is authenticated afresh.
 
+
+
+## Public login and correction lookup privacy (2026-11-24)
+Anonymous login/correction workflows still require building/floor/apartment selection. The public responses are now minimized: building names and apartment labels are not rendered/exposed, apartment lookup returns apartment numbers only, and lookup endpoints send no-store cache headers while retaining the configured lookup rate limit. This is data minimization, not authentication; building identifiers and floor/apartment numbers remain discoverable by design to support sign-in. Do not include resident names, phone numbers, occupancy status or tenant identifiers in these anonymous lookup responses. A future invitation/code-based discovery flow could remove broad enumeration entirely.
+
+## Resident wallet receipt privacy
+Legacy wallet receipt images are uploaded to Cloudinary as ordinary image assets and the resulting secure URL is persisted in receipt metadata. Possession of that URL may permit access outside application authorization. Existing audit-log visibility checks reduce link disclosure inside the app but do not make the CDN asset private. Do not claim end-to-end private receipt delivery until existing legacy assets are migrated to authenticated/private storage and all wallet/audit views use an authorization-checked download endpoint. This requires a separate migration and retention-safe rollout; no assets were deleted or changed in this review.

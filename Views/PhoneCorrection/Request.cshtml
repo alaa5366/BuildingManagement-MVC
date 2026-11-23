@@ -15,7 +15,7 @@
         <label class="form-label">العمارة</label>
         <select class="form-select mb-3" name="buildingId" id="buildingId" required>
             <option value="">اختر العمارة</option>
-            @foreach (var b in buildings) { <option value="@b.Id">@b.BuildingNumber — @b.Name</option> }
+            @foreach (var b in buildings) { <option value="@b.Id">@b.BuildingNumber</option> }
         </select>
         <label class="form-label">الدور</label>
         <select class="form-select mb-3" id="floorId" required disabled><option value="">اختر العمارة أولاً</option></select>
