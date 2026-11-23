@@ -33,6 +33,9 @@ public sealed class SaasModelConfigurationTests
         var subscription = AssertTable<SubscriptionEntity>(model, "Subscriptions");
         Assert.Contains(subscription.GetKeys(), key =>
             key.Properties.Select(property => property.Name).SequenceEqual(new[] { "SubscriptionId", "TenantId" }));
+        Assert.Contains(subscription.GetIndexes(), index => index.IsUnique &&
+            index.Properties.Select(property => property.Name).SequenceEqual(new[] { "TenantId" }) &&
+            index.GetFilter() == "[Status] IN (0, 1, 2, 3)");
 
         var license = AssertTable<LicenseEntity>(model, "Licenses");
         Assert.Contains(license.GetForeignKeys(), foreignKey =>
@@ -41,6 +44,8 @@ public sealed class SaasModelConfigurationTests
         var payment = AssertTable<ManualPaymentEntity>(model, "ManualPayments");
         Assert.Contains(payment.GetForeignKeys(), foreignKey =>
             foreignKey.Properties.Select(property => property.Name).SequenceEqual(new[] { "SubscriptionId", "TenantId" }));
+        Assert.Contains(payment.GetIndexes(), index => index.IsUnique &&
+            index.Properties.Select(property => property.Name).SequenceEqual(new[] { "TenantId", "ExternalReference" }));
 
         AssertTable<SubscriptionPlanEntity>(model, "SubscriptionPlans");
         AssertTable<PlanFeatureEntity>(model, "PlanFeatures");
