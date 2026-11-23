@@ -85,6 +85,59 @@ public sealed class PlanFeatureAuthorizationFilterTests
     }
 
     [Fact]
+    public async Task Tenant_claim_cannot_access_a_building_assigned_to_another_tenant()
+    {
+        var factory = new Factory();
+        var assignedTenantId = Guid.NewGuid();
+        await using (var db = factory.CreateDbContext())
+        {
+            db.Buildings.Add(new BuildingEntity
+            {
+                Id = "foreign-building", BuildingNumber = "4", Name = "Foreign",
+                DataVersion = "1", TenantId = assignedTenantId
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var filter = new PlanFeatureAuthorizationFilter(
+            "maintenance", new TenantFeatureEntitlementService(factory), factory);
+        var context = Context(new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim("buildingId", "foreign-building"),
+            new Claim("tenant_id", Guid.NewGuid().ToString("D")),
+            new Claim(ClaimTypes.Role, "admin")
+        }, "test")));
+
+        await filter.OnAuthorizationAsync(context);
+
+        Assert.IsType<ForbidResult>(context.Result);
+    }
+    [Fact]
+    public async Task Platform_superadmin_with_building_scope_and_without_tenant_context_keeps_platform_access()
+    {
+        var factory = new Factory();
+        await using (var db = factory.CreateDbContext())
+        {
+            db.Buildings.Add(new BuildingEntity
+            {
+                Id = "platform-selected-building", BuildingNumber = "3", Name = "Selected",
+                DataVersion = "1", TenantId = Guid.NewGuid()
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var filter = new PlanFeatureAuthorizationFilter(
+            "maintenance", new TenantFeatureEntitlementService(factory), factory);
+        var context = Context(new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim("buildingId", "platform-selected-building"), new Claim(ClaimTypes.Role, "superadmin")
+        }, "test")));
+
+        await filter.OnAuthorizationAsync(context);
+
+        Assert.Null(context.Result);
+    }
+    [Fact]
     public async Task Platform_superadmin_without_building_scope_keeps_platform_access()
     {
         var factory = new Factory();

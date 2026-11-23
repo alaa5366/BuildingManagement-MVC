@@ -1,4 +1,5 @@
-﻿using BuildingManagementMvc.Services;
+using BuildingManagementMvc.Attributes;
+using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
@@ -14,6 +15,7 @@ namespace BuildingManagementMvc.Controllers;
 /// <remarks>
 /// Access: any signed-in user (roles are checked per action).
 /// </remarks>
+[PlanFeature("presence")]
 [Authorize]
 public class PresenceController : Controller
 {

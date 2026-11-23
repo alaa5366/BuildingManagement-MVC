@@ -1,4 +1,5 @@
-﻿using BuildingManagementMvc.Models;
+using BuildingManagementMvc.Attributes;
+using BuildingManagementMvc.Models;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -43,6 +44,7 @@ public class InvoiceController : Controller
     /// <remarks>
     /// HTTP GET.
     /// </remarks>
+    [PlanFeature("invoices")]
     [HttpGet]
     public async Task<IActionResult> Download(string? aptId, string? month)
     {
@@ -93,6 +95,7 @@ public class InvoiceController : Controller
     }
 
     /// <summary>Displays the QR code for the same immutable monthly invoice.</summary>
+    [PlanFeature("invoices")]
     [HttpGet]
     public async Task<IActionResult> Qr(string? aptId, string? month)
     {
@@ -147,6 +150,7 @@ public class InvoiceController : Controller
     }
 
     /// <summary>Opens a prefilled WhatsApp message so the building administrator can notify the resident about the issued invoice.</summary>
+    [PlanFeature("whatsapp")]
     [HttpGet]
     public async Task<IActionResult> WhatsApp(string aptId, string? month)
     {

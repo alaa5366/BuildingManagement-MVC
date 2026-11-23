@@ -17,6 +17,7 @@ namespace BuildingManagementMvc.Controllers;
 /// <remarks>
 /// Access: requires one of the roles <c>admin,superadmin</c>.
 /// </remarks>
+[PlanFeature("resident_management")]
 [Authorize(Roles = "admin,superadmin")]
 [AdminPermission(AdminPermissions.ManageResidents)]
 public class AdminResidentsController : Controller

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BuildingManagementMvc.Attributes;
 
 /// <summary>Applies a server-catalogued subscription feature requirement to a controller or action.</summary>
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false, Inherited = true)]
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true, Inherited = true)]
 public sealed class PlanFeatureAttribute : TypeFilterAttribute
 {
     /// <summary>Initializes a feature requirement using a stable server-owned feature key.</summary>
@@ -39,16 +39,19 @@ public sealed class PlanFeatureAuthorizationFilter : IAsyncAuthorizationFilter
     {
         var user = context.HttpContext.User;
         var buildingId = user.FindFirst("buildingId")?.Value;
+        var tenantClaim = user.FindFirst("tenant_id")?.Value;
+
+        // Platform SuperAdmins operating outside an explicit tenant context retain platform-wide access.
+        // When they deliberately enter a tenant context, the same tenant entitlement check applies.
+        if (user.IsInRole("superadmin") && string.IsNullOrWhiteSpace(tenantClaim))
+            return;
+
         if (string.IsNullOrWhiteSpace(buildingId))
         {
-            // Platform SuperAdmins retain platform-wide oversight; tenant users must have a building scope.
-            if (user.IsInRole("superadmin"))
-                return;
             context.Result = new ForbidResult();
             return;
         }
 
-        var tenantClaim = user.FindFirst("tenant_id")?.Value;
         Guid tenantId;
         if (string.IsNullOrWhiteSpace(tenantClaim))
         {
@@ -71,6 +74,21 @@ public sealed class PlanFeatureAuthorizationFilter : IAsyncAuthorizationFilter
         {
             context.Result = new ForbidResult();
             return;
+        }
+
+        // A signed tenant claim is not sufficient on its own: prove that the selected
+        // building is currently assigned to that same tenant before evaluating entitlements.
+        await using (var db = await _dbFactory.CreateDbContextAsync(context.HttpContext.RequestAborted))
+        {
+            var assignedTenantId = await db.Buildings.AsNoTracking()
+                .Where(item => item.Id == buildingId)
+                .Select(item => item.TenantId)
+                .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+            if (assignedTenantId != tenantId)
+            {
+                context.Result = new ForbidResult();
+                return;
+            }
         }
 
         var decision = await _entitlements.EvaluateAsync(

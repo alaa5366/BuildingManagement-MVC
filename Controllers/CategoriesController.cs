@@ -1,4 +1,4 @@
-﻿using BuildingManagementMvc.Attributes;
+using BuildingManagementMvc.Attributes;
 using BuildingManagementMvc.Models;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -17,6 +17,7 @@ namespace BuildingManagementMvc.Controllers;
 /// <remarks>
 /// Access: requires one of the roles <c>superadmin,admin</c>.
 /// </remarks>
+[BuildingManagementMvc.Attributes.PlanFeature("financial_categories")]
 [Authorize(Roles = "superadmin,admin")]
 [HasPermission(AdminPermissions.ManageCategories)]
 public class CategoriesController : Controller

@@ -1,6 +1,6 @@
 ﻿@model BuildingManagementMvc.Models.SaasPlanEditorVm
-@{ ViewData["Title"] = "Create subscription plan"; }
-<div class="mb-3"><a asp-action="Plans" class="text-decoration-none">← Subscription plans</a><h2 class="mt-2">Create subscription plan</h2><p class="text-muted">Prices and limits apply to newly created subscriptions. Existing subscriptions keep their price snapshot.</p></div>
+@{ ViewData["Title"] = "Create subscription plan version"; }
+<div class="mb-3"><a asp-action="Plans" class="text-decoration-none">← Subscription plans</a><h2 class="mt-2">Create subscription plan version</h2><p class="text-muted">This creates a separate plan version for future subscriptions. Existing subscriptions keep their current plan and price snapshot.</p></div>
 <div class="card shadow-sm"><div class="card-body">
 <form asp-action="CreatePlan" method="post">
 <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
@@ -32,6 +32,6 @@
     </div>
 }
 </div><div class="alert alert-info mt-3 mb-3">No default pricing is assumed. Enter the commercial prices approved by the platform owner.</div>
-<div class="d-flex gap-2"><button type="submit" class="btn btn-brand">Create plan</button><a asp-action="Plans" class="btn btn-outline-secondary">Cancel</a></div>
+<div class="d-flex gap-2"><button type="submit" class="btn btn-brand">Save new plan version</button><a asp-action="Plans" class="btn btn-outline-secondary">Cancel</a></div>
 </form></div></div>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

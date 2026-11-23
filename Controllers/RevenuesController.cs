@@ -1,4 +1,4 @@
-﻿﻿using System.Security.Claims;
+﻿using System.Security.Claims;
 using BuildingManagementMvc.Attributes;
 using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Models;
@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace BuildingManagementMvc.Controllers;
 
 /// <summary>RevenuesController coordinates the corresponding application functionality.</summary>
+[BuildingManagementMvc.Attributes.PlanFeature("revenues")]
 [Authorize(Roles = "admin")]
 [AdminPermission("revenue.read")]
 public class RevenuesController : Controller

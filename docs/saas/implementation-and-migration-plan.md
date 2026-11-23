@@ -276,3 +276,34 @@ Expanded the plan catalog to cover the other implemented tenant-facing business 
 Platform-only capabilities (global backup/restore, platform logs/health, SuperAdmin account governance, impersonation, global settings, language administration, database maintenance/sync and SaaS billing/plan administration) are not commercial tenant feature toggles. The existing `BackupController` is SuperAdmin-only and global-oriented; it must not be sold as a tenant backup feature until tenant-isolated backup/restore is implemented and validated. Anonymous QR confirmation endpoints are not protected by tenant feature filters; only authenticated tenant QR management is a candidate for the QR entitlement.
 
 The catalog additions do not yet mean every listed module is fully enforced. Each controller/action must be reviewed for building/tenant context and gated safely; legacy unassigned buildings must remain compatible. This inventory is the baseline for the remaining entitlement enforcement work.
+## Tenant plan-feature enforcement inventory (2026-11-23)
+
+The server-owned plan catalog contains 16 commercial feature keys. The current MVC enforcement coverage is:
+
+| Feature key | Enforced entry points | Scope notes |
+| --- | --- | --- |
+| `building_management` | `AdminAptsController` | Apartment/floor administration for a selected building; platform building creation and tenant assignment remain SuperAdmin operations. |
+| `resident_management` | `AdminResidentsController`, `AdminAptsController` | Resident records and apartment-linked resident workflows. |
+| `maintenance` | `MaintenanceController`, `ResidentMaintenanceController` | Admin and resident maintenance workflows. |
+| `polls` | `PollsController`, `ResidentPollsController` | Admin and resident poll workflows. |
+| `wallet` | `WalletController`, `ResidentWalletController` | Admin and resident wallet workflows. |
+| `expenses` | `ExpensesController` | Building-scoped expense workflows. |
+| `revenues` | `RevenuesController` | Building-scoped revenue workflows. |
+| `financial_categories` | `CategoriesController` | Building-scoped category configuration; platform SuperAdmin remains a platform operator. |
+| `invoices` | `InvoiceController.Download`, `InvoiceController.Qr` | Signed public invoice verification is intentionally not gated. |
+| `whatsapp` | `WhatsAppController`, invoice WhatsApp action, notification Compose/Publish | WhatsApp-specific workflows require both the relevant module context and existing permission checks. |
+| `notifications` | `NotificationsController` | In-app notification inbox and read-state workflows. |
+| `qr_access` | `QrController`, `QrImageController` | Authenticated QR management/generation; anonymous signed QR access confirmation remains a separate public workflow. |
+| `dvr_cctv` | `DvrsController`, `CamerasController` | DVR devices, cameras and video-stream configuration. |
+| `presence` | `PresenceController` | Authenticated heartbeat endpoint. |
+| `reports` | `ReportsController` | Tenant report workflows. |
+| `audit_logs` | `AuditLogController` | Tenant business audit-log interface. |
+
+The authorization filter now verifies that a signed `tenant_id` claim matches the selected building's persisted `TenantId` before evaluating plan entitlements. Platform SuperAdmins operating outside an explicit tenant context retain platform access; explicit tenant-context requests are checked against the tenant's plan. Legacy buildings with no tenant assignment remain unaffected by SaaS plan gates. Multiple feature requirements can be applied to one controller/action.
+
+Important remaining boundaries:
+- Tenant-side building creation and assignment are not yet self-service; provisioning and assignment remain platform-controlled. Do not interpret `building_management` as a completed tenant building-provisioning workflow.
+- `QrAccessController` anonymous token confirmation and `InvoiceController.Verify` remain public only through their existing signed-token/signature validation; they are intentionally not blocked by authenticated plan filters.
+- Global backup/restore, platform application logs, system health, identity governance, impersonation, platform settings and SaaS administration remain platform-only and are not tenant plan features.
+- A plan can be copied into a separate new version from the Plans page. This avoids silently changing entitlements or price snapshots for tenants already subscribed to the source plan. New versions are available for future provisioning; reassignment of existing tenants is a separate controlled workflow.
+- This inventory is controller-entry-point coverage, not proof that every raw SQL, background job, file path, backup or integration is tenant-isolated. The broader ownership inventory and SQL Server cross-instance integration validation remain open work.

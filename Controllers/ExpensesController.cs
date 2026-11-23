@@ -1,4 +1,4 @@
-﻿﻿using System.Security.Claims;
+﻿using System.Security.Claims;
 using BuildingManagementMvc.Attributes;
 using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Models;
@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace BuildingManagementMvc.Controllers;
 
 /// <summary>ExpensesController coordinates the corresponding application controller actions.</summary>
+[BuildingManagementMvc.Attributes.PlanFeature("expenses")]
 [Authorize(Roles = "admin")]
 [AdminPermission("expense.read")]
 public class ExpensesController : Controller

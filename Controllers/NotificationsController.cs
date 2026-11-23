@@ -8,6 +8,7 @@ using System.Security.Claims;
 namespace BuildingManagementMvc.Controllers;
 
 /// <summary>NotificationsController coordinates the corresponding application controller actions.</summary>
+[BuildingManagementMvc.Attributes.PlanFeature("notifications")]
 [Authorize(Roles = "admin,resident")]
 public class NotificationsController : Controller
 {
@@ -50,6 +51,7 @@ public class NotificationsController : Controller
     }
 
     /// <summary>Prepares a notification for publication.</summary>
+    [PlanFeature("whatsapp")]
     [HttpGet]
     [AdminPermission("integration.whatsapp.send")]
     public async Task<IActionResult> Compose()
@@ -61,6 +63,7 @@ public class NotificationsController : Controller
     }
 
     /// <summary>Publishes the prepared notification.</summary>
+    [PlanFeature("whatsapp")]
     [HttpPost]
     [AdminPermission("integration.whatsapp.send")]
     [ValidateAntiForgeryToken]

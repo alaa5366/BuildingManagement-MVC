@@ -1,4 +1,5 @@
-﻿﻿using BuildingManagementMvc.Services;
+﻿using BuildingManagementMvc.Attributes;
+﻿using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,6 +13,7 @@ namespace BuildingManagementMvc.Controllers;
 /// <remarks>
 /// Access: requires one of the roles <c>admin,superadmin</c>.
 /// </remarks>
+[PlanFeature("qr_access")]
 [Authorize(Roles = "admin,superadmin")]
 public class QrImageController : Controller
 {

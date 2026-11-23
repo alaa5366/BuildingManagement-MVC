@@ -140,6 +140,53 @@ public sealed class SaasPlatformController : Controller
     [HttpGet]
     public IActionResult CreatePlan() => View(new SaasPlanEditorVm { Features = PlanFeatureCatalog.All.Select(item => new SaasPlanFeatureEditorVm { FeatureKey = item.Key, Name = item.Name, Description = item.Description }).ToList() });
 
+    /// <summary>Starts a new plan version by copying an existing plan without changing current subscribers.</summary>
+    [HttpGet]
+    public async Task<IActionResult> ClonePlan(Guid id, CancellationToken cancellationToken)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        var plan = await db.SubscriptionPlans.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.PlanId == id, cancellationToken);
+        if (plan is null) return NotFound();
+
+        var stem = plan.Code.Length > 27 ? plan.Code[..27] : plan.Code;
+        var candidate = $"{stem}-V2";
+        var version = 2;
+        while (await db.SubscriptionPlans.AsNoTracking().AnyAsync(item => item.Code == candidate, cancellationToken))
+        {
+            version++;
+            var suffix = $"-V{version}";
+            var availableStem = plan.Code.Length > 32 - suffix.Length ? plan.Code[..(32 - suffix.Length)] : plan.Code;
+            candidate = availableStem + suffix;
+        }
+
+        var features = await db.PlanFeatures.AsNoTracking()
+            .Where(item => item.PlanId == id)
+            .ToDictionaryAsync(item => item.FeatureKey, cancellationToken);
+        var model = new SaasPlanEditorVm
+        {
+            Code = candidate,
+            Name = plan.Name.Length > 90 ? plan.Name[..90] + " (copy)" : plan.Name + " (copy)",
+            CurrencyCode = plan.CurrencyCode,
+            MonthlyPrice = plan.MonthlyPrice,
+            AnnualPrice = plan.AnnualPrice,
+            MaxBuildings = plan.MaxBuildings,
+            MaxUsers = plan.MaxUsers,
+            SortOrder = plan.SortOrder,
+            Features = PlanFeatureCatalog.All.Select(definition => new SaasPlanFeatureEditorVm
+            {
+                FeatureKey = definition.Key,
+                Name = definition.Name,
+                Description = definition.Description,
+                IsEnabled = features.TryGetValue(definition.Key, out var feature) && feature.IsEnabled,
+                LimitValue = definition.SupportsLimit && features.TryGetValue(definition.Key, out feature)
+                    ? feature.LimitValue : null
+            }).ToList()
+        };
+
+        ViewBag.SourcePlan = plan.Code;
+        return View("CreatePlan", model);
+    }
     /// <summary>Creates a new immutable commercial plan version.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]

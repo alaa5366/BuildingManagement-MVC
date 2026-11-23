@@ -1,4 +1,4 @@
-using BuildingManagementMvc.Attributes;
+﻿using BuildingManagementMvc.Attributes;
 using BuildingManagementMvc.Models;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -16,6 +16,8 @@ namespace BuildingManagementMvc.Controllers;
 /// <remarks>
 /// Access: requires one of the roles <c>admin</c>.
 /// </remarks>
+[PlanFeature("building_management")]
+[PlanFeature("resident_management")]
 [Authorize(Roles = "admin")]
 [AdminPermission(AdminPermissions.ManageResidents)]
 public class AdminAptsController : Controller
