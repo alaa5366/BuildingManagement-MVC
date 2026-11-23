@@ -93,6 +93,8 @@ internal static class SaasModelConfiguration
             e.HasOne<SubscriptionPlanEntity>().WithMany().HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.NoAction);
             e.HasAlternateKey(x => new { x.SubscriptionId, x.TenantId }).HasName("UQ_Subscriptions_Id_Tenant");
             e.HasIndex(x => new { x.TenantId, x.Status, x.CurrentPeriodEndUtc }).HasDatabaseName("IX_Subscriptions_Tenant_Status_End");
+            e.HasIndex(x => x.TenantId).IsUnique().HasDatabaseName("UX_Subscriptions_Tenant_Open")
+                .HasFilter("[Status] IN (0, 1, 2, 3)");
         });
 
         mb.Entity<LicenseEntity>(e =>
@@ -142,6 +144,9 @@ internal static class SaasModelConfiguration
             e.HasOne<UserAccountEntity>().WithMany().HasForeignKey(x => x.ReviewedByAccountId).OnDelete(DeleteBehavior.NoAction);
             e.HasIndex(x => new { x.TenantId, x.Status, x.SubmittedAtUtc }).HasDatabaseName("IX_ManualPayments_Tenant_Status_Submitted");
             e.HasIndex(x => x.ExternalReference).HasDatabaseName("IX_ManualPayments_ExternalReference")
+                .HasFilter("[ExternalReference] IS NOT NULL");
+            e.HasIndex(x => new { x.TenantId, x.ExternalReference }).IsUnique()
+                .HasDatabaseName("UX_ManualPayments_Tenant_ExternalReference")
                 .HasFilter("[ExternalReference] IS NOT NULL");
         });
 
