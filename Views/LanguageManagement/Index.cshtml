@@ -16,7 +16,7 @@
             </form></div></div>
         }
         <div class="col-xl-3 col-md-6"><div class="border rounded p-3 h-100"><strong>@Loc.T("LanguageAdmin_AddLanguage")</strong><form asp-action="SaveLanguage" method="post" class="mt-2">@Html.AntiForgeryToken()
-            <input class="form-control mb-2" name="culture" placeholder="@Loc.T("LanguageAdmin_CulturePlaceholder")" required/><input class="form-control mb-2" name="englishName" placeholder="English name" required/><input class="form-control mb-2" name="nativeName" placeholder="الاسم المحلي" required/>
+            <input class="form-control mb-2" name="culture" placeholder="@Loc.T("LanguageAdmin_CulturePlaceholder")" required/><input class="form-control mb-2" name="englishName" placeholder="@Loc.T("LanguageAdmin_EnglishName")" required/><input class="form-control mb-2" name="nativeName" placeholder="@Loc.T("LanguageAdmin_NativeName")" required/>
             <select class="form-select mb-2" name="direction"><option>LTR</option><option>RTL</option></select><input class="form-control mb-2" name="fallback" placeholder="@Loc.T("LanguageAdmin_FallbackOptional")"/><input class="form-control mb-2" name="flag" placeholder="🇪🇸"/><input type="hidden" name="enabled" value="true"/><input type="hidden" name="isDefault" value="false"/><input type="hidden" name="sortOrder" value="50"/><button class="btn btn-primary">@Loc.T("LanguageAdmin_AddLanguage")</button>
         </form></div></div>
         </div>
