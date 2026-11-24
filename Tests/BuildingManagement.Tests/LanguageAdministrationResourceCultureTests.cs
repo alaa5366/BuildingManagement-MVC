@@ -149,8 +149,7 @@ public sealed class LanguageAdministrationResourceCultureTests
     public void ResourceScan_DoesNotPromoteCorruptedResourceValue()
     {
         const string corrupted = "ظ„ط§ ظٹظ…ظƒظ†";
-        Assert.Equal(corrupted,
-            LanguageAdministrationService.ResolveResourceScanValue("Sample_Key", null, corrupted));
+        Assert.Null(LanguageAdministrationService.ResolveResourceScanValue("Sample_Key", null, corrupted));
     }
 
     [Fact]
