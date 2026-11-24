@@ -5246,4 +5246,58 @@
   <data name="Settings_Api_Key" xml:space="preserve"><value>مفتاح API</value></data>
   <data name="Settings_Feature_Flags" xml:space="preserve"><value>مفاتيح تفعيل المزايا</value></data>
   <data name="Settings_Qr_Access" xml:space="preserve"><value>الوصول عبر QR</value></data>
+  <data name="PlanFeature_building_management" xml:space="preserve"><value>إدارة المباني والشقق</value></data>
+  <data name="PlanFeatureDescription_building_management" xml:space="preserve"><value>إدارة المباني والطوابق والشقق والإشغالات.</value></data>
+  <data name="PlanFeature_resident_management" xml:space="preserve"><value>إدارة السكان</value></data>
+  <data name="PlanFeatureDescription_resident_management" xml:space="preserve"><value>سجلات السكان وإنشاء الحسابات وربطهم بالشقق.</value></data>
+  <data name="PlanFeature_building_settings" xml:space="preserve"><value>إعدادات المبنى</value></data>
+  <data name="PlanFeatureDescription_building_settings" xml:space="preserve"><value>إعدادات التشغيل والمالية وسير العمل الخاصة بكل مبنى.</value></data>
+  <data name="PlanFeature_maintenance" xml:space="preserve"><value>طلبات الصيانة</value></data>
+  <data name="PlanFeatureDescription_maintenance" xml:space="preserve"><value>إجراءات طلبات الصيانة ومتابعتها للسكان والمسؤولين.</value></data>
+  <data name="PlanFeature_polls" xml:space="preserve"><value>استطلاعات وتصويت</value></data>
+  <data name="PlanFeatureDescription_polls" xml:space="preserve"><value>استطلاعات المبنى والتصويت وعرض النتائج.</value></data>
+  <data name="PlanFeature_wallet" xml:space="preserve"><value>محفظة السكان</value></data>
+  <data name="PlanFeatureDescription_wallet" xml:space="preserve"><value>محفظة السكان والإيداعات والخدمات المالية الذاتية.</value></data>
+  <data name="PlanFeature_expenses" xml:space="preserve"><value>إدارة المصروفات</value></data>
+  <data name="PlanFeatureDescription_expenses" xml:space="preserve"><value>مصروفات المبنى وسجلات التكاليف الدورية.</value></data>
+  <data name="PlanFeature_revenues" xml:space="preserve"><value>إدارة الإيرادات</value></data>
+  <data name="PlanFeatureDescription_revenues" xml:space="preserve"><value>إيرادات المبنى وسجلات التحصيل.</value></data>
+  <data name="PlanFeature_financial_categories" xml:space="preserve"><value>التصنيفات المالية</value></data>
+  <data name="PlanFeatureDescription_financial_categories" xml:space="preserve"><value>تصنيفات المصروفات والإيرادات وإعداداتها.</value></data>
+  <data name="PlanFeature_invoices" xml:space="preserve"><value>الفواتير</value></data>
+  <data name="PlanFeatureDescription_invoices" xml:space="preserve"><value>إنشاء فواتير السكان والمبنى وتنزيلها.</value></data>
+  <data name="PlanFeature_whatsapp" xml:space="preserve"><value>إشعارات WhatsApp</value></data>
+  <data name="PlanFeatureDescription_whatsapp" xml:space="preserve"><value>تكامل رسائل وإشعارات WhatsApp.</value></data>
+  <data name="PlanFeature_notifications" xml:space="preserve"><value>إشعارات داخل التطبيق</value></data>
+  <data name="PlanFeatureDescription_notifications" xml:space="preserve"><value>مركز إشعارات السكان والمسؤولين.</value></data>
+  <data name="PlanFeature_qr_access" xml:space="preserve"><value>الوصول عبر QR</value></data>
+  <data name="PlanFeatureDescription_qr_access" xml:space="preserve"><value>إجراءات دخول السكان والزوار باستخدام QR.</value></data>
+  <data name="PlanFeature_dvr_cctv" xml:space="preserve"><value>أجهزة DVR وكاميرات المراقبة</value></data>
+  <data name="PlanFeatureDescription_dvr_cctv" xml:space="preserve"><value>إدارة أجهزة DVR وإعداد الكاميرات وبث الفيديو المباشر.</value></data>
+  <data name="PlanFeature_presence" xml:space="preserve"><value>الحضور والنشاط</value></data>
+  <data name="PlanFeatureDescription_presence" xml:space="preserve"><value>متابعة حضور المستخدمين الموثقين وحالة نشاطهم.</value></data>
+  <data name="PlanFeature_reports" xml:space="preserve"><value>التقارير المتقدمة</value></data>
+  <data name="PlanFeatureDescription_reports" xml:space="preserve"><value>التقارير التشغيلية والمالية وتصدير البيانات.</value></data>
+  <data name="PlanFeature_audit_logs" xml:space="preserve"><value>مركز سجل التدقيق</value></data>
+  <data name="PlanFeatureDescription_audit_logs" xml:space="preserve"><value>سجل تدقيق أنشطة العميل وأدوات المراجعة ضمن نطاقه.</value></data>
+  <data name="Platform_Tenant_Status_Active" xml:space="preserve"><value>نشط</value></data>
+  <data name="Platform_Tenant_Status_Suspended" xml:space="preserve"><value>موقوف</value></data>
+  <data name="Platform_Tenant_Status_Archived" xml:space="preserve"><value>مؤرشف</value></data>
+  <data name="Platform_Membership_Status_Active" xml:space="preserve"><value>نشط</value></data>
+  <data name="Platform_Membership_Status_Suspended" xml:space="preserve"><value>موقوف</value></data>
+  <data name="Platform_Membership_Status_Revoked" xml:space="preserve"><value>ملغاة</value></data>
+  <data name="Platform_Subscription_Status_Trial" xml:space="preserve"><value>تجريبي</value></data>
+  <data name="Platform_Subscription_Status_Active" xml:space="preserve"><value>نشط</value></data>
+  <data name="Platform_Subscription_Status_PastDue" xml:space="preserve"><value>متأخر السداد</value></data>
+  <data name="Platform_Subscription_Status_Expired" xml:space="preserve"><value>منتهي</value></data>
+  <data name="Platform_Subscription_Status_Cancelled" xml:space="preserve"><value>ملغي</value></data>
+  <data name="Platform_Subscription_Status_Suspended" xml:space="preserve"><value>موقوف</value></data>
+  <data name="Platform_Suspend_Tenant_Confirm" xml:space="preserve"><value>هل تريد إيقاف هذا العميل؟</value></data>
+  <data name="Platform_Reactivate_Tenant_Confirm" xml:space="preserve"><value>هل تريد إعادة تنشيط هذا العميل؟</value></data>
+  <data name="Platform_Save" xml:space="preserve"><value>حفظ</value></data>
+  <data name="Platform_Suspend" xml:space="preserve"><value>إيقاف</value></data>
+  <data name="Tenant_Role_Owner" xml:space="preserve"><value>مالك</value></data>
+  <data name="Tenant_Role_Administrator" xml:space="preserve"><value>مسؤول</value></data>
+  <data name="Tenant_Role_BillingManager" xml:space="preserve"><value>مسؤول الفوترة</value></data>
+  <data name="Tenant_Role_Viewer" xml:space="preserve"><value>مشاهد</value></data>
 </root>
