@@ -152,4 +152,43 @@ public sealed class PlanFeatureAuthorizationFilterTests
 
         Assert.Null(context.Result);
     }
+    [Fact]
+    public async Task Tenant_feature_route_building_id_must_match_signed_building_scope()
+    {
+        var factory = new Factory();
+        var filter = new PlanFeatureAuthorizationFilter(
+            "maintenance", new TenantFeatureEntitlementService(factory), factory);
+        var context = Context(new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim("buildingId", "trusted-building"),
+            new Claim("tenant_id", Guid.NewGuid().ToString("D")),
+            new Claim(ClaimTypes.Role, "admin")
+        }, "test")));
+        context.RouteData.Values["buildingId"] = "foreign-building";
+
+        await filter.OnAuthorizationAsync(context);
+
+        Assert.IsType<ForbidResult>(context.Result);
+    }
+
+    [Fact]
+    public async Task Tenant_feature_query_building_id_must_match_signed_building_scope()
+    {
+        var factory = new Factory();
+        var filter = new PlanFeatureAuthorizationFilter(
+            "maintenance", new TenantFeatureEntitlementService(factory), factory);
+        var context = Context(new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim("buildingId", "trusted-building"),
+            new Claim("tenant_id", Guid.NewGuid().ToString("D")),
+            new Claim(ClaimTypes.Role, "admin")
+        }, "test")));
+        context.HttpContext.Request.QueryString = new QueryString("?buildingId=foreign-building");
+
+        await filter.OnAuthorizationAsync(context);
+
+        Assert.IsType<ForbidResult>(context.Result);
+    }
+
+
 }
