@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BuildingManagementMvc.Controllers;
 // ============================================================
-//  LanguageController	   تغيير اللغة (ar/en/fr/de)
+//  LanguageController	   Change the UI language using the enabled language catalog
 // ============================================================
 /// <summary>
 /// Changes the UI language by writing the culture cookie.
@@ -36,7 +36,8 @@ public class LanguageController : Controller
             .FirstOrDefaultAsync(ct);
         var value = requestedCulture ?? BuildingManagementMvc.Services.LanguageAdministrationService.GetDefaultCulture();
         if (!await db.Languages.AsNoTracking().AnyAsync(x => x.CultureCode == value && x.IsEnabled, ct))
-            value = await db.Languages.AsNoTracking().Where(x => x.IsEnabled && x.IsDefault)
+            value = await db.Languages.AsNoTracking().Where(x => x.IsEnabled)
+                .OrderByDescending(x => x.IsDefault).ThenBy(x => x.SortOrder)
                 .Select(x => x.CultureCode).FirstOrDefaultAsync(ct) ?? "en";
 
         var cookieValue = CookieRequestCultureProvider.MakeCookieValue(
