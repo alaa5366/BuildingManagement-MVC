@@ -77,7 +77,9 @@ public sealed class LanguageManagementController : Controller
                 TempData["Error"]=BuildingManagementMvc.Loc.T("LanguageAdmin_InvalidCsv");
                 return RedirectToAction(nameof(Index));
             }
-            rows.Add(new TranslationImportRow(fields[0],fields[1],fields[2],fields[3],fields[4],RestoreCsvCell(fields[5])));
+            rows.Add(new TranslationImportRow(
+                RestoreCsvCell(fields[0]), RestoreCsvCell(fields[1]), RestoreCsvCell(fields[2]),
+                RestoreCsvCell(fields[3]), RestoreCsvCell(fields[4]), RestoreCsvCell(fields[5])));
         }
 
         var count=await _service.ImportTranslationsAsync(rows,actor,ct);
@@ -89,6 +91,11 @@ public sealed class LanguageManagementController : Controller
     internal static string RestoreCsvCell(string value)
     {
         if (value.Length < 2 || value[0] != '\'') return value;
+        var first = value[1];
+        var firstCategory = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(first);
+        if (char.IsControl(first) || firstCategory == System.Globalization.UnicodeCategory.Format)
+            return value[1..];
+
         var index = 1;
         while (index < value.Length)
         {
