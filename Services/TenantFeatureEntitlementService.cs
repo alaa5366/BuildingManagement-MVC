@@ -55,7 +55,7 @@ public sealed class TenantFeatureEntitlementService
 
         var subscription = await db.Subscriptions.AsNoTracking()
             .Where(item => item.TenantId == tenantId)
-            .OrderByDescending(item => item.CreatedAtUtc)
+            .OrderByDescending(item => item.CreatedAtUtc).ThenByDescending(item => item.SubscriptionId)
             .Select(item => new
             {
                 item.PlanId,
@@ -100,7 +100,7 @@ public sealed class TenantFeatureEntitlementService
 
         var subscription = await db.Subscriptions.AsNoTracking()
             .Where(item => item.TenantId == tenantId)
-            .OrderByDescending(item => item.CreatedAtUtc)
+            .OrderByDescending(item => item.CreatedAtUtc).ThenByDescending(item => item.SubscriptionId)
             .FirstOrDefaultAsync(cancellationToken);
         if (subscription is null)
             return new(false, "SubscriptionMissing", null);
