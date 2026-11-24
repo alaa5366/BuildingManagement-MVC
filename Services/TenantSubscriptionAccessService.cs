@@ -46,7 +46,7 @@ public sealed class TenantSubscriptionAccessService
 
         var subscription = await db.Subscriptions.AsNoTracking()
              .Where(item => item.TenantId == tenantId)
-            .OrderByDescending(item => item.CreatedAtUtc)
+            .OrderByDescending(item => item.CreatedAtUtc).ThenByDescending(item => item.SubscriptionId)
             .FirstOrDefaultAsync(cancellationToken);
         if (subscription is null)
             return Cache(new TenantSubscriptionAccessDecision(true, "SubscriptionMissing", null));
