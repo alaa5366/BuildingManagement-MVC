@@ -40,7 +40,11 @@ public sealed class LanguageAdministrationResourceCultureTests
     [Fact]
     public void EnglishCultureCoverage_IncludesNeutralEnglishResources()
     {
-        Assert.NotNull(Loc.GetExactCultureResourceValue("Name1", "en"));
+        // This key is a real application resource in Shared.resx and is intentionally
+        // absent from Shared.en.resx, so English must resolve it from the neutral set.
+        Assert.Equal(
+            "Email or phone number is required",
+            Loc.GetExactCultureResourceValue("Validation_IdentifierRequired", "en"));
     }
 
     [Fact]
