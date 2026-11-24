@@ -35,7 +35,7 @@ public sealed class SharedErrorPageTests
     {
         var controller = CreateController();
 
-        var result = controller.StatusCode(statusCode);
+        var result = controller.HttpStatusCodePage(statusCode);
 
         Assert.IsType<ViewResult>(result);
         Assert.Equal("StatusCode", Assert.IsType<ViewResult>(result).ViewName);
@@ -47,7 +47,7 @@ public sealed class SharedErrorPageTests
     {
         var controller = CreateController();
 
-        controller.StatusCode(302);
+        controller.HttpStatusCodePage(302);
 
         Assert.Equal(StatusCodes.Status500InternalServerError, controller.Response.StatusCode);
     }
