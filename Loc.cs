@@ -28,12 +28,17 @@ public static class Loc
     /// <summary>
     /// Returns the t.
     /// </summary>
+    internal static bool IsUsableRuntimeTranslation(string key, string? value) =>
+        !string.IsNullOrWhiteSpace(value) &&
+        !string.Equals(value.Trim(), key, StringComparison.OrdinalIgnoreCase) &&
+        !MojibakePattern.IsMatch(value);
+
     public static string T(string key)
     {
         try
         {
             var dynamicValue = BuildingManagementMvc.Services.LanguageAdministrationService.GetRuntime(key, CultureInfo.CurrentUICulture.Name);
-            if (!string.IsNullOrWhiteSpace(dynamicValue) && !string.Equals(dynamicValue.Trim(), key, StringComparison.OrdinalIgnoreCase) && !MojibakePattern.IsMatch(dynamicValue)) return dynamicValue;
+            if (IsUsableRuntimeTranslation(key, dynamicValue)) return dynamicValue!;
             return Rm.GetString(key, CultureInfo.CurrentUICulture) ?? key;
         }
         catch (MissingManifestResourceException)
