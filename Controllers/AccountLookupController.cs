@@ -40,7 +40,7 @@ public sealed class AccountLookupController : Controller
         var term = (q ?? string.Empty).Trim();
         if (term.Length < 2) return Json(new { items = Array.Empty<object>(), page = 1, hasMore = false });
 
-        page = Math.Max(1, page);
+        page = Math.Clamp(page, 1, 10_000);
         pageSize = Math.Clamp(pageSize, 1, 50);
         term = term[..Math.Min(term.Length, 128)];
 

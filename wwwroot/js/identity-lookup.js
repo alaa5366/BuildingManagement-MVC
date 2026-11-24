@@ -118,6 +118,8 @@
         p.value.value = "";
         p.search.required = root.dataset.required === "true";
         clearTimeout(root._lookupDebounce);
+        root._lookupAbort?.abort();
+        root._lookupAbort = null;
         const query = event.target.value;
         if (query.trim().length < minLength) {
             p.results.hidden = true;
@@ -139,6 +141,9 @@
         if (result) {
             const root = rootOf(result);
             const p = parts(root);
+            clearTimeout(root._lookupDebounce);
+            root._lookupAbort?.abort();
+            root._lookupAbort = null;
             p.value.value = result.dataset.lookupId;
             p.search.value = result.dataset.lookupLabel;
             p.search.required = false;
@@ -168,6 +173,9 @@
         if (clear) {
             const root = rootOf(clear);
             const p = parts(root);
+            clearTimeout(root._lookupDebounce);
+            root._lookupAbort?.abort();
+            root._lookupAbort = null;
             p.value.value = "";
             p.search.value = "";
             p.search.required = root.dataset.required === "true";
