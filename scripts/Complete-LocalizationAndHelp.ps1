@@ -382,6 +382,7 @@ Tenant_Role_Owner|Owner|مالك|Propriétaire|Eigentümer
 Tenant_Role_Administrator|Administrator|مسؤول|Administrateur|Administrator
 Tenant_Role_BillingManager|Billing manager|مسؤول الفوترة|Responsable de facturation|Abrechnungsmanager
 Tenant_Role_Viewer|Viewer|مشاهد|Lecteur|Betrachter
+Platform_Current_Period_End|Current period ends (UTC)|نهاية الفترة الحالية (UTC)|Fin de la période en cours (UTC)|Ende des aktuellen Zeitraums (UTC)
 '@ | ConvertFrom-Csv -Delimiter '|' -Header Key,En,Ar,Fr,De
 $arabicFixRows = @'
 Mfa_Setup_Title|إعداد المصادقة الثنائية
