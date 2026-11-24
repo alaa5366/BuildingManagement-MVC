@@ -19,15 +19,17 @@ namespace BuildingManagementMvc.Controllers;
 public class QrAccessController : Controller
 {
     private readonly QrAuthService _qrAuth;
+    private readonly IdentityAccountAuthenticationService _identityAuth;
     private readonly QrTokenStoreService _qrStore;
     private readonly TargetQrService _targetQr;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="QrAccessController"/> class.
     /// </summary>
-    public QrAccessController(QrAuthService qrAuth, QrTokenStoreService qrStore, TargetQrService targetQr)
+    public QrAccessController(QrAuthService qrAuth, QrTokenStoreService qrStore, TargetQrService targetQr,
+        IdentityAccountAuthenticationService identityAuth)
     {
-        _qrAuth = qrAuth; _qrStore = qrStore; _targetQr = targetQr;
+        _qrAuth = qrAuth; _qrStore = qrStore; _targetQr = targetQr; _identityAuth = identityAuth;
     }
 
     /// <summary>
@@ -83,6 +85,34 @@ public class QrAccessController : Controller
             return View("AccessDenied");
         }
 
+        // Resolve a real canonical resident account. Never issue a synthetic qr-{ApartmentId}
+        // identity: SessionRevalidator requires the target account, security stamp, occupancy
+        // and scoped resident grant to remain active after the cookie is issued.
+        var resident = await _identityAuth.AuthenticateResidentWithQuickQrAsync(
+            apartment.BuildingId, apartment.ApartmentId, requirePinChange: false,
+            cancellationToken: HttpContext.RequestAborted);
+        if (!resident.Success || !resident.UsesTargetIdentity || resident.Role != "resident" ||
+            !Guid.TryParse(resident.Uid, out _) || string.IsNullOrWhiteSpace(resident.SecurityStamp))
+        {
+            ViewBag.Error = Loc.T("Could_Not_Log_In_With_This");
+            return View("AccessDenied");
+        }
+        resident.ApartmentNumber = apartment.ApartmentNumber;
+
+        var tenantContext = await _identityAuth.ResolveTenantSignInContextAsync(
+            resident, HttpContext.RequestAborted);
+        if (!tenantContext.Valid)
+        {
+            ViewBag.Error = Loc.T("Could_Not_Log_In_With_This");
+            return View("AccessDenied");
+        }
+        resident.TenantId = tenantContext.TenantId;
+        if (!await _identityAuth.IsRoleContextStillAuthorizedAsync(resident, HttpContext.RequestAborted))
+        {
+            ViewBag.Error = Loc.T("Could_Not_Log_In_With_This");
+            return View("AccessDenied");
+        }
+
         // The final compare-and-set remains the authority for one-time use.
         var (allowed, storeReason, bld, apt) = await _qrStore.CheckAndUseTokenAsync(payload.Uid);
         if (!allowed || !string.Equals(bld, apartment.BuildingId, StringComparison.Ordinal) ||
@@ -92,15 +122,32 @@ public class QrAccessController : Controller
             return View("AccessDenied");
         }
 
+        // Revalidate immediately after token consumption to close the account/occupancy
+        // revocation window between the preview and the final one-time use.
+        if (!await _identityAuth.IsRoleContextStillAuthorizedAsync(resident, HttpContext.RequestAborted))
+        {
+            ViewBag.Error = Loc.T("Could_Not_Log_In_With_This");
+            return View("AccessDenied");
+        }
+
+        HttpContext.Session.Clear();
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, "qr-" + apartment.ApartmentId),
-            new(ClaimTypes.Name, string.IsNullOrWhiteSpace(apartment.Owner) ? Loc.T("Apartment_N", apartment.ApartmentNumber) : apartment.Owner),
+            new(ClaimTypes.NameIdentifier, resident.Uid!),
+            new(ClaimTypes.Name, resident.Name ?? ""),
+            new(ClaimTypes.Email, resident.Email ?? ""),
             new(ClaimTypes.Role, "resident"),
+            new("targetIdentityAccount", "true"),
+            new("securityStamp", resident.SecurityStamp!),
             new("buildingId", apartment.BuildingId),
             new("apartmentId", apartment.ApartmentId),
             new("apartmentNumber", apartment.ApartmentNumber.ToString())
         };
+        if (resident.TenantId.HasValue)
+            claims.Add(new Claim("tenant_id", resident.TenantId.Value.ToString("D")));
+        foreach (var permission in BuildingManagementMvc.Models.AdminPermissions.ResidentBasic)
+            claims.Add(new Claim("perm", permission));
+
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
         return RedirectToAction("Index", "ResidentHome");
