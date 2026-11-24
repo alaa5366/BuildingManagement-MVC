@@ -58,12 +58,13 @@ public sealed class AccountLookupController : Controller
             if (!isSuperAdmin)
             {
                 var scopedBuildingId = buildingId!;
-                var occupancyScope = db.ApartmentOccupancies.Where(occupancy =>
-                    occupancy.PersonId == person.PersonId && occupancy.BuildingId == scopedBuildingId);
-                if (purpose != "resident-registration")
-                    occupancyScope = occupancyScope.Where(occupancy =>
-                        occupancy.ValidFromUtc <= now && (occupancy.ValidToUtc == null || occupancy.ValidToUtc > now));
-                people = people.Where(person => occupancyScope.Any());
+                var includeHistoricalOccupancies = purpose == "resident-registration";
+                people = people.Where(person => db.ApartmentOccupancies.Any(occupancy =>
+                    occupancy.PersonId == person.PersonId
+                    && occupancy.BuildingId == scopedBuildingId
+                    && (includeHistoricalOccupancies
+                        || (occupancy.ValidFromUtc <= now
+                            && (occupancy.ValidToUtc == null || occupancy.ValidToUtc > now)))));
             }
 
             if (Guid.TryParse(term, out var personId))
