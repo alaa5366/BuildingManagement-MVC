@@ -56,6 +56,7 @@ public sealed class SharedErrorPageTests
     [InlineData("BuildingNotAssignedToTenant", "هذه العمارة غير مخصصة حاليًا لاشتراك العميل. يرجى التواصل مع مسؤول المنصة.")]
     [InlineData("FeatureNotIncluded", "هذه الخاصية غير متاحة ضمن الباقة الحالية أو لم يتم تفعيلها لهذا الاشتراك.")]
     [InlineData("SubscriptionUnavailable", "لا يوجد اشتراك نشط يسمح باستخدام هذه الخاصية حاليًا. راجع حالة الاشتراك والفوترة.")]
+    [InlineData("ApartmentUnavailable", "لا يمكن عرض التصويتات أو المشاركة فيها لأن الشقة مغلقة أو غير مفعّلة حاليًا. يُرجى مراجعة إدارة العمارة.")]
     public void AccessDenied_explains_the_specific_access_reason(string reason, string expectedMessage)
     {
         var controller = CreateController();
