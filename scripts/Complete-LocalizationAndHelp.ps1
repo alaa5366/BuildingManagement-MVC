@@ -327,6 +327,61 @@ Settings_Cloud_Name|Cloud name|اسم السحابة|Nom du cloud|Cloud-Name
 Settings_Api_Key|API key|مفتاح API|Clé API|API-Schlüssel
 Settings_Feature_Flags|Feature flags|مفاتيح تفعيل المزايا|Indicateurs de fonctionnalités|Funktionsschalter
 Settings_Qr_Access|QR access|الوصول عبر QR|Accès par QR|QR-Zugriff
+
+PlanFeature_building_management|Buildings and apartments|إدارة المباني والشقق|Gestion des immeubles et appartements|Gebäude- und Wohnungsverwaltung
+PlanFeatureDescription_building_management|Building, floor, apartment and occupancy administration.|إدارة المباني والطوابق والشقق والإشغالات.|Administration des immeubles, étages, appartements et occupations.|Verwaltung von Gebäuden, Etagen, Wohnungen und Belegungen.
+PlanFeature_resident_management|Resident management|إدارة السكان|Gestion des résidents|Bewohnerverwaltung
+PlanFeatureDescription_resident_management|Resident records, account provisioning and apartment assignments.|سجلات السكان وإنشاء الحسابات وربطهم بالشقق.|Dossiers des résidents, création de comptes et affectation aux appartements.|Bewohnerdaten, Kontoeinrichtung und Wohnungszuweisungen.
+PlanFeature_building_settings|Building settings|إعدادات المبنى|Paramètres de l’immeuble|Gebäudeeinstellungen
+PlanFeatureDescription_building_settings|Building-specific operational, financial and workflow configuration.|إعدادات التشغيل والمالية وسير العمل الخاصة بكل مبنى.|Configuration opérationnelle, financière et des processus propre à chaque immeuble.|Gebäudeindividuelle Betriebs-, Finanz- und Workflow-Einstellungen.
+PlanFeature_maintenance|Maintenance requests|طلبات الصيانة|Demandes de maintenance|Wartungsanfragen
+PlanFeatureDescription_maintenance|Resident and administrator maintenance workflows.|إجراءات طلبات الصيانة ومتابعتها للسكان والمسؤولين.|Processus de maintenance pour les résidents et les administrateurs.|Wartungsabläufe für Bewohner und Administratoren.
+PlanFeature_polls|Polls and voting|استطلاعات وتصويت|Sondages et votes|Umfragen und Abstimmungen
+PlanFeatureDescription_polls|Building polls, voting and results.|استطلاعات المبنى والتصويت وعرض النتائج.|Sondages de l’immeuble, votes et résultats.|Gebäudeumfragen, Abstimmungen und Ergebnisse.
+PlanFeature_wallet|Resident wallet|محفظة السكان|Portefeuille des résidents|Bewohner-Wallet
+PlanFeatureDescription_wallet|Resident wallet, deposits and financial self-service.|محفظة السكان والإيداعات والخدمات المالية الذاتية.|Portefeuille des résidents, dépôts et services financiers en libre-service.|Bewohner-Wallet, Einzahlungen und finanzielle Selbstbedienung.
+PlanFeature_expenses|Expense management|إدارة المصروفات|Gestion des dépenses|Ausgabenverwaltung
+PlanFeatureDescription_expenses|Building expenses and recurring cost records.|مصروفات المبنى وسجلات التكاليف الدورية.|Dépenses de l’immeuble et enregistrement des coûts récurrents.|Gebäudeausgaben und wiederkehrende Kostenaufzeichnungen.
+PlanFeature_revenues|Revenue management|إدارة الإيرادات|Gestion des recettes|Einnahmenverwaltung
+PlanFeatureDescription_revenues|Building revenue and collection records.|إيرادات المبنى وسجلات التحصيل.|Recettes de l’immeuble et enregistrement des encaissements.|Gebäudeeinnahmen und Zahlungseingänge.
+PlanFeature_financial_categories|Financial categories|التصنيفات المالية|Catégories financières|Finanzkategorien
+PlanFeatureDescription_financial_categories|Expense and revenue categories and configuration.|تصنيفات المصروفات والإيرادات وإعداداتها.|Catégories de dépenses et de recettes et leur configuration.|Kategorien und Konfiguration von Ausgaben und Einnahmen.
+PlanFeature_invoices|Invoices|الفواتير|Factures|Rechnungen
+PlanFeatureDescription_invoices|Resident and building invoice generation and downloads.|إنشاء فواتير السكان والمبنى وتنزيلها.|Génération et téléchargement des factures des résidents et de l’immeuble.|Erstellung und Download von Bewohner- und Gebäuderechnungen.
+PlanFeature_whatsapp|WhatsApp notifications|إشعارات WhatsApp|Notifications WhatsApp|WhatsApp-Benachrichtigungen
+PlanFeatureDescription_whatsapp|WhatsApp messaging and notification integration.|تكامل رسائل وإشعارات WhatsApp.|Intégration des messages et notifications WhatsApp.|Integration von WhatsApp-Nachrichten und Benachrichtigungen.
+PlanFeature_notifications|In-app notifications|إشعارات داخل التطبيق|Notifications dans l’application|In-App-Benachrichtigungen
+PlanFeatureDescription_notifications|Resident and administrator notification center.|مركز إشعارات السكان والمسؤولين.|Centre de notifications des résidents et administrateurs.|Benachrichtigungszentrale für Bewohner und Administratoren.
+PlanFeature_qr_access|QR access|الوصول عبر QR|Accès par QR|QR-Zugriff
+PlanFeatureDescription_qr_access|QR-based resident and visitor access workflows.|إجراءات دخول السكان والزوار باستخدام QR.|Processus d’accès des résidents et visiteurs par QR.|QR-basierte Zugangsabläufe für Bewohner und Besucher.
+PlanFeature_dvr_cctv|DVR and CCTV cameras|أجهزة DVR وكاميرات المراقبة|DVR et caméras de vidéosurveillance|DVR- und Überwachungskameras
+PlanFeatureDescription_dvr_cctv|DVR device management, camera configuration and live video streaming.|إدارة أجهزة DVR وإعداد الكاميرات وبث الفيديو المباشر.|Gestion des DVR, configuration des caméras et diffusion vidéo en direct.|Verwaltung von DVR-Geräten, Kamerakonfiguration und Live-Videostreaming.
+PlanFeature_presence|Presence and activity|الحضور والنشاط|Présence et activité|Anwesenheit und Aktivität
+PlanFeatureDescription_presence|Authenticated user presence and activity status.|متابعة حضور المستخدمين الموثقين وحالة نشاطهم.|Suivi de la présence des utilisateurs authentifiés et de leur activité.|Erfassung der Präsenz authentifizierter Benutzer und ihres Aktivitätsstatus.
+PlanFeature_reports|Advanced reports|التقارير المتقدمة|Rapports avancés|Erweiterte Berichte
+PlanFeatureDescription_reports|Operational and financial reporting and exports.|التقارير التشغيلية والمالية وتصدير البيانات.|Rapports opérationnels et financiers et exportation des données.|Betriebswirtschaftliche und finanzielle Berichte sowie Datenexporte.
+PlanFeature_audit_logs|Audit log center|مركز سجل التدقيق|Centre des journaux d’audit|Audit-Protokollzentrum
+PlanFeatureDescription_audit_logs|Tenant-scoped business audit history and review tools.|سجل تدقيق أنشطة العميل وأدوات المراجعة ضمن نطاقه.|Historique d’audit métier du client et outils de consultation dédiés.|Mandantenbezogene Geschäftsaudit-Historie und Prüfwerkzeuge.
+Platform_Tenant_Status_Active|Active|نشط|Actif|Aktiv
+Platform_Tenant_Status_Suspended|Suspended|موقوف|Suspendu|Gesperrt
+Platform_Tenant_Status_Archived|Archived|مؤرشف|Archivé|Archiviert
+Platform_Membership_Status_Active|Active|نشط|Actif|Aktiv
+Platform_Membership_Status_Suspended|Suspended|موقوف|Suspendu|Gesperrt
+Platform_Membership_Status_Revoked|Revoked|ملغاة|Révoqué|Widerrufen
+Platform_Subscription_Status_Trial|Trial|تجريبي|Essai|Testphase
+Platform_Subscription_Status_Active|Active|نشط|Actif|Aktiv
+Platform_Subscription_Status_PastDue|Past due|متأخر السداد|En retard de paiement|Überfällig
+Platform_Subscription_Status_Expired|Expired|منتهي|Expiré|Abgelaufen
+Platform_Subscription_Status_Cancelled|Cancelled|ملغي|Annulé|Gekündigt
+Platform_Subscription_Status_Suspended|Suspended|موقوف|Suspendu|Gesperrt
+Platform_Suspend_Tenant_Confirm|Suspend this tenant?|هل تريد إيقاف هذا العميل؟|Suspendre ce client ?|Diesen Mandanten sperren?
+Platform_Reactivate_Tenant_Confirm|Reactivate this tenant?|هل تريد إعادة تنشيط هذا العميل؟|Réactiver ce client ?|Diesen Mandanten reaktivieren?
+Platform_Save|Save|حفظ|Enregistrer|Speichern
+Platform_Suspend|Suspend|إيقاف|Suspendre|Sperren
+Tenant_Role_Owner|Owner|مالك|Propriétaire|Eigentümer
+Tenant_Role_Administrator|Administrator|مسؤول|Administrateur|Administrator
+Tenant_Role_BillingManager|Billing manager|مسؤول الفوترة|Responsable de facturation|Abrechnungsmanager
+Tenant_Role_Viewer|Viewer|مشاهد|Lecteur|Betrachter
 '@ | ConvertFrom-Csv -Delimiter '|' -Header Key,En,Ar,Fr,De
 $arabicFixRows = @'
 Mfa_Setup_Title|إعداد المصادقة الثنائية
