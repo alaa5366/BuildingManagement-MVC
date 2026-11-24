@@ -50,22 +50,84 @@ public sealed class LanguageManagementController : Controller
         if(User.HasClaim("impersonated","true")) return Forbid();
         var actor=User.FindFirstValue(ClaimTypes.NameIdentifier); if(string.IsNullOrWhiteSpace(actor)) return Forbid();
         if(file==null||file.Length==0||file.Length>5*1024*1024){TempData["Error"]=BuildingManagementMvc.Loc.T("LanguageAdmin_InvalidCsv");return RedirectToAction(nameof(Index));}
+
         using var reader=new StreamReader(file.OpenReadStream(),System.Text.Encoding.UTF8,true);
-        var rows=new List<TranslationImportRow>(); var lineNumber=0;
-        while(await reader.ReadLineAsync(ct) is string line){lineNumber++;if(lineNumber==1||string.IsNullOrWhiteSpace(line))continue;
-            var fields=ParseCsvLine(line);if(fields.Count!=6)continue;
-            rows.Add(new TranslationImportRow(fields[0],fields[1],fields[2],fields[3],fields[4],fields[5]));
-            if(rows.Count>=5000) break;
+        List<List<string>> parsed;
+        try { parsed = ParseCsv(await reader.ReadToEndAsync(ct)); }
+        catch (FormatException)
+        {
+            TempData["Error"]=BuildingManagementMvc.Loc.T("LanguageAdmin_InvalidCsv");
+            return RedirectToAction(nameof(Index));
         }
+
+        var expectedHeader = new[] { "Key", "Category", "SourceGroup", "Description", "Culture", "Value" };
+        if (parsed.Count < 2 || parsed[0].Count != expectedHeader.Length
+            || !parsed[0].SequenceEqual(expectedHeader, StringComparer.OrdinalIgnoreCase))
+        {
+            TempData["Error"]=BuildingManagementMvc.Loc.T("LanguageAdmin_InvalidCsv");
+            return RedirectToAction(nameof(Index));
+        }
+
+        var rows=new List<TranslationImportRow>();
+        foreach (var fields in parsed.Skip(1))
+        {
+            if (fields.All(string.IsNullOrWhiteSpace)) continue;
+            if (fields.Count != 6)
+            {
+                TempData["Error"]=BuildingManagementMvc.Loc.T("LanguageAdmin_InvalidCsv");
+                return RedirectToAction(nameof(Index));
+            }
+            rows.Add(new TranslationImportRow(fields[0],fields[1],fields[2],fields[3],fields[4],fields[5]));
+        }
+
         var count=await _service.ImportTranslationsAsync(rows,actor,ct);
-        TempData["Message"]=BuildingManagementMvc.Loc.T("LanguageAdmin_ImportCompleted", count); return RedirectToAction(nameof(Index));
+        TempData["Message"]=BuildingManagementMvc.Loc.T("LanguageAdmin_ImportCompleted", count);
+        return RedirectToAction(nameof(Index));
     }
 
-    private static List<string> ParseCsvLine(string line)
+    /// <summary>Parses RFC-style quoted CSV fields, including commas and newlines inside quoted values.</summary>
+    internal static List<List<string>> ParseCsv(string csv)
     {
-        var result=new List<string>();var value=new System.Text.StringBuilder();var quoted=false;
-        for(var i=0;i<line.Length;i++){var ch=line[i];if(ch=='\"'){if(quoted&&i+1<line.Length&&line[i+1]=='\"'){value.Append('\"');i++;}else quoted=!quoted;}else if(ch==','&&!quoted){result.Add(value.ToString());value.Clear();}else value.Append(ch);}
-        result.Add(value.ToString());return result;
+        var rows = new List<List<string>>();
+        var fields = new List<string>();
+        var field = new System.Text.StringBuilder();
+        var quoted = false;
+
+        for (var i = 0; i < csv.Length; i++)
+        {
+            var ch = csv[i];
+            if (quoted)
+            {
+                if (ch == '"')
+                {
+                    if (i + 1 < csv.Length && csv[i + 1] == '"') { field.Append('"'); i++; }
+                    else quoted = false;
+                }
+                else field.Append(ch);
+                continue;
+            }
+
+            if (ch == '"' && field.Length == 0) { quoted = true; continue; }
+            if (ch == ',') { fields.Add(field.ToString()); field.Clear(); continue; }
+            if (ch == '\r' || ch == '\n')
+            {
+                fields.Add(field.ToString());
+                field.Clear();
+                if (fields.Any(value => value.Length > 0)) rows.Add(fields);
+                fields = new List<string>();
+                if (ch == '\r' && i + 1 < csv.Length && csv[i + 1] == '\n') i++;
+                continue;
+            }
+            field.Append(ch);
+        }
+
+        if (quoted) throw new FormatException("CSV contains an unclosed quoted field.");
+        if (field.Length > 0 || fields.Count > 0)
+        {
+            fields.Add(field.ToString());
+            if (fields.Any(value => value.Length > 0)) rows.Add(fields);
+        }
+        return rows;
     }
 
     /// <summary>Creates or updates a language definition.</summary>
