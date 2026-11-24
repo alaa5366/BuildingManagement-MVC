@@ -2118,4 +2118,58 @@ Beispiel: Bewohner verreist – leere Wohnung – Wartung</value></data>
   <data name="Settings_Api_Key" xml:space="preserve"><value>API-Schlüssel</value></data>
   <data name="Settings_Feature_Flags" xml:space="preserve"><value>Funktionsschalter</value></data>
   <data name="Settings_Qr_Access" xml:space="preserve"><value>QR-Zugriff</value></data>
+  <data name="PlanFeature_building_management" xml:space="preserve"><value>Gebäude- und Wohnungsverwaltung</value></data>
+  <data name="PlanFeatureDescription_building_management" xml:space="preserve"><value>Verwaltung von Gebäuden, Etagen, Wohnungen und Belegungen.</value></data>
+  <data name="PlanFeature_resident_management" xml:space="preserve"><value>Bewohnerverwaltung</value></data>
+  <data name="PlanFeatureDescription_resident_management" xml:space="preserve"><value>Bewohnerdaten, Kontoeinrichtung und Wohnungszuweisungen.</value></data>
+  <data name="PlanFeature_building_settings" xml:space="preserve"><value>Gebäudeeinstellungen</value></data>
+  <data name="PlanFeatureDescription_building_settings" xml:space="preserve"><value>Gebäudeindividuelle Betriebs-, Finanz- und Workflow-Einstellungen.</value></data>
+  <data name="PlanFeature_maintenance" xml:space="preserve"><value>Wartungsanfragen</value></data>
+  <data name="PlanFeatureDescription_maintenance" xml:space="preserve"><value>Wartungsabläufe für Bewohner und Administratoren.</value></data>
+  <data name="PlanFeature_polls" xml:space="preserve"><value>Umfragen und Abstimmungen</value></data>
+  <data name="PlanFeatureDescription_polls" xml:space="preserve"><value>Gebäudeumfragen, Abstimmungen und Ergebnisse.</value></data>
+  <data name="PlanFeature_wallet" xml:space="preserve"><value>Bewohner-Wallet</value></data>
+  <data name="PlanFeatureDescription_wallet" xml:space="preserve"><value>Bewohner-Wallet, Einzahlungen und finanzielle Selbstbedienung.</value></data>
+  <data name="PlanFeature_expenses" xml:space="preserve"><value>Ausgabenverwaltung</value></data>
+  <data name="PlanFeatureDescription_expenses" xml:space="preserve"><value>Gebäudeausgaben und wiederkehrende Kostenaufzeichnungen.</value></data>
+  <data name="PlanFeature_revenues" xml:space="preserve"><value>Einnahmenverwaltung</value></data>
+  <data name="PlanFeatureDescription_revenues" xml:space="preserve"><value>Gebäudeeinnahmen und Zahlungseingänge.</value></data>
+  <data name="PlanFeature_financial_categories" xml:space="preserve"><value>Finanzkategorien</value></data>
+  <data name="PlanFeatureDescription_financial_categories" xml:space="preserve"><value>Kategorien und Konfiguration von Ausgaben und Einnahmen.</value></data>
+  <data name="PlanFeature_invoices" xml:space="preserve"><value>Rechnungen</value></data>
+  <data name="PlanFeatureDescription_invoices" xml:space="preserve"><value>Erstellung und Download von Bewohner- und Gebäuderechnungen.</value></data>
+  <data name="PlanFeature_whatsapp" xml:space="preserve"><value>WhatsApp-Benachrichtigungen</value></data>
+  <data name="PlanFeatureDescription_whatsapp" xml:space="preserve"><value>Integration von WhatsApp-Nachrichten und Benachrichtigungen.</value></data>
+  <data name="PlanFeature_notifications" xml:space="preserve"><value>In-App-Benachrichtigungen</value></data>
+  <data name="PlanFeatureDescription_notifications" xml:space="preserve"><value>Benachrichtigungszentrale für Bewohner und Administratoren.</value></data>
+  <data name="PlanFeature_qr_access" xml:space="preserve"><value>QR-Zugriff</value></data>
+  <data name="PlanFeatureDescription_qr_access" xml:space="preserve"><value>QR-basierte Zugangsabläufe für Bewohner und Besucher.</value></data>
+  <data name="PlanFeature_dvr_cctv" xml:space="preserve"><value>DVR- und Überwachungskameras</value></data>
+  <data name="PlanFeatureDescription_dvr_cctv" xml:space="preserve"><value>Verwaltung von DVR-Geräten, Kamerakonfiguration und Live-Videostreaming.</value></data>
+  <data name="PlanFeature_presence" xml:space="preserve"><value>Anwesenheit und Aktivität</value></data>
+  <data name="PlanFeatureDescription_presence" xml:space="preserve"><value>Erfassung der Präsenz authentifizierter Benutzer und ihres Aktivitätsstatus.</value></data>
+  <data name="PlanFeature_reports" xml:space="preserve"><value>Erweiterte Berichte</value></data>
+  <data name="PlanFeatureDescription_reports" xml:space="preserve"><value>Betriebswirtschaftliche und finanzielle Berichte sowie Datenexporte.</value></data>
+  <data name="PlanFeature_audit_logs" xml:space="preserve"><value>Audit-Protokollzentrum</value></data>
+  <data name="PlanFeatureDescription_audit_logs" xml:space="preserve"><value>Mandantenbezogene Geschäftsaudit-Historie und Prüfwerkzeuge.</value></data>
+  <data name="Platform_Tenant_Status_Active" xml:space="preserve"><value>Aktiv</value></data>
+  <data name="Platform_Tenant_Status_Suspended" xml:space="preserve"><value>Gesperrt</value></data>
+  <data name="Platform_Tenant_Status_Archived" xml:space="preserve"><value>Archiviert</value></data>
+  <data name="Platform_Membership_Status_Active" xml:space="preserve"><value>Aktiv</value></data>
+  <data name="Platform_Membership_Status_Suspended" xml:space="preserve"><value>Gesperrt</value></data>
+  <data name="Platform_Membership_Status_Revoked" xml:space="preserve"><value>Widerrufen</value></data>
+  <data name="Platform_Subscription_Status_Trial" xml:space="preserve"><value>Testphase</value></data>
+  <data name="Platform_Subscription_Status_Active" xml:space="preserve"><value>Aktiv</value></data>
+  <data name="Platform_Subscription_Status_PastDue" xml:space="preserve"><value>Überfällig</value></data>
+  <data name="Platform_Subscription_Status_Expired" xml:space="preserve"><value>Abgelaufen</value></data>
+  <data name="Platform_Subscription_Status_Cancelled" xml:space="preserve"><value>Gekündigt</value></data>
+  <data name="Platform_Subscription_Status_Suspended" xml:space="preserve"><value>Gesperrt</value></data>
+  <data name="Platform_Suspend_Tenant_Confirm" xml:space="preserve"><value>Diesen Mandanten sperren?</value></data>
+  <data name="Platform_Reactivate_Tenant_Confirm" xml:space="preserve"><value>Diesen Mandanten reaktivieren?</value></data>
+  <data name="Platform_Save" xml:space="preserve"><value>Speichern</value></data>
+  <data name="Platform_Suspend" xml:space="preserve"><value>Sperren</value></data>
+  <data name="Tenant_Role_Owner" xml:space="preserve"><value>Eigentümer</value></data>
+  <data name="Tenant_Role_Administrator" xml:space="preserve"><value>Administrator</value></data>
+  <data name="Tenant_Role_BillingManager" xml:space="preserve"><value>Abrechnungsmanager</value></data>
+  <data name="Tenant_Role_Viewer" xml:space="preserve"><value>Betrachter</value></data>
 </root>
