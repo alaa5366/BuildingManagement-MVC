@@ -232,6 +232,38 @@ public sealed class TenantSessionRevalidationTests
         Assert.False((await validator.ValidateAsync(missingTenantContext)).Valid);
     }
     [Fact]
+    public async Task Customer_sign_in_is_rejected_for_unassigned_building()
+    {
+        var factory = new Factory();
+        await using (var db = factory.CreateDbContext())
+        {
+            db.Buildings.Add(new BuildingEntity
+            {
+                Id = "building-tenant",
+                BuildingNumber = "UNASSIGNED-1",
+                Name = "Unassigned Building",
+                TenantId = null
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var authentication = new IdentityAccountAuthenticationService(factory, null!);
+        var authResult = new AuthResult
+        {
+            Success = true,
+            UsesTargetIdentity = true,
+            Role = "admin",
+            Uid = Guid.NewGuid().ToString("D"),
+            BuildingIds = new List<string> { "building-tenant" }
+        };
+
+        var resolved = await authentication.ResolveTenantSignInContextAsync(authResult);
+
+        Assert.False(resolved.Valid);
+        Assert.Null(resolved.TenantId);
+    }
+
+    [Fact]
     public async Task Sign_in_resolution_derives_tenant_from_building_and_requires_active_membership()
     {
         var factory = new Factory();
