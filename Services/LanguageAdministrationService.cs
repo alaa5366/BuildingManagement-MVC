@@ -345,32 +345,66 @@ public sealed class LanguageAdministrationService
     /// <summary>Imports translations from a CSV file.</summary>
     public async Task<int> ImportTranslationsAsync(IReadOnlyCollection<TranslationImportRow> rows,string actor,CancellationToken ct)
     {
-        var valid=rows.Where(x=>!string.IsNullOrWhiteSpace(x.Key)&&x.Key.Length<=200&&x.Value is not null&&x.Value.Length<=4000&&BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(x.Key,x.Value)).ToList();
-        if(valid.Count==0) return 0;
-        await using var db=await _factory.CreateDbContextAsync(ct);
-        var cultures=await db.Languages.AsNoTracking().Where(x=>x.IsEnabled).Select(x=>x.CultureCode).ToListAsync(ct);
-        valid=valid.Where(x=>cultures.Contains(x.Culture,StringComparer.OrdinalIgnoreCase)).ToList();
-        var keys=valid.Select(x=>x.Key).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        var existingEntries=await db.TranslationEntries.Where(x=>keys.Contains(x.Key)).ToDictionaryAsync(x=>x.Key,StringComparer.OrdinalIgnoreCase,ct);
-        var existingValues=await db.TranslationValues.Where(x=>keys.Contains(x.Key)).ToListAsync(ct);
-        var valueMap=existingValues.ToDictionary(x=>(x.Key,x.CultureCode),x=>x);
-        foreach(var row in valid)
+        var normalized = rows.Select(row => row with
         {
-            if(!existingEntries.TryGetValue(row.Key,out var entry))
-            {
-                entry=new TranslationEntryEntity{Key=row.Key};db.TranslationEntries.Add(entry);existingEntries[row.Key]=entry;
-            }
-            entry.Category=NormalizeCategory(row.Category);entry.SourceGroup=string.IsNullOrWhiteSpace(row.SourceGroup)?"Shared":row.SourceGroup.Trim()[..Math.Min(160,row.SourceGroup.Trim().Length)];
-            entry.Description=string.IsNullOrWhiteSpace(row.Description)?null:row.Description.Trim()[..Math.Min(500,row.Description.Trim().Length)];
-            entry.IsArchived=false;entry.UpdatedAtUtc=DateTime.UtcNow;entry.UpdatedBy=actor;
-            if(!valueMap.TryGetValue((row.Key,row.Culture),out var translation))
-            {
-                translation=new TranslationValueEntity{Key=row.Key,CultureCode=row.Culture};db.TranslationValues.Add(translation);valueMap[(row.Key,row.Culture)]=translation;
-            }
-            translation.Value=row.Value;translation.UpdatedAtUtc=DateTime.UtcNow;translation.UpdatedBy=actor;
+            Key = row.Key?.Trim() ?? string.Empty,
+            Culture = row.Culture?.Trim() ?? string.Empty,
+            Value = row.Value?.Trim() ?? string.Empty
+        }).ToList();
+        var valid = normalized.Where(x => !string.IsNullOrWhiteSpace(x.Key) && x.Key.Length <= 200
+            && x.Value.Length > 0 && x.Value.Length <= 4000
+            && BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(x.Key, x.Value)).ToList();
+        if (valid.Count == 0) return 0;
+
+        await using var db = await _factory.CreateDbContextAsync(ct);
+        var cultures = await db.Languages.AsNoTracking().Where(x => x.IsEnabled)
+            .Select(x => x.CultureCode).ToListAsync(ct);
+        var cultureLookup = cultures.ToDictionary(x => x, x => x, StringComparer.OrdinalIgnoreCase);
+        valid = valid.Where(x => cultureLookup.ContainsKey(x.Culture))
+            .Select(x => x with { Culture = cultureLookup[x.Culture] }).ToList();
+        if (valid.Count == 0) return 0;
+
+        var keys = valid.Select(x => x.Key).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var existingEntries = new Dictionary<string, TranslationEntryEntity>(StringComparer.OrdinalIgnoreCase);
+        var valueMap = new Dictionary<(string Key, string Culture), TranslationValueEntity>();
+        // Keep every SQL IN list below SQL Server's 2,100-parameter limit.
+        foreach (var keyBatch in keys.Chunk(500))
+        {
+            var entryBatch = await db.TranslationEntries.Where(x => keyBatch.Contains(x.Key)).ToListAsync(ct);
+            foreach (var entry in entryBatch) existingEntries[entry.Key] = entry;
+            var valueBatch = await db.TranslationValues.Where(x => keyBatch.Contains(x.Key)).ToListAsync(ct);
+            foreach (var value in valueBatch) valueMap[(value.Key, value.CultureCode)] = value;
         }
+
+        foreach (var row in valid)
+        {
+            if (!existingEntries.TryGetValue(row.Key, out var entry))
+            {
+                entry = new TranslationEntryEntity { Key = row.Key };
+                db.TranslationEntries.Add(entry);
+                existingEntries[row.Key] = entry;
+            }
+            entry.Category = NormalizeCategory(row.Category);
+            entry.SourceGroup = string.IsNullOrWhiteSpace(row.SourceGroup) ? "Shared" : row.SourceGroup.Trim()[..Math.Min(160, row.SourceGroup.Trim().Length)];
+            entry.Description = string.IsNullOrWhiteSpace(row.Description) ? null : row.Description.Trim()[..Math.Min(500, row.Description.Trim().Length)];
+            entry.IsArchived = false;
+            entry.UpdatedAtUtc = DateTime.UtcNow;
+            entry.UpdatedBy = actor;
+
+            var valueKey = (entry.Key, row.Culture);
+            if (!valueMap.TryGetValue(valueKey, out var translation))
+            {
+                translation = new TranslationValueEntity { Key = entry.Key, CultureCode = row.Culture };
+                db.TranslationValues.Add(translation);
+                valueMap[valueKey] = translation;
+            }
+            translation.Value = row.Value;
+            translation.UpdatedAtUtc = DateTime.UtcNow;
+            translation.UpdatedBy = actor;
+        }
+
         await db.SaveChangesAsync(ct);
-        await _audit.LogAsync("Language.Translation.Imported",userId:actor,userRole:"superadmin",metadata:new{count=valid.Count});
+        await _audit.LogAsync("Language.Translation.Imported", userId: actor, userRole: "superadmin", metadata: new { count = valid.Count });
         await RefreshRuntimeAsync(ct);
         return valid.Count;
     }
