@@ -155,7 +155,7 @@ public sealed class LanguageAdministrationService
             var isInvalid = storedValue is not null && !BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(entry.Key, storedValue);
             var isMissing = !BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(entry.Key, storedValue)
                 && !BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(entry.Key, exactResourceValue);
-            var displayValue = storedValue ?? exactResourceValue ?? string.Empty;
+            var displayValue = ResolveAdminDisplayValue(entry.Key, storedValue, exactResourceValue);
             var translatedLanguages = languages.Count(language => language.IsEnabled &&
                 ((valueMap.TryGetValue((entry.Key, language.CultureCode), out var languageValue)
                     && BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(entry.Key, languageValue))
@@ -171,6 +171,19 @@ public sealed class LanguageAdministrationService
             .Select(g => new TranslationGroupRow(g.Key.Category, g.Key.SourceGroup, g.Count(), g.Count(x => x.IsMissing || x.IsInvalid)))
             .ToList();
         return new(languages, groups, rows, selected, category, search, missingOnly, totalKeys, missingCount);
+    }
+
+    /// <summary>Chooses a usable stored translation or a usable compiled resource for the language editor.</summary>
+    internal static string ResolveAdminDisplayValue(string key, string? storedValue, string? resourceValue)
+    {
+        if (BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key, storedValue))
+            return storedValue!.Trim();
+        if (BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key, resourceValue))
+            return resourceValue!.Trim();
+
+        // Keep an invalid stored value visible only when no safe resource fallback exists,
+        // so administrators can still identify and repair the underlying database value.
+        return storedValue ?? string.Empty;
     }
 
     /// <summary>Creates or updates a localization language.</summary>
