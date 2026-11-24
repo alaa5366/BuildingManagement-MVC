@@ -187,7 +187,7 @@ public sealed class LanguageAdministrationService
         {
             if (existing.TryGetValue(item.Key,out var row))
             {
-                row.Category=item.Value.Category; row.SourceGroup=item.Value.Group;
+                row.Category=item.Value.Category; row.SourceGroup=item.Value.Group; row.IsArchived=false;
             }
             else { var created = new TranslationEntryEntity { Key=item.Key, Category=item.Value.Category, SourceGroup=item.Value.Group, UpdatedAtUtc=DateTime.UtcNow, UpdatedBy=actor }; db.TranslationEntries.Add(created); existing[item.Key] = created; }
         }
@@ -206,6 +206,7 @@ public sealed class LanguageAdministrationService
                     var key=(string?)data.Attribute("name"); var value=(string?)data.Element("value");
                     if (string.IsNullOrWhiteSpace(key)||string.IsNullOrWhiteSpace(value)||key.Length>200||value.Length>4000) continue;
                     if (!existing.ContainsKey(key)) { var entry=new TranslationEntryEntity{Key=key,Category="Shared",SourceGroup="Resources/Shared.resx",UpdatedAtUtc=DateTime.UtcNow,UpdatedBy=actor}; db.TranslationEntries.Add(entry); existing[key]=entry; }
+                    else existing[key].IsArchived=false;
                     var translation=await db.TranslationValues.FindAsync([key,culture],ct);
                     if (translation==null) db.TranslationValues.Add(new TranslationValueEntity{Key=key,CultureCode=culture,Value=value,UpdatedAtUtc=DateTime.UtcNow,UpdatedBy=actor});
                 }
