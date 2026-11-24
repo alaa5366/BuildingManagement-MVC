@@ -2237,4 +2237,18 @@ Beispiel: Bewohner verreist – leere Wohnung – Wartung</value></data>
   <data name="LanguageAdmin_SearchByKey" xml:space="preserve"><value>Nach Schlüssel, Datei oder Beschreibung suchen</value></data>
   <data name="LanguageAdmin_ResourceScanNote" xml:space="preserve"><value>Der Scan ergänzt neue RESX-Werte und erhält vorhandene Administratorübersetzungen.</value></data>
   <data name="LanguageAdmin_DescriptionColumn" xml:space="preserve"><value>Beschreibung</value></data>
+  <data name="LanguageAdmin_ScanCompleted" xml:space="preserve"><value>Projektquellen wurden geprüft und Ressourcen importiert. Erkannte Schlüssel: {0}.</value></data>
+  <data name="LanguageAdmin_InvalidCsv" xml:space="preserve"><value>Die CSV-Datei ist ungültig oder größer als 5 MB.</value></data>
+  <data name="LanguageAdmin_ImportCompleted" xml:space="preserve"><value>{0} Übersetzungen importiert oder aktualisiert.</value></data>
+  <data name="LanguageAdmin_InvalidCulture" xml:space="preserve"><value>Der Sprachcode ist ungültig oder wird von .NET nicht unterstützt.</value></data>
+  <data name="LanguageAdmin_InvalidLanguageDetails" xml:space="preserve"><value>Sprachangaben oder Schreibrichtung sind ungültig.</value></data>
+  <data name="LanguageAdmin_InvalidFallback" xml:space="preserve"><value>Die Fallback-Sprache ist ungültig.</value></data>
+  <data name="LanguageAdmin_FallbackUnavailable" xml:space="preserve"><value>Die Fallback-Sprache ist nicht vorhanden oder deaktiviert.</value></data>
+  <data name="LanguageAdmin_DefaultDisabled" xml:space="preserve"><value>Eine deaktivierte Sprache kann nicht als Standardsprache festgelegt werden.</value></data>
+  <data name="LanguageAdmin_DefaultReplacementRequired" xml:space="preserve"><value>Wählen Sie eine andere Standardsprache, bevor Sie die aktuelle entfernen.</value></data>
+  <data name="LanguageAdmin_FallbackCycle" xml:space="preserve"><value>Die Fallback-Konfiguration erzeugt eine Übersetzungsschleife.</value></data>
+  <data name="LanguageAdmin_LanguageSaved" xml:space="preserve"><value>Spracheinstellungen gespeichert.</value></data>
+  <data name="LanguageAdmin_TranslationInvalid" xml:space="preserve"><value>Der Schlüssel oder die Übersetzung ist ungültig oder enthält beschädigten Text.</value></data>
+  <data name="LanguageAdmin_LanguageNotEnabled" xml:space="preserve"><value>Die Sprache ist nicht vorhanden oder deaktiviert.</value></data>
+  <data name="LanguageAdmin_TranslationSaved" xml:space="preserve"><value>Übersetzung gespeichert.</value></data>
 </root>
