@@ -93,12 +93,13 @@ public sealed class LanguageAdministrationService
         if (!string.IsNullOrWhiteSpace(category)) query = query.Where(x => x.Category == category);
         if (!string.IsNullOrWhiteSpace(search)) query = query.Where(x => x.Key.Contains(search) || x.SourceGroup.Contains(search) || (x.Description != null && x.Description.Contains(search)));
         var totalKeys = await query.CountAsync(ct);
-        var entries = await query.OrderBy(x => x.Category).ThenBy(x => x.SourceGroup).ThenBy(x => x.Key).Take(5000).ToListAsync(ct);
+        var missingCount = await query.CountAsync(x => !db.TranslationValues.Any(v => v.Key == x.Key && v.CultureCode == selected && v.Value != null && v.Value != ""), ct);
+        var entries = await query.OrderBy(x => x.Category).ThenBy(x => x.SourceGroup).ThenBy(x => x.Key).ToListAsync(ct);
         var values = await db.TranslationValues.AsNoTracking().Where(x => x.CultureCode == selected).ToDictionaryAsync(x => x.Key, x => x.Value, ct);
-        var rows = entries.Select(x => new TranslationAdminRow(x.Key,x.Category,x.SourceGroup,x.Description,values.GetValueOrDefault(x.Key) ?? "",!values.ContainsKey(x.Key),languages.Count(l => l.IsEnabled))).ToList();
+        var rows = entries.Select(x => new TranslationAdminRow(x.Key,x.Category,x.SourceGroup,x.Description,values.GetValueOrDefault(x.Key) ?? "",(!values.TryGetValue(x.Key, out var translatedValue) || string.IsNullOrWhiteSpace(translatedValue)),languages.Count(l => l.IsEnabled))).ToList();
         if (missingOnly) rows = rows.Where(x => x.IsMissing).ToList();
         var groups = rows.GroupBy(x => new { x.Category, x.SourceGroup }).Select(g => new TranslationGroupRow(g.Key.Category,g.Key.SourceGroup,g.Count(),g.Count(x=>x.IsMissing))).ToList();
-        return new(languages,groups,rows,selected,category,search,missingOnly,totalKeys,rows.Count(x=>x.IsMissing));
+        return new(languages,groups,rows,selected,category,search,missingOnly,totalKeys,missingCount);
     }
 
     /// <summary>Creates or updates a localization language.</summary>
@@ -110,7 +111,7 @@ public sealed class LanguageAdministrationService
         if (string.IsNullOrWhiteSpace(englishName) || string.IsNullOrWhiteSpace(nativeName) || (direction!="RTL" && direction!="LTR"))
             return (false,"بيانات اللغة أو اتجاه الكتابة غير صحيحة.");
         if (!string.IsNullOrWhiteSpace(fallback) && (!CulturePattern.IsMatch(fallback) || fallback.Equals(culture,StringComparison.OrdinalIgnoreCase)))
-            return (false,"ظ„ط؛ط© fallback ط؛ظٹط± طµط­ظٹط­ط©.");
+            return (false,"قيمة اللغة الاحتياطية (Fallback) غير صحيحة.");
         await using var db = await _factory.CreateDbContextAsync(ct);
         var entity = await db.Languages.FindAsync([culture],ct);
         if (entity == null) { entity = new LanguageEntity { CultureCode=culture }; db.Languages.Add(entity); }
@@ -188,7 +189,7 @@ public sealed class LanguageAdministrationService
             {
                 row.Category=item.Value.Category; row.SourceGroup=item.Value.Group;
             }
-            else db.TranslationEntries.Add(new TranslationEntryEntity { Key=item.Key, Category=item.Value.Category, SourceGroup=item.Value.Group, UpdatedAtUtc=DateTime.UtcNow, UpdatedBy=actor });
+            else { var created = new TranslationEntryEntity { Key=item.Key, Category=item.Value.Category, SourceGroup=item.Value.Group, UpdatedAtUtc=DateTime.UtcNow, UpdatedBy=actor }; db.TranslationEntries.Add(created); existing[item.Key] = created; }
         }
 
         var resources = Path.Combine(root,"Resources");
