@@ -5931,4 +5931,44 @@ Cette opération peut prendre quelques secondes.</value>
   </data>
   <data name="Sidebar_ToggleMenu" xml:space="preserve"><value>Ouvrir le menu de navigation</value></data>
   <data name="Sidebar_SelectLanguage" xml:space="preserve"><value>Choisir la langue</value></data>
+  <data name="LanguageAdmin_Title" xml:space="preserve"><value>Gestion des langues et des traductions</value></data>
+  <data name="LanguageAdmin_Description" xml:space="preserve"><value>Gérez les langues activées, les clés de traduction et leurs groupes sources.</value></data>
+  <data name="LanguageAdmin_LanguageCount" xml:space="preserve"><value>{0} langues</value></data>
+  <data name="LanguageAdmin_Default" xml:space="preserve"><value>Par défaut</value></data>
+  <data name="LanguageAdmin_Enabled" xml:space="preserve"><value>Activée</value></data>
+  <data name="LanguageAdmin_Disabled" xml:space="preserve"><value>Désactivée</value></data>
+  <data name="LanguageAdmin_EnglishName" xml:space="preserve"><value>Nom anglais</value></data>
+  <data name="LanguageAdmin_NativeName" xml:space="preserve"><value>Nom natif</value></data>
+  <data name="LanguageAdmin_Direction" xml:space="preserve"><value>Sens d’écriture</value></data>
+  <data name="LanguageAdmin_FallbackCulture" xml:space="preserve"><value>Langue de repli</value></data>
+  <data name="LanguageAdmin_FallbackOptional" xml:space="preserve"><value>Langue de repli (facultatif)</value></data>
+  <data name="LanguageAdmin_Flag" xml:space="preserve"><value>Drapeau / emoji</value></data>
+  <data name="LanguageAdmin_AddLanguage" xml:space="preserve"><value>Ajouter une langue</value></data>
+  <data name="LanguageAdmin_SaveLanguage" xml:space="preserve"><value>Enregistrer les paramètres</value></data>
+  <data name="LanguageAdmin_Language" xml:space="preserve"><value>Langue</value></data>
+  <data name="LanguageAdmin_Source" xml:space="preserve"><value>Source</value></data>
+  <data name="LanguageAdmin_AllSources" xml:space="preserve"><value>Toutes les sources</value></data>
+  <data name="LanguageAdmin_SearchPlaceholder" xml:space="preserve"><value>Rechercher par clé, fichier ou description</value></data>
+  <data name="LanguageAdmin_MissingOnly" xml:space="preserve"><value>Manquantes ou invalides uniquement</value></data>
+  <data name="LanguageAdmin_Filter" xml:space="preserve"><value>Appliquer les filtres</value></data>
+  <data name="LanguageAdmin_AddKeyTitle" xml:space="preserve"><value>Ajouter une clé de traduction</value></data>
+  <data name="LanguageAdmin_TranslationKey" xml:space="preserve"><value>Clé de traduction</value></data>
+  <data name="LanguageAdmin_SourceGroup" xml:space="preserve"><value>Fichier / groupe source</value></data>
+  <data name="LanguageAdmin_Translation" xml:space="preserve"><value>Traduction</value></data>
+  <data name="LanguageAdmin_ExportCsv" xml:space="preserve"><value>Exporter CSV</value></data>
+  <data name="LanguageAdmin_ImportCsv" xml:space="preserve"><value>Importer CSV</value></data>
+  <data name="LanguageAdmin_ScanResources" xml:space="preserve"><value>Analyser le projet et importer les RESX</value></data>
+  <data name="LanguageAdmin_TotalKeys" xml:space="preserve"><value>Clés dans le périmètre actuel</value></data>
+  <data name="LanguageAdmin_MissingOrInvalid" xml:space="preserve"><value>Traductions manquantes ou invalides pour la langue sélectionnée</value></data>
+  <data name="LanguageAdmin_UsageGroups" xml:space="preserve"><value>Groupes d’utilisation</value></data>
+  <data name="LanguageAdmin_Missing" xml:space="preserve"><value>Manquante</value></data>
+  <data name="LanguageAdmin_Invalid" xml:space="preserve"><value>Valeur invalide</value></data>
+  <data name="LanguageAdmin_Complete" xml:space="preserve"><value>Complète</value></data>
+  <data name="LanguageAdmin_Edit" xml:space="preserve"><value>Modifier</value></data>
+  <data name="LanguageAdmin_SaveTranslation" xml:space="preserve"><value>Enregistrer la traduction</value></data>
+  <data name="LanguageAdmin_LanguagesCompleted" xml:space="preserve"><value>Langues traduites</value></data>
+  <data name="LanguageAdmin_CulturePlaceholder" xml:space="preserve"><value>ex. : es ou it</value></data>
+  <data name="LanguageAdmin_AddKey" xml:space="preserve"><value>Ajouter la clé et la traduction</value></data>
+  <data name="LanguageAdmin_SearchByKey" xml:space="preserve"><value>Rechercher par clé, fichier ou description</value></data>
+  <data name="LanguageAdmin_ResourceScanNote" xml:space="preserve"><value>L’analyse ajoute les nouvelles valeurs RESX et préserve les traductions administrateur existantes.</value></data>
 </root>
