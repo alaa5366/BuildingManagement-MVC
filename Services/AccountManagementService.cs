@@ -214,30 +214,8 @@ public sealed class AccountManagementService
         return AccountManagementMutationResult.Ok("تم إصدار PIN مؤقت. اعرضه للمستخدم مرة واحدة واطلب تغييره عند أول دخول.", pin);
     }
 
-    private static async Task<bool> HasUniqueResidentPhoneAsync(AppDbContext db, Guid personId, CancellationToken ct)
-    {
-        // SuperAdmin identities authenticate by allow-listed email, never by phone.
-        // Their contact numbers therefore do not participate in phone-login uniqueness.
-        var superAdminPersonIds = await (
-            from account in db.UserAccounts.AsNoTracking()
-            join assignment in db.UserRoleAssignments.AsNoTracking()
-                on account.AccountId equals assignment.AccountId
-            where assignment.RoleKey == "superadmin" && assignment.RevokedAtUtc == null
-            select account.PersonId).Distinct().ToListAsync(ct);
-        var people = await db.Persons.AsNoTracking()
-            .Where(x => !x.IsArchived && x.PrimaryPhone != null
-                && !superAdminPersonIds.Contains(x.PersonId))
-            .Select(x => new { x.PersonId, x.PrimaryPhone })
-            .ToListAsync(ct);
-        var person = people.SingleOrDefault(x => x.PersonId == personId);
-        if (person?.PrimaryPhone is null) return false;
-        var normalized = AuthHelpers.NormalizePhone(person.PrimaryPhone);
-        if (normalized.Length is < 9 or > 16 || normalized[0] != '+' ||
-            normalized.Skip(1).Any(character => !char.IsDigit(character)) || normalized[1] == '0')
-            return false;
-        return people.Count(x => string.Equals(
-            AuthHelpers.NormalizePhone(x.PrimaryPhone), normalized, StringComparison.Ordinal)) == 1;
-    }
+    private static Task<bool> HasUniqueResidentPhoneAsync(AppDbContext db, Guid personId, CancellationToken ct) =>
+        ResidentPhonePolicy.IsUniqueForResidentAsync(db, personId, ct);
 
     // PIN credentials belong to the identity account, not to an individual role.
     // Permit resident/admin combinations, but never include SuperAdmin or unknown roles.
