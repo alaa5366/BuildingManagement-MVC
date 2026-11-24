@@ -626,13 +626,13 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
     var locOptions = app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>();
     app.UseRequestLocalization(locOptions.Value);
 
-    app.UseRouting();
-
-    // Browser navigation receives a consistent, localized error page. API/AJAX
-    // requests keep their real HTTP status and are never replaced with HTML.
+    // Place status-code handling before endpoint routing so re-execution resolves
+    // the shared error endpoint for both GET and form POST requests.
     app.UseWhen(
         context => !IsNonBrowserRequest(context.Request),
         branch => branch.UseStatusCodePagesWithReExecute("/Home/StatusCode/{0}"));
+
+    app.UseRouting();
 
     app.UseRateLimiter();
 
