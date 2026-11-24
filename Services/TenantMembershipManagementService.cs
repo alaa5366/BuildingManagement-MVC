@@ -66,7 +66,7 @@ public sealed class TenantMembershipManagementService
             {
                 var latestSubscription = await db.Subscriptions.AsNoTracking()
                     .Where(item => item.TenantId == tenantId)
-                    .OrderByDescending(item => item.CreatedAtUtc)
+                    .OrderByDescending(item => item.CreatedAtUtc).ThenByDescending(item => item.SubscriptionId)
                     .FirstOrDefaultAsync(cancellationToken);
                 if (latestSubscription is not null)
                 {
