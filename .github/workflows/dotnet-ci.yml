@@ -1,0 +1,26 @@
+name: .NET build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build application
+        run: dotnet build BuildingManagementMVC.csproj --configuration Release
+      - name: Run unit tests
+        run: dotnet test Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj --configuration Release
