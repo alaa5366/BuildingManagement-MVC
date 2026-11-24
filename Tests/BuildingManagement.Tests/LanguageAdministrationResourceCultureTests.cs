@@ -40,7 +40,7 @@ public sealed class LanguageAdministrationResourceCultureTests
     }
 
     [Fact]
-    public void FrenchOnlyResourceKeys_AreLoadedFromTheFrenchSatelliteAssembly()
+    public void FrenchSatelliteResourceValues_OverrideNeutralResources()
     {
         Assert.Equal(
             "Comparaison des immeubles",

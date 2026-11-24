@@ -106,7 +106,7 @@ public sealed class LanguageAdministrationCoverageTests
         Assert.False(row.IsMissing);
         Assert.False(row.IsInvalid);
         Assert.Equal("Comparaison des immeubles", row.Value);
-        Assert.Equal(1, row.LanguageCount);
+        Assert.Equal(3, row.LanguageCount);
         Assert.Equal(0, page.MissingCount);
     }
 
