@@ -416,11 +416,13 @@ public sealed class TenantBillingServiceTests
     {
         var factory = new Factory();
         var seed = await SeedAsync(factory);
+        var oldSubscriptionCreatedAt = DateTime.MinValue;
         try
         {
             await using (var db = factory.CreateDbContext())
             {
                 var oldSubscription = await db.Subscriptions.SingleAsync(item => item.SubscriptionId == seed.SubscriptionId);
+                oldSubscriptionCreatedAt = oldSubscription.CreatedAtUtc;
                 oldSubscription.Status = SubscriptionStatus.Cancelled;
                 oldSubscription.CancelledAtUtc = DateTime.UtcNow;
                 var oldLicense = await db.Licenses.SingleAsync(item => item.LicenseId == seed.LicenseId);
@@ -444,6 +446,7 @@ public sealed class TenantBillingServiceTests
                 Assert.Equal(SubscriptionStatus.PastDue, replacementSubscription.Status);
                 Assert.Equal(SubscriptionBillingCycle.Annual, replacementSubscription.BillingCycle);
                 Assert.Equal(1200m, replacementSubscription.PriceAmount);
+                Assert.True(replacementSubscription.CreatedAtUtc > oldSubscriptionCreatedAt);
                 Assert.Equal(DateTime.UtcNow.Date, replacementSubscription.CurrentPeriodEndUtc.Date);
                 var replacementLicense = await verify.Licenses.SingleAsync(
                     item => item.SubscriptionId == replacement.SubscriptionId);
