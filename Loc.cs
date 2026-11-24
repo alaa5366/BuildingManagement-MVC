@@ -83,6 +83,12 @@ public static class Loc
         return key;
     }
 
+    /// <summary>
+    /// Returns the localized value for a resource key using the current UI culture,
+    /// runtime translations, and the configured fallback culture.
+    /// </summary>
+    /// <param name="key">The resource key to translate.</param>
+    /// <returns>The best available translated value, or the key when no translation exists.</returns>
     public static string T(string key)
     {
         try
