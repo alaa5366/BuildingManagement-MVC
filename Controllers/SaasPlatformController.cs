@@ -372,8 +372,16 @@ public sealed class SaasPlatformController : Controller
             from subscription in db.Subscriptions.AsNoTracking()
             join plan in db.SubscriptionPlans.AsNoTracking() on subscription.PlanId equals plan.PlanId
             where subscription.TenantId == id
-            orderby subscription.CreatedAtUtc descending
-            select $"{plan.Name} — {subscription.Status} — {subscription.BillingCycle} — {subscription.CurrentPeriodEndUtc:yyyy-MM-dd}").ToListAsync(cancellationToken);
+            orderby subscription.CreatedAtUtc descending, subscription.SubscriptionId descending
+            select new SaasTenantSubscriptionVm
+            {
+                PlanName = plan.Name,
+                Status = subscription.Status,
+                BillingCycle = subscription.BillingCycle,
+                PriceAmount = subscription.PriceAmount,
+                CurrencyCode = subscription.CurrencyCode,
+                CurrentPeriodEndUtc = subscription.CurrentPeriodEndUtc
+            }).ToListAsync(cancellationToken);
         var auditEvents = await db.TenantAuditEvents.AsNoTracking()
             .Where(item => item.TenantId == id)
             .OrderByDescending(item => item.OccurredAtUtc)
