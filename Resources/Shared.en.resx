@@ -3113,4 +3113,22 @@
   <data name="Platform_Revoke" xml:space="preserve"><value>Revoke</value></data>
   <data name="Tenant_Audit_History_Latest_100" xml:space="preserve"><value>Tenant audit history (latest 100)</value></data>
   <data name="No_Tenant_Audit_Events" xml:space="preserve"><value>No tenant audit events.</value></data>
+  <data name="Sidebar_IdentityGovernance" xml:space="preserve">
+    <value>Identity &amp; Access Governance</value>
+  </data>
+  <data name="Sidebar_AccountCenterPin" xml:space="preserve">
+    <value>Accounts &amp; PIN Center</value>
+  </data>
+  <data name="Sidebar_ResidentAccounts" xml:space="preserve">
+    <value>Resident Accounts</value>
+  </data>
+  <data name="Sidebar_LanguageManagement" xml:space="preserve">
+    <value>Language Management</value>
+  </data>
+  <data name="Sidebar_SystemHealth" xml:space="preserve">
+    <value>System Health</value>
+  </data>
+  <data name="LanguageAdmin_FallbackInvalid" xml:space="preserve">
+    <value>The fallback culture value is invalid.</value>
+  </data>
 </root>
