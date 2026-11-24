@@ -106,14 +106,16 @@ public sealed class ImpersonatedSessionValidationTests
     }
 
     [Fact]
-    public async Task Target_admin_session_without_enrollment_is_rejected()
+    public async Task Target_admin_session_without_enrollment_is_accepted_under_optional_mfa_policy()
     {
         var factory = new TestDbContextFactory();
         await using var db = factory.CreateDbContext();
         var identity = await AddAdminAsync(db, twoFactorEnabled: false);
         var validator = CreateValidator(factory);
 
-        Assert.False((await validator.ValidateAsync(AdminPrincipal(identity.AccountId, identity.SecurityStamp))).Valid);
+        var result = await validator.ValidateAsync(AdminPrincipal(identity.AccountId, identity.SecurityStamp));
+        Assert.True(result.Valid);
+        Assert.Contains("residents.manage", result.Permissions!);
     }
 
     [Fact]
