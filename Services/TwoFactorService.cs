@@ -12,7 +12,6 @@ public sealed class TwoFactorService
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly IEncryptionService _encryption;
     private readonly ILogger<TwoFactorService> _logger;
-    private readonly bool _requireAdministratorMfa;
 
     public TwoFactorService(
         IDbContextFactory<AppDbContext> factory,
@@ -22,7 +21,6 @@ public sealed class TwoFactorService
         _factory = factory;
         _encryption = encryption;
         _logger = logger;
-        _requireAdministratorMfa = configuration?.GetValue("Security:RequireAdministratorMfa", true) ?? true;
     }
 
     /// <summary>Generates a cryptographically random Base32 secret for an authenticator application.</summary>
@@ -87,13 +85,6 @@ public sealed class TwoFactorService
         cancellationToken.ThrowIfCancellationRequested();
         if (!Guid.TryParse(uid, out var accountId)) return false;
 
-        if (_requireAdministratorMfa)
-        {
-            if (string.IsNullOrWhiteSpace(code)) return false;
-            _logger.LogWarning("MFA disable rejected by mandatory administrator policy for account {AccountId}", uid);
-            return false;
-        }
-
         await using var db = await _factory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(
             System.Data.IsolationLevel.Serializable, cancellationToken);
@@ -107,11 +98,18 @@ public sealed class TwoFactorService
             join assignment in db.UserRoleAssignments on account.AccountId equals assignment.AccountId
             join role in db.RoleDefinitions on assignment.RoleKey equals role.RoleKey
             where account.AccountId == accountId && account.AccountStatus == 1 && !person.IsArchived
-                && (assignment.RoleKey == "admin" || assignment.RoleKey == "building-admin" || assignment.RoleKey == "superadmin")
+                && (assignment.RoleKey == "admin" || assignment.RoleKey == "building-admin")
                 && role.IsActive && assignment.RevokedAtUtc == null && assignment.ValidFromUtc <= now
                 && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
             select account.AccountId).AnyAsync(cancellationToken);
-        if (!eligibleAdministrator) return false;
+        var hasActiveSuperAdmin = await (
+            from assignment in db.UserRoleAssignments
+            join role in db.RoleDefinitions on assignment.RoleKey equals role.RoleKey
+            where assignment.AccountId == accountId && assignment.RoleKey == "superadmin"
+                && role.IsActive && assignment.RevokedAtUtc == null && assignment.ValidFromUtc <= now
+                && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
+            select assignment.RoleAssignmentId).AnyAsync(cancellationToken);
+        if (!eligibleAdministrator || hasActiveSuperAdmin) return false;
         var setting = await db.UserTwoFactorSettings.SingleOrDefaultAsync(
             item => item.AccountId == accountId, cancellationToken);
         if (setting != null)
@@ -130,7 +128,7 @@ public sealed class TwoFactorService
         db.UserRecoveryCodes.RemoveRange(recoveryCodes);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        _logger.LogInformation("MFA disabled for test-mode administrator account {AccountId}", accountId);
+        _logger.LogInformation("MFA disabled for optional-MFA administrator account {AccountId}", accountId);
         return true;
     }
     private async Task<bool> IsTargetAccountAsync(Guid accountId, CancellationToken cancellationToken)
