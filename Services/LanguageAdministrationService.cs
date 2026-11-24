@@ -317,14 +317,29 @@ public sealed class LanguageAdministrationService
     /// <summary>Exports localization translations as a CSV file.</summary>
     public async Task<string> ExportCsvAsync(CancellationToken ct)
     {
-        await using var db=await _factory.CreateDbContextAsync(ct);
-        var rows=await (from e in db.TranslationEntries.AsNoTracking().Where(x=>!x.IsArchived)
-                        join v in db.TranslationValues.AsNoTracking() on e.Key equals v.Key
-                        orderby e.Category,e.SourceGroup,e.Key,v.CultureCode
-                        select new { e.Key,e.Category,e.SourceGroup,e.Description,v.CultureCode,v.Value }).ToListAsync(ct);
-        var lines=new List<string>{"Key,Category,SourceGroup,Description,Culture,Value"};
-        lines.AddRange(rows.Select(x=>string.Join(",",CsvExportSafety.Cell(x.Key),CsvExportSafety.Cell(x.Category),CsvExportSafety.Cell(x.SourceGroup),CsvExportSafety.Cell(x.Description),CsvExportSafety.Cell(x.CultureCode),CsvExportSafety.Cell(x.Value))));
-        return string.Join("\r\n",lines);
+        await using var db = await _factory.CreateDbContextAsync(ct);
+        var entries = await db.TranslationEntries.AsNoTracking().Where(x => !x.IsArchived)
+            .OrderBy(x => x.Category).ThenBy(x => x.SourceGroup).ThenBy(x => x.Key).ToListAsync(ct);
+        var languages = await db.Languages.AsNoTracking().Where(x => x.IsEnabled)
+            .OrderBy(x => x.SortOrder).ThenBy(x => x.CultureCode).ToListAsync(ct);
+        var translations = await (from value in db.TranslationValues.AsNoTracking()
+                                   join entry in db.TranslationEntries.AsNoTracking().Where(x => !x.IsArchived)
+                                       on value.Key equals entry.Key
+                                   select value).ToListAsync(ct);
+        var valueMap = translations.ToDictionary(x => (x.Key, x.CultureCode), x => x.Value);
+        var lines = new List<string> { "Key,Category,SourceGroup,Description,Culture,Value" };
+        foreach (var entry in entries)
+        {
+            foreach (var language in languages)
+            {
+                valueMap.TryGetValue((entry.Key, language.CultureCode), out var storedValue);
+                var value = storedValue ?? BuildingManagementMvc.Loc.GetExactCultureResourceValue(entry.Key, language.CultureCode) ?? string.Empty;
+                lines.Add(string.Join(",", CsvExportSafety.Cell(entry.Key), CsvExportSafety.Cell(entry.Category),
+                    CsvExportSafety.Cell(entry.SourceGroup), CsvExportSafety.Cell(entry.Description),
+                    CsvExportSafety.Cell(language.CultureCode), CsvExportSafety.Cell(value)));
+            }
+        }
+        return string.Join("\r\n", lines);
     }
 
     /// <summary>Imports translations from a CSV file.</summary>
