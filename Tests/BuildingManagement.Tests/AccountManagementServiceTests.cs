@@ -710,6 +710,71 @@ public sealed class AccountManagementServiceTests
         Assert.Contains(roles, x => x.ScopeBuildingId == "building-1" && x.ScopeApartmentId == "apt-1");
         Assert.Contains(roles, x => x.ScopeBuildingId == "building-2" && x.ScopeApartmentId == "apt-9");
     }
+    [Fact]
+    public async Task ResetManagedAccountPinAsync_DoesNotCountAdminOnlyAccountsAsDuplicateResidentPhones()
+    {
+        var factory = new TestContextFactory();
+        var hasher = new BcryptPasswordHasher();
+        var now = DateTime.UtcNow;
+        var residentPersonId = Guid.NewGuid();
+        var adminPersonId = Guid.NewGuid();
+        var residentAccountId = Guid.NewGuid();
+        var adminAccountId = Guid.NewGuid();
+
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            db.Persons.AddRange(
+                new PersonEntity
+                {
+                    PersonId = residentPersonId, DisplayName = "Resident",
+                    PrimaryPhone = "+201119221000", CreatedAtUtc = now
+                },
+                new PersonEntity
+                {
+                    PersonId = adminPersonId, DisplayName = "Building Admin",
+                    PrimaryPhone = "01119221000", CreatedAtUtc = now
+                });
+            db.UserAccounts.AddRange(
+                new UserAccountEntity
+                {
+                    AccountId = residentAccountId, PersonId = residentPersonId, AccountStatus = 0,
+                    MustChangePin = true, SecurityStamp = "resident-pending", CreatedAtUtc = now
+                },
+                new UserAccountEntity
+                {
+                    AccountId = adminAccountId, PersonId = adminPersonId, AccountStatus = 1,
+                    SecurityStamp = "admin-active", CreatedAtUtc = now
+                });
+            db.RoleDefinitions.AddRange(
+                new RoleDefinitionEntity { RoleKey = "resident", DisplayName = "Resident", IsActive = true },
+                new RoleDefinitionEntity { RoleKey = "building-admin", DisplayName = "Building Administrator", IsActive = true });
+            db.UserRoleAssignments.AddRange(
+                new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(), AccountId = residentAccountId, RoleKey = "resident",
+                    ScopeType = 2, ScopeBuildingId = "building-1", ScopeApartmentId = "apt-1",
+                    ValidFromUtc = now.AddDays(-1), GrantedAtUtc = now.AddDays(-1)
+                },
+                new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(), AccountId = adminAccountId, RoleKey = "building-admin",
+                    ScopeType = 1, ScopeBuildingId = "building-1",
+                    ValidFromUtc = now.AddDays(-1), GrantedAtUtc = now.AddDays(-1)
+                });
+            await db.SaveChangesAsync();
+        }
+
+        var result = await new AccountManagementService(factory, CreateAuditMock().Object)
+            .ResetManagedAccountPinAsync(residentAccountId, "superadmin-actor", hasher, identityVerified: true);
+
+        Assert.True(result.Success);
+        Assert.False(string.IsNullOrWhiteSpace(result.TemporaryPin));
+        await using var verify = await factory.CreateDbContextAsync();
+        Assert.Single(await verify.UserCredentials
+            .Where(item => item.AccountId == residentAccountId && item.RevokedAtUtc == null)
+            .ToListAsync());
+    }
+
     private static Mock<IAuditLogger> CreateAuditMock()
     {
         var audit = new Mock<IAuditLogger>();
