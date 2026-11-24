@@ -25,7 +25,7 @@ public class HasPermissionAttribute : Attribute, IAsyncAuthorizationFilter
 
         if (user?.Identity?.IsAuthenticated != true)
         {
-            context.Result = new RedirectToActionResult("LoginChoice", "Account", null);
+            context.Result = new ChallengeResult();
             return;
         }
 
@@ -52,11 +52,16 @@ public class HasPermissionAttribute : Attribute, IAsyncAuthorizationFilter
             if (result.Decision == AuthorizationDecision.Allow)
                 return;
 
+            context.HttpContext.Items["AccessDeniedReason"] = result.Decision == AuthorizationDecision.RequiresStepUp
+                ? "StepUpRequired" : "PermissionDenied";
             context.Result = new ForbidResult();
             return;
         }
 
         if (!user.HasClaim("perm", _permission))
+        {
+            context.HttpContext.Items["AccessDeniedReason"] = "PermissionDenied";
             context.Result = new ForbidResult();
+        }
     }
 }
