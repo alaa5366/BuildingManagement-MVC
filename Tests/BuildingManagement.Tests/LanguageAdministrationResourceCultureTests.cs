@@ -58,6 +58,29 @@ public sealed class LanguageAdministrationResourceCultureTests
     }
 
     [Theory]
+    [InlineData("ar")]
+    [InlineData("en")]
+    [InlineData("fr")]
+    [InlineData("de")]
+    public void SidebarAndLanguageAdministrationResources_ArePresentForEverySupportedCulture(string culture)
+    {
+        var keys = new[]
+        {
+            "Sidebar_IdentityGovernance", "Sidebar_AccountCenterPin", "Sidebar_ResidentAccounts",
+            "Sidebar_LanguageManagement", "Sidebar_SystemHealth", "Sidebar_ToggleMenu", "Sidebar_SelectLanguage",
+            "LanguageAdmin_Title", "LanguageAdmin_Description", "LanguageAdmin_MissingOrInvalid",
+            "LanguageAdmin_ScanCompleted", "LanguageAdmin_TranslationInvalid"
+        };
+
+        foreach (var key in keys)
+        {
+            var value = Loc.GetExactCultureResourceValue(key, culture);
+            Assert.False(string.IsNullOrWhiteSpace(value), $"{key} is missing for {culture}.");
+            Assert.NotEqual(key, value);
+        }
+    }
+
+    [Theory]
     [InlineData("ar", "حوكمة الهوية والصلاحيات")]
     [InlineData("en", "Identity & Access Governance")]
     [InlineData("fr", "Gouvernance des identités et des accès")]
