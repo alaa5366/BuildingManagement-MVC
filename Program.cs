@@ -24,7 +24,7 @@ QuestPDF.Settings.UseEnvironmentFonts = false;
 
 static bool IsNonBrowserRequest(HttpRequest request) =>
     request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase) ||
-    request.Headers.XRequestedWith == "XMLHttpRequest" ||
+    request.Headers["X-Requested-With"] == "XMLHttpRequest" ||
     (request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase) &&
      !request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase));
 
@@ -611,9 +611,12 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
         Log.Warning("Fonts directory was not found at {FontsDirectory}", fontsDir);
     }
 
+    // Use the same safe exception page in Development and Production; never expose
+    // framework exception details to an end user through the browser.
+    app.UseExceptionHandler("/Home/Error");
+
     if (!app.Environment.IsDevelopment())
     {
-        app.UseExceptionHandler("/Home/Error");
         app.UseHsts();
         app.UseHttpsRedirection();
     }
