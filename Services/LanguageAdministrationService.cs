@@ -368,7 +368,11 @@ public sealed class LanguageAdministrationService
             foreach (var language in languages)
             {
                 valueMap.TryGetValue((entry.Key, language.CultureCode), out var storedValue);
-                var value = storedValue ?? BuildingManagementMvc.Loc.GetExactCultureResourceValue(entry.Key, language.CultureCode) ?? string.Empty;
+                // Never export a corrupted database value when a verified resource
+                // translation exists for this culture.
+                var value = BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(entry.Key, storedValue)
+                    ? storedValue!.Trim()
+                    : BuildingManagementMvc.Loc.GetExactCultureResourceValue(entry.Key, language.CultureCode) ?? string.Empty;
                 lines.Add(string.Join(",", CsvExportSafety.Cell(entry.Key), CsvExportSafety.Cell(entry.Category),
                     CsvExportSafety.Cell(entry.SourceGroup), CsvExportSafety.Cell(entry.Description),
                     CsvExportSafety.Cell(language.CultureCode), CsvExportSafety.Cell(value)));
