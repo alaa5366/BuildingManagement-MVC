@@ -242,7 +242,8 @@ public class SettingsController : Controller
         }
 
         var pinChanged = !string.IsNullOrWhiteSpace(model.NewPin);
-        if (pinChanged && (model.NewPin != model.ConfirmNewPin            || model.NewPin!.Length is < 4 or > 12
+        if (pinChanged && (model.NewPin != model.ConfirmNewPin
+            || model.NewPin!.Length is < 4 or > 12
             || model.NewPin.Any(character => character < '0' || character > '9')
             || string.IsNullOrWhiteSpace(model.CurrentPin)
             || model.CurrentPin.Length is < 4 or > 12
