@@ -203,7 +203,7 @@ public sealed class AuthorizationEvaluatorTests
     {
         await using var db = CreateContext();
         var actor = await SeedAccountWithGrantsAsync(db,
-            ("audit-role", AuthorizationEffect.Allow));
+            ("tenantbilling", AuthorizationEffect.Allow));
         db.UserTwoFactorSettings.Add(new UserTwoFactorSettingEntity
         {
             AccountId = actor.AccountId,
@@ -318,7 +318,7 @@ public sealed class AuthorizationEvaluatorTests
     }
 
     [Fact]
-    public async Task EvaluateAsync_DeniesSensitivePermissionWhenTargetMfaIsNotEnrolled()
+    public async Task EvaluateAsync_DeniesSensitivePermissionWhenMandatoryTenantBillingMfaIsNotEnrolled()
     {
         await using var db = CreateContext();
         var actor = await SeedAccountWithGrantsAsync(db,
@@ -326,7 +326,7 @@ public sealed class AuthorizationEvaluatorTests
         var evaluator = new AuthorizationEvaluator(db, new DefaultAuthorizationPermissionCatalog());
 
         var result = await evaluator.EvaluateAsync(
-            Principal(actor.AccountId, actor.SecurityStamp),
+            Principal(actor.AccountId, actor.SecurityStamp, role: "tenantbilling"),
             "audit.view.all",
             new ResolvedAuthorizationResource(AuthorizationScopeType.System),
             NowUtc);
@@ -367,7 +367,7 @@ public sealed class AuthorizationEvaluatorTests
 
         foreach (var grant in grants)
         {
-            var permission = grant.RoleKey == "audit-role" ? "audit.view.all" : "buildings.manage";
+            var permission = grant.RoleKey is "audit-role" or "tenantbilling" ? "audit.view.all" : "buildings.manage";
             db.RoleDefinitions.Add(new RoleDefinitionEntity
             {
                 RoleKey = grant.RoleKey,
@@ -395,13 +395,15 @@ public sealed class AuthorizationEvaluatorTests
         return (accountId, stamp);
     }
 
-    private static ClaimsPrincipal Principal(Guid accountId, string stamp, DateTime? mfaVerifiedAtUtc = null)
+    private static ClaimsPrincipal Principal(Guid accountId, string stamp, DateTime? mfaVerifiedAtUtc = null, string? role = null)
     {
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, accountId.ToString("D")),
             new("securityStamp", stamp)
         };
+        if (!string.IsNullOrWhiteSpace(role))
+            claims.Add(new Claim(ClaimTypes.Role, role));
         if (mfaVerifiedAtUtc.HasValue)
             claims.Add(new Claim("mfaVerifiedAtUtc", mfaVerifiedAtUtc.Value.ToString("O", System.Globalization.CultureInfo.InvariantCulture)));
 
