@@ -28,6 +28,7 @@ public class HomeController : Controller
 
     /// <summary>Displays a clear explanation when an authenticated user is denied access.</summary>
     [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+    [IgnoreAntiforgeryToken]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult AccessDenied(string? reason = null)
     {
@@ -50,6 +51,7 @@ public class HomeController : Controller
 
     /// <summary>Renders a friendly page for otherwise-empty browser HTTP error responses.</summary>
     [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+    [IgnoreAntiforgeryToken]
     [Route("/Home/StatusCode/{code:int}")]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult StatusCode(int code)
@@ -100,6 +102,7 @@ public class HomeController : Controller
     /// <summary>
     /// Shows the error page.
     /// </summary>
+    [IgnoreAntiforgeryToken]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {
