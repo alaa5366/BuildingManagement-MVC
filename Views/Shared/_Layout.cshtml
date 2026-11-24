@@ -14,7 +14,13 @@
 
     var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "";
     var isAuth = User.Identity?.IsAuthenticated == true;
-    var showSidebar = isAuth && !string.IsNullOrEmpty(role);
+    var isErrorPage =
+        Context.Request.Path.StartsWithSegments("/Home/AccessDenied", StringComparison.OrdinalIgnoreCase) ||
+        Context.Request.Path.StartsWithSegments("/Home/StatusCode", StringComparison.OrdinalIgnoreCase) ||
+        Context.Request.Path.StartsWithSegments("/Home/Error", StringComparison.OrdinalIgnoreCase);
+    // Keep error pages independent from tenant navigation and entitlement lookups;
+    // they must still render when the underlying authorization or database path failed.
+    var showSidebar = isAuth && !string.IsNullOrEmpty(role) && !isErrorPage;
     var isImpersonating = User.HasClaim("impersonated", "true");
     if (showSidebar)
         ViewData["EnabledPlanFeatures"] = await FeatureEntitlements.GetEnabledFeaturesForPrincipalAsync(User, Context.RequestAborted);
