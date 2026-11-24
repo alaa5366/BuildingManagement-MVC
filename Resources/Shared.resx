@@ -5374,4 +5374,7 @@ This operation can take a few seconds.</value>
   <data name="Tenant_Role_BillingManager" xml:space="preserve"><value>Billing manager</value></data>
   <data name="Tenant_Role_Viewer" xml:space="preserve"><value>Viewer</value></data>
   <data name="Platform_Current_Period_End" xml:space="preserve"><value>Current period ends (UTC)</value></data>
+  <data name="Platform_Revoke" xml:space="preserve"><value>Revoke</value></data>
+  <data name="Tenant_Audit_History_Latest_100" xml:space="preserve"><value>Tenant audit history (latest 100)</value></data>
+  <data name="No_Tenant_Audit_Events" xml:space="preserve"><value>No tenant audit events.</value></data>
 </root>
