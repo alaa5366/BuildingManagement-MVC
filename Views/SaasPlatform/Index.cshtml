@@ -20,9 +20,9 @@
 {
 <tr>
 <td><strong>@tenant.Name</strong><div class="small text-muted">@tenant.TenantKey</div></td>
-<td><span class="badge bg-@(tenant.Status == "Active" ? "success" : "secondary")">@tenant.Status</span></td>
+<td><span class="badge bg-@(tenant.Status == "Active" ? "success" : "secondary")">@Loc.T("Platform_Tenant_Status_" + tenant.Status)</span></td>
 <td>@tenant.BuildingCount</td><td>@tenant.MembershipCount</td>
-<td>@tenant.PlanName<div class="small text-muted">@tenant.SubscriptionStatus</div></td>
+<td>@tenant.PlanName<div class="small text-muted">@(string.IsNullOrWhiteSpace(tenant.SubscriptionStatus) ? Loc.T("No_Subscription_Records") : Loc.T("Platform_Subscription_Status_" + tenant.SubscriptionStatus))</div></td>
 <td>@(tenant.TrialEndsAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
 <td><a asp-action="Details" asp-route-id="@tenant.TenantId" class="btn btn-sm btn-outline-primary">@Loc.T("Platform_Details")</a></td>
 </tr>
