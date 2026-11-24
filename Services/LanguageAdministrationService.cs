@@ -178,16 +178,16 @@ public sealed class LanguageAdministrationService
     {
         culture = (culture ?? "").Trim();
         if (!CulturePattern.IsMatch(culture) || !CultureInfo.GetCultures(CultureTypes.AllCultures).Any(x => x.Name.Equals(culture,StringComparison.OrdinalIgnoreCase)))
-            return (false,"كود اللغة غير صحيح أو غير مدعوم في بيئة .NET.");
+            return (false,BuildingManagementMvc.Loc.T("LanguageAdmin_InvalidCulture"));
         if (string.IsNullOrWhiteSpace(englishName) || string.IsNullOrWhiteSpace(nativeName) || (direction!="RTL" && direction!="LTR"))
-            return (false,"بيانات اللغة أو اتجاه الكتابة غير صحيحة.");
+            return (false,BuildingManagementMvc.Loc.T("LanguageAdmin_InvalidLanguageDetails"));
         if (!string.IsNullOrWhiteSpace(fallback) && (!CulturePattern.IsMatch(fallback) || fallback.Equals(culture,StringComparison.OrdinalIgnoreCase)))
-            return (false,"قيمة اللغة الاحتياطية (Fallback) غير صحيحة.");
+            return (false,BuildingManagementMvc.Loc.T("LanguageAdmin_InvalidFallback"));
         await using var db = await _factory.CreateDbContextAsync(ct);
-        if (isDefault && !enabled) return (false,"لا يمكن تعيين لغة معطلة كافتراضية.");
+        if (isDefault && !enabled) return (false,BuildingManagementMvc.Loc.T("LanguageAdmin_DefaultDisabled"));
         if (!string.IsNullOrWhiteSpace(fallback) &&
             !await db.Languages.AnyAsync(x => x.CultureCode == fallback.Trim() && x.IsEnabled, ct))
-            return (false,"اللغة الاحتياطية غير موجودة أو غير مفعلة.");
+            return (false,BuildingManagementMvc.Loc.T("LanguageAdmin_FallbackUnavailable"));
         var entity = await db.Languages.FindAsync([culture],ct);
         if (entity == null) { entity = new LanguageEntity { CultureCode=culture }; db.Languages.Add(entity); }
         entity.EnglishName=englishName.Trim(); entity.NativeName=nativeName.Trim(); entity.Direction=direction;
@@ -201,15 +201,15 @@ public sealed class LanguageAdministrationService
         else if (entity.IsDefault)
         {
             var hasAlternativeDefault = await db.Languages.AnyAsync(x => x.CultureCode != culture && x.IsDefault && x.IsEnabled, ct);
-            if (!hasAlternativeDefault) return (false,"اختر لغة افتراضية بديلة قبل إلغاء الافتراضية الحالية.");
+            if (!hasAlternativeDefault) return (false,BuildingManagementMvc.Loc.T("LanguageAdmin_DefaultReplacementRequired"));
             entity.IsDefault = false;
         }
         if (!string.IsNullOrWhiteSpace(entity.FallbackCulture) && await WouldCreateFallbackCycleAsync(db,culture,entity.FallbackCulture,ct))
-            return (false,"إعداد fallback يؤدي إلى حلقة ترجمة.");
+            return (false,BuildingManagementMvc.Loc.T("LanguageAdmin_FallbackCycle"));
         await db.SaveChangesAsync(ct);
         await _audit.LogAsync("Language.Configuration.Updated",userId:actor,userRole:"superadmin",metadata:new { culture, enabled, isDefault, direction });
         await RefreshRuntimeAsync(ct);
-        return (true,"تم حفظ إعدادات اللغة.");
+        return (true,BuildingManagementMvc.Loc.T("LanguageAdmin_LanguageSaved"));
     }
 
     private static async Task<bool> WouldCreateFallbackCycleAsync(AppDbContext db,string culture,string fallback,CancellationToken ct)
@@ -224,10 +224,10 @@ public sealed class LanguageAdministrationService
     public async Task<(bool Success,string Message)> SaveTranslationAsync(string key,string category,string sourceGroup,string? description,string culture,string value,string actor,CancellationToken ct)
     {
         key=(key??"").Trim(); culture=(culture??"").Trim();
-        if(string.IsNullOrWhiteSpace(key)||key.Length>200||value is null||value.Length>4000||!BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key,value)) return (false,"المفتاح أو الترجمة غير صالحين أو تحتوي على نص مشوّه.");
+        if(string.IsNullOrWhiteSpace(key)||key.Length>200||value is null||value.Length>4000||!BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key,value)) return (false,BuildingManagementMvc.Loc.T("LanguageAdmin_TranslationInvalid"));
         await using var db=await _factory.CreateDbContextAsync(ct);
         var language=await db.Languages.FirstOrDefaultAsync(x=>x.CultureCode==culture&&x.IsEnabled,ct);
-        if(language==null) return (false,"اللغة غير موجودة أو غير مفعلة.");
+        if(language==null) return (false,BuildingManagementMvc.Loc.T("LanguageAdmin_LanguageNotEnabled"));
         var entry=await db.TranslationEntries.FindAsync([key],ct);
         if(entry==null){entry=new TranslationEntryEntity{Key=key};db.TranslationEntries.Add(entry);}
         entry.Category=NormalizeCategory(category);entry.SourceGroup=string.IsNullOrWhiteSpace(sourceGroup)?"Shared":sourceGroup.Trim()[..Math.Min(160,sourceGroup.Trim().Length)];
@@ -239,7 +239,7 @@ public sealed class LanguageAdministrationService
         await db.SaveChangesAsync(ct);
         await _audit.LogAsync("Language.Translation.Updated",userId:actor,userRole:"superadmin",metadata:new { key,culture,category=entry.Category,sourceGroup=entry.SourceGroup });
         await RefreshRuntimeAsync(ct);
-        return (true,"تم حفظ الترجمة.");
+        return (true,BuildingManagementMvc.Loc.T("LanguageAdmin_TranslationSaved"));
     }
 
     /// <summary>Scans application source files for localization keys.</summary>
