@@ -203,7 +203,7 @@ public sealed class AuthorizationEvaluatorTests
     {
         await using var db = CreateContext();
         var actor = await SeedAccountWithGrantsAsync(db,
-            ("tenantbilling", AuthorizationEffect.Allow));
+            ("audit-role", AuthorizationEffect.Allow));
         db.UserTwoFactorSettings.Add(new UserTwoFactorSettingEntity
         {
             AccountId = actor.AccountId,
@@ -322,7 +322,7 @@ public sealed class AuthorizationEvaluatorTests
     {
         await using var db = CreateContext();
         var actor = await SeedAccountWithGrantsAsync(db,
-            ("audit-role", AuthorizationEffect.Allow));
+            ("tenantbilling", AuthorizationEffect.Allow));
         var evaluator = new AuthorizationEvaluator(db, new DefaultAuthorizationPermissionCatalog());
 
         var result = await evaluator.EvaluateAsync(
@@ -333,6 +333,24 @@ public sealed class AuthorizationEvaluatorTests
 
         Assert.Equal(AuthorizationDecision.Deny, result.Decision);
         Assert.Equal(AuthorizationReason.MfaNotEnrolled, result.Reason);
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_AllowsSensitivePermissionForOptionalAdminWhenMfaIsNotEnrolled()
+    {
+        await using var db = CreateContext();
+        var actor = await SeedAccountWithGrantsAsync(db,
+            ("admin", AuthorizationEffect.Allow));
+        var evaluator = new AuthorizationEvaluator(db, new DefaultAuthorizationPermissionCatalog());
+
+        var result = await evaluator.EvaluateAsync(
+            Principal(actor.AccountId, actor.SecurityStamp, role: "admin"),
+            "audit.view.all",
+            new ResolvedAuthorizationResource(AuthorizationScopeType.System),
+            NowUtc);
+
+        Assert.Equal(AuthorizationDecision.Allow, result.Decision);
+        Assert.Equal(AuthorizationReason.Granted, result.Reason);
     }
 
     private static AppDbContext CreateContext()
@@ -367,7 +385,7 @@ public sealed class AuthorizationEvaluatorTests
 
         foreach (var grant in grants)
         {
-            var permission = grant.RoleKey is "audit-role" or "tenantbilling" ? "audit.view.all" : "buildings.manage";
+            var permission = grant.RoleKey is "audit-role" or "tenantbilling" or "admin" ? "audit.view.all" : "buildings.manage";
             db.RoleDefinitions.Add(new RoleDefinitionEntity
             {
                 RoleKey = grant.RoleKey,
