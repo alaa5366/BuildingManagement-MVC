@@ -60,19 +60,8 @@ public sealed class IdentityAccountAuthenticationService
             var normalizedPhone = AuthHelpers.NormalizePhone(match.Person.PrimaryPhone);
             if (string.IsNullOrWhiteSpace(normalizedPhone))
                 return AuthResult.Fail("wrong-credentials");
-            var superAdminPersonIds = await (
-                from account in db.UserAccounts.AsNoTracking()
-                join assignment in db.UserRoleAssignments.AsNoTracking()
-                    on account.AccountId equals assignment.AccountId
-                where assignment.RoleKey == "superadmin" && assignment.RevokedAtUtc == null
-                select account.PersonId).Distinct().ToListAsync(cancellationToken);
-            var peopleWithPhone = await db.Persons.AsNoTracking()
-                .Where(person => !person.IsArchived && person.PrimaryPhone != null
-                    && !superAdminPersonIds.Contains(person.PersonId))
-                .Select(person => person.PrimaryPhone)
-                .ToListAsync(cancellationToken);
-            if (peopleWithPhone.Count(phone => string.Equals(
-                AuthHelpers.NormalizePhone(phone), normalizedPhone, StringComparison.Ordinal)) != 1)
+            if (!await ResidentPhonePolicy.IsUniqueForResidentAsync(
+                db, match.Person.PersonId, cancellationToken))
                 return AuthResult.Fail("wrong-credentials");
         }
 
@@ -123,21 +112,6 @@ public sealed class IdentityAccountAuthenticationService
         if (string.IsNullOrWhiteSpace(normalized)) return false;
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
         var now = DateTime.UtcNow;
-        var superAdminPersonIds = await (
-            from account in db.UserAccounts.AsNoTracking()
-            join assignment in db.UserRoleAssignments.AsNoTracking()
-                on account.AccountId equals assignment.AccountId
-            where assignment.RoleKey == "superadmin" && assignment.RevokedAtUtc == null
-            select account.PersonId).Distinct().ToListAsync(cancellationToken);
-        var allPhones = await db.Persons.AsNoTracking()
-            .Where(person => !person.IsArchived && person.PrimaryPhone != null
-                && !superAdminPersonIds.Contains(person.PersonId))
-            .Select(person => person.PrimaryPhone)
-            .ToListAsync(cancellationToken);
-        if (allPhones.Count(value => string.Equals(
-            AuthHelpers.NormalizePhone(value), normalized, StringComparison.Ordinal)) != 1)
-            return false;
-
         var phones = await (
             from occupancy in db.ApartmentOccupancies.AsNoTracking()
             join person in db.Persons.AsNoTracking() on occupancy.PersonId equals person.PersonId
@@ -149,11 +123,12 @@ public sealed class IdentityAccountAuthenticationService
                 && (occupancy.ValidToUtc == null || occupancy.ValidToUtc > now)
                 && account.AccountStatus == 1
                 && !person.IsArchived
-            select person.PrimaryPhone)
+            select new { person.PersonId, person.PrimaryPhone })
             .Take(2)
             .ToListAsync(cancellationToken);
         return phones.Count == 1 &&
-            string.Equals(AuthHelpers.NormalizePhone(phones[0]), normalized, StringComparison.Ordinal);
+            string.Equals(AuthHelpers.NormalizePhone(phones[0].PrimaryPhone), normalized, StringComparison.Ordinal) &&
+            await ResidentPhonePolicy.IsUniqueForResidentAsync(db, phones[0].PersonId, cancellationToken);
     }
 
     /// <summary>
