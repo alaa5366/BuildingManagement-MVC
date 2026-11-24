@@ -29,15 +29,17 @@ public class ResidentPollsController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(int page = 1, int pageSize = 50)
     {
-        if (string.IsNullOrWhiteSpace(BuildingId) || string.IsNullOrWhiteSpace(ApartmentId))
+        var buildingId = BuildingId;
+        var apartmentId = ApartmentId;
+        if (string.IsNullOrWhiteSpace(buildingId) || string.IsNullOrWhiteSpace(apartmentId))
             return ApartmentAccessDenied();
 
-        var summary = await _polls.GetBuildingSummaryAsync(BuildingId, HttpContext.RequestAborted);
+        var summary = await _polls.GetBuildingSummaryAsync(buildingId, HttpContext.RequestAborted);
         if (summary is null) return NotFound();
-        if (!await _polls.IsActiveApartmentAsync(BuildingId, ApartmentId, HttpContext.RequestAborted))
+        if (!await _polls.IsActiveApartmentAsync(buildingId, apartmentId, HttpContext.RequestAborted))
             return ApartmentAccessDenied();
 
-        var paged = await _polls.GetPageAsync(BuildingId, page, pageSize, activeOnly: true, HttpContext.RequestAborted, subjectReference: ApartmentId);
+        var paged = await _polls.GetPageAsync(buildingId, page, pageSize, activeOnly: true, HttpContext.RequestAborted, subjectReference: apartmentId);
         ViewBag.BuildingName = summary.Value.Name;
         ViewBag.OpenApartmentCount = summary.Value.ActiveApartmentCount;
         ViewBag.RouteValues = new Dictionary<string, string?> { ["pageSize"] = paged.PageSize.ToString() };
@@ -48,12 +50,14 @@ public class ResidentPollsController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Vote(string pollId, string optionId)
     {
-        if (string.IsNullOrWhiteSpace(BuildingId) || string.IsNullOrWhiteSpace(ApartmentId))
+        var buildingId = BuildingId;
+        var apartmentId = ApartmentId;
+        if (string.IsNullOrWhiteSpace(buildingId) || string.IsNullOrWhiteSpace(apartmentId))
             return ApartmentAccessDenied();
-        if (!await _polls.IsActiveApartmentAsync(BuildingId, ApartmentId, HttpContext.RequestAborted))
+        if (!await _polls.IsActiveApartmentAsync(buildingId, apartmentId, HttpContext.RequestAborted))
             return ApartmentAccessDenied();
 
-        var voted = await _polls.VoteAsync(BuildingId, pollId, ApartmentId, optionId, HttpContext.RequestAborted);
+        var voted = await _polls.VoteAsync(buildingId, pollId, apartmentId, optionId, HttpContext.RequestAborted);
         if (voted)
             _logger.LogInformation("Apartment {ApartmentId} voted in poll {PollId} for building {BuildingId}.",
                 ApartmentId, pollId, BuildingId);
