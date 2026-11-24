@@ -698,7 +698,7 @@ public sealed class IdentityAccountAuthenticationService
     }
     /// <summary>
     /// Resolves the tenant from the authenticated building scope and requires an active tenant membership.
-    /// Legacy unassigned buildings remain in the pre-SaaS context; mixed or cross-tenant scopes fail closed.
+    /// Unassigned buildings and mixed or cross-tenant scopes fail closed for customer sign-in.
     /// </summary>
     public async Task<TenantSignInContext> ResolveTenantSignInContextAsync(
         AuthResult result,
@@ -748,7 +748,7 @@ public sealed class IdentityAccountAuthenticationService
 
         var tenantId = tenantIds[0];
         if (!tenantId.HasValue)
-            return new TenantSignInContext(true, null);
+            return new TenantSignInContext(false, null);
 
         if (!Guid.TryParse(result.Uid, out var accountId))
             return new TenantSignInContext(false, null);
