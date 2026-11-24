@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using BuildingManagementMvc.Services;
 
 namespace BuildingManagementMvc.Controllers;
@@ -41,6 +42,7 @@ public class QrAccessController : Controller
     [HttpGet]
     public IActionResult Enter(string token)
     {
+        SetNoStoreHeaders();
         var (valid, payload, reason) = _qrAuth.ValidateAccessToken(token);
         if (!valid || payload == null)
         {
@@ -58,9 +60,11 @@ public class QrAccessController : Controller
     /// <param name="token">بيانات طلب التأكيد.</param>
     /// <returns>نتيجة عملية التأكيد.</returns>
     [HttpPost]
+    [EnableRateLimiting("login")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Confirm(string token)
     {
+        SetNoStoreHeaders();
         var (valid, payload, reason) = _qrAuth.ValidateAccessToken(token);
         if (!valid || payload == null)
         {
@@ -92,7 +96,7 @@ public class QrAccessController : Controller
             apartment.BuildingId, apartment.ApartmentId, requirePinChange: false,
             cancellationToken: HttpContext.RequestAborted);
         if (!resident.Success || !resident.UsesTargetIdentity || resident.Role != "resident" ||
-            !Guid.TryParse(resident.Uid, out _) || string.IsNullOrWhiteSpace(resident.SecurityStamp))
+            !Guid.TryParse(resident.Uid, out _) || string.IsNullOrWhiteSpace(resident.SecurityStamp) || resident.MustChangePin)
         {
             ViewBag.Error = Loc.T("Could_Not_Log_In_With_This");
             return View("AccessDenied");
@@ -124,7 +128,10 @@ public class QrAccessController : Controller
 
         // Revalidate immediately after token consumption to close the account/occupancy
         // revocation window between the preview and the final one-time use.
-        if (!await _identityAuth.IsRoleContextStillAuthorizedAsync(resident, HttpContext.RequestAborted))
+        var finalTenantContext = await _identityAuth.ResolveTenantSignInContextAsync(
+            resident, HttpContext.RequestAborted);
+        if (!finalTenantContext.Valid || finalTenantContext.TenantId != resident.TenantId ||
+            !await _identityAuth.IsRoleContextStillAuthorizedAsync(resident, HttpContext.RequestAborted))
         {
             ViewBag.Error = Loc.T("Could_Not_Log_In_With_This");
             return View("AccessDenied");
@@ -151,6 +158,13 @@ public class QrAccessController : Controller
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
         return RedirectToAction("Index", "ResidentHome");
+    }
+
+    private void SetNoStoreHeaders()
+    {
+        Response.Headers["Cache-Control"] = "no-store, no-cache, max-age=0";
+        Response.Headers["Pragma"] = "no-cache";
+        Response.Headers["Referrer-Policy"] = "no-referrer";
     }
 
     private static string MapReason(string? reason) => reason switch
