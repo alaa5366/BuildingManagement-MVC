@@ -17,6 +17,11 @@ public static class Loc
     private static readonly ResourceManager Rm =
         new("BuildingManagementMvc.Resources.Shared", typeof(Loc).Assembly);
 
+    // Runtime translations are database-backed and may outlive a resource-file repair.
+    // Detect common UTF-8/Windows-1256 mojibake and fall back to the embedded .resx value.
+    private static readonly Regex MojibakePattern = new(
+        @"(?:ط[ء-ي]|ظ[ء-ي]){2,}|(?:Ã.|Â.|Ø.|Ù.){2,}", RegexOptions.Compiled);
+
     /// <summary>
     /// Returns the t.
     /// </summary>
@@ -25,7 +30,7 @@ public static class Loc
         try
         {
             var dynamicValue = BuildingManagementMvc.Services.LanguageAdministrationService.GetRuntime(key, CultureInfo.CurrentUICulture.Name);
-            if (!string.IsNullOrWhiteSpace(dynamicValue)) return dynamicValue;
+            if (!string.IsNullOrWhiteSpace(dynamicValue) && !MojibakePattern.IsMatch(dynamicValue)) return dynamicValue;
             return Rm.GetString(key, CultureInfo.CurrentUICulture) ?? key;
         }
         catch (MissingManifestResourceException)
