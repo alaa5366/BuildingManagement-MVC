@@ -205,7 +205,8 @@ public sealed class TenantSubscriptionLifecycleTests
         var middleware = new TenantSubscriptionReadOnlyMiddleware(
             _ => Task.CompletedTask,
             NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
-            factory);
+            factory,
+            Configuration());
 
         var blocked = new DefaultHttpContext();
         blocked.User = new ClaimsPrincipal(new ClaimsIdentity(new[]

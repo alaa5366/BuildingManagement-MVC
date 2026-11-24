@@ -13,16 +13,19 @@ public sealed class TenantSubscriptionReadOnlyMiddleware
     private readonly RequestDelegate _next;
     private readonly ILogger<TenantSubscriptionReadOnlyMiddleware> _logger;
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
+    private readonly bool _allowLegacyUnassignedBuildings;
 
     /// <summary>Initializes the tenant subscription enforcement middleware.</summary>
     public TenantSubscriptionReadOnlyMiddleware(
         RequestDelegate next,
         ILogger<TenantSubscriptionReadOnlyMiddleware> logger,
-        IDbContextFactory<AppDbContext> dbFactory)
+        IDbContextFactory<AppDbContext> dbFactory,
+        IConfiguration configuration)
     {
         _next = next;
         _logger = logger;
         _dbFactory = dbFactory;
+        _allowLegacyUnassignedBuildings = configuration.GetValue("Saas:AllowLegacyUnassignedBuildings", false);
     }
 
     /// <summary>Validates the selected building's tenant boundary and subscription write mode.</summary>
@@ -67,10 +70,9 @@ public sealed class TenantSubscriptionReadOnlyMiddleware
                 // must not inherit unrestricted legacy access from another tenant's subscription.
                 // Set Saas:AllowLegacyUnassignedBuildings=true only for an explicitly approved
                 // hybrid migration period.
-                var allowLegacy = context.RequestServices.GetRequiredService<IConfiguration>()
-                    .GetValue("Saas:AllowLegacyUnassignedBuildings", false);
                 var hasProvisionedTenant = await db.Tenants.AsNoTracking().AnyAsync(context.RequestAborted);
-                if (!string.IsNullOrWhiteSpace(tenantClaim) || (hasProvisionedTenant && !allowLegacy))
+                if (!string.IsNullOrWhiteSpace(tenantClaim) ||
+                    (hasProvisionedTenant && !_allowLegacyUnassignedBuildings))
                 {
                     await ForbidBuildingAccessAsync(context, "BuildingNotAssignedToTenant");
                     return;
