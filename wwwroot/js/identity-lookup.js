@@ -17,6 +17,7 @@
         root.dataset.lookupInitialized = "true";
         const { value, search } = parts(root);
         if (value.value) {
+            search.required = false;
             search.placeholder = "جارٍ تحميل الاختيار الحالي...";
             request(root, value.value, 1, false, true);
         }
@@ -56,8 +57,13 @@
             const items = payload.items || [];
             if (resolving) {
                 const selected = items.find(item => String(item.id).toLowerCase() === String(p.value.value).toLowerCase());
-                if (selected) p.search.value = selected.label + (selected.detail ? " — " + selected.detail : "");
-                else p.value.value = "";
+                if (selected) {
+                    p.search.value = selected.label + (selected.detail ? " — " + selected.detail : "");
+                    p.search.required = false;
+                } else {
+                    p.value.value = "";
+                    p.search.required = root.dataset.required === "true";
+                }
                 p.search.placeholder = root.dataset.placeholder || "ابحث بالاسم أو الهاتف أو البريد الإلكتروني...";
                 p.results.hidden = true;
                 p.status.textContent = selected ? "تم تحميل الاختيار الحالي." : "أعد البحث لاختيار حساب.";
@@ -98,6 +104,7 @@
     };
 
     let debounce;
+    document.querySelectorAll("[data-identity-lookup]").forEach(initialize);
     document.addEventListener("focusin", event => {
         const root = rootOf(event.target);
         if (root) initialize(root);
@@ -107,6 +114,7 @@
         const root = rootOf(event.target);
         const p = parts(root);
         p.value.value = "";
+        p.search.required = root.dataset.required === "true";
         clearTimeout(debounce);
         const query = event.target.value;
         if (query.trim().length < minLength) {
@@ -121,6 +129,7 @@
         const root = rootOf(event.target);
         const p = parts(root);
         p.value.value = "";
+        p.search.required = root.dataset.required === "true";
         if (p.search.value.trim().length >= minLength) request(root, p.search.value);
     });
     document.addEventListener("click", event => {
@@ -130,6 +139,7 @@
             const p = parts(root);
             p.value.value = result.dataset.lookupId;
             p.search.value = result.dataset.lookupLabel;
+            p.search.required = false;
             p.results.hidden = true;
             p.status.textContent = "تم اختيار الحساب.";
             p.search.setCustomValidity("");
@@ -148,6 +158,7 @@
             const p = parts(root);
             p.value.value = "";
             p.search.value = "";
+            p.search.required = root.dataset.required === "true";
             p.results.hidden = true;
             p.status.textContent = "تم مسح الاختيار.";
             p.search.focus();
