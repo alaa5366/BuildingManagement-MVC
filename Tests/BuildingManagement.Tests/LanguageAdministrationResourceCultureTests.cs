@@ -40,6 +40,40 @@ public sealed class LanguageAdministrationResourceCultureTests
     }
 
     [Fact]
+    public void FrenchOnlyResourceKeys_AreLoadedFromTheFrenchSatelliteAssembly()
+    {
+        Assert.Equal(
+            "Comparaison des immeubles",
+            Loc.GetExactCultureResourceValue("Buildings_Comparison", "fr"));
+        Assert.Equal(
+            "Espace client",
+            Loc.GetExactCultureResourceValue("UserGuide_TenantWorkspace", "fr"));
+    }
+
+    [Fact]
+    public void FrenchResourceSet_ContainsUsableValuesForEveryDeclaredKey()
+    {
+        var manager = new ResourceManager("BuildingManagementMvc.Resources.Shared", typeof(Loc).Assembly);
+        var french = manager.GetResourceSet(
+            CultureInfo.GetCultureInfo("fr"),
+            createIfNotExists: true,
+            tryParents: false);
+        Assert.NotNull(french);
+
+        foreach (System.Collections.DictionaryEntry entry in french!)
+        {
+            if (entry.Value is not string value)
+                continue;
+
+            var key = (string)entry.Key;
+            Assert.True(
+                Loc.IsUsableRuntimeTranslation(key, value),
+                $"French resource is invalid for {key}: {value}");
+            Assert.Equal(value, Loc.GetExactCultureResourceValue(key, "fr"));
+        }
+    }
+
+    [Fact]
     public void EnglishCultureCoverage_IncludesNeutralEnglishResources()
     {
         // This key is a real application resource in Shared.resx and is intentionally
