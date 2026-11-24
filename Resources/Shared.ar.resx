@@ -5364,4 +5364,5 @@
   <data name="LanguageAdmin_AddKey" xml:space="preserve"><value>إضافة المفتاح والترجمة</value></data>
   <data name="LanguageAdmin_SearchByKey" xml:space="preserve"><value>بحث بالمفتاح أو الملف أو الوصف</value></data>
   <data name="LanguageAdmin_ResourceScanNote" xml:space="preserve"><value>يفحص الموارد ويضيف القيم الجديدة مع الحفاظ على الترجمات التي أدخلها المسؤول.</value></data>
+  <data name="LanguageAdmin_DescriptionColumn" xml:space="preserve"><value>الوصف</value></data>
 </root>
