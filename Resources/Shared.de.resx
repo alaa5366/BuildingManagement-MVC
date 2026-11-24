@@ -2176,4 +2176,22 @@ Beispiel: Bewohner verreist – leere Wohnung – Wartung</value></data>
   <data name="Platform_Revoke" xml:space="preserve"><value>Widerrufen</value></data>
   <data name="Tenant_Audit_History_Latest_100" xml:space="preserve"><value>Mandanten-Auditverlauf (letzte 100 Ereignisse)</value></data>
   <data name="No_Tenant_Audit_Events" xml:space="preserve"><value>Keine Audit-Ereignisse für diesen Mandanten.</value></data>
+  <data name="Sidebar_IdentityGovernance" xml:space="preserve">
+    <value>Identitäts- und Zugriffsverwaltung</value>
+  </data>
+  <data name="Sidebar_AccountCenterPin" xml:space="preserve">
+    <value>Konten- und PIN-Verwaltung</value>
+  </data>
+  <data name="Sidebar_ResidentAccounts" xml:space="preserve">
+    <value>Bewohnerkonten</value>
+  </data>
+  <data name="Sidebar_LanguageManagement" xml:space="preserve">
+    <value>Sprachverwaltung</value>
+  </data>
+  <data name="Sidebar_SystemHealth" xml:space="preserve">
+    <value>Systemstatus</value>
+  </data>
+  <data name="LanguageAdmin_FallbackInvalid" xml:space="preserve">
+    <value>Die Fallback-Sprache ist ungültig.</value>
+  </data>
 </root>
