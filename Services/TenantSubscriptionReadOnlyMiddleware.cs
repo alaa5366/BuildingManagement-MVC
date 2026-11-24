@@ -51,19 +51,17 @@ public sealed class TenantSubscriptionReadOnlyMiddleware
         if (!string.IsNullOrWhiteSpace(buildingId))
         {
             await using var db = await _dbFactory.CreateDbContextAsync(context.RequestAborted);
-            var assignedTenantId = await db.Buildings.AsNoTracking()
+            var buildingOwnership = await db.Buildings.AsNoTracking()
                 .Where(item => item.Id == buildingId)
-                .Select(item => item.TenantId)
+                .Select(item => new { item.TenantId })
                 .SingleOrDefaultAsync(context.RequestAborted);
-
-            var buildingExists = await db.Buildings.AsNoTracking()
-                .AnyAsync(item => item.Id == buildingId, context.RequestAborted);
-            if (!buildingExists)
+            if (buildingOwnership is null)
             {
                 await ForbidBuildingAccessAsync(context, "BuildingNotFound");
                 return;
             }
 
+            var assignedTenantId = buildingOwnership.TenantId;
             if (!assignedTenantId.HasValue)
             {
                 // SaaS cutover: once a tenant has been provisioned, an unassigned building

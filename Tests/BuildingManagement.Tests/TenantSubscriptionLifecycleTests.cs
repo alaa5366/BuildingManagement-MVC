@@ -247,7 +247,7 @@ public sealed class TenantSubscriptionLifecycleTests
     public async Task Unassigned_building_is_denied_after_first_tenant_is_provisioned()
     {
         var factory = new Factory();
-        var seed = await SeedAsync(factory);
+        await SeedAsync(factory);
         await using (var db = factory.CreateDbContext())
         {
             db.Buildings.Add(new BuildingEntity
