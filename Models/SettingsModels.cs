@@ -237,7 +237,8 @@ public class OwnSettings
 /// <summary>
 /// Which notification channels (WhatsApp, e-mail, in-app) a user wants.
 /// </summary>
-public class NotificationPreferences{
+public class NotificationPreferences
+{
     /// <summary>
     /// Gets or sets a value indicating whether it is whats app.
     /// </summary>
