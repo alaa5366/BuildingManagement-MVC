@@ -34,7 +34,7 @@ public sealed class LanguageAdministrationService
     private static string _defaultCulture = "ar";
     private static readonly Regex CulturePattern = new(@"^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$", RegexOptions.Compiled);
     private static readonly Regex LiteralLocalizationKeyPattern = new(
-        @"(?:Loc\\.T|Loc\\.Js|Loc\\.JsonDict|LocalizationService\\.Get)\\s*\\(\\s*[""]([A-Za-z0-9_.-]+)[""](?!\\s*\\+)",
+        @"(?:Loc\.T|Loc\.Js|Loc\.JsonDict|LocalizationService\.Get)\s*\(\s*[""]([A-Za-z0-9_.-]+)[""](?!\s*\+)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     public LanguageAdministrationService(IDbContextFactory<AppDbContext> factory, IAuditLogger audit, ILogger<LanguageAdministrationService> logger)
