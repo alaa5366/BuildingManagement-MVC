@@ -9,7 +9,9 @@ namespace BuildingManagementMvc.Services;
 /// <summary>LanguageAdminRow coordinates the corresponding application functionality.</summary>
 public sealed record LanguageAdminRow(string CultureCode, string EnglishName, string NativeName, string Direction, string? FallbackCulture, string? Flag, bool IsEnabled, bool IsDefault, int SortOrder);
 /// <summary>TranslationAdminRow coordinates the corresponding application functionality.</summary>
-public sealed record TranslationAdminRow(string Key, string Category, string SourceGroup, string? Description, string Value, bool IsMissing, int LanguageCount);
+public sealed record TranslationAdminRow(string Key, string Category, string SourceGroup, string? Description, string Value, bool IsMissing, bool IsInvalid, int LanguageCount);
+/// <summary>Enabled language option used by the shared language selector.</summary>
+public sealed record LanguageOptionRow(string CultureCode, string EnglishName, string NativeName, string Direction, string? Flag);
 /// <summary>TranslationGroupRow coordinates the corresponding application functionality.</summary>
 public sealed record TranslationGroupRow(string Category, string SourceGroup, int Total, int Missing);
 /// <summary>TranslationImportRow coordinates the corresponding application functionality.</summary>
@@ -27,6 +29,7 @@ public sealed class LanguageAdministrationService
     private static Dictionary<string, Dictionary<string, string>> _runtime = new(StringComparer.OrdinalIgnoreCase);
     private static Dictionary<string, string?> _fallbacks = new(StringComparer.OrdinalIgnoreCase);
     private static Dictionary<string, string> _directions = new(StringComparer.OrdinalIgnoreCase);
+    private static IReadOnlyList<LanguageOptionRow> _enabledLanguages = Array.Empty<LanguageOptionRow>();
     private static string _defaultCulture = "ar";
     private static readonly Regex CulturePattern = new(@"^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$", RegexOptions.Compiled);
 
@@ -49,14 +52,56 @@ public sealed class LanguageAdministrationService
                     if (!string.IsNullOrWhiteSpace(parent) && !visited.Contains(parent)) { current = parent; continue; }
                 }
                 catch (CultureNotFoundException) { }
-                current = _fallbacks.GetValueOrDefault(current);
+                if (string.IsNullOrWhiteSpace(parent)) break;
+                current = parent;
             }
-            return _runtime.TryGetValue(_defaultCulture, out var defaults) && defaults.TryGetValue(key, out var fallbackValue) ? fallbackValue : null;
+            return null;
         }
+    }
+
+    /// <summary>Gets a configured fallback translation after culture-specific resources have been checked.</summary>
+    public static string? GetFallbackRuntime(string key, string culture)
+    {
+        lock (CacheLock)
+        {
+            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var cultureToCheck = culture;
+            while (!string.IsNullOrWhiteSpace(cultureToCheck) && visited.Add(cultureToCheck))
+            {
+                var fallback = _fallbacks.GetValueOrDefault(cultureToCheck);
+                while (!string.IsNullOrWhiteSpace(fallback) && visited.Add(fallback))
+                {
+                    if (_runtime.TryGetValue(fallback, out var values) && values.TryGetValue(key, out var value)) return value;
+                    try
+                    {
+                        var parent = CultureInfo.GetCultureInfo(fallback).Parent.Name;
+                        if (!string.IsNullOrWhiteSpace(parent) && !visited.Contains(parent)) { fallback = parent; continue; }
+                    }
+                    catch (CultureNotFoundException) { }
+                    fallback = _fallbacks.GetValueOrDefault(fallback);
+                }
+                try { cultureToCheck = CultureInfo.GetCultureInfo(cultureToCheck).Parent.Name; }
+                catch (CultureNotFoundException) { cultureToCheck = string.Empty; }
+            }
+            return null;
+        }
+    }
+
+    /// <summary>Gets a value from the configured default culture as the final fallback.</summary>
+    public static string? GetDefaultRuntime(string key)
+    {
+        lock (CacheLock)
+            return _runtime.TryGetValue(_defaultCulture, out var defaults) && defaults.TryGetValue(key, out var value) ? value : null;
     }
 
     /// <summary>Gets the configured default culture.</summary>
     public static string GetDefaultCulture() { lock (CacheLock) return _defaultCulture; }
+
+    /// <summary>Gets the enabled language choices cached by the localization runtime.</summary>
+    public static IReadOnlyList<LanguageOptionRow> GetEnabledLanguages()
+    {
+        lock (CacheLock) return _enabledLanguages.ToArray();
+    }
 
     /// <summary>Gets the text direction for the active culture.</summary>
     public static string GetDirection(string culture) { lock (CacheLock) { if (_directions.TryGetValue(culture,out var direction)) return direction; try { var parent=CultureInfo.GetCultureInfo(culture).Parent.Name; if (_directions.TryGetValue(parent,out direction)) return direction; } catch (CultureNotFoundException) { } return culture.StartsWith("ar", StringComparison.OrdinalIgnoreCase) ? "RTL" : "LTR"; } }
@@ -76,7 +121,10 @@ public sealed class LanguageAdministrationService
                 _runtime = cache;
                 _fallbacks = languages.ToDictionary(x => x.CultureCode, x => x.FallbackCulture, StringComparer.OrdinalIgnoreCase);
                 _directions = languages.ToDictionary(x => x.CultureCode, x => x.Direction, StringComparer.OrdinalIgnoreCase);
-                _defaultCulture = languages.FirstOrDefault(x => x.IsDefault)?.CultureCode ?? "ar";
+                _enabledLanguages = languages.OrderBy(x => x.SortOrder).ThenBy(x => x.CultureCode)
+                    .Select(x => new LanguageOptionRow(x.CultureCode, x.EnglishName, x.NativeName, x.Direction, x.Flag)).ToArray();
+                _defaultCulture = languages.FirstOrDefault(x => x.IsDefault)?.CultureCode
+                    ?? languages.FirstOrDefault()?.CultureCode ?? "ar";
             }
         }
         catch (Exception ex) { _logger.LogWarning(ex, "Dynamic localization cache refresh failed; resource files remain the fallback."); }
@@ -88,18 +136,44 @@ public sealed class LanguageAdministrationService
         await using var db = await _factory.CreateDbContextAsync(ct);
         var languages = await db.Languages.AsNoTracking().OrderBy(x => x.SortOrder).ThenBy(x => x.CultureCode)
             .Select(x => new LanguageAdminRow(x.CultureCode,x.EnglishName,x.NativeName,x.Direction,x.FallbackCulture,x.Flag,x.IsEnabled,x.IsDefault,x.SortOrder)).ToListAsync(ct);
-        var selected = languages.FirstOrDefault(x => x.CultureCode == culture)?.CultureCode ?? languages.FirstOrDefault(x => x.IsDefault)?.CultureCode ?? "ar";
+        var selected = languages.FirstOrDefault(x => x.IsEnabled && string.Equals(x.CultureCode, culture, StringComparison.OrdinalIgnoreCase))?.CultureCode
+            ?? languages.FirstOrDefault(x => x.IsEnabled && x.IsDefault)?.CultureCode
+            ?? languages.FirstOrDefault(x => x.IsEnabled)?.CultureCode
+            ?? "ar";
         var query = db.TranslationEntries.AsNoTracking().Where(x => !x.IsArchived);
         if (!string.IsNullOrWhiteSpace(category)) query = query.Where(x => x.Category == category);
         if (!string.IsNullOrWhiteSpace(search)) query = query.Where(x => x.Key.Contains(search) || x.SourceGroup.Contains(search) || (x.Description != null && x.Description.Contains(search)));
-        var totalKeys = await query.CountAsync(ct);
-        var missingCount = await query.CountAsync(x => !db.TranslationValues.Any(v => v.Key == x.Key && v.CultureCode == selected && v.Value != null && v.Value != ""), ct);
+
         var entries = await query.OrderBy(x => x.Category).ThenBy(x => x.SourceGroup).ThenBy(x => x.Key).ToListAsync(ct);
-        var values = await db.TranslationValues.AsNoTracking().Where(x => x.CultureCode == selected).ToDictionaryAsync(x => x.Key, x => x.Value, ct);
-        var rows = entries.Select(x => new TranslationAdminRow(x.Key,x.Category,x.SourceGroup,x.Description,values.GetValueOrDefault(x.Key) ?? "",(!values.TryGetValue(x.Key, out var translatedValue) || string.IsNullOrWhiteSpace(translatedValue)),languages.Count(l => l.IsEnabled))).ToList();
-        if (missingOnly) rows = rows.Where(x => x.IsMissing).ToList();
-        var groups = rows.GroupBy(x => new { x.Category, x.SourceGroup }).Select(g => new TranslationGroupRow(g.Key.Category,g.Key.SourceGroup,g.Count(),g.Count(x=>x.IsMissing))).ToList();
-        return new(languages,groups,rows,selected,category,search,missingOnly,totalKeys,missingCount);
+        var totalKeys = entries.Count;
+        var translations = await (from value in db.TranslationValues.AsNoTracking()
+                                   join entry in query on value.Key equals entry.Key
+                                   select value).ToListAsync(ct);
+        var valueMap = translations.ToDictionary(x => (x.Key, x.CultureCode), x => x.Value);
+
+        var rows = entries.Select(entry =>
+        {
+            valueMap.TryGetValue((entry.Key, selected), out var storedValue);
+            var exactResourceValue = BuildingManagementMvc.Loc.GetExactCultureResourceValue(entry.Key, selected);
+            var isInvalid = storedValue is not null && !BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(entry.Key, storedValue);
+            var isMissing = !BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(entry.Key, storedValue)
+                && !BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(entry.Key, exactResourceValue);
+            var displayValue = storedValue ?? exactResourceValue ?? string.Empty;
+            var translatedLanguages = languages.Count(language => language.IsEnabled &&
+                ((valueMap.TryGetValue((entry.Key, language.CultureCode), out var languageValue)
+                    && BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(entry.Key, languageValue))
+                 || BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(entry.Key,
+                    BuildingManagementMvc.Loc.GetExactCultureResourceValue(entry.Key, language.CultureCode))));
+            return new TranslationAdminRow(entry.Key, entry.Category, entry.SourceGroup, entry.Description,
+                displayValue, isMissing, isInvalid, translatedLanguages);
+        }).ToList();
+
+        var missingCount = rows.Count(x => x.IsMissing || x.IsInvalid);
+        if (missingOnly) rows = rows.Where(x => x.IsMissing || x.IsInvalid).ToList();
+        var groups = rows.GroupBy(x => new { x.Category, x.SourceGroup })
+            .Select(g => new TranslationGroupRow(g.Key.Category, g.Key.SourceGroup, g.Count(), g.Count(x => x.IsMissing || x.IsInvalid)))
+            .ToList();
+        return new(languages, groups, rows, selected, category, search, missingOnly, totalKeys, missingCount);
     }
 
     /// <summary>Creates or updates a localization language.</summary>
@@ -113,13 +187,26 @@ public sealed class LanguageAdministrationService
         if (!string.IsNullOrWhiteSpace(fallback) && (!CulturePattern.IsMatch(fallback) || fallback.Equals(culture,StringComparison.OrdinalIgnoreCase)))
             return (false,"قيمة اللغة الاحتياطية (Fallback) غير صحيحة.");
         await using var db = await _factory.CreateDbContextAsync(ct);
+        if (isDefault && !enabled) return (false,"لا يمكن تعيين لغة معطلة كافتراضية.");
+        if (!string.IsNullOrWhiteSpace(fallback) &&
+            !await db.Languages.AnyAsync(x => x.CultureCode == fallback.Trim() && x.IsEnabled, ct))
+            return (false,"اللغة الاحتياطية غير موجودة أو غير مفعلة.");
         var entity = await db.Languages.FindAsync([culture],ct);
         if (entity == null) { entity = new LanguageEntity { CultureCode=culture }; db.Languages.Add(entity); }
         entity.EnglishName=englishName.Trim(); entity.NativeName=nativeName.Trim(); entity.Direction=direction;
         entity.FallbackCulture=string.IsNullOrWhiteSpace(fallback)?null:fallback.Trim(); entity.Flag=string.IsNullOrWhiteSpace(flag)?null:flag.Trim();
         entity.IsEnabled=enabled; entity.SortOrder=Math.Clamp(sortOrder,0,10000); entity.UpdatedAtUtc=DateTime.UtcNow; entity.UpdatedBy=actor;
-        if (isDefault) { foreach (var item in await db.Languages.Where(x=>x.IsDefault).ToListAsync(ct)) item.IsDefault=false; entity.IsDefault=true; }
-        else if (entity.IsDefault && !enabled) return (false,"لا يمكن تعطيل اللغة الافتراضية قبل اختيار لغة افتراضية بديلة.");
+        if (isDefault)
+        {
+            foreach (var item in await db.Languages.Where(x => x.IsDefault && x.CultureCode != culture).ToListAsync(ct)) item.IsDefault = false;
+            entity.IsDefault = true;
+        }
+        else if (entity.IsDefault)
+        {
+            var hasAlternativeDefault = await db.Languages.AnyAsync(x => x.CultureCode != culture && x.IsDefault && x.IsEnabled, ct);
+            if (!hasAlternativeDefault) return (false,"اختر لغة افتراضية بديلة قبل إلغاء الافتراضية الحالية.");
+            entity.IsDefault = false;
+        }
         if (!string.IsNullOrWhiteSpace(entity.FallbackCulture) && await WouldCreateFallbackCycleAsync(db,culture,entity.FallbackCulture,ct))
             return (false,"إعداد fallback يؤدي إلى حلقة ترجمة.");
         await db.SaveChangesAsync(ct);
@@ -140,7 +227,7 @@ public sealed class LanguageAdministrationService
     public async Task<(bool Success,string Message)> SaveTranslationAsync(string key,string category,string sourceGroup,string? description,string culture,string value,string actor,CancellationToken ct)
     {
         key=(key??"").Trim(); culture=(culture??"").Trim();
-        if(string.IsNullOrWhiteSpace(key)||key.Length>200||string.IsNullOrWhiteSpace(value)||value.Length>4000) return (false,"المفتاح أو الترجمة غير صالحين.");
+        if(string.IsNullOrWhiteSpace(key)||key.Length>200||value is null||value.Length>4000||!BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key,value)) return (false,"المفتاح أو الترجمة غير صالحين أو تحتوي على نص مشوّه.");
         await using var db=await _factory.CreateDbContextAsync(ct);
         var language=await db.Languages.FirstOrDefaultAsync(x=>x.CultureCode==culture&&x.IsEnabled,ct);
         if(language==null) return (false,"اللغة غير موجودة أو غير مفعلة.");
@@ -195,7 +282,9 @@ public sealed class LanguageAdministrationService
         var resources = Path.Combine(root,"Resources");
         if (Directory.Exists(resources))
         {
-            foreach (var file in Directory.EnumerateFiles(resources,"Shared*.resx",SearchOption.TopDirectoryOnly))
+            foreach (var file in Directory.EnumerateFiles(resources,"Shared*.resx",SearchOption.TopDirectoryOnly)
+                .OrderBy(file => string.Equals(Path.GetFileNameWithoutExtension(file), "Shared", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
+                .ThenBy(file => file, StringComparer.OrdinalIgnoreCase))
             {
                 var name=Path.GetFileNameWithoutExtension(file);
                 var culture=ResolveResourceCultureCode(name);
@@ -244,7 +333,7 @@ public sealed class LanguageAdministrationService
     /// <summary>Imports translations from a CSV file.</summary>
     public async Task<int> ImportTranslationsAsync(IReadOnlyCollection<TranslationImportRow> rows,string actor,CancellationToken ct)
     {
-        var valid=rows.Where(x=>!string.IsNullOrWhiteSpace(x.Key)&&x.Key.Length<=200&&!string.IsNullOrWhiteSpace(x.Value)&&x.Value.Length<=4000).ToList();
+        var valid=rows.Where(x=>!string.IsNullOrWhiteSpace(x.Key)&&x.Key.Length<=200&&x.Value is not null&&x.Value.Length<=4000&&BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(x.Key,x.Value)).ToList();
         if(valid.Count==0) return 0;
         await using var db=await _factory.CreateDbContextAsync(ct);
         var cultures=await db.Languages.AsNoTracking().Where(x=>x.IsEnabled).Select(x=>x.CultureCode).ToListAsync(ct);
