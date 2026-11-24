@@ -1,3 +1,5 @@
+using System.Globalization;
+using BuildingManagementMvc;
 using BuildingManagementMvc.Services;
 using Xunit;
 
@@ -25,5 +27,24 @@ public sealed class LanguageAdministrationResourceCultureTests
     public void RuntimeTranslation_RejectsMissingOrUnresolvedKeys(string key, string? value, bool expected)
     {
         Assert.Equal(expected, BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key, value));
+    }
+    [Theory]
+    [InlineData("ar", "حوكمة الهوية والصلاحيات")]
+    [InlineData("en", "Identity & Access Governance")]
+    [InlineData("fr", "Gouvernance des identités et des accès")]
+    [InlineData("de", "Identitäts- und Zugriffsverwaltung")]
+    public void SidebarLabels_AreAvailableInEverySupportedCulture(string culture, string expected)
+    {
+        var previousCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            Assert.Equal(expected, Loc.T("Sidebar_IdentityGovernance"));
+            Assert.NotEqual("Sidebar_SystemHealth", Loc.T("Sidebar_SystemHealth"));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
     }
 }
