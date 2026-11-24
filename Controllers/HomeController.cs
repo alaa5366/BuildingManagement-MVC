@@ -60,10 +60,12 @@ public class HomeController : Controller
     {
         var supported = new[]
         {
-            StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden,
-            StatusCodes.Status404NotFound, StatusCodes.Status408RequestTimeout,
-            StatusCodes.Status409Conflict, StatusCodes.Status423Locked,
-            StatusCodes.Status429TooManyRequests, StatusCodes.Status500InternalServerError,
+            StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized, StatusCodes.Status403Forbidden,
+            StatusCodes.Status404NotFound, StatusCodes.Status405MethodNotAllowed,
+            StatusCodes.Status408RequestTimeout, StatusCodes.Status409Conflict,
+            StatusCodes.Status410Gone, StatusCodes.Status422UnprocessableEntity,
+            StatusCodes.Status423Locked, StatusCodes.Status429TooManyRequests,
+            StatusCodes.Status500InternalServerError, StatusCodes.Status502BadGateway,
             StatusCodes.Status503ServiceUnavailable
         };
         if (!supported.Contains(code))
@@ -72,6 +74,7 @@ public class HomeController : Controller
         Response.StatusCode = code;
         ViewData["Title"] = code switch
         {
+            401 => "يلزم تسجيل الدخول",
             404 => "الصفحة غير موجودة",
             423 => "الاشتراك مقيّد",
             429 => "طلبات كثيرة",
@@ -82,6 +85,7 @@ public class HomeController : Controller
         ViewBag.ErrorMessage = code switch
         {
             400 => "تعذر فهم الطلب. راجع البيانات وحاول مرة أخرى.",
+            401 => "انتهت جلسة الدخول أو يلزم تسجيل الدخول للمتابعة.",
             403 => HttpContext.Items["TenantAccessReason"]?.ToString() switch
             {
                 "BuildingNotAssignedToTenant" => "هذه العمارة غير مخصصة لاشتراك نشط لهذا الحساب. يرجى التواصل مع مسؤول المنصة.",
@@ -90,10 +94,14 @@ public class HomeController : Controller
                 _ => "ليست لديك صلاحية الوصول إلى هذا المحتوى."
             },
             404 => "الصفحة أو السجل المطلوب غير موجود، أو لم يعد متاحًا.",
+            405 => "طريقة تنفيذ الطلب غير مسموح بها لهذه الصفحة.",
             408 => "استغرق الطلب وقتًا أطول من المسموح. حاول مرة أخرى.",
             409 => "حدث تعارض مع تحديث آخر للبيانات. أعد تحميل الصفحة ثم حاول مرة أخرى.",
+            410 => "هذا المحتوى لم يعد متاحًا.",
+            422 => "البيانات المرسلة غير مقبولة. راجع المدخلات ثم حاول مرة أخرى.",
             423 => "الاشتراك في وضع القراءة فقط؛ لذلك تم إيقاف عمليات الإضافة والتعديل والحذف مؤقتًا. البيانات محفوظة ويمكن مراجعة الفوترة لاستعادة الكتابة.",
             429 => "تم إرسال عدد كبير من الطلبات خلال وقت قصير. انتظر قليلًا ثم حاول مرة أخرى.",
+            502 => "تعذر الاتصال بخدمة مطلوبة مؤقتًا. حاول مرة أخرى بعد قليل.",
             503 => "الخدمة غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.",
             _ => "حدث خطأ غير متوقع. لم نتمكن من إكمال طلبك. إذا تكرر الخطأ، أرسل رقم التتبع إلى الدعم."
         };
