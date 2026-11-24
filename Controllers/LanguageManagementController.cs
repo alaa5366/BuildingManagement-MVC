@@ -77,12 +77,28 @@ public sealed class LanguageManagementController : Controller
                 TempData["Error"]=BuildingManagementMvc.Loc.T("LanguageAdmin_InvalidCsv");
                 return RedirectToAction(nameof(Index));
             }
-            rows.Add(new TranslationImportRow(fields[0],fields[1],fields[2],fields[3],fields[4],fields[5]));
+            rows.Add(new TranslationImportRow(fields[0],fields[1],fields[2],fields[3],fields[4],RestoreCsvCell(fields[5])));
         }
 
         var count=await _service.ImportTranslationsAsync(rows,actor,ct);
         TempData["Message"]=BuildingManagementMvc.Loc.T("LanguageAdmin_ImportCompleted", count);
         return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>Reverses the formula-safety prefix added by CsvExportSafety.Cell during export.</summary>
+    internal static string RestoreCsvCell(string value)
+    {
+        if (value.Length < 2 || value[0] != '\'') return value;
+        var index = 1;
+        while (index < value.Length)
+        {
+            var character = value[index];
+            var category = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(character);
+            if (!char.IsWhiteSpace(character) && !char.IsControl(character)
+                && category != System.Globalization.UnicodeCategory.Format) break;
+            index++;
+        }
+        return index < value.Length && "=+-@".Contains(value[index]) ? value[1..] : value;
     }
 
     /// <summary>Parses RFC-style quoted CSV fields, including commas and newlines inside quoted values.</summary>
