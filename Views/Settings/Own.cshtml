@@ -239,7 +239,8 @@
             <div class="card-body p-4">
                 <h5 class="mb-3">@Loc.T("Settings_Personal_Preferences")</h5>
                 <div class="row g-3 mb-3">
-                    <div class="col-md-6">                        <label asp-for="Language" class="form-label fw-semibold">@Loc.T("Settings_Language")</label>
+                    <div class="col-md-6">
+                        <label asp-for="Language" class="form-label fw-semibold">@Loc.T("Settings_Language")</label>
                         <select asp-for="Language" class="form-select">
                             @foreach (var language in enabledLanguages)
                             {
