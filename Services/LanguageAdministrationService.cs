@@ -36,6 +36,18 @@ public sealed class LanguageAdministrationService
     private static readonly Regex LiteralLocalizationKeyPattern = new(
         @"(?:Loc\.T|Loc\.Js|Loc\.JsonDict|LocalizationService\.Get)\s*\(\s*[""]([A-Za-z0-9_.-]+)[""](?!\s*\+)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex JsonDictCallPattern = new(
+        @"\\bLoc\\s*\\.\\s*JsonDict\\s*\\((?<arguments>[\\s\\S]*?)\\)",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex LiteralJsonKeyPattern = new(
+        @"[""]([A-Za-z0-9_.-]+)[""]",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly string[] DynamicLocalizationPrefixes =
+    [
+        "Greeting_", "Backup_Collection_", "PlanFeature_", "PlanFeatureDescription_",
+        "Platform_Tenant_Status_", "Platform_Subscription_Status_",
+        "Platform_Membership_Status_", "Tenant_Role_"
+    ];
 
     public LanguageAdministrationService(IDbContextFactory<AppDbContext> factory, IAuditLogger audit, ILogger<LanguageAdministrationService> logger)
     { _factory = factory; _audit = audit; _logger = logger; }
@@ -208,6 +220,28 @@ public sealed class LanguageAdministrationService
             .ToArray();
     }
 
+    /// <summary>Extracts complete literal localization keys, including every literal argument passed to JsonDict.</summary>
+    internal static IReadOnlyCollection<string> FindLiteralLocalizationKeys(string source)
+    {
+        if (string.IsNullOrEmpty(source)) return Array.Empty<string>();
+        var keys = LiteralLocalizationKeyPattern.Matches(source)
+            .Select(match => match.Groups[1].Value)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (Match call in JsonDictCallPattern.Matches(source))
+            foreach (Match match in LiteralJsonKeyPattern.Matches(call.Groups["arguments"].Value))
+                keys.Add(match.Groups[1].Value);
+        return keys.ToArray();
+    }
+
+    internal static bool ShouldArchiveVerifiedUnusedKey(
+        string key, IReadOnlySet<string> sourceKeys, IReadOnlySet<string> resourceKeys)
+    {
+        if (string.IsNullOrWhiteSpace(key) || sourceKeys.Contains(key) || resourceKeys.Contains(key))
+            return false;
+        return !DynamicLocalizationPrefixes.Any(prefix =>
+            key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>Preserves usable database translations and repairs invalid values from a verified resource.</summary>
     internal static string? ResolveResourceScanValue(string key, string? storedValue, string? resourceValue)
     {
@@ -304,7 +338,7 @@ public sealed class LanguageAdministrationService
     public async Task<int> ScanSourceFilesAsync(string contentRoot, string actor, CancellationToken ct)
     {
         var root = Path.GetFullPath(contentRoot);
-        var folders = new[] { ("Controllers","Controllers"),("Services","Services"),("Views","Views"),(Path.Combine("wwwroot","js"),"JavaScript") };
+        var folders = new[] { ("","System"),("Controllers","Controllers"),("Services","Services"),("Views","Views"),("Models","Models"),("ViewModels","ViewModels"),("Data","System"),("Attributes","System"),(Path.Combine("wwwroot","js"),"JavaScript") };
         var discovered = new Dictionary<string,(string Category,string Group)>(StringComparer.OrdinalIgnoreCase);
         // A literal immediately followed by '+' is only a dynamic-key prefix,
         // not a complete translation key. Resource scanning below discovers the
@@ -337,6 +371,7 @@ public sealed class LanguageAdministrationService
         }
 
         var resources = Path.Combine(root,"Resources");
+        var resourceKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (Directory.Exists(resources))
         {
             foreach (var file in Directory.EnumerateFiles(resources,"Shared*.resx",SearchOption.TopDirectoryOnly)
@@ -345,14 +380,18 @@ public sealed class LanguageAdministrationService
             {
                 var name=Path.GetFileNameWithoutExtension(file);
                 var culture=ResolveResourceCultureCode(name);
-                if (!await db.Languages.AnyAsync(x=>x.CultureCode==culture&&x.IsEnabled,ct)) continue;
                 var document=System.Xml.Linq.XDocument.Load(file);
+                var cultureEnabled = await db.Languages.AnyAsync(x=>x.CultureCode==culture&&x.IsEnabled,ct);
                 foreach (var data in document.Root?.Elements("data") ?? [])
                 {
-                    var key=(string?)data.Attribute("name"); var value=(string?)data.Element("value");
-                    if (string.IsNullOrWhiteSpace(key)||string.IsNullOrWhiteSpace(value)||key.Length>200||value.Length>4000
+                    var key=(string?)data.Attribute("name");
+                    var value=(string?)data.Element("value");
+                    if (string.IsNullOrWhiteSpace(key) || key.Length>200) continue;
+                    // Resource definitions remain discoverable even while a language is disabled.
+                    resourceKeys.Add(key);
+                    if (!cultureEnabled || string.IsNullOrWhiteSpace(value) || value.Length>4000
                         || !BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key,value)) continue;
-                    if (!existing.ContainsKey(key)) { var entry=new TranslationEntryEntity{Key=key,Category="Shared",SourceGroup="Resources/Shared.resx",UpdatedAtUtc=DateTime.UtcNow,UpdatedBy=actor}; db.TranslationEntries.Add(entry); existing[key]=entry; }
+                    if (!existing.ContainsKey(key)) { var entry = new TranslationEntryEntity{Key=key,Category="Shared",SourceGroup="Resources/"+Path.GetFileName(file),UpdatedAtUtc=DateTime.UtcNow,UpdatedBy=actor}; db.TranslationEntries.Add(entry); existing[key]=entry; }
                     else existing[key].IsArchived=false;
                     var translation=await db.TranslationValues.FindAsync([key,culture],ct);
                     var resolvedValue=ResolveResourceScanValue(key,translation?.Value,value);
@@ -370,6 +409,27 @@ public sealed class LanguageAdministrationService
                 }
             }
         }
+
+        // This manifest contains only keys proven absent from application source and
+        // every runtime resource. Archive them instead of letting stale DB rows remain
+        // visible as permanently missing translations.
+        var verifiedUnusedPath = Path.Combine(resources, "VerifiedUnusedLocalizationKeys.txt");
+        if (File.Exists(verifiedUnusedPath))
+        {
+            var sourceKeys = new HashSet<string>(discovered.Keys, StringComparer.OrdinalIgnoreCase);
+            var verifiedUnusedKeys = await File.ReadAllLinesAsync(verifiedUnusedPath, ct);
+            foreach (var key in verifiedUnusedKeys.Select(value => value.Trim()).Where(value => value.Length > 0))
+            {
+                if (!ShouldArchiveVerifiedUnusedKey(key, sourceKeys, resourceKeys)) continue;
+                if (existing.TryGetValue(key, out var staleEntry))
+                {
+                    staleEntry.IsArchived = true;
+                    staleEntry.UpdatedAtUtc = DateTime.UtcNow;
+                    staleEntry.UpdatedBy = actor;
+                }
+            }
+        }
+
         await db.SaveChangesAsync(ct);
         await _audit.LogAsync("Language.SourceScan.Completed",userId:actor,userRole:"superadmin",metadata:new { discovered=discovered.Count, root });
         await RefreshRuntimeAsync(ct);

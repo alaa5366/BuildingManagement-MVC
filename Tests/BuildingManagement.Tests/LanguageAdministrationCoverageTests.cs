@@ -111,7 +111,7 @@ public sealed class LanguageAdministrationCoverageTests
     }
 
     [Fact]
-    public void SourceScan_ExcludesDynamicLocalizationPrefixesAndKeepsCompleteLiteralKeys()
+    public void SourceScan_ExcludesDynamicLocalizationPrefixesAndReadsEveryJsonDictKey()
     {
         const string source = """
             @Loc.T("PlanFeature_" + featureKey)
@@ -122,17 +122,34 @@ public sealed class LanguageAdministrationCoverageTests
             @Loc.T("Tenant_Role_" + roleName)
             @Loc.T("Platform_Save")
             Loc.Js("Js_Save_Completed")
+            Loc.JsonDict("Js_First", "Js_Second", "Js_Third")
             """;
 
         var keys = LanguageAdministrationService.FindLiteralLocalizationKeys(source);
 
-        Assert.Equal(new[] { "Js_Save_Completed", "Platform_Save" }, keys.OrderBy(key => key));
+        Assert.Equal(
+            new[] { "Js_First", "Js_Second", "Js_Third", "Js_Save_Completed", "Platform_Save" },
+            keys.OrderBy(key => key));
         Assert.DoesNotContain("PlanFeature_", keys);
         Assert.DoesNotContain("PlanFeatureDescription_", keys);
         Assert.DoesNotContain("Platform_Tenant_Status_", keys);
         Assert.DoesNotContain("Platform_Subscription_Status_", keys);
         Assert.DoesNotContain("Platform_Membership_Status_", keys);
         Assert.DoesNotContain("Tenant_Role_", keys);
+    }
+
+    [Fact]
+    public void SourceScan_ArchivesOnlyManifestKeysWithoutSourceResourceOrDynamicLookup()
+    {
+        var sourceKeys = new HashSet<string>(["Used_Literal"], StringComparer.OrdinalIgnoreCase);
+        var resourceKeys = new HashSet<string>(["Resource_Backup"], StringComparer.OrdinalIgnoreCase);
+
+        Assert.True(LanguageAdministrationService.ShouldArchiveVerifiedUnusedKey("Legacy_Orphan", sourceKeys, resourceKeys));
+        Assert.False(LanguageAdministrationService.ShouldArchiveVerifiedUnusedKey("Used_Literal", sourceKeys, resourceKeys));
+        Assert.False(LanguageAdministrationService.ShouldArchiveVerifiedUnusedKey("Resource_Backup", sourceKeys, resourceKeys));
+        Assert.False(LanguageAdministrationService.ShouldArchiveVerifiedUnusedKey("Greeting_Morning", sourceKeys, resourceKeys));
+        Assert.False(LanguageAdministrationService.ShouldArchiveVerifiedUnusedKey("Backup_Collection_users", sourceKeys, resourceKeys));
+        Assert.False(LanguageAdministrationService.ShouldArchiveVerifiedUnusedKey("PlanFeature_residents", sourceKeys, resourceKeys));
     }
 
     private static LanguageAdministrationService CreateService(TestContextFactory factory) =>

@@ -5379,4 +5379,22 @@
   <data name="LanguageAdmin_TranslationInvalid" xml:space="preserve"><value>مفتاح الترجمة أو النص غير صالح أو يحتوي على نص مشوّه.</value></data>
   <data name="LanguageAdmin_LanguageNotEnabled" xml:space="preserve"><value>اللغة غير موجودة أو غير مفعّلة.</value></data>
   <data name="LanguageAdmin_TranslationSaved" xml:space="preserve"><value>تم حفظ الترجمة.</value></data>
+  <data name="Rows" xml:space="preserve">
+    <value>الصفوف</value>
+  </data>
+  <data name="Operation" xml:space="preserve">
+    <value>العملية</value>
+  </data>
+  <data name="Buildings_Comparison" xml:space="preserve">
+    <value>مقارنة المباني</value>
+  </data>
+  <data name="Enabled" xml:space="preserve">
+    <value>مفعّل</value>
+  </data>
+  <data name="Time" xml:space="preserve">
+    <value>الوقت</value>
+  </data>
+  <data name="Migration" xml:space="preserve">
+    <value>ترحيل البيانات</value>
+  </data>
 </root>

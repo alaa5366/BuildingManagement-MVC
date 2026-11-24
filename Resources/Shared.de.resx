@@ -2753,4 +2753,31 @@ Dieser Vorgang kann einige Sekunden dauern.</value>
   <data name="Migration_Success_N_Buildings_N_Months_N_Apts" xml:space="preserve">
     <value>✅ Migration abgeschlossen: {0} Gebäude, {1} Monate und {2} Wohnungen aktualisiert</value>
   </data>
+  <data name="Rows" xml:space="preserve">
+    <value>Zeilen</value>
+  </data>
+  <data name="Operation" xml:space="preserve">
+    <value>Vorgang</value>
+  </data>
+  <data name="Buildings_Comparison" xml:space="preserve">
+    <value>Gebäudevergleich</value>
+  </data>
+  <data name="Enabled" xml:space="preserve">
+    <value>Aktiviert</value>
+  </data>
+  <data name="Time" xml:space="preserve">
+    <value>Zeit</value>
+  </data>
+  <data name="Migration" xml:space="preserve">
+    <value>Datenmigration</value>
+  </data>
+  <data name="Application_Logs_Description" xml:space="preserve">
+    <value>Laufzeitereignisse und Fehler untersuchen, Meldungen durchsuchen und Anfragen korrelieren.</value>
+  </data>
+  <data name="View_Application_Logs" xml:space="preserve">
+    <value>Anwendungsprotokolle anzeigen</value>
+  </data>
+  <data name="View_Application_Logs_Desc" xml:space="preserve">
+    <value>Zugriff auf bereinigte Anwendungsprotokolle und Diagnoseinformationen.</value>
+  </data>
 </root>
