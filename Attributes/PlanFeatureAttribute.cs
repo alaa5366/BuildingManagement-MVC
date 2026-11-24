@@ -85,6 +85,7 @@ public sealed class PlanFeatureAuthorizationFilter : IAsyncAuthorizationFilter
 
         if (string.IsNullOrWhiteSpace(buildingId) || HasMismatchedRequestedBuildingId(context, buildingId))
         {
+            context.HttpContext.Items["AccessDeniedReason"] = "PermissionDenied";
             context.Result = new ForbidResult();
             return;
         }
@@ -101,6 +102,7 @@ public sealed class PlanFeatureAuthorizationFilter : IAsyncAuthorizationFilter
                 .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
             if (assignedTenantId.HasValue)
             {
+                context.HttpContext.Items["AccessDeniedReason"] = "PermissionDenied";
                 context.Result = new ForbidResult();
                 return;
             }
@@ -109,6 +111,7 @@ public sealed class PlanFeatureAuthorizationFilter : IAsyncAuthorizationFilter
 
         if (!Guid.TryParse(tenantClaim, out tenantId))
         {
+            context.HttpContext.Items["AccessDeniedReason"] = "PermissionDenied";
             context.Result = new ForbidResult();
             return;
         }
@@ -123,6 +126,7 @@ public sealed class PlanFeatureAuthorizationFilter : IAsyncAuthorizationFilter
                 .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
             if (assignedTenantId != tenantId)
             {
+                context.HttpContext.Items["AccessDeniedReason"] = "PermissionDenied";
                 context.Result = new ForbidResult();
                 return;
             }
@@ -131,6 +135,9 @@ public sealed class PlanFeatureAuthorizationFilter : IAsyncAuthorizationFilter
         var decision = await _entitlements.EvaluateAsync(
             tenantId, _featureKey, context.HttpContext.RequestAborted);
         if (!decision.Enabled)
+        {
+            context.HttpContext.Items["AccessDeniedReason"] = "FeatureNotIncluded";
             context.Result = new ForbidResult();
+        }
     }
 }
