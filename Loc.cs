@@ -63,7 +63,9 @@ public static class Loc
         {
             try
             {
-                var neutralValue = Rm.GetString(key, CultureInfo.InvariantCulture);
+                // Ask for English through ResourceManager so it checks Shared.en.resx first
+                // and then falls back to the neutral Shared.resx resource set.
+                var neutralValue = Rm.GetString(key, CultureInfo.GetCultureInfo("en"));
                 if (!string.IsNullOrWhiteSpace(neutralValue)) return neutralValue;
             }
             catch (MissingManifestResourceException) { }
