@@ -5425,4 +5425,5 @@ This operation can take a few seconds.</value>
   <data name="LanguageAdmin_AddKey" xml:space="preserve"><value>Add key and translation</value></data>
   <data name="LanguageAdmin_SearchByKey" xml:space="preserve"><value>Search by key, file, or description</value></data>
   <data name="LanguageAdmin_ResourceScanNote" xml:space="preserve"><value>Scanning imports new resource values and preserves existing administrator translations.</value></data>
+  <data name="LanguageAdmin_DescriptionColumn" xml:space="preserve"><value>Description</value></data>
 </root>
