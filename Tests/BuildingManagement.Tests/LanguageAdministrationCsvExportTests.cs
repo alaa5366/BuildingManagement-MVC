@@ -95,6 +95,50 @@ public sealed class LanguageAdministrationCsvExportTests
         Assert.Contains("\"Gouvernance des identités et des accès\"", csv);
     }
 
+    [Fact]
+    public async Task ExportCsvAsync_UsesVerifiedResourceWhenStoredTranslationIsCorrupted()
+    {
+        var factory = new TestContextFactory();
+        await using (var db = factory.CreateDbContext())
+        {
+            db.Languages.Add(new LanguageEntity
+            {
+                CultureCode = "fr",
+                EnglishName = "French",
+                NativeName = "Français",
+                Direction = "LTR",
+                IsEnabled = true,
+                IsDefault = true
+            });
+            db.TranslationEntries.Add(new TranslationEntryEntity
+            {
+                Key = "Sidebar_IdentityGovernance",
+                Category = "Shared",
+                SourceGroup = "Views/Shared/_Sidebar.cshtml",
+                IsArchived = false,
+                UpdatedAtUtc = DateTime.UtcNow
+            });
+            db.TranslationValues.Add(new TranslationValueEntity
+            {
+                Key = "Sidebar_IdentityGovernance",
+                CultureCode = "fr",
+                Value = "Gouvernance des identitÃ©s",
+                UpdatedAtUtc = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var service = new LanguageAdministrationService(
+            factory,
+            new Mock<IAuditLogger>().Object,
+            NullLogger<LanguageAdministrationService>.Instance);
+
+        var csv = await service.ExportCsvAsync(CancellationToken.None);
+
+        Assert.Contains("\"Gouvernance des identités et des accès\"", csv);
+        Assert.DoesNotContain("Gouvernance des identitÃ©s", csv);
+    }
+
     private sealed class TestContextFactory : IDbContextFactory<AppDbContext>
     {
         private readonly DbContextOptions<AppDbContext> _options =
