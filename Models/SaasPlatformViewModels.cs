@@ -148,9 +148,19 @@ public sealed class SaasTenantDetailsVm
     public List<SelectListItem> AvailableMemberOptions { get; set; } = new();
     public List<SelectListItem> MembershipRoleOptions { get; set; } = new();
     /// <summary>Gets or sets the subscription summary labels.</summary>
-    public List<string> Subscriptions { get; set; } = new();
+    public List<SaasTenantSubscriptionVm> Subscriptions { get; set; } = new();
     /// <summary>Gets or sets recent tenant audit event summaries.</summary>
     public List<string> AuditEvents { get; set; } = new();
+}
+/// <summary>A typed subscription summary for localized tenant details.</summary>
+public sealed class SaasTenantSubscriptionVm
+{
+    public string PlanName { get; set; } = "";
+    public SubscriptionStatus Status { get; set; }
+    public SubscriptionBillingCycle BillingCycle { get; set; }
+    public decimal PriceAmount { get; set; }
+    public string CurrencyCode { get; set; } = "";
+    public DateTime CurrentPeriodEndUtc { get; set; }
 }
 /// <summary>One canonical account membership in a tenant.</summary>
 public sealed class SaasTenantMemberVm
