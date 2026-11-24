@@ -1,8 +1,8 @@
 ﻿@model BuildingManagementMvc.Models.SaasTenantDetailsVm
-@{ ViewData["Title"] = Loc.T("Tenant_Details"); var tenantStatusAction = Model.Status == "Active" ? Loc.T("Suspend_Tenant") : Loc.T("Reactivate_Tenant"); var tenantStatusConfirm = Model.Status == "Active" ? "Suspend this tenant?" : "Reactivate this tenant?"; }
+@{ ViewData["Title"] = Loc.T("Tenant_Details"); var tenantStatusAction = Model.Status == "Active" ? Loc.T("Suspend_Tenant") : Loc.T("Reactivate_Tenant"); var tenantStatusConfirm = Model.Status == "Active" ? Loc.T("Platform_Suspend_Tenant_Confirm") : Loc.T("Platform_Reactivate_Tenant_Confirm"); }
 <div class="d-flex justify-content-between align-items-start mb-3">
     <div><a asp-action="Index" class="text-decoration-none">← @Loc.T("SaaS_Platform")</a><h2 class="mt-2 mb-1">@Model.Name</h2><span class="text-muted">@Model.TenantKey · @Model.TenantId</span></div>
-    <span class="badge bg-@(Model.Status == "Active" ? "success" : "secondary") fs-6">@Model.Status</span>
+    <span class="badge bg-@(Model.Status == "Active" ? "success" : "secondary") fs-6">@Loc.T("Platform_Tenant_Status_" + Model.Status)</span>
 </div>
 @if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
 @if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
@@ -59,13 +59,13 @@
                             <select name="role" class="form-select form-select-sm">
                                 @foreach (var role in Model.MembershipRoleOptions)
                                 {
-                                    <option value="@role.Value" selected="@(role.Value == ((byte)member.Role).ToString())">@role.Text</option>
+                                    <option value="@role.Value" selected="@(role.Value == ((byte)member.Role).ToString())" >@Loc.T("Tenant_Role_" + role.Text.Replace(" ", ""))</option>
                                 }
                             </select>
-                            <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                            <button type="submit" class="btn btn-sm btn-outline-primary" >@Loc.T("Platform_Save")</button>
                         </form>
                     </td>
-                    <td><span class="badge bg-@(member.Status == BuildingManagementMvc.Data.Entities.TenantMembershipStatus.Active ? "success" : "secondary")">@member.Status</span></td>
+                    <td><span class="badge bg-@(member.Status == BuildingManagementMvc.Data.Entities.TenantMembershipStatus.Active ? "success" : "secondary")">@Loc.T("Platform_Membership_Status_" + member.Status.ToString())</span></td>
                     <td>@member.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
                     <td>
                         @if (member.Status == BuildingManagementMvc.Data.Entities.TenantMembershipStatus.Active)
@@ -73,7 +73,7 @@
                             <div class="d-flex gap-1">
                                 <form asp-action="SetMemberStatus" method="post">
                                     <input type="hidden" name="tenantId" value="@Model.TenantId" /><input type="hidden" name="membershipId" value="@member.MembershipId" /><input type="hidden" name="status" value="2" />
-                                    <button type="submit" class="btn btn-sm btn-outline-warning">Suspend</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-warning" >@Loc.T("Platform_Suspend")</button>
                                 </form>
                                 <form asp-action="SetMemberStatus" method="post">
                                     <input type="hidden" name="tenantId" value="@Model.TenantId" /><input type="hidden" name="membershipId" value="@member.MembershipId" /><input type="hidden" name="status" value="3" />
