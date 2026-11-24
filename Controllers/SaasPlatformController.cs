@@ -69,7 +69,7 @@ public sealed class SaasPlatformController : Controller
         var subscriptions = await (
             from subscription in db.Subscriptions.AsNoTracking()
             join plan in db.SubscriptionPlans.AsNoTracking() on subscription.PlanId equals plan.PlanId
-            orderby subscription.CreatedAtUtc descending
+            orderby subscription.CreatedAtUtc descending, subscription.SubscriptionId descending
             select new
             {
                 subscription.TenantId,
@@ -119,13 +119,9 @@ public sealed class SaasPlatformController : Controller
             .Join(db.SubscriptionPlans.AsNoTracking(), feature => feature.PlanId, plan => plan.PlanId,
                 (feature, plan) => new { plan.PlanId, feature.FeatureKey })
             .ToListAsync(cancellationToken);
-        var featureNames = featureRows
-            .Select(item => new { item.PlanId, Name = PlanFeatureCatalog.Find(item.FeatureKey)?.Name })
-            .Where(item => item.Name != null)
-            .ToList();
         foreach (var plan in plans)
-            plan.EnabledFeatures = featureNames.Where(item => item.PlanId == plan.PlanId)
-                .Select(item => item.Name!).OrderBy(item => item).ToList();
+            plan.EnabledFeatures = featureRows.Where(item => item.PlanId == plan.PlanId)
+                .Select(item => item.FeatureKey).OrderBy(item => item).ToList();
         var counts = await db.Subscriptions.AsNoTracking()
             .GroupBy(item => item.PlanId)
             .Select(group => new { PlanId = group.Key, Count = group.Count() })
