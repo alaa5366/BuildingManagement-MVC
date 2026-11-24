@@ -105,31 +105,85 @@ public sealed class LanguageAdministrationResourceCultureTests
             CultureInfo.CurrentUICulture = previousCulture;
         }
     }
+    [Theory]
+    [InlineData("Mfa_Disable_Not_Allowed")]
+    [InlineData("Mfa_Enrollment_Expired_Sign_In_Again")]
+    [InlineData("Mfa_Invalid_Code_Try_Again")]
+    [InlineData("Mfa_Admin_Security_Requirement")]
+    [InlineData("Mfa_Authenticator_Setup_Qr_Alt")]
+    [InlineData("Mfa_Cancel_And_Return_To_Sign_In")]
+    [InlineData("Mfa_Confirm_And_Enable")]
+    [InlineData("Mfa_Confirm_Setup_Instructions")]
+    [InlineData("Mfa_Enrollment_Expiry_Notice")]
+    [InlineData("Mfa_Mandatory_Enrollment_Notice")]
+    [InlineData("Mfa_Manual_Setup_Key")]
+    [InlineData("Mfa_Open_Authenticator_Instructions")]
+    [InlineData("Mfa_Scan_Qr_Instructions")]
+    [InlineData("Mfa_Setup_Authenticator_App")]
+    [InlineData("Mfa_Setup_Title")]
+    [InlineData("Mfa_Six_Digit_Verification_Code")]
+    public void ArabicMfaResources_AreValid(string key)
+    {
+        var value = Loc.GetExactCultureResourceValue(key, "ar");
+        Assert.False(string.IsNullOrWhiteSpace(value), $"Arabic resource is missing for {key}.");
+        Assert.True(Loc.IsUsableRuntimeTranslation(key, value), $"Arabic resource is corrupted for {key}: {value}");
+    }
+
     [Fact]
-    public void GermanResources_CoverEveryNeutralApplicationKeyAndPreserveFormatArguments()
+    public void LanguageEditor_PrefersValidResourceWhenStoredTranslationIsCorrupted()
+    {
+        const string corrupted = "ظ„ط§ ظٹظ…ظƒظ† طھط¹ط·ظٹظ„";
+        const string validArabic = "لا يمكن تعطيل المصادقة الثنائية";
+        Assert.Equal(validArabic,
+            LanguageAdministrationService.ResolveAdminDisplayValue("Mfa_Disable_Not_Allowed", corrupted, validArabic));
+    }
+
+    [Fact]
+    public void LanguageEditor_PreservesValidStoredTranslationOverResource()
+    {
+        Assert.Equal("Une valeur correcte",
+            LanguageAdministrationService.ResolveAdminDisplayValue("Sample_Key", "Une valeur correcte", "A fallback"));
+    }
+
+    [Fact]
+    public void LanguageEditor_ShowsInvalidStoredValueWhenNoUsableFallbackExists()
+    {
+        const string corrupted = "ظ„ط§ ظٹظ…ظƒظ†";
+        Assert.Equal(corrupted,
+            LanguageAdministrationService.ResolveAdminDisplayValue("Sample_Key", corrupted, null));
+    }
+
+    [Fact]
+    public void FrenchAndArabicAndGermanResources_CoverEveryNeutralKeyAndPreserveFormatArguments()
     {
         var manager = new ResourceManager("BuildingManagementMvc.Resources.Shared", typeof(Loc).Assembly);
         var neutral = manager.GetResourceSet(CultureInfo.InvariantCulture, createIfNotExists: true, tryParents: false);
-        var german = manager.GetResourceSet(CultureInfo.GetCultureInfo("de"), createIfNotExists: true, tryParents: false);
-
         Assert.NotNull(neutral);
-        Assert.NotNull(german);
 
-        foreach (System.Collections.DictionaryEntry entry in neutral!)
+        foreach (var cultureName in new[] { "ar", "fr", "de" })
         {
-            if (entry.Value is not string sourceValue)
-                continue;
+            var culture = CultureInfo.GetCultureInfo(cultureName);
+            var resources = manager.GetResourceSet(culture, createIfNotExists: true, tryParents: false);
+            Assert.NotNull(resources);
 
-            var key = (string)entry.Key;
-            var germanValue = german!.GetString(key);
-            Assert.False(string.IsNullOrWhiteSpace(germanValue), $"German translation is missing for {key}.");
+            foreach (System.Collections.DictionaryEntry entry in neutral!)
+            {
+                if (entry.Value is not string sourceValue)
+                    continue;
 
-            var sourceArguments = Regex.Matches(sourceValue, @"\{\d+(?::[^}]+)?\}")
-                .Select(match => match.Value).OrderBy(value => value).ToArray();
-            var germanArguments = Regex.Matches(germanValue!, @"\{\d+(?::[^}]+)?\}")
-                .Select(match => match.Value).OrderBy(value => value).ToArray();
-            Assert.Equal(sourceArguments, germanArguments);
+                var key = (string)entry.Key;
+                var translatedValue = resources!.GetString(key);
+                Assert.False(string.IsNullOrWhiteSpace(translatedValue), $"{cultureName} translation is missing for {key}.");
+                Assert.True(Loc.IsUsableRuntimeTranslation(key, translatedValue), $"{cultureName} translation is invalid for {key}.");
+
+                var sourceArguments = Regex.Matches(sourceValue, @"\{\d+(?::[^}]+)?\}")
+                    .Select(match => match.Value).OrderBy(value => value).ToArray();
+                var translatedArguments = Regex.Matches(translatedValue!, @"\{\d+(?::[^}]+)?\}")
+                    .Select(match => match.Value).OrderBy(value => value).ToArray();
+                Assert.Equal(sourceArguments, translatedArguments);
+            }
         }
     }
+
 
 }
