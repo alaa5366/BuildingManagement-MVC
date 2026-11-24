@@ -16,4 +16,14 @@ public sealed class LanguageAdministrationResourceCultureTests
     {
         Assert.Equal(expected, LanguageAdministrationService.ResolveResourceCultureCode(resourceName));
     }
+    [Theory]
+    [InlineData("Nav_Home", "Nav_Home", false)]
+    [InlineData("Nav_Home", "Home", true)]
+    [InlineData("Nav_Home", "الرئيسية", true)]
+    [InlineData("Nav_Home", "", false)]
+    [InlineData("Nav_Home", null, false)]
+    public void RuntimeTranslation_RejectsMissingOrUnresolvedKeys(string key, string? value, bool expected)
+    {
+        Assert.Equal(expected, BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key, value));
+    }
 }
