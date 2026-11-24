@@ -5322,4 +5322,6 @@
   <data name="LanguageAdmin_FallbackInvalid" xml:space="preserve">
     <value>قيمة اللغة الاحتياطية (Fallback) غير صحيحة.</value>
   </data>
+  <data name="Sidebar_ToggleMenu" xml:space="preserve"><value>فتح القائمة الجانبية</value></data>
+  <data name="Sidebar_SelectLanguage" xml:space="preserve"><value>اختيار اللغة</value></data>
 </root>
