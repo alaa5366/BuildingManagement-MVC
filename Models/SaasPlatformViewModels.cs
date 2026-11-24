@@ -47,10 +47,10 @@ public sealed class SaasTenantProvisionVm
     public string Name { get; set; } = "";
     /// <summary>Gets or sets the canonical owner account identifier.</summary>
     [Required]
-    public Guid OwnerAccountId { get; set; }
+    public Guid? OwnerAccountId { get; set; }
     /// <summary>Gets or sets the selected subscription plan identifier.</summary>
     [Required]
-    public Guid PlanId { get; set; }
+    public Guid? PlanId { get; set; }
     /// <summary>Gets or sets the explicitly selected unassigned building identifiers.</summary>
     public List<string> BuildingIds { get; set; } = new();
     /// <summary>Gets or sets active plan options populated by the server.</summary>
