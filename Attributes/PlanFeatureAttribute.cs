@@ -136,7 +136,13 @@ public sealed class PlanFeatureAuthorizationFilter : IAsyncAuthorizationFilter
             tenantId, _featureKey, context.HttpContext.RequestAborted);
         if (!decision.Enabled)
         {
-            context.HttpContext.Items["AccessDeniedReason"] = "FeatureNotIncluded";
+            context.HttpContext.Items["AccessDeniedReason"] = decision.Reason switch
+            {
+                "FeatureNotIncluded" => "FeatureNotIncluded",
+                "SubscriptionMissing" or "SubscriptionNotActive" => "SubscriptionUnavailable",
+                "TenantUnavailable" => "TenantUnavailable",
+                _ => "PermissionDenied"
+            };
             context.Result = new ForbidResult();
         }
     }
