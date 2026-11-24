@@ -1,0 +1,31 @@
+@{
+    ViewData["Title"] = ViewData["Title"] ?? "تعذر إكمال الطلب";
+    var code = (int)(ViewBag.StatusCode ?? 500);
+    var message = ViewBag.ErrorMessage as string ?? "تعذر إكمال طلبك.";
+    var homeUrl = User.Identity?.IsAuthenticated == true
+        ? User.IsInRole("resident") ? Url.Action("Index", "ResidentHome")
+            : User.IsInRole("superadmin") ? Url.Action("Index", "SuperAdminHome")
+            : User.IsInRole("tenantbilling") ? Url.Action("Index", "TenantBilling")
+            : Url.Action("Index", "AdminHome")
+        : Url.Action("UnifiedLogin", "Account");
+    var homeText = User.Identity?.IsAuthenticated == true ? "العودة إلى مساحة العمل" : "تسجيل الدخول";
+}
+<div class="container py-5" style="max-width: 760px">
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4 p-md-5 text-center">
+            <div class="display-4 text-secondary mb-3"><i class="bi bi-exclamation-circle"></i></div>
+            <div class="small text-muted mb-2">HTTP @code</div>
+            <h1 class="h3 mb-3">@ViewData["Title"]</h1>
+            <p class="text-muted fs-5 mb-4">@message</p>
+            <a href="@homeUrl" class="btn btn-primary">@homeText</a>
+            @if (code == 423 && User.IsInRole("tenantbilling"))
+            {
+                <a asp-controller="TenantBilling" asp-action="Index" class="btn btn-outline-primary ms-2">فتح صفحة الفوترة</a>
+            }
+            @if (code >= 500)
+            {
+                <p class="small text-muted mt-4 mb-0">رقم التتبع: @ViewBag.TraceId</p>
+            }
+        </div>
+    </div>
+</div>
