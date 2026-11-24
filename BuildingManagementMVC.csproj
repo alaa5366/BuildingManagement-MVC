@@ -85,25 +85,21 @@
       <Generator></Generator>
       <WithCulture>true</WithCulture>
       <!-- Satellite resource names must match ResourceManager's neutral base name. -->
-      <LogicalName>BuildingManagementMvc.Resources.Shared.resources</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Update="Resources\Shared.en.resx">
       <Generator></Generator>
       <WithCulture>true</WithCulture>
       <!-- Satellite resource names must match ResourceManager's neutral base name. -->
-      <LogicalName>BuildingManagementMvc.Resources.Shared.resources</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Update="Resources\Shared.fr.resx">
       <Generator></Generator>
       <WithCulture>true</WithCulture>
       <!-- Satellite resource names must match ResourceManager's neutral base name. -->
-      <LogicalName>BuildingManagementMvc.Resources.Shared.resources</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Update="Resources\Shared.de.resx">
       <Generator></Generator>
       <WithCulture>true</WithCulture>
       <!-- Satellite resource names must match ResourceManager's neutral base name. -->
-      <LogicalName>BuildingManagementMvc.Resources.Shared.resources</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
 

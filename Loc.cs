@@ -22,7 +22,7 @@ public static class Loc
     // Detect UTF-8 bytes that were decoded using a legacy code page (for example: ط§ظ„ظ†...).
     // The mojibake markers have a non-Arabic character immediately after ط or ظ.
     private static readonly Regex MojibakePattern = new(
-        @"(?:[طظ][\u0080-\u00FF]){1,}|(?:Ã.|Â.|Ø.|Ù.){2,}",
+        @"(?:[طظ][\u0080-\u00FF]){1,}|(?:Ã[\u0080-\u00BF]|Â[\u0080-\u00BF]|Ø[\u0080-\u00FF]|Ù[\u0080-\u00FF])",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly Regex ReplacementQuestionPattern = new(
         @"\?{3,}", RegexOptions.Compiled | RegexOptions.CultureInvariant);
