@@ -42,6 +42,15 @@ public sealed class SettingsServiceOwnSettingsTests
                 LastLoginAtUtc = DateTime.UtcNow.AddHours(-1),
                 MustChangePin = true
             });
+            db.Languages.Add(new LanguageEntity
+            {
+                CultureCode = "fr",
+                EnglishName = "French",
+                NativeName = "Français",
+                Direction = "LTR",
+                IsEnabled = true,
+                IsDefault = true
+            });
             db.UserPreferences.Add(new UserPreferenceEntity
             {
                 PreferenceId = Guid.NewGuid(),
@@ -109,13 +118,22 @@ public sealed class SettingsServiceOwnSettingsTests
                 SecurityStamp = Guid.NewGuid().ToString("N"),
                 CreatedAtUtc = DateTime.UtcNow
             });
+            db.Languages.Add(new LanguageEntity
+            {
+                CultureCode = "es-MX",
+                EnglishName = "Spanish (Mexico)",
+                NativeName = "Español (México)",
+                Direction = "LTR",
+                IsEnabled = true,
+                IsDefault = true
+            });
             await db.SaveChangesAsync();
         }
 
         var service = CreateService(factory);
         await service.SaveOwnAsync(accountId.ToString(), new OwnSettings
         {
-            Language = "de",
+            Language = "es-MX",
             PreferredPaymentMethod = "cash",
             NotificationPreferences = new NotificationPreferences
             {
@@ -126,7 +144,7 @@ public sealed class SettingsServiceOwnSettingsTests
         }, accountId.ToString(), "admin");
 
         var saved = await service.GetOwnAsync(accountId.ToString(), "admin");
-        Assert.Equal("de", saved.Language);
+        Assert.Equal("es-MX", saved.Language);
         Assert.Equal("cash", saved.PreferredPaymentMethod);
         Assert.False(saved.NotificationPreferences.WhatsApp);
         Assert.True(saved.NotificationPreferences.Email);
@@ -161,7 +179,7 @@ public sealed class SettingsServiceOwnSettingsTests
         var service = CreateService(factory);
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveOwnAsync(
             accountId.ToString(),
-            new OwnSettings { Language = "xx" },
+            new OwnSettings { Language = "es-MX" },
             accountId.ToString(),
             "admin"));
 
