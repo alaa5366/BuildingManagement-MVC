@@ -819,7 +819,8 @@ public class AccountController : Controller
         }
         result.TenantId = tenantContext.TenantId;
 
-        if (AdministratorMfaPolicy.RequiresMfa(result.Role))
+        var mfaEnabledForAccount = await _twoFactor.IsEnabledAsync(result.Uid!);
+        if (AdministratorMfaPolicy.RequiresMfa(result.Role) || mfaEnabledForAccount)
         {
             if (!result.UsesTargetIdentity || !Guid.TryParse(result.Uid, out _))
             {
@@ -828,7 +829,7 @@ public class AccountController : Controller
                 return RedirectToAction(nameof(UnifiedLogin));
             }
 
-            var mfaEnabled = await _twoFactor.IsEnabledAsync(result.Uid!);
+            var mfaEnabled = mfaEnabledForAccount;
             HttpContext.Session.Clear();
             var pending = new PendingTwoFactorSignIn
             {
