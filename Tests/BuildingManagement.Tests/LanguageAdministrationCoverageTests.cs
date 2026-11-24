@@ -100,7 +100,7 @@ public sealed class LanguageAdministrationCoverageTests
         }
 
         var service = CreateService(factory);
-        var page = await service.GetPageAsync("fr", null, null, true, CancellationToken.None);
+        var page = await service.GetPageAsync("fr", null, null, false, CancellationToken.None);
 
         var row = Assert.Single(page.Entries);
         Assert.False(row.IsMissing);
