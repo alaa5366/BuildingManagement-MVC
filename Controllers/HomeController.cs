@@ -56,7 +56,7 @@ public class HomeController : Controller
     [IgnoreAntiforgeryToken]
     [Route("/Home/StatusCode/{code:int}")]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult StatusCode(int code)
+    public IActionResult HttpStatusCodePage(int code)
     {
         var supported = new[]
         {
