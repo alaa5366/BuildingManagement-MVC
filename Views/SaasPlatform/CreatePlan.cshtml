@@ -26,8 +26,8 @@
             <input type="hidden" asp-for="Features[i].Name" />
             <input type="hidden" asp-for="Features[i].Description" />
             <input class="form-check-input" asp-for="Features[i].IsEnabled" />
-            <label class="form-check-label fw-semibold" asp-for="Features[i].IsEnabled">@Model.Features[i].Name</label>
-            <div class="small text-muted">@Model.Features[i].Description</div>
+            <label class="form-check-label fw-semibold" asp-for="Features[i].IsEnabled">@Loc.T("PlanFeature_" + Model.Features[i].FeatureKey)</label>
+            <div class="small text-muted">@Loc.T("PlanFeatureDescription_" + Model.Features[i].FeatureKey)</div>
         </div>
     </div>
 }
