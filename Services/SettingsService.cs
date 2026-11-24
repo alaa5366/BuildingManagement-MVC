@@ -237,7 +237,8 @@ public class SettingsService
         await using var db = await _sqlFactory.CreateDbContextAsync();
         var entity = await db.BuildingSettings.FirstOrDefaultAsync(x => x.BuildingId == buildingId);
         if (entity == null)
-        {            entity = new Data.Entities.BuildingSettingsEntity { BuildingId = buildingId };
+        {
+            entity = new Data.Entities.BuildingSettingsEntity { BuildingId = buildingId };
             db.BuildingSettings.Add(entity);
         }
 
