@@ -660,7 +660,7 @@ public class AccountController : Controller
     private IActionResult? EnsureAdministratorTwoFactorAccess()
     {
         if (User.Identity?.IsAuthenticated != true) return Challenge();
-        if (!User.IsInRole("admin") && !User.IsInRole("superadmin") && !User.IsInRole("tenantbilling")) return Forbid();
+        if (!User.IsInRole("admin") && !User.IsInRole("building-admin") && !User.IsInRole("superadmin") && !User.IsInRole("tenantbilling")) return Forbid();
         if (User.HasClaim("impersonated", "true")) return Forbid();
         return null;
     }
@@ -821,7 +821,7 @@ public class AccountController : Controller
         }
         result.TenantId = tenantContext.TenantId;
 
-        if (_requireAdministratorMfa && AdministratorMfaPolicy.RequiresMfa(result.Role))
+        if (AdministratorMfaPolicy.RequiresMfa(result.Role))
         {
             if (!result.UsesTargetIdentity || !Guid.TryParse(result.Uid, out _))
             {
@@ -1136,8 +1136,24 @@ public class AccountController : Controller
     {
         var access = EnsureAdministratorTwoFactorAccess();
         if (access != null) return access;
-        TempData["Error"] = Loc.T("Mfa_Disable_Not_Allowed");
-        return RedirectToAction("Own", "Settings");
+        if (User.IsInRole("superadmin") || (!User.IsInRole("admin") && !User.IsInRole("building-admin")))
+            return Forbid();
+
+        var uid = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(uid) || string.IsNullOrWhiteSpace(vm.Code) ||
+            !await _twoFactor.VerifyAndConsumeAsync(uid, vm.Code, HttpContext.RequestAborted))
+        {
+            TempData["Error"] = Loc.T("Mfa_Invalid_Code_Try_Again");
+            return RedirectToAction("Own", "Settings");
+        }
+        if (!await _twoFactor.DisableAsync(uid, vm.Code, HttpContext.RequestAborted))
+        {
+            TempData["Error"] = Loc.T("Mfa_Disable_Not_Allowed");
+            return RedirectToAction("Own", "Settings");
+        }
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        TempData["Message"] = "Two-factor authentication has been disabled. Please sign in again.";
+        return RedirectToAction("UnifiedLogin");
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -1271,7 +1287,7 @@ public class AccountController : Controller
 
         if (res.Role is "admin" or "superadmin" or "tenantbilling")
         {
-            var mfaSatisfied = twoFactorVerified || !_requireAdministratorMfa;
+            var mfaSatisfied = twoFactorVerified || !AdministratorMfaPolicy.RequiresMfa(res.Role);
             claims.Add(new Claim("twoFactorVerified", mfaSatisfied ? "true" : "false"));
             if (mfaSatisfied)
                 claims.Add(new Claim("mfaVerifiedAtUtc", DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture)));
