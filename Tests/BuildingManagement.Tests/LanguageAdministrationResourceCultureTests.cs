@@ -29,6 +29,29 @@ public sealed class LanguageAdministrationResourceCultureTests
         Assert.Equal(expected, BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key, value));
     }
     [Theory]
+    [InlineData("Save_Failed", "فشل الحفظ:", true)]
+    [InlineData("Broken_Key", "ط§ظ„ط­ظفظ", false)]
+    [InlineData("Nav_Home", "Nav_Home", false)]
+    public void RuntimeTranslation_DetectsCorruptionWithoutRejectingArabicPunctuation(string key, string? value, bool expected)
+    {
+        Assert.Equal(expected, Loc.IsUsableRuntimeTranslation(key, value));
+    }
+
+    [Fact]
+    public void RuntimeResolution_PrefersRequestedCultureResourceBeforeConfiguredOrDefaultRuntime()
+    {
+        var value = Loc.ResolveTranslationValue("Nav_Home", null, "Accueil", "الرئيسية", "Home", "الرئيسية");
+        Assert.Equal("Accueil", value);
+    }
+
+    [Fact]
+    public void RuntimeResolution_UsesNeutralEnglishResourceBeforeDefaultDatabaseTranslation()
+    {
+        var value = Loc.ResolveTranslationValue("Nav_Home", null, null, null, "Home", "الرئيسية");
+        Assert.Equal("Home", value);
+    }
+
+    [Theory]
     [InlineData("ar", "حوكمة الهوية والصلاحيات")]
     [InlineData("en", "Identity & Access Governance")]
     [InlineData("fr", "Gouvernance des identités et des accès")]
