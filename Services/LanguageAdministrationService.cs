@@ -173,6 +173,16 @@ public sealed class LanguageAdministrationService
         return new(languages, groups, rows, selected, category, search, missingOnly, totalKeys, missingCount);
     }
 
+    /// <summary>Preserves usable database translations and repairs invalid values from a verified resource.</summary>
+    internal static string? ResolveResourceScanValue(string key, string? storedValue, string? resourceValue)
+    {
+        if (BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key, storedValue))
+            return storedValue!.Trim();
+        if (BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key, resourceValue))
+            return resourceValue!.Trim();
+        return null;
+    }
+
     /// <summary>Chooses a usable stored translation or a usable compiled resource for the language editor.</summary>
     internal static string ResolveAdminDisplayValue(string key, string? storedValue, string? resourceValue)
     {
@@ -308,13 +318,15 @@ public sealed class LanguageAdministrationService
                     if (!existing.ContainsKey(key)) { var entry=new TranslationEntryEntity{Key=key,Category="Shared",SourceGroup="Resources/Shared.resx",UpdatedAtUtc=DateTime.UtcNow,UpdatedBy=actor}; db.TranslationEntries.Add(entry); existing[key]=entry; }
                     else existing[key].IsArchived=false;
                     var translation=await db.TranslationValues.FindAsync([key,culture],ct);
+                    var resolvedValue=ResolveResourceScanValue(key,translation?.Value,value);
+                    if (resolvedValue==null) continue;
                     if (translation==null)
-                        db.TranslationValues.Add(new TranslationValueEntity{Key=key,CultureCode=culture,Value=value.Trim(),UpdatedAtUtc=DateTime.UtcNow,UpdatedBy=actor});
-                    else if (!BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key,translation.Value))
+                        db.TranslationValues.Add(new TranslationValueEntity{Key=key,CultureCode=culture,Value=resolvedValue,UpdatedAtUtc=DateTime.UtcNow,UpdatedBy=actor});
+                    else if (!string.Equals(translation.Value,resolvedValue,StringComparison.Ordinal))
                     {
                         // Repair only missing/corrupted database values from a verified resource.
                         // Preserve every usable manually maintained translation.
-                        translation.Value=value.Trim();
+                        translation.Value=resolvedValue;
                         translation.UpdatedAtUtc=DateTime.UtcNow;
                         translation.UpdatedBy=actor;
                     }
