@@ -1,4 +1,11 @@
 ﻿using System.Security.Claims;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Authentication;
+using System.Text;
+using System.Security.Cryptography;
 using BuildingManagementMvc.Attributes;
 using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
@@ -615,6 +622,233 @@ public sealed class SqlServerTenantIsolationIntegrationTests
         public string EnvironmentName { get; set; } = "Testing";
         public string ContentRootPath { get; set; } = Path.GetTempPath();
         public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+    }
+
+    [SqlServerFact]
+    public async Task SqlServer_stable_qr_login_issues_a_revalidatable_canonical_resident_session()
+    {
+        var factory = CreateFactory();
+        var buildingId = "QRQA-" + Guid.NewGuid().ToString("N")[..12];
+        var floorId = "F-" + Guid.NewGuid().ToString("N")[..8];
+        var apartmentId = "A-" + Guid.NewGuid().ToString("N")[..8];
+        var accountId = Guid.NewGuid();
+        var personId = Guid.NewGuid();
+        var occupancyId = Guid.NewGuid();
+        var assignmentId = Guid.NewGuid();
+        var roleCreated = false;
+        var now = DateTime.UtcNow;
+        var secret = "qa-stable-qr-token-secret-key-at-least-thirty-two-characters";
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?>
+            {
+                ["Qr:TokenSecretKey"] = secret,
+                ["Security:RequireAdministratorMfa"] = "false"
+            }).Build();
+        var qrAuth = new QrAuthService(configuration);
+        var generated = qrAuth.GenerateAccessToken(buildingId, apartmentId, 5, oneTime: true, createdBy: "sql-qa");
+        var capabilityId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(generated.Payload.Uid)).AsSpan(0, 16));
+        var authCapture = new CapturingAuthenticationService();
+
+        try
+        {
+            await using (var seed = await factory.CreateDbContextAsync())
+            {
+                if (!await seed.RoleDefinitions.AnyAsync(role => role.RoleKey == "resident"))
+                {
+                    seed.RoleDefinitions.Add(new RoleDefinitionEntity
+                    {
+                        RoleKey = "resident",
+                        DisplayName = "Resident",
+                        IsSystemRole = true,
+                        IsActive = true
+                    });
+                    roleCreated = true;
+                }
+
+                seed.Buildings.Add(new BuildingEntity
+                {
+                    Id = buildingId,
+                    BuildingNumber = "QR-" + Guid.NewGuid().ToString("N")[..6],
+                    Name = "Stable QR QA fixture",
+                    TenantId = null
+                });
+                seed.Floors.Add(new FloorEntity
+                {
+                    BuildingId = buildingId,
+                    Id = floorId,
+                    Label = "QA Floor",
+                    SortOrder = 1
+                });
+                seed.Apartments.Add(new ApartmentEntity
+                {
+                    BuildingId = buildingId,
+                    Id = apartmentId,
+                    FloorId = floorId,
+                    Number = 901,
+                    Owner = "QR QA Resident",
+                    Phone = "+2012" + Guid.NewGuid().ToString("N")[..8],
+                    IsClosed = false,
+                    IsDisabled = false
+                });
+                seed.Persons.Add(new PersonEntity
+                {
+                    PersonId = personId,
+                    DisplayName = "Stable QR QA Resident",
+                    PrimaryPhone = "+2012" + Guid.NewGuid().ToString("N")[..8],
+                    CreatedAtUtc = now
+                });
+                seed.UserAccounts.Add(new UserAccountEntity
+                {
+                    AccountId = accountId,
+                    PersonId = personId,
+                    AccountStatus = 1,
+                    MustChangePin = false,
+                    SecurityStamp = Guid.NewGuid().ToString("N"),
+                    CreatedAtUtc = now
+                });
+                seed.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = assignmentId,
+                    AccountId = accountId,
+                    RoleKey = "resident",
+                    ScopeType = 2,
+                    ScopeBuildingId = buildingId,
+                    ScopeApartmentId = apartmentId,
+                    ValidFromUtc = now.AddMinutes(-1),
+                    GrantedAtUtc = now,
+                    GrantReason = "Stable QR integration fixture"
+                });
+                seed.ApartmentOccupancies.Add(new ApartmentOccupancyEntity
+                {
+                    OccupancyId = occupancyId,
+                    BuildingId = buildingId,
+                    ApartmentId = apartmentId,
+                    PersonId = personId,
+                    OccupancyType = 1,
+                    IsPrimary = true,
+                    ValidFromUtc = now.AddMinutes(-1),
+                    RecordedAtUtc = now
+                });
+                await seed.SaveChangesAsync();
+            }
+
+            var store = new QrTokenStoreService(factory, NullLogger<QrTokenStoreService>.Instance);
+            Assert.True(await store.SaveTokenAsync(generated.Payload));
+            var identityAuth = new IdentityAccountAuthenticationService(
+                factory, new BcryptPasswordHasher(), NullLogger<IdentityAccountAuthenticationService>.Instance);
+            var controller = new QrAccessController(
+                qrAuth, store, new TargetQrService(factory), identityAuth);
+            var http = new DefaultHttpContext();
+            http.Request.Method = "POST";
+            http.RequestServices = new ServiceCollection()
+                .AddSingleton<IAuthenticationService>(authCapture)
+                .BuildServiceProvider();
+            http.Features.Set<ISessionFeature>(new TestSessionFeature());
+            controller.ControllerContext = new ControllerContext { HttpContext = http };
+
+            var action = await controller.Confirm(generated.Token);
+            Assert.IsType<RedirectToActionResult>(action);
+            var principal = Assert.IsType<ClaimsPrincipal>(authCapture.SignedInPrincipal);
+            Assert.Equal(accountId.ToString("D"), principal.FindFirst(ClaimTypes.NameIdentifier)?.Value);
+            Assert.Equal("true", principal.FindFirst("targetIdentityAccount")?.Value);
+            Assert.False(string.IsNullOrWhiteSpace(principal.FindFirst("securityStamp")?.Value));
+            Assert.Equal("resident", principal.FindFirst(ClaimTypes.Role)?.Value);
+            Assert.Equal(buildingId, principal.FindFirst("buildingId")?.Value);
+            Assert.Equal(apartmentId, principal.FindFirst("apartmentId")?.Value);
+            Assert.DoesNotContain(principal.Claims, claim =>
+                claim.Type == ClaimTypes.NameIdentifier && claim.Value.StartsWith("qr-", StringComparison.Ordinal));
+
+            var revalidator = new SessionRevalidator(
+                factory, new MemoryCache(new MemoryCacheOptions()),
+                NullLogger<SessionRevalidator>.Instance, configuration);
+            Assert.True((await revalidator.ValidateAsync(principal)).Valid);
+
+            await using (var revoke = await factory.CreateDbContextAsync())
+            {
+                var assignment = await revoke.UserRoleAssignments.SingleAsync(item => item.RoleAssignmentId == assignmentId);
+                assignment.RevokedAtUtc = DateTime.UtcNow;
+                await revoke.SaveChangesAsync();
+            }
+            Assert.False((await revalidator.ValidateAsync(principal)).Valid);
+
+            var secondHttp = new DefaultHttpContext();
+            secondHttp.Request.Method = "POST";
+            secondHttp.RequestServices = new ServiceCollection()
+                .AddSingleton<IAuthenticationService>(new CapturingAuthenticationService())
+                .BuildServiceProvider();
+            secondHttp.Features.Set<ISessionFeature>(new TestSessionFeature());
+            var secondController = new QrAccessController(
+                qrAuth, store, new TargetQrService(factory), identityAuth)
+            {
+                ControllerContext = new ControllerContext { HttpContext = secondHttp }
+            };
+            Assert.IsType<ViewResult>(await secondController.Confirm(generated.Token));
+        }
+        finally
+        {
+            await using var cleanup = await factory.CreateDbContextAsync();
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM dbo.QrCapabilityUses WHERE CapabilityId = {capabilityId}");
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM dbo.QrCapabilities WHERE CapabilityId = {capabilityId}");
+            var assignment = await cleanup.UserRoleAssignments.SingleOrDefaultAsync(item => item.RoleAssignmentId == assignmentId);
+            if (assignment is not null) cleanup.UserRoleAssignments.Remove(assignment);
+            var occupancy = await cleanup.ApartmentOccupancies.SingleOrDefaultAsync(item => item.OccupancyId == occupancyId);
+            if (occupancy is not null) cleanup.ApartmentOccupancies.Remove(occupancy);
+            var apartment = await cleanup.Apartments.SingleOrDefaultAsync(item => item.BuildingId == buildingId && item.Id == apartmentId);
+            if (apartment is not null) cleanup.Apartments.Remove(apartment);
+            var floor = await cleanup.Floors.SingleOrDefaultAsync(item => item.BuildingId == buildingId && item.Id == floorId);
+            if (floor is not null) cleanup.Floors.Remove(floor);
+            var building = await cleanup.Buildings.SingleOrDefaultAsync(item => item.Id == buildingId);
+            if (building is not null) cleanup.Buildings.Remove(building);
+            var account = await cleanup.UserAccounts.SingleOrDefaultAsync(item => item.AccountId == accountId);
+            if (account is not null) cleanup.UserAccounts.Remove(account);
+            var person = await cleanup.Persons.SingleOrDefaultAsync(item => item.PersonId == personId);
+            if (person is not null) cleanup.Persons.Remove(person);
+            if (roleCreated)
+            {
+                var role = await cleanup.RoleDefinitions.SingleOrDefaultAsync(item => item.RoleKey == "resident");
+                if (role is not null) cleanup.RoleDefinitions.Remove(role);
+            }
+            await cleanup.SaveChangesAsync();
+        }
+    }
+
+    private sealed class TestSessionFeature : ISessionFeature
+    {
+        public ISession Session { get; set; } = new TestSession();
+    }
+
+    private sealed class TestSession : ISession
+    {
+        private readonly Dictionary<string, byte[]> _values = new(StringComparer.Ordinal);
+        public string Id => "qr-qa-session";
+        public bool IsAvailable => true;
+        public IEnumerable<string> Keys => _values.Keys;
+        public void Clear() => _values.Clear();
+        public Task LoadAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task CommitAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public void Remove(string key) => _values.Remove(key);
+        public void Set(string key, byte[] value) => _values[key] = value;
+        public bool TryGetValue(string key, out byte[]? value) => _values.TryGetValue(key, out value);
+    }
+
+    private sealed class CapturingAuthenticationService : IAuthenticationService
+    {
+        public ClaimsPrincipal? SignedInPrincipal { get; private set; }
+        public Task<AuthenticateResult> AuthenticateAsync(HttpContext context, string? scheme) =>
+            Task.FromResult(AuthenticateResult.NoResult());
+        public Task ChallengeAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) =>
+            Task.CompletedTask;
+        public Task ForbidAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) =>
+            Task.CompletedTask;
+        public Task SignInAsync(HttpContext context, string? scheme, ClaimsPrincipal principal, AuthenticationProperties? properties)
+        {
+            SignedInPrincipal = principal;
+            return Task.CompletedTask;
+        }
+        public Task SignOutAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) =>
+            Task.CompletedTask;
     }
 
 }
