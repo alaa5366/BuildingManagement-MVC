@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Resources;
+using System.Text.RegularExpressions;
 using BuildingManagementMvc;
 using BuildingManagementMvc.Services;
 using Xunit;
@@ -103,4 +105,31 @@ public sealed class LanguageAdministrationResourceCultureTests
             CultureInfo.CurrentUICulture = previousCulture;
         }
     }
+    [Fact]
+    public void GermanResources_CoverEveryNeutralApplicationKeyAndPreserveFormatArguments()
+    {
+        var manager = new ResourceManager("BuildingManagementMvc.Resources.Shared", typeof(Loc).Assembly);
+        var neutral = manager.GetResourceSet(CultureInfo.InvariantCulture, createIfNotExists: true, tryParents: false);
+        var german = manager.GetResourceSet(CultureInfo.GetCultureInfo("de"), createIfNotExists: true, tryParents: false);
+
+        Assert.NotNull(neutral);
+        Assert.NotNull(german);
+
+        foreach (System.Collections.DictionaryEntry entry in neutral!)
+        {
+            if (entry.Value is not string sourceValue)
+                continue;
+
+            var key = (string)entry.Key;
+            var germanValue = german!.GetString(key);
+            Assert.False(string.IsNullOrWhiteSpace(germanValue), $"German translation is missing for {key}.");
+
+            var sourceArguments = Regex.Matches(sourceValue, @"\\{\\d+(?::[^}]+)?\\}")
+                .Select(match => match.Value).OrderBy(value => value).ToArray();
+            var germanArguments = Regex.Matches(germanValue!, @"\\{\\d+(?::[^}]+)?\\}")
+                .Select(match => match.Value).OrderBy(value => value).ToArray();
+            Assert.Equal(sourceArguments, germanArguments);
+        }
+    }
+
 }
