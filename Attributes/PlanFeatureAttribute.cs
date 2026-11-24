@@ -34,6 +34,43 @@ public sealed class PlanFeatureAuthorizationFilter : IAsyncAuthorizationFilter
         _dbFactory = dbFactory;
     }
 
+    private static bool HasMismatchedRequestedBuildingId(
+        AuthorizationFilterContext context, string trustedBuildingId)
+    {
+        foreach (var routeValue in context.RouteData.Values)
+        {
+            if (routeValue.Key.Equals("buildingId", StringComparison.OrdinalIgnoreCase) &&
+                routeValue.Value is not null &&
+                !string.Equals(Convert.ToString(routeValue.Value), trustedBuildingId, StringComparison.Ordinal))
+                return true;
+        }
+
+        var query = context.HttpContext.Request.Query;
+        if (query.TryGetValue("buildingId", out var buildingValues))
+        {
+            foreach (var value in buildingValues)
+            {
+                if (!string.IsNullOrWhiteSpace(value) &&
+                    !string.Equals(value, trustedBuildingId, StringComparison.Ordinal))
+                    return true;
+            }
+        }
+
+        if (query.TryGetValue("buildingIds", out var buildingIdValues))
+        {
+            foreach (var value in buildingIdValues)
+            {
+                foreach (var candidate in (value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    if (!string.Equals(candidate, trustedBuildingId, StringComparison.Ordinal))
+                        return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Checks the authenticated building/tenant context before allowing the action.</summary>
     public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {
@@ -46,7 +83,7 @@ public sealed class PlanFeatureAuthorizationFilter : IAsyncAuthorizationFilter
         if (user.IsInRole("superadmin") && string.IsNullOrWhiteSpace(tenantClaim))
             return;
 
-        if (string.IsNullOrWhiteSpace(buildingId))
+        if (string.IsNullOrWhiteSpace(buildingId) || HasMismatchedRequestedBuildingId(context, buildingId))
         {
             context.Result = new ForbidResult();
             return;
