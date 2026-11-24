@@ -37,7 +37,7 @@ public sealed class LanguageAdministrationService
         @"(?:Loc\.T|Loc\.Js|Loc\.JsonDict|LocalizationService\.Get)\s*\(\s*[""]([A-Za-z0-9_.-]+)[""](?!\s*\+)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly Regex JsonDictCallPattern = new(
-        @"\\bLoc\\s*\\.\\s*JsonDict\\s*\\((?<arguments>[\\s\\S]*?)\\)",
+        @"\bLoc\s*\.\s*JsonDict\s*\((?<arguments>[\s\S]*?)\)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly Regex LiteralJsonKeyPattern = new(
         @"[""]([A-Za-z0-9_.-]+)[""]",
@@ -208,16 +208,6 @@ public sealed class LanguageAdministrationService
             .Select(g => new TranslationGroupRow(g.Key.Category, g.Key.SourceGroup, g.Count(), g.Count(x => x.IsMissing || x.IsInvalid)))
             .ToList();
         return new(languages, groups, rows, selected, category, search, missingOnly, totalKeys, missingCount);
-    }
-
-    /// <summary>Extracts complete literal localization keys, excluding concatenated dynamic-key prefixes.</summary>
-    internal static IReadOnlyCollection<string> FindLiteralLocalizationKeys(string source)
-    {
-        if (string.IsNullOrEmpty(source)) return Array.Empty<string>();
-        return LiteralLocalizationKeyPattern.Matches(source)
-            .Select(match => match.Groups[1].Value)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
     }
 
     /// <summary>Extracts complete literal localization keys, including every literal argument passed to JsonDict.</summary>
