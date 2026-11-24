@@ -39,8 +39,8 @@ public sealed class ApplicationLogsAuthorizationTests
 
         await new AdminPermissionAttribute(AdminPermissions.ViewApplicationLogs).OnAuthorizationAsync(filterContext);
 
-        var result = Assert.IsType<ContentResult>(filterContext.Result);
-        Assert.Equal(StatusCodes.Status403Forbidden, result.StatusCode);
+        Assert.IsType<ForbidResult>(filterContext.Result);
+        Assert.Equal("PermissionDenied", context.Items["AccessDeniedReason"]);
     }
 
     [Fact]
@@ -64,8 +64,8 @@ public sealed class ApplicationLogsAuthorizationTests
 
         await new AdminPermissionAttribute(AdminPermissions.ViewApplicationLogs).OnAuthorizationAsync(filterContext);
 
-        var result = Assert.IsType<ContentResult>(filterContext.Result);
-        Assert.Equal(StatusCodes.Status403Forbidden, result.StatusCode);
+        Assert.IsType<ForbidResult>(filterContext.Result);
+        Assert.Equal("PermissionDenied", context.Items["AccessDeniedReason"]);
     }
 
     [Fact]
