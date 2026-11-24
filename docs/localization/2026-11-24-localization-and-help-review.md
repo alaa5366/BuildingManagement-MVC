@@ -38,3 +38,18 @@ Literal resource-key coverage is not equivalent to a complete visual localizatio
 ## Culture-specific resource validation
 
 A second pass compared every literal Razor `Loc.T` key against each of `Shared.en.resx`, `Shared.ar.resx`, `Shared.fr.resx` and `Shared.de.resx`: all 1,290 keys exist in all four files. None of those values is empty or contains Unicode replacement characters / repeated question-mark replacement text. Application Logs no longer has Arabic-only language branches. Remaining identical labels in French/German are primarily standard technical terms, acronyms, product names, currency codes and common cognates; visual review is still required for context and RTL presentation.
+
+## Pre-production localization follow-up — 2026-11-24
+
+- Replaced the remaining visible hardcoded sidebar labels with resource keys and verified that all 39 sidebar keys are present in the neutral, Arabic, English, French and German resources.
+- Corrected the neutral English values for the new sidebar labels and made resource scanning process culture-specific files before the neutral resource, preventing neutral values from shadowing explicit translations on first import.
+- Changed runtime resolution to prefer the requested culture's database/resource value before configured fallback and neutral/default values. Invalid key echoes, replacement characters, repeated question marks and common UTF-8 mojibake sequences are rejected; Arabic punctuation following ط/ظ is no longer treated as corruption.
+- Updated Language Management coverage to count usable database or culture-specific resource translations, distinguish invalid values from missing values, and calculate the actual number of languages completed per key.
+- Localized the Language Management screen and its validation/import/scan feedback in Arabic, English, French and German.
+- Connected the topbar language selector to the enabled language catalog so newly enabled cultures are selectable; the selector chooses one best culture match and the language endpoint falls back to an enabled default.
+- Expanded CSV export to include resource-backed and empty translation rows. CSV import now supports quoted commas/newlines, restores the spreadsheet-safety prefix, avoids the 5,000-row truncation, and batches key lookups below SQL Server's 2,100-parameter limit.
+- Added tests for culture fallback precedence, Arabic mojibake detection, resource-backed coverage, invalid key values, resource export, and quoted/multiline CSV import. The mobile sidebar also clears desktop-collapse styling when the viewport changes and keeps its expanded state accessible.
+
+### Verification status for this follow-up
+
+The source/resource consistency checks found no duplicate resource keys, no missing keys used by the sidebar/topbar/Language Management views across the supported cultures, and no remaining hardcoded Arabic text in those reviewed views. **The new code and tests have not yet been built or executed in this follow-up session.** Do not promote this follow-up to production until Release build, the full test suite, and a visual four-culture smoke test pass on the target QA environment.
