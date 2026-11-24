@@ -52,3 +52,19 @@ If the solution file is not recognized by the installed SDK/tooling, inspect the
 - Do not add mandatory TenantId filters or backfill current buildings until the full data-ownership inventory and direct-SQL review are complete.
 - The current implementation does not yet provide customer isolation, trial enforcement, payment approval or production licensing. It is the platform data-model foundation only.
 - Keep the feature PR in Draft until local build/tests and migration review are complete.
+
+
+## Continuation handoff — 2026-11-24
+
+All work continues directly on the sole `main` branch. No feature or integration branches are to be created.
+
+Recent committed work includes four-language localization for the main customer and platform workflows, expanded customer-facing Help, SQL Server tenant membership and billing concurrency locks, deterministic subscription ordering, monotonic replacement subscription timestamps, and a canonical resident identity fix for stable QR login. The stable QR SQL integration test has been added but still needs to be executed after local Desktop Commander access resumes.
+
+When the authorized local workstation is available, synchronize the local checkout with `origin/main` after confirming that the pending local changes are represented by the remote commits, then run:
+
+- `dotnet build .\\BuildingManagementMVC.csproj --configuration Release --no-restore`
+- `dotnet test .\\BuildingManagementMvc.slnx --configuration Release --no-restore`
+- `dotnet build .\\Tests\\BuildingManagement.SqlServerIntegration\\BuildingManagement.SqlServerIntegration.csproj --configuration Release --no-restore`
+- Run the SQL Server integration project against each of `BuildingManagement_RestoreTest`, `BuildingManagement_DeepQA_20261120` and `BM_QA_MFA_20261121` using a temporary `BM_SQLSERVER_TEST_CONNECTION` value. The suite currently has eight tests, including stable QR login/session revalidation; report only results actually executed.
+
+Continue the remaining four-language visual audit for legacy building/resident, wallet/finance, maintenance, QR, reports, backup/restore, notification and operational screens. Continue the tenant ownership inventory and action-level authorization review without introducing global query filters or broad backfills before the inventory is complete. Design a controlled legacy Cloudinary receipt migration and validation report, but do not mutate production Cloudinary assets or production data without a separate explicit authorization. Do not deploy to MonsterASP or apply production migrations as part of QA work.
