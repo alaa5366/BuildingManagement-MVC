@@ -1139,15 +1139,16 @@ public class AccountController : Controller
             return Forbid();
 
         var uid = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrWhiteSpace(uid) || string.IsNullOrWhiteSpace(vm.Code) ||
-            !await _twoFactor.VerifyAndConsumeAsync(uid, vm.Code, HttpContext.RequestAborted))
+        if (string.IsNullOrWhiteSpace(uid) || string.IsNullOrWhiteSpace(vm.Code))
         {
             TempData["Error"] = Loc.T("Mfa_Invalid_Code_Try_Again");
             return RedirectToAction("Own", "Settings");
         }
+        // DisableAsync validates and consumes the code in the same transaction
+        // that disables MFA, preventing replay and verification/disable races.
         if (!await _twoFactor.DisableAsync(uid, vm.Code, HttpContext.RequestAborted))
         {
-            TempData["Error"] = Loc.T("Mfa_Disable_Not_Allowed");
+            TempData["Error"] = Loc.T("Mfa_Invalid_Code_Try_Again");
             return RedirectToAction("Own", "Settings");
         }
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
