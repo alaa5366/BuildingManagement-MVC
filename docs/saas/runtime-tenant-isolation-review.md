@@ -1,8 +1,8 @@
 # SaaS Runtime Tenant-Isolation Review
 
-**Status:** Repository inspection only; no tenant runtime behavior has been changed.
-**Branch:** `feature/saas-single-db-tenant-foundation`
-**Reviewed:** 2026-11-23
+**Status:** Active implementation; tenant ownership/runtime isolation remains partial and is tracked in this review.
+**Branch:** `main`
+**Reviewed:** 2026-11-24
 
 ## Executive finding
 
@@ -225,3 +225,16 @@ The SQL Server integration suite now includes:
 Latest SQL Server integration result: 6/6 passed on each approved local QA database (18/18 total). The suite uses unique fixtures and cleanup; no migrations were applied. Full solution tests remain 809/809 passing.
 
 This closes the previously documented SQL Server membership seat-race gap and adds direct evidence for independent-context payment idempotency. It does not yet prove concurrent approval/rejection races against two live web processes or distributed coordination for other building-scoped operations.
+
+
+## SQL Server cross-instance concurrency follow-up — 2026-11-24
+
+A real SQL Server race test exposed a deadlock when two independent application scopes attempted to add the final tenant seats concurrently. `TenantMembershipManagementService` now acquires a transaction-owned SQL Server application lock scoped to the tenant before evaluating or changing membership state. Add/reactivate, role update and status update operations share the same lock. Non-SQL Server test providers skip this SQL-specific lock.
+
+Latest-subscription reads use `CreatedAtUtc DESC, SubscriptionId DESC` as a deterministic fallback. Replacement subscription creation guarantees its `CreatedAtUtc` is at least one database precision step (1 ms for the current `datetime2(3)` mapping) later than the previous cancelled subscription. A QA database audit found no existing per-tenant `CreatedAtUtc` ties.
+
+`TenantBillingService` uses transaction-owned SQL Server application locks for tenant subscription/payment-submission workflows and each payment review (`BuildingManagement:SaasTenant:{TenantId}` and `BuildingManagement:SaasPayment:{PaymentId}`). This serializes independent web instances before checking pending state or applying an approval/rejection.
+
+The SQL Server integration suite covers concurrent additions at `MaxUsers`, concurrent pending-payment inserts, concurrent approval/rejection from independent `TenantBillingService` instances, backup/restore round trip, restore rollback, rowversion stale-write rejection and cross-tenant building-claim rejection.
+
+Latest SQL Server integration result: 7/7 passed on each approved LocalDB QA database (21/21 total). Full solution unit/component suite: 809/809 passed. No schema migration was introduced.
