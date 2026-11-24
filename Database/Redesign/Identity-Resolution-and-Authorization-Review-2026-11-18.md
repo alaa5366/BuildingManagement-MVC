@@ -1466,3 +1466,10 @@ The following order is recommended. It is a dependency order, not authorization 
 - No local application execution, database connection, migrations, DDL/DML, file upload, external Cloudinary/MediaMTX action, or production operation was performed during this review.
 - No build or test suite was run as part of this static review. Existing test files were inspected as source only; their passing status is not asserted.
 - **Gate A remains NOT AUTHORIZED.** No implementation, data migration, or schema change is approved by this review.
+
+
+## Stable apartment QR session correction — 2026-11-24
+
+The stable `QrAccessController.Confirm` path no longer creates a synthetic `qr-{ApartmentId}` resident identity. It now resolves the unique active primary resident through `IdentityAccountAuthenticationService.AuthenticateResidentWithQuickQrAsync`, requires a target-schema account and security stamp, resolves the tenant from the trusted building scope, verifies the active role/occupancy before consuming the token, performs the one-time compare-and-set, and revalidates account/tenant scope before issuing the cookie. The cookie carries the canonical AccountId, `targetIdentityAccount=true`, security stamp, building/apartment scope and trusted tenant claim when applicable. A resident whose account requires PIN replacement is denied this stable QR sign-in path.
+
+The endpoint now sends no-store/no-cache and no-referrer headers and applies the login rate-limit policy to confirmation. A SQL Server integration test exercises token consumption, canonical claim issuance, `SessionRevalidator` acceptance, role revocation and replay rejection. The test is committed but still requires execution on the three approved QA databases after Desktop Commander access resumes; do not treat this finding as verified until that run passes.
