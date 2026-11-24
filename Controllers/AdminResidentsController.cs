@@ -143,7 +143,6 @@ public class AdminResidentsController : Controller
         ViewBag.Building = building;
         ViewBag.ApartmentId = apartmentId;
         ViewBag.RegistrationPersonId = Guid.NewGuid();
-        ViewBag.ExistingPeople = await _residents.GetPeopleForRegistrationAsync(bid!, IsSuperAdmin);
 
         return View();
     }
@@ -194,7 +193,7 @@ public class AdminResidentsController : Controller
             ViewBag.Building = building;
             ViewBag.ApartmentId = apartmentId;
             ViewBag.RegistrationPersonId = registrationPersonId ?? Guid.NewGuid();
-            ViewBag.ExistingPeople = await _residents.GetPeopleForRegistrationAsync(buildingId, IsSuperAdmin);
+            ViewBag.SelectedPersonId = personId;
             return View();
         }
     }

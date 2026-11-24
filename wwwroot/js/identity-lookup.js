@@ -44,7 +44,7 @@
         if (root.dataset.contextId) params.set("contextId", root.dataset.contextId);
         p.status.textContent = "جارٍ البحث...";
         try {
-            const response = await fetch("/AccountLookup/Search?" + params.toString(), {
+            const response = await fetch((root.dataset.searchUrl || "/AccountLookup/Search") + "?" + params.toString(), {
                 credentials: "same-origin",
                 headers: { "Accept": "application/json" },
                 signal: abort.signal
@@ -76,6 +76,9 @@
                 button.setAttribute("role", "option");
                 button.dataset.lookupId = item.id;
                 button.dataset.lookupLabel = item.label || "";
+                button.dataset.lookupPhone = item.phone || "";
+                button.dataset.lookupWhatsapp = item.whatsapp || "";
+                button.dataset.lookupEmail = item.email || "";
                 const title = document.createElement("strong");
                 title.textContent = item.label || "";
                 const detail = document.createElement("small");
@@ -103,7 +106,6 @@
         }
     };
 
-    let debounce;
     document.querySelectorAll("[data-identity-lookup]").forEach(initialize);
     document.addEventListener("focusin", event => {
         const root = rootOf(event.target);
@@ -115,14 +117,14 @@
         const p = parts(root);
         p.value.value = "";
         p.search.required = root.dataset.required === "true";
-        clearTimeout(debounce);
+        clearTimeout(root._lookupDebounce);
         const query = event.target.value;
         if (query.trim().length < minLength) {
             p.results.hidden = true;
             p.status.textContent = "اكتب حرفين على الأقل لبدء البحث.";
             return;
         }
-        debounce = setTimeout(() => request(root, query), 250);
+        root._lookupDebounce = setTimeout(() => request(root, query), 250);
     });
     document.addEventListener("change", event => {
         if (!event.target.matches("[data-identity-lookup-role]")) return;
@@ -143,6 +145,16 @@
             p.results.hidden = true;
             p.status.textContent = "تم اختيار الحساب.";
             p.search.setCustomValidity("");
+            root.dispatchEvent(new CustomEvent("identitylookup:selected", {
+                bubbles: true,
+                detail: {
+                    id: result.dataset.lookupId,
+                    label: result.dataset.lookupLabel,
+                    phone: result.dataset.lookupPhone,
+                    whatsapp: result.dataset.lookupWhatsapp,
+                    email: result.dataset.lookupEmail
+                }
+            }));
             return;
         }
         const more = event.target.closest("[data-lookup-more]");
@@ -161,6 +173,7 @@
             p.search.required = root.dataset.required === "true";
             p.results.hidden = true;
             p.status.textContent = "تم مسح الاختيار.";
+            root.dispatchEvent(new CustomEvent("identitylookup:cleared", { bubbles: true }));
             p.search.focus();
         }
     });

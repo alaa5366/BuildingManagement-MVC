@@ -14,6 +14,16 @@ public sealed class AccountLookupController : Controller
 
     public AccountLookupController(IDbContextFactory<AppDbContext> factory) => _factory = factory;
 
+    /// <summary>Searches people or accounts with server-side paging and caller-specific access scoping.</summary>
+    /// <param name="q">A name, phone, email, or identifier fragment; at least two characters are required.</param>
+    /// <param name="entity">The identity entity to search: person or account.</param>
+    /// <param name="role">Optional active role filter for account searches.</param>
+    /// <param name="purpose">Optional eligibility context for tenant and resident-registration workflows.</param>
+    /// <param name="contextId">Optional tenant identifier used by tenant membership searches.</param>
+    /// <param name="page">One-based result page.</param>
+    /// <param name="pageSize">Requested page size, bounded by the server.</param>
+    /// <param name="cancellationToken">Cancels the database query.</param>
+    /// <returns>A JSON page of matching identities.</returns>
     [HttpGet]
     public async Task<IActionResult> Search(
         string? q,
@@ -46,9 +56,15 @@ public sealed class AccountLookupController : Controller
         {
             var people = db.Persons.AsNoTracking().Where(person => !person.IsArchived);
             if (!isSuperAdmin)
-                people = people.Where(person => db.ApartmentOccupancies.Any(occupancy =>
-                    occupancy.PersonId == person.PersonId && occupancy.BuildingId == buildingId
-                    && occupancy.ValidFromUtc <= now && (occupancy.ValidToUtc == null || occupancy.ValidToUtc > now)));
+            {
+                var scopedBuildingId = buildingId!;
+                var occupancyScope = db.ApartmentOccupancies.Where(occupancy =>
+                    occupancy.PersonId == person.PersonId && occupancy.BuildingId == scopedBuildingId);
+                if (purpose != "resident-registration")
+                    occupancyScope = occupancyScope.Where(occupancy =>
+                        occupancy.ValidFromUtc <= now && (occupancy.ValidToUtc == null || occupancy.ValidToUtc > now));
+                people = people.Where(person => occupancyScope.Any());
+            }
 
             if (Guid.TryParse(term, out var personId))
                 people = people.Where(person => person.PersonId == personId);
@@ -66,6 +82,9 @@ public sealed class AccountLookupController : Controller
                     id = person.PersonId,
                     label = person.DisplayName,
                     detail = person.PrimaryPhone ?? person.PrimaryEmail ?? string.Empty,
+                    phone = person.PrimaryPhone ?? string.Empty,
+                    whatsapp = person.Whatsapp ?? string.Empty,
+                    email = person.PrimaryEmail ?? string.Empty,
                     kind = "person",
                     status = "active",
                     roles = Array.Empty<string>()

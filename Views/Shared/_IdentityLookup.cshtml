@@ -7,7 +7,8 @@
      data-selected-id="@Model.SelectedId"
      data-placeholder="@Model.Placeholder"
      data-required="@Model.Required.ToString().ToLowerInvariant()"
-     data-role-filter="@(Model.RoleFilter ?? "all")">
+     data-role-filter="@(Model.RoleFilter ?? "all")"
+     data-search-url="@Url.Action("Search", "AccountLookup")">
     <input type="hidden" name="@Model.FieldName" value="@Model.SelectedId" data-identity-lookup-value />
     <div class="d-flex gap-2">
         <input type="search" class="form-control" autocomplete="off" spellcheck="false"
