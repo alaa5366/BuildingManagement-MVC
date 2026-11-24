@@ -303,11 +303,21 @@ public sealed class LanguageAdministrationService
                 foreach (var data in document.Root?.Elements("data") ?? [])
                 {
                     var key=(string?)data.Attribute("name"); var value=(string?)data.Element("value");
-                    if (string.IsNullOrWhiteSpace(key)||string.IsNullOrWhiteSpace(value)||key.Length>200||value.Length>4000) continue;
+                    if (string.IsNullOrWhiteSpace(key)||string.IsNullOrWhiteSpace(value)||key.Length>200||value.Length>4000
+                        || !BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key,value)) continue;
                     if (!existing.ContainsKey(key)) { var entry=new TranslationEntryEntity{Key=key,Category="Shared",SourceGroup="Resources/Shared.resx",UpdatedAtUtc=DateTime.UtcNow,UpdatedBy=actor}; db.TranslationEntries.Add(entry); existing[key]=entry; }
                     else existing[key].IsArchived=false;
                     var translation=await db.TranslationValues.FindAsync([key,culture],ct);
-                    if (translation==null) db.TranslationValues.Add(new TranslationValueEntity{Key=key,CultureCode=culture,Value=value,UpdatedAtUtc=DateTime.UtcNow,UpdatedBy=actor});
+                    if (translation==null)
+                        db.TranslationValues.Add(new TranslationValueEntity{Key=key,CultureCode=culture,Value=value.Trim(),UpdatedAtUtc=DateTime.UtcNow,UpdatedBy=actor});
+                    else if (!BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key,translation.Value))
+                    {
+                        // Repair only missing/corrupted database values from a verified resource.
+                        // Preserve every usable manually maintained translation.
+                        translation.Value=value.Trim();
+                        translation.UpdatedAtUtc=DateTime.UtcNow;
+                        translation.UpdatedBy=actor;
+                    }
                 }
             }
         }
