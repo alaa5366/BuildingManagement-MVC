@@ -5853,4 +5853,58 @@ Cette opération peut prendre quelques secondes.</value>
   <data name="Settings_Api_Key" xml:space="preserve"><value>Clé API</value></data>
   <data name="Settings_Feature_Flags" xml:space="preserve"><value>Indicateurs de fonctionnalités</value></data>
   <data name="Settings_Qr_Access" xml:space="preserve"><value>Accès par QR</value></data>
+  <data name="PlanFeature_building_management" xml:space="preserve"><value>Gestion des immeubles et appartements</value></data>
+  <data name="PlanFeatureDescription_building_management" xml:space="preserve"><value>Administration des immeubles, étages, appartements et occupations.</value></data>
+  <data name="PlanFeature_resident_management" xml:space="preserve"><value>Gestion des résidents</value></data>
+  <data name="PlanFeatureDescription_resident_management" xml:space="preserve"><value>Dossiers des résidents, création de comptes et affectation aux appartements.</value></data>
+  <data name="PlanFeature_building_settings" xml:space="preserve"><value>Paramètres de l’immeuble</value></data>
+  <data name="PlanFeatureDescription_building_settings" xml:space="preserve"><value>Configuration opérationnelle, financière et des processus propre à chaque immeuble.</value></data>
+  <data name="PlanFeature_maintenance" xml:space="preserve"><value>Demandes de maintenance</value></data>
+  <data name="PlanFeatureDescription_maintenance" xml:space="preserve"><value>Processus de maintenance pour les résidents et les administrateurs.</value></data>
+  <data name="PlanFeature_polls" xml:space="preserve"><value>Sondages et votes</value></data>
+  <data name="PlanFeatureDescription_polls" xml:space="preserve"><value>Sondages de l’immeuble, votes et résultats.</value></data>
+  <data name="PlanFeature_wallet" xml:space="preserve"><value>Portefeuille des résidents</value></data>
+  <data name="PlanFeatureDescription_wallet" xml:space="preserve"><value>Portefeuille des résidents, dépôts et services financiers en libre-service.</value></data>
+  <data name="PlanFeature_expenses" xml:space="preserve"><value>Gestion des dépenses</value></data>
+  <data name="PlanFeatureDescription_expenses" xml:space="preserve"><value>Dépenses de l’immeuble et enregistrement des coûts récurrents.</value></data>
+  <data name="PlanFeature_revenues" xml:space="preserve"><value>Gestion des recettes</value></data>
+  <data name="PlanFeatureDescription_revenues" xml:space="preserve"><value>Recettes de l’immeuble et enregistrement des encaissements.</value></data>
+  <data name="PlanFeature_financial_categories" xml:space="preserve"><value>Catégories financières</value></data>
+  <data name="PlanFeatureDescription_financial_categories" xml:space="preserve"><value>Catégories de dépenses et de recettes et leur configuration.</value></data>
+  <data name="PlanFeature_invoices" xml:space="preserve"><value>Factures</value></data>
+  <data name="PlanFeatureDescription_invoices" xml:space="preserve"><value>Génération et téléchargement des factures des résidents et de l’immeuble.</value></data>
+  <data name="PlanFeature_whatsapp" xml:space="preserve"><value>Notifications WhatsApp</value></data>
+  <data name="PlanFeatureDescription_whatsapp" xml:space="preserve"><value>Intégration des messages et notifications WhatsApp.</value></data>
+  <data name="PlanFeature_notifications" xml:space="preserve"><value>Notifications dans l’application</value></data>
+  <data name="PlanFeatureDescription_notifications" xml:space="preserve"><value>Centre de notifications des résidents et administrateurs.</value></data>
+  <data name="PlanFeature_qr_access" xml:space="preserve"><value>Accès par QR</value></data>
+  <data name="PlanFeatureDescription_qr_access" xml:space="preserve"><value>Processus d’accès des résidents et visiteurs par QR.</value></data>
+  <data name="PlanFeature_dvr_cctv" xml:space="preserve"><value>DVR et caméras de vidéosurveillance</value></data>
+  <data name="PlanFeatureDescription_dvr_cctv" xml:space="preserve"><value>Gestion des DVR, configuration des caméras et diffusion vidéo en direct.</value></data>
+  <data name="PlanFeature_presence" xml:space="preserve"><value>Présence et activité</value></data>
+  <data name="PlanFeatureDescription_presence" xml:space="preserve"><value>Suivi de la présence des utilisateurs authentifiés et de leur activité.</value></data>
+  <data name="PlanFeature_reports" xml:space="preserve"><value>Rapports avancés</value></data>
+  <data name="PlanFeatureDescription_reports" xml:space="preserve"><value>Rapports opérationnels et financiers et exportation des données.</value></data>
+  <data name="PlanFeature_audit_logs" xml:space="preserve"><value>Centre des journaux d’audit</value></data>
+  <data name="PlanFeatureDescription_audit_logs" xml:space="preserve"><value>Historique d’audit métier du client et outils de consultation dédiés.</value></data>
+  <data name="Platform_Tenant_Status_Active" xml:space="preserve"><value>Actif</value></data>
+  <data name="Platform_Tenant_Status_Suspended" xml:space="preserve"><value>Suspendu</value></data>
+  <data name="Platform_Tenant_Status_Archived" xml:space="preserve"><value>Archivé</value></data>
+  <data name="Platform_Membership_Status_Active" xml:space="preserve"><value>Actif</value></data>
+  <data name="Platform_Membership_Status_Suspended" xml:space="preserve"><value>Suspendu</value></data>
+  <data name="Platform_Membership_Status_Revoked" xml:space="preserve"><value>Révoqué</value></data>
+  <data name="Platform_Subscription_Status_Trial" xml:space="preserve"><value>Essai</value></data>
+  <data name="Platform_Subscription_Status_Active" xml:space="preserve"><value>Actif</value></data>
+  <data name="Platform_Subscription_Status_PastDue" xml:space="preserve"><value>En retard de paiement</value></data>
+  <data name="Platform_Subscription_Status_Expired" xml:space="preserve"><value>Expiré</value></data>
+  <data name="Platform_Subscription_Status_Cancelled" xml:space="preserve"><value>Annulé</value></data>
+  <data name="Platform_Subscription_Status_Suspended" xml:space="preserve"><value>Suspendu</value></data>
+  <data name="Platform_Suspend_Tenant_Confirm" xml:space="preserve"><value>Suspendre ce client ?</value></data>
+  <data name="Platform_Reactivate_Tenant_Confirm" xml:space="preserve"><value>Réactiver ce client ?</value></data>
+  <data name="Platform_Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Platform_Suspend" xml:space="preserve"><value>Suspendre</value></data>
+  <data name="Tenant_Role_Owner" xml:space="preserve"><value>Propriétaire</value></data>
+  <data name="Tenant_Role_Administrator" xml:space="preserve"><value>Administrateur</value></data>
+  <data name="Tenant_Role_BillingManager" xml:space="preserve"><value>Responsable de facturation</value></data>
+  <data name="Tenant_Role_Viewer" xml:space="preserve"><value>Lecteur</value></data>
 </root>
