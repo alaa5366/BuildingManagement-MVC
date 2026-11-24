@@ -2172,4 +2172,5 @@ Beispiel: Bewohner verreist – leere Wohnung – Wartung</value></data>
   <data name="Tenant_Role_Administrator" xml:space="preserve"><value>Administrator</value></data>
   <data name="Tenant_Role_BillingManager" xml:space="preserve"><value>Abrechnungsmanager</value></data>
   <data name="Tenant_Role_Viewer" xml:space="preserve"><value>Betrachter</value></data>
+  <data name="Platform_Current_Period_End" xml:space="preserve"><value>Ende des aktuellen Zeitraums (UTC)</value></data>
 </root>
