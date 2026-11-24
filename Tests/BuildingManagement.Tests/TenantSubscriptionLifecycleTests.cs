@@ -205,8 +205,7 @@ public sealed class TenantSubscriptionLifecycleTests
         var middleware = new TenantSubscriptionReadOnlyMiddleware(
             _ => Task.CompletedTask,
             NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
-            factory,
-            Configuration());
+            factory);
 
         var blocked = new DefaultHttpContext();
         blocked.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
@@ -220,8 +219,7 @@ public sealed class TenantSubscriptionLifecycleTests
         var blockingMiddleware = new TenantSubscriptionReadOnlyMiddleware(
             _ => { nextCalled = true; return Task.CompletedTask; },
             NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
-            factory,
-            Configuration());
+            factory);
 
         await blockingMiddleware.InvokeAsync(blocked, access);
         Assert.False(nextCalled);
@@ -237,17 +235,15 @@ public sealed class TenantSubscriptionLifecycleTests
         var paymentMiddleware = new TenantSubscriptionReadOnlyMiddleware(
             _ => { paymentNextCalled = true; return Task.CompletedTask; },
             NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
-            factory,
-            Configuration());
+            factory);
 
         await paymentMiddleware.InvokeAsync(payment, access);
         Assert.True(paymentNextCalled);
     }
     [Fact]
-    public async Task Unassigned_building_is_denied_after_first_tenant_is_provisioned()
+    public async Task Unassigned_building_is_always_denied_to_customer_sessions_even_before_first_tenant()
     {
         var factory = new Factory();
-        await SeedAsync(factory);
         await using (var db = factory.CreateDbContext())
         {
             db.Buildings.Add(new BuildingEntity
@@ -265,16 +261,15 @@ public sealed class TenantSubscriptionLifecycleTests
         var middleware = new TenantSubscriptionReadOnlyMiddleware(
             _ => { nextCalled = true; return Task.CompletedTask; },
             NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
-            factory,
-            Configuration());
+            factory);
         var context = new DefaultHttpContext();
         context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
             new Claim("buildingId", "legacy-unassigned-building"),
-            new Claim("accountId", Guid.NewGuid().ToString("D"))
+            new Claim(ClaimTypes.Role, "admin")
         }, "test"));
-        context.Request.Method = HttpMethods.Post;
-        context.Request.Path = "/Expenses/Add";
+        context.Request.Method = HttpMethods.Get;
+        context.Request.Path = "/Home/Index";
         context.Response.Body = new MemoryStream();
 
         await middleware.InvokeAsync(context, access);
@@ -284,16 +279,16 @@ public sealed class TenantSubscriptionLifecycleTests
     }
 
     [Fact]
-    public async Task Legacy_unassigned_building_remains_available_before_saas_provisioning()
+    public async Task Platform_superadmin_can_access_unassigned_building_without_customer_subscription()
     {
         var factory = new Factory();
         await using (var db = factory.CreateDbContext())
         {
             db.Buildings.Add(new BuildingEntity
             {
-                Id = "legacy-unassigned-building",
-                BuildingNumber = "LEGACY-01",
-                Name = "Legacy Building"
+                Id = "platform-unassigned-building",
+                BuildingNumber = "PLATFORM-01",
+                Name = "Platform Building"
             });
             await db.SaveChangesAsync();
         }
@@ -304,19 +299,21 @@ public sealed class TenantSubscriptionLifecycleTests
         var middleware = new TenantSubscriptionReadOnlyMiddleware(
             _ => { nextCalled = true; return Task.CompletedTask; },
             NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
-            factory,
-            Configuration());
+            factory);
         var context = new DefaultHttpContext();
         context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
-            new Claim("buildingId", "legacy-unassigned-building")
+            new Claim("buildingId", "platform-unassigned-building"),
+            new Claim(ClaimTypes.Role, "superadmin")
         }, "test"));
-        context.Request.Method = HttpMethods.Get;
-        context.Request.Path = "/Home/Index";
+        context.Request.Method = HttpMethods.Post;
+        context.Request.Path = "/Buildings/Assign";
+        context.Response.Body = new MemoryStream();
 
         await middleware.InvokeAsync(context, access);
 
         Assert.True(nextCalled);
+        Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
     }
 
     [Fact]
@@ -342,8 +339,7 @@ public sealed class TenantSubscriptionLifecycleTests
         var middleware = new TenantSubscriptionReadOnlyMiddleware(
             _ => { nextCalled = true; return Task.CompletedTask; },
             NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
-            factory,
-            Configuration());
+            factory);
         var context = new DefaultHttpContext();
         context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
