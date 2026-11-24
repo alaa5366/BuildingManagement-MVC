@@ -10,6 +10,13 @@ namespace BuildingManagementMvc.Services;
 /// </summary>
 public static class ResidentPhonePolicy
 {
+    /// <summary>
+    /// Determines whether the person's normalized phone is valid and unique among resident sign-in identities.
+    /// </summary>
+    /// <param name="db">The application database context.</param>
+    /// <param name="personId">The person whose phone number is being validated.</param>
+    /// <param name="cancellationToken">A token used to cancel the database operations.</param>
+    /// <returns><see langword="true"/> when the phone is valid and belongs uniquely to the person; otherwise, <see langword="false"/>.</returns>
     public static async Task<bool> IsUniqueForResidentAsync(
         AppDbContext db, Guid personId, CancellationToken cancellationToken = default)
     {
