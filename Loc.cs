@@ -33,7 +33,7 @@ public static class Loc
         try
         {
             var dynamicValue = BuildingManagementMvc.Services.LanguageAdministrationService.GetRuntime(key, CultureInfo.CurrentUICulture.Name);
-            if (!string.IsNullOrWhiteSpace(dynamicValue) && !MojibakePattern.IsMatch(dynamicValue)) return dynamicValue;
+            if (!string.IsNullOrWhiteSpace(dynamicValue) && !string.Equals(dynamicValue.Trim(), key, StringComparison.OrdinalIgnoreCase) && !MojibakePattern.IsMatch(dynamicValue)) return dynamicValue;
             return Rm.GetString(key, CultureInfo.CurrentUICulture) ?? key;
         }
         catch (MissingManifestResourceException)
