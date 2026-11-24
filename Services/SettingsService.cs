@@ -237,8 +237,7 @@ public class SettingsService
         await using var db = await _sqlFactory.CreateDbContextAsync();
         var entity = await db.BuildingSettings.FirstOrDefaultAsync(x => x.BuildingId == buildingId);
         if (entity == null)
-        {
-            entity = new Data.Entities.BuildingSettingsEntity { BuildingId = buildingId };
+        {            entity = new Data.Entities.BuildingSettingsEntity { BuildingId = buildingId };
             db.BuildingSettings.Add(entity);
         }
 
@@ -324,8 +323,17 @@ public class SettingsService
             .CountAsync(item => item.AccountId == accountId && item.UsedAtUtc == null);
 
         var legacyLanguage = apartment?.Language;
-        var language = savedPreferences?.Language ?? legacyLanguage;
-        if (language is not ("ar" or "en" or "fr" or "de")) language = "ar";
+        var requestedLanguage = savedPreferences?.Language ?? legacyLanguage;
+        var enabledLanguages = await db.Languages.AsNoTracking()
+            .Where(item => item.IsEnabled)
+            .OrderByDescending(item => item.IsDefault)
+            .ThenBy(item => item.SortOrder)
+            .Select(item => item.CultureCode)
+            .ToListAsync();
+        var language = enabledLanguages.FirstOrDefault(item =>
+                string.Equals(item, requestedLanguage, StringComparison.OrdinalIgnoreCase))
+            ?? enabledLanguages.FirstOrDefault()
+            ?? "ar";
 
         return new OwnSettings
         {
@@ -380,15 +388,27 @@ public class SettingsService
         if (!Guid.TryParse(uid, out var accountId))
             throw new InvalidOperationException("account-not-found");
 
-        var language = (settings.Language ?? "ar").Trim().ToLowerInvariant();
-        if (language is not ("ar" or "en" or "fr" or "de"))
+        var language = (settings.Language ?? "ar").Trim();
+        try
+        {
+            var culture = System.Globalization.CultureInfo.GetCultureInfo(language);
+            if (!string.Equals(culture.Name, language, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("unsupported-language");
+        }
+        catch (System.Globalization.CultureNotFoundException)
+        {
             throw new InvalidOperationException("unsupported-language");
+        }
 
         var paymentMethod = (settings.PreferredPaymentMethod ?? "instapay").Trim().ToLowerInvariant();
         if (paymentMethod is not ("instapay" or "cash" or "bank" or "vodafone"))
             throw new InvalidOperationException("unsupported-payment-method");
 
         await using var db = await _sqlFactory.CreateDbContextAsync();
+        var languageEnabled = await db.Languages.AsNoTracking().AnyAsync(item =>
+            item.IsEnabled && item.CultureCode == language);
+        if (!languageEnabled) throw new InvalidOperationException("unsupported-language");
+
         var accountExists = await db.UserAccounts.AnyAsync(item =>
             item.AccountId == accountId && item.AccountStatus == 1);
         if (!accountExists) throw new InvalidOperationException("account-not-found");
@@ -477,8 +497,7 @@ public class SettingsService
         if (photoUrl is not null && (!Uri.TryCreate(photoUrl, UriKind.Absolute, out var photoUri)
             || photoUri.Scheme is not ("https" or "http")))
             throw new InvalidOperationException("invalid-photo-url");
-        if (!string.IsNullOrWhiteSpace(newPin) &&
-            (role == "superadmin" || newPin.Length is < 4 or > 12
+        if (!string.IsNullOrWhiteSpace(newPin) &&            (role == "superadmin" || newPin.Length is < 4 or > 12
                 || newPin.Any(character => character < '0' || character > '9')))
             throw new InvalidOperationException("invalid-pin-change");
 
@@ -718,155 +737,3 @@ public class SettingsService
                 pinChanged,
                 userRole
             })
-        });
-        await db.SaveChangesAsync();
-        await transaction.CommitAsync();
-        if (pinChanged || phoneChanged) _sessionRevalidator?.InvalidateAdmin(currentUid);
-
-        await _audit.LogAsync(
-            action: "resident.profile_update",
-            buildingId: buildingId,
-            apartmentId: apartmentId,
-            userId: currentUid,
-            userRole: userRole,
-            metadata: new { nameChanged = !string.IsNullOrWhiteSpace(ownerName), phoneChanged, pinChanged },
-            severity: "warning");
-    }
-
-    /// <summary>Returns the canonical person profile for an authenticated target account.</summary>
-    public async Task<(string Name, string Phone, string Whatsapp)?> GetAccountProfileAsync(string uid)
-    {
-        if (!Guid.TryParse(uid, out var accountId)) return null;
-        await using var db = await _sqlFactory.CreateDbContextAsync();
-        var profile = await (
-            from account in db.UserAccounts.AsNoTracking()
-            join person in db.Persons.AsNoTracking() on account.PersonId equals person.PersonId
-            where account.AccountId == accountId && account.AccountStatus == 1 && !person.IsArchived
-            select new { person.DisplayName, Phone = person.PrimaryPhone ?? "", Whatsapp = person.Whatsapp ?? "" })
-            .SingleOrDefaultAsync();
-        return profile is null ? null : (profile.DisplayName, profile.Phone, profile.Whatsapp);
-    }
-
-    // ============================================================
-    // Update Admin Profile (الدالة الأصلية)
-    // ============================================================
-    /// <summary>
-    /// Updates the admin profile.
-    /// </summary>
-    public async Task UpdateAdminProfileAsync(
-        string uid, string name, string newPhone, string newWhatsapp,
-        string? newPin, string currentPin, string userRole)
-    {
-        if (!Guid.TryParse(uid, out var accountId))
-            throw new InvalidOperationException("admin-not-found");
-        var now = DateTime.UtcNow;
-        var pinChanged = !string.IsNullOrWhiteSpace(newPin);
-        if (pinChanged && (newPin!.Length != 4 || !newPin.All(char.IsDigit)))
-            throw new InvalidOperationException(Loc.T("PIN_Must_Be_Exactly_4_Digits"));
-
-        await using var db = await _sqlFactory.CreateDbContextAsync();
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-        var account = await db.UserAccounts.SingleOrDefaultAsync(item =>
-            item.AccountId == accountId && item.AccountStatus == 1)
-            ?? throw new InvalidOperationException("admin-not-found");
-        var person = await db.Persons.SingleOrDefaultAsync(item =>
-            item.PersonId == account.PersonId && !item.IsArchived)
-            ?? throw new InvalidOperationException("admin-not-found");
-        var buildingId = await db.UserRoleAssignments.AsNoTracking()
-            .Where(item => item.AccountId == accountId && (item.RoleKey == "admin" || item.RoleKey == "building-admin")
-                && item.ScopeType == 1 && item.RevokedAtUtc == null)
-            .Select(item => item.ScopeBuildingId).FirstOrDefaultAsync() ?? "";
-
-        var normalizedPhone = string.IsNullOrWhiteSpace(newPhone)
-            ? person.PrimaryPhone
-            : AuthHelpers.NormalizePhone(newPhone);
-        var phoneChanged = !string.IsNullOrWhiteSpace(normalizedPhone)
-            && !string.Equals(normalizedPhone, person.PrimaryPhone, StringComparison.Ordinal);
-        var normalizedWhatsapp = string.IsNullOrWhiteSpace(newWhatsapp)
-            ? person.Whatsapp
-            : AuthHelpers.NormalizePhone(newWhatsapp);
-        var whatsappChanged = !string.IsNullOrWhiteSpace(normalizedWhatsapp)
-            && !string.Equals(normalizedWhatsapp, person.Whatsapp, StringComparison.Ordinal);
-        var nameChanged = !string.IsNullOrWhiteSpace(name)
-            && !string.Equals(name.Trim(), person.DisplayName, StringComparison.Ordinal);
-
-        if (phoneChanged || pinChanged)
-        {
-            var credential = await db.UserCredentials.AsNoTracking()
-                .Where(item => item.AccountId == accountId && item.CredentialType == 0
-                    && item.RevokedAtUtc == null && (item.ExpiresAtUtc == null || item.ExpiresAtUtc > now))
-                .OrderByDescending(item => item.CreatedAtUtc).FirstOrDefaultAsync();
-            if (credential is null || !_hasher.VerifyPin(currentPin, credential.CredentialHash))
-                throw new InvalidOperationException(Loc.T("The_Current_PIN_Is_Incorrect"));
-        }
-        if (phoneChanged)
-        {
-            var duplicate = await db.Persons.AsNoTracking().AnyAsync(item =>
-                item.PersonId != person.PersonId && item.PrimaryPhone == normalizedPhone);
-            if (duplicate) throw new InvalidOperationException("phone-already-in-use");
-            person.PrimaryPhone = normalizedPhone;
-        }
-        if (whatsappChanged) person.Whatsapp = normalizedWhatsapp;
-        if (nameChanged) person.DisplayName = name.Trim();
-        if (pinChanged)
-        {
-            var oldCredentials = await db.UserCredentials.Where(item => item.AccountId == accountId
-                && item.CredentialType == 0 && item.RevokedAtUtc == null).ToListAsync();
-            foreach (var old in oldCredentials) old.RevokedAtUtc = now;
-            db.UserCredentials.Add(new UserCredentialEntity
-            {
-                CredentialId = Guid.NewGuid(), AccountId = accountId, CredentialType = 0,
-                CredentialHash = _hasher.HashPin(newPin!), HashAlgorithm = "BCrypt.Net-Next", CreatedAtUtc = now
-            });
-            account.MustChangePin = false;
-        }
-        if (phoneChanged || whatsappChanged || nameChanged || pinChanged)
-        {
-            person.UpdatedAtUtc = now;
-            account.SecurityStamp = Guid.NewGuid().ToString("N");
-        }
-        await db.SaveChangesAsync();
-        await transaction.CommitAsync();
-        if (phoneChanged || pinChanged) _sessionRevalidator?.InvalidateAdmin(uid);
-
-        await _audit.LogAsync(
-            action: "admin.profile_update",
-            buildingId: buildingId,
-            userId: uid,
-            userRole: userRole,
-            metadata: new { nameChanged, phoneChanged, whatsappChanged, pinChanged },
-            severity: "warning");
-    }
-
-    /// <summary>Updates the display name of a target-schema SuperAdmin account.</summary>
-    public async Task UpdateSuperAdminNameAsync(string uid, string name)
-    {
-        if (string.IsNullOrWhiteSpace(name)) return;
-        if (!Guid.TryParse(uid, out var accountId))
-            throw new InvalidOperationException("superadmin-not-found");
-
-        await using var db = await _sqlFactory.CreateDbContextAsync();
-        var account = await db.UserAccounts.SingleOrDefaultAsync(item =>
-            item.AccountId == accountId && item.AccountStatus == 1)
-            ?? throw new InvalidOperationException("superadmin-not-found");
-        var hasSuperAdminRole = await db.UserRoleAssignments.AnyAsync(item =>
-            item.AccountId == accountId && item.RoleKey == "superadmin" && item.ScopeType == 0
-            && item.RevokedAtUtc == null && item.ValidFromUtc <= DateTime.UtcNow
-            && (item.ValidToUtc == null || item.ValidToUtc > DateTime.UtcNow));
-        if (!hasSuperAdminRole) throw new InvalidOperationException("superadmin-not-found");
-        var person = await db.Persons.SingleOrDefaultAsync(item => item.PersonId == account.PersonId && !item.IsArchived)
-            ?? throw new InvalidOperationException("superadmin-not-found");
-        person.DisplayName = name.Trim();
-        person.UpdatedAtUtc = DateTime.UtcNow;
-        account.SecurityStamp = Guid.NewGuid().ToString("N");
-        await db.SaveChangesAsync();
-        _sessionRevalidator?.InvalidateAdmin(uid);
-
-        await _audit.LogAsync(
-            action: "superadmin.name_update",
-            userId: uid,
-            userRole: "superadmin",
-            metadata: new { name = person.DisplayName },
-            severity: "info");
-    }
-}
