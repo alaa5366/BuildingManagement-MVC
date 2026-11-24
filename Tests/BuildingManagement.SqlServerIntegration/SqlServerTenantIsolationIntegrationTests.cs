@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -425,4 +427,194 @@ public sealed class SqlServerTenantIsolationIntegrationTests
             await cleanup.SaveChangesAsync();
         }
     }
+    [SqlServerFact]
+    public async Task SqlServer_independent_platform_instances_cannot_review_the_same_payment_twice()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("BM_SQLSERVER_TEST_CONNECTION");
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("Set BM_SQLSERVER_TEST_CONNECTION to an approved local QA database.");
+
+        var factoryA = new SqlServerContextFactory(connectionString);
+        var factoryB = new SqlServerContextFactory(connectionString);
+        var tenantId = Guid.NewGuid();
+        var planId = Guid.NewGuid();
+        var subscriptionId = Guid.NewGuid();
+        var paymentId = Guid.NewGuid();
+        var actorId = Guid.NewGuid();
+        var personId = Guid.NewGuid();
+        var roleCreated = false;
+        var now = DateTime.UtcNow;
+
+        try
+        {
+            await using (var seed = await factoryA.CreateDbContextAsync())
+            {
+                if (!await seed.RoleDefinitions.AnyAsync(role => role.RoleKey == "superadmin"))
+                {
+                    seed.RoleDefinitions.Add(new RoleDefinitionEntity
+                    {
+                        RoleKey = "superadmin",
+                        DisplayName = "Platform Super Administrator",
+                        IsSystemRole = true,
+                        IsActive = true
+                    });
+                    roleCreated = true;
+                }
+
+                seed.Persons.Add(new PersonEntity
+                {
+                    PersonId = personId,
+                    DisplayName = "QA Payment Review Actor",
+                    PrimaryPhone = "+2011" + Guid.NewGuid().ToString("N")[..8],
+                    CreatedAtUtc = now
+                });
+                seed.UserAccounts.Add(new UserAccountEntity
+                {
+                    AccountId = actorId,
+                    PersonId = personId,
+                    AccountStatus = 1,
+                    SecurityStamp = Guid.NewGuid().ToString("N"),
+                    CreatedAtUtc = now
+                });
+                seed.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(),
+                    AccountId = actorId,
+                    RoleKey = "superadmin",
+                    ScopeType = 0,
+                    ValidFromUtc = now.AddMinutes(-1),
+                    GrantedAtUtc = now,
+                    GrantReason = "SQL payment review race fixture"
+                });
+                seed.Tenants.Add(new TenantEntity
+                {
+                    TenantId = tenantId,
+                    TenantKey = "QA-REVIEW-" + Guid.NewGuid().ToString("N")[..10],
+                    Name = "Payment review race fixture",
+                    Status = TenantStatus.Active,
+                    CreatedAtUtc = now
+                });
+                seed.SubscriptionPlans.Add(new SubscriptionPlanEntity
+                {
+                    PlanId = planId,
+                    Code = "QA-REVIEW-" + Guid.NewGuid().ToString("N")[..8],
+                    Name = "Payment review race plan",
+                    CurrencyCode = "EGP",
+                    MonthlyPrice = 100,
+                    AnnualPrice = 1000,
+                    IsActive = true,
+                    CreatedAtUtc = now
+                });
+                seed.Subscriptions.Add(new SubscriptionEntity
+                {
+                    SubscriptionId = subscriptionId,
+                    TenantId = tenantId,
+                    PlanId = planId,
+                    BillingCycle = SubscriptionBillingCycle.Monthly,
+                    Status = SubscriptionStatus.PastDue,
+                    PriceAmount = 100,
+                    CurrencyCode = "EGP",
+                    StartedAtUtc = now.AddDays(-31),
+                    CurrentPeriodStartUtc = now.AddDays(-31),
+                    CurrentPeriodEndUtc = now.AddDays(-1),
+                    GraceEndsAtUtc = now.AddDays(6),
+                    CreatedAtUtc = now.AddDays(-31)
+                });
+                seed.Licenses.Add(new LicenseEntity
+                {
+                    LicenseId = Guid.NewGuid(),
+                    TenantId = tenantId,
+                    SubscriptionId = subscriptionId,
+                    LicenseCode = Convert.ToHexString(Guid.NewGuid().ToByteArray()) + Convert.ToHexString(Guid.NewGuid().ToByteArray()),
+                    Status = LicenseStatus.Expired,
+                    IssuedAtUtc = now.AddDays(-31),
+                    ValidFromUtc = now.AddDays(-31),
+                    ValidUntilUtc = now.AddDays(-1)
+                });
+                seed.ManualPayments.Add(new ManualPaymentEntity
+                {
+                    PaymentId = paymentId,
+                    TenantId = tenantId,
+                    SubscriptionId = subscriptionId,
+                    Amount = 100,
+                    CurrencyCode = "EGP",
+                    Method = ManualPaymentMethod.BankTransfer,
+                    RequestedBillingCycle = SubscriptionBillingCycle.Monthly,
+                    Status = ManualPaymentStatus.PendingReview,
+                    SubmittedAtUtc = now,
+                    CreatedAtUtc = now
+                });
+                await seed.SaveChangesAsync();
+            }
+
+            var environment = new IntegrationTestWebHostEnvironment();
+            var serviceA = new TenantBillingService(
+                factoryA, environment, NullLogger<TenantBillingService>.Instance);
+            var serviceB = new TenantBillingService(
+                factoryB, environment, NullLogger<TenantBillingService>.Instance);
+
+            var outcomes = await Task.WhenAll(
+                serviceA.ReviewPaymentAsync(paymentId, actorId, approve: true, "Approved by QA instance A."),
+                serviceB.ReviewPaymentAsync(paymentId, actorId, approve: false, "Rejected by QA instance B."));
+
+            Assert.Single(outcomes.Where(result => result.Success));
+            Assert.Single(outcomes.Where(result => !result.Success && result.Error == "PaymentAlreadyReviewed"));
+
+            await using var verify = await factoryA.CreateDbContextAsync();
+            var payment = await verify.ManualPayments.SingleAsync(item => item.PaymentId == paymentId);
+            var subscription = await verify.Subscriptions.SingleAsync(item => item.SubscriptionId == subscriptionId);
+            var license = await verify.Licenses.SingleAsync(item => item.SubscriptionId == subscriptionId);
+            if (payment.Status == ManualPaymentStatus.Approved)
+            {
+                Assert.Equal(SubscriptionStatus.Active, subscription.Status);
+                Assert.Equal(LicenseStatus.Active, license.Status);
+            }
+            else
+            {
+                Assert.Equal(ManualPaymentStatus.Rejected, payment.Status);
+                Assert.Equal(SubscriptionStatus.PastDue, subscription.Status);
+                Assert.Equal(LicenseStatus.Expired, license.Status);
+            }
+        }
+        finally
+        {
+            await using var cleanup = await factoryA.CreateDbContextAsync();
+            await cleanup.Database.ExecuteSqlInterpolatedAsync(
+                $"DELETE FROM dbo.TenantAuditEvents WHERE TenantId = {tenantId}");
+            var payment = await cleanup.ManualPayments.SingleOrDefaultAsync(item => item.PaymentId == paymentId);
+            if (payment is not null) cleanup.ManualPayments.Remove(payment);
+            var license = await cleanup.Licenses.SingleOrDefaultAsync(item => item.SubscriptionId == subscriptionId);
+            if (license is not null) cleanup.Licenses.Remove(license);
+            var subscription = await cleanup.Subscriptions.SingleOrDefaultAsync(item => item.SubscriptionId == subscriptionId);
+            if (subscription is not null) cleanup.Subscriptions.Remove(subscription);
+            var plan = await cleanup.SubscriptionPlans.SingleOrDefaultAsync(item => item.PlanId == planId);
+            if (plan is not null) cleanup.SubscriptionPlans.Remove(plan);
+            var tenant = await cleanup.Tenants.SingleOrDefaultAsync(item => item.TenantId == tenantId);
+            if (tenant is not null) cleanup.Tenants.Remove(tenant);
+            var assignment = await cleanup.UserRoleAssignments.SingleOrDefaultAsync(item =>
+                item.AccountId == actorId && item.GrantReason == "SQL payment review race fixture");
+            if (assignment is not null) cleanup.UserRoleAssignments.Remove(assignment);
+            var account = await cleanup.UserAccounts.SingleOrDefaultAsync(item => item.AccountId == actorId);
+            if (account is not null) cleanup.UserAccounts.Remove(account);
+            var person = await cleanup.Persons.SingleOrDefaultAsync(item => item.PersonId == personId);
+            if (person is not null) cleanup.Persons.Remove(person);
+            if (roleCreated)
+            {
+                var role = await cleanup.RoleDefinitions.SingleOrDefaultAsync(item => item.RoleKey == "superadmin");
+                if (role is not null) cleanup.RoleDefinitions.Remove(role);
+            }
+            await cleanup.SaveChangesAsync();
+        }
+    }
+
+    private sealed class IntegrationTestWebHostEnvironment : IWebHostEnvironment
+    {
+        public string ApplicationName { get; set; } = "BuildingManagement.SqlServerIntegration";
+        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
+        public string WebRootPath { get; set; } = Path.Combine(Path.GetTempPath(), "bm-qa-wwwroot");
+        public string EnvironmentName { get; set; } = "Testing";
+        public string ContentRootPath { get; set; } = Path.GetTempPath();
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+    }
+
 }
