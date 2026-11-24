@@ -768,6 +768,128 @@ public sealed class IdentityAccountAuthenticationServiceTests
     }
 
     [Fact]
+    public async Task AuthenticatePhonePin_ReturnsIndependentAdminAccountsAndResidentScopesWhenPhoneAndPinAreShared()
+    {
+        var factory = new TestContextFactory();
+        var hasher = new BcryptPasswordHasher();
+        var now = DateTime.UtcNow;
+        const string phone = "01119221000";
+        const string pin = "583921";
+        var residentPersonId = Guid.NewGuid();
+        var residentAccountId = Guid.NewGuid();
+        var adminAccounts = new[]
+        {
+            (BuildingId: "beirut", Name: "Beirut Admin"),
+            (BuildingId: "al-noor", Name: "Al Noor Admin")
+        };
+
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            db.RoleDefinitions.AddRange(
+                new RoleDefinitionEntity { RoleKey = "resident", DisplayName = "Resident", IsActive = true },
+                new RoleDefinitionEntity { RoleKey = "building-admin", DisplayName = "Building Administrator", IsActive = true });
+
+            db.Persons.Add(new PersonEntity
+            {
+                PersonId = residentPersonId, DisplayName = "Shared Phone Resident",
+                PrimaryPhone = phone, CreatedAtUtc = now
+            });
+            db.UserAccounts.Add(new UserAccountEntity
+            {
+                AccountId = residentAccountId, PersonId = residentPersonId, AccountStatus = 1,
+                SecurityStamp = "resident-shared-phone-stamp", CreatedAtUtc = now
+            });
+            var residentScopes = new[]
+            {
+                (Building: "beirut", Apartment: "beirut-apt-1"),
+                (Building: "al-noor", Apartment: "noor-apt-1"),
+                (Building: "al-noor", Apartment: "noor-apt-2"),
+                (Building: "al-noor", Apartment: "noor-apt-3"),
+                (Building: "al-noor", Apartment: "noor-apt-4")
+            };
+            foreach (var scope in residentScopes)
+            {
+                db.ApartmentOccupancies.Add(new ApartmentOccupancyEntity
+                {
+                    OccupancyId = Guid.NewGuid(), BuildingId = scope.Building,
+                    ApartmentId = scope.Apartment, PersonId = residentPersonId, OccupancyType = 1,
+                    IsPrimary = scope.Apartment == "beirut-apt-1",
+                    ValidFromUtc = now.AddMinutes(-1), RecordedAtUtc = now.AddMinutes(-1)
+                });
+                db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(), AccountId = residentAccountId,
+                    RoleKey = "resident", ScopeType = 2, ScopeBuildingId = scope.Building,
+                    ScopeApartmentId = scope.Apartment, ValidFromUtc = now.AddMinutes(-1),
+                    GrantedAtUtc = now.AddMinutes(-1)
+                });
+            }
+            db.UserCredentials.Add(new UserCredentialEntity
+            {
+                CredentialId = Guid.NewGuid(), AccountId = residentAccountId, CredentialType = 0,
+                CredentialHash = hasher.HashPin(pin), HashAlgorithm = "BCrypt.Net-Next",
+                CreatedAtUtc = now
+            });
+
+            foreach (var admin in adminAccounts)
+            {
+                var personId = Guid.NewGuid();
+                var accountId = Guid.NewGuid();
+                db.Persons.Add(new PersonEntity
+                {
+                    PersonId = personId, DisplayName = admin.Name,
+                    PrimaryPhone = phone, CreatedAtUtc = now
+                });
+                db.UserAccounts.Add(new UserAccountEntity
+                {
+                    AccountId = accountId, PersonId = personId, AccountStatus = 1,
+                    SecurityStamp = admin.BuildingId + "-admin-stamp", CreatedAtUtc = now
+                });
+                db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(), AccountId = accountId,
+                    RoleKey = "building-admin", ScopeType = 1, ScopeBuildingId = admin.BuildingId,
+                    ValidFromUtc = now.AddMinutes(-1), GrantedAtUtc = now.AddMinutes(-1)
+                });
+                db.UserCredentials.Add(new UserCredentialEntity
+                {
+                    CredentialId = Guid.NewGuid(), AccountId = accountId, CredentialType = 0,
+                    CredentialHash = hasher.HashPin(pin), HashAlgorithm = "BCrypt.Net-Next",
+                    CreatedAtUtc = now
+                });
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        var service = new IdentityAccountAuthenticationService(factory, hasher);
+        var resident = await service.AuthenticateResidentAsync(phone, pin);
+        var admins = await service.AuthenticateAdminContextsAsync(phone, pin);
+
+        Assert.NotNull(resident);
+        Assert.True(resident.Success);
+        Assert.Equal(5, resident.ResidentScopes.Count);
+        Assert.Equal(1, resident.ResidentScopes.Count(scope => scope.BuildingId == "beirut"));
+        Assert.Equal(4, resident.ResidentScopes.Count(scope => scope.BuildingId == "al-noor"));
+
+        Assert.Equal(2, admins.Count);
+        Assert.Equal(
+            new[] { "al-noor", "beirut" },
+            admins.SelectMany(context => context.BuildingIds).OrderBy(value => value, StringComparer.Ordinal).ToArray());
+        Assert.Equal(2, admins.Select(context => context.Uid).Distinct(StringComparer.Ordinal).Count());
+        Assert.All(admins, context =>
+        {
+            Assert.True(context.Success);
+            Assert.True(context.UsesTargetIdentity);
+            Assert.Equal("admin", context.Role);
+            Assert.Single(context.BuildingIds);
+        });
+
+        var wrongPin = await service.AuthenticateAdminContextsAsync(phone, "000000");
+        Assert.Empty(wrongPin);
+    }
+
+    [Fact]
     public async Task AuthenticateSuperAdminAsync_AuthenticatesTwoIndependentTargetAccounts()
     {
         SuperAdminIdentityPolicy.Configure("alaa5366@hotmail.com,alaa5366@gmail.com");
