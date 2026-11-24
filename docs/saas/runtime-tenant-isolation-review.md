@@ -238,3 +238,8 @@ Latest-subscription reads use `CreatedAtUtc DESC, SubscriptionId DESC` as a dete
 The SQL Server integration suite covers concurrent additions at `MaxUsers`, concurrent pending-payment inserts, concurrent approval/rejection from independent `TenantBillingService` instances, backup/restore round trip, restore rollback, rowversion stale-write rejection and cross-tenant building-claim rejection.
 
 Latest SQL Server integration result: 7/7 passed on each approved LocalDB QA database (21/21 total). Full solution unit/component suite: 809/809 passed. No schema migration was introduced.
+
+
+## Tenant feature request-scope binding — 2026-11-24
+
+`PlanFeatureAuthorizationFilter` now rejects tenant-context requests when an explicit `buildingId` route or query parameter, or any value in `buildingIds`, differs from the signed `buildingId` claim. Platform SuperAdmins outside tenant context retain platform-wide access. Unit tests cover both route and query tampering. This closes the mismatch between the trusted building claim checked by the feature gate and an alternate building identifier supplied by the request; action-level review of JSON/form body identifiers remains part of the broader ownership inventory.
