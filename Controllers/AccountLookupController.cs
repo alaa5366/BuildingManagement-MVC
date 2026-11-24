@@ -129,9 +129,11 @@ public sealed class AccountLookupController : Controller
         var normalizedRole = role?.Trim().ToLowerInvariant();
         if (normalizedRole is "resident" or "admin" or "building-admin" or "superadmin")
         {
-            var roleKey = normalizedRole == "building-admin" ? "admin" : normalizedRole;
+            var roleKeys = normalizedRole is "admin" or "building-admin"
+                ? new[] { "admin", "building-admin" }
+                : new[] { normalizedRole! };
             accounts = accounts.Where(item => db.UserRoleAssignments.Any(assignment =>
-                assignment.AccountId == item.account.AccountId && assignment.RoleKey == roleKey
+                assignment.AccountId == item.account.AccountId && roleKeys.Contains(assignment.RoleKey)
                 && assignment.ValidFromUtc <= now
                 && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
                 && assignment.RevokedAtUtc == null));
@@ -149,7 +151,7 @@ public sealed class AccountLookupController : Controller
         }
 
         if (Guid.TryParse(term, out var accountId))
-            accounts = accounts.Where(item => item.account.AccountId == accountId);
+            accounts = accounts.Where(item => item.account.AccountId == accountId || item.person.PersonId == accountId);
         else
             accounts = accounts.Where(item =>
                 item.person.DisplayName.Contains(term)
