@@ -3,6 +3,8 @@
     ViewData["Title"] = Loc.T("My_Settings");
     var isResident = ViewBag.IsResident as bool? ?? false;
     var canManageTwoFactor = ViewBag.CanManageTwoFactor as bool? ?? false;
+    var enabledLanguages = ViewBag.EnabledLanguages as IReadOnlyList<BuildingManagementMvc.Services.LanguageOptionRow>
+        ?? Array.Empty<BuildingManagementMvc.Services.LanguageOptionRow>();
     var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "";
     var roleLabel = role switch
     {
@@ -237,13 +239,16 @@
             <div class="card-body p-4">
                 <h5 class="mb-3">@Loc.T("Settings_Personal_Preferences")</h5>
                 <div class="row g-3 mb-3">
-                    <div class="col-md-6">
-                        <label asp-for="Language" class="form-label fw-semibold">@Loc.T("Settings_Language")</label>
+                    <div class="col-md-6">                        <label asp-for="Language" class="form-label fw-semibold">@Loc.T("Settings_Language")</label>
                         <select asp-for="Language" class="form-select">
-                            <option value="ar">العربية</option>
-                            <option value="en">English</option>
-                            <option value="fr">Français</option>
-                            <option value="de">Deutsch</option>
+                            @foreach (var language in enabledLanguages)
+                            {
+                                <option value="@language.CultureCode">@language.NativeName (@language.EnglishName)</option>
+                            }
+                            @if (enabledLanguages.Count == 0)
+                            {
+                                <option value="@Model.Language">@Model.Language</option>
+                            }
                         </select>
                     </div>
                     <div class="col-md-6">
