@@ -297,8 +297,8 @@ public sealed class SaasPlatformController : Controller
         {
             TenantKey = model.TenantKey,
             Name = model.Name,
-            OwnerAccountId = model.OwnerAccountId,
-            PlanId = model.PlanId,
+            OwnerAccountId = model.OwnerAccountId!.Value,
+            PlanId = model.PlanId!.Value,
             BuildingIds = model.BuildingIds,
             CorrelationId = HttpContext.TraceIdentifier
         }, cancellationToken);
