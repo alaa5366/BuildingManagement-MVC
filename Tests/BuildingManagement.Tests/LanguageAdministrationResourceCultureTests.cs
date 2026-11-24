@@ -242,5 +242,37 @@ public sealed class LanguageAdministrationResourceCultureTests
         }
     }
 
+    [Theory]
+    [InlineData("ar")]
+    [InlineData("en")]
+    [InlineData("fr")]
+    [InlineData("de")]
+    public void OperationalAndCommonLabels_AreAvailableInEverySupportedCulture(string culture)
+    {
+        var keys = new[]
+        {
+            "Rows", "Operation", "Buildings_Comparison", "Enabled", "Time", "Migration",
+            "Application_Logs_Description", "View_Application_Logs", "View_Application_Logs_Desc"
+        };
+
+        foreach (var key in keys)
+        {
+            var value = Loc.GetExactCultureResourceValue(key, culture);
+            Assert.True(Loc.IsUsableRuntimeTranslation(key, value), $"{key} is missing or invalid for {culture}.");
+        }
+    }
+
+    [Fact]
+    public void VerifiedUnusedLegacyFrenchKeys_AreNoLongerLoaded()
+    {
+        foreach (var key in new[]
+        {
+            "Nav_Storage_Status", "Cleanup_Data_Title", "Sync_QrPresence_Title", "Migrate_Pins_Title"
+        })
+        {
+            Assert.Null(Loc.GetExactCultureResourceValue(key, "fr"));
+        }
+    }
+
 
 }
