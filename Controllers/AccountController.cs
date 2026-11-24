@@ -36,7 +36,6 @@ public class AccountController : Controller
     private readonly QrGeneratorService _qrGenerator;
     private readonly TargetQrService _targetQr;
     private readonly ILogger<AccountController> _log;
-    private readonly bool _requireAdministratorMfa;
     private string? ClientIp => HttpContext.Connection.RemoteIpAddress?.ToString();
     // مفتاح قفل موحّد لكل طرق الدخول: الرقم بعد التطبيع (0100.. = +20100.. = 20100..) أو الإيميل
     private static string AcctKey(string? id)
@@ -69,7 +68,6 @@ public class AccountController : Controller
         _qrGenerator = qrGenerator;
         _targetQr = targetQr;
         _log = logger;
-        _requireAdministratorMfa = configuration?.GetValue("Security:RequireAdministratorMfa", true) ?? true;
     }
 
     /// <summary>
