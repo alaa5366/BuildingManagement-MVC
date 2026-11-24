@@ -95,7 +95,7 @@ public sealed class TenantSubscriptionReadOnlyMiddleware
             _logger.LogInformation(
                 "Blocked tenant write for tenant {TenantId}; access mode {Reason}; path {Path}",
                 tenantId, decision.Reason, context.Request.Path);
-            context.Items["AccessDeniedReason"] = "SubscriptionReadOnly";
+            context.Items["TenantAccessReason"] = "SubscriptionReadOnly";
             context.Response.StatusCode = StatusCodes.Status423Locked;
             return;
         }
