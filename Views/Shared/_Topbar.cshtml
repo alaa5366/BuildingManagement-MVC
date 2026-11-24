@@ -16,13 +16,14 @@
     var isResident = role == "resident";
     var enabledFeatures = ViewData["EnabledPlanFeatures"] as IReadOnlySet<string>;
     var notificationsEnabled = enabledFeatures is null || enabledFeatures.Contains("notifications");
+    var enabledLanguages = BuildingManagementMvc.Services.LanguageAdministrationService.GetEnabledLanguages();
 }
 
 <header class="topbar" id="appTopbar">
     <div class="topbar-inner">
 
         @* ===== Mobile Menu Toggle ===== *@
-        <button type="button" class="topbar-btn" id="sidebarToggle" aria-label="Menu">
+        <button type="button" class="topbar-btn" id="sidebarToggle" aria-label="@Loc.T("Sidebar_ToggleMenu")" aria-expanded="false" aria-controls="appSidebar">
             <i class="bi bi-list"></i>
         </button>
 
@@ -43,36 +44,31 @@
                 </a>
             }
 
-            @* ===== Language Switcher — Simple Select ===== *@
-            <div style="display: inline-flex; align-items: center;">
-                @{
-                    var currentLang = Context.Features.Get<IRequestCultureFeature>()
-                        ?.RequestCulture?.UICulture?.Name ?? "ar";
-                    var returnUrl = Context.Request.Path + Context.Request.QueryString;
-                }
-                <select class="form-select form-select-sm"
-                        style="width: auto; min-width: 130px; border-radius: 8px; font-size: 13px;"
-                        onchange="window.location.href=this.value">
-                    <option value="/Language/Set?lang=ar&returnUrl=@returnUrl"
-                            selected="@(currentLang == "ar")">
-                        🇪🇬 العربية
-                    </option>
-                    <option value="/Language/Set?lang=en&returnUrl=@returnUrl"
-                            selected="@(currentLang == "en")">
-                        🇬🇧 English
-                    </option>
-                    <option value="/Language/Set?lang=fr&returnUrl=@returnUrl"
-                            selected="@(currentLang == "fr")">
-                        🇫🇷 Français
-                    </option>
-                    <option value="/Language/Set?lang=de&returnUrl=@returnUrl"
-                            selected="@(currentLang == "de")">
-                        🇩🇪 Deutsch
-                    </option>
-                </select>
-            </div>
+            @* ===== Language Switcher — enabled languages from the language catalog ===== *@
+            @if (enabledLanguages.Count > 0)
+            {
+                <div class="language-switcher">
+                    @{
+                        var currentLang = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.UICulture?.Name ?? "ar";
+                        var returnUrl = Context.Request.Path + Context.Request.QueryString;
+                    }
+                    <select class="form-select form-select-sm"
+                            aria-label="@Loc.T("Sidebar_SelectLanguage")"
+                            style="width: auto; min-width: 130px; border-radius: 8px; font-size: 13px;"
+                            onchange="window.location.href=this.value">
+                        @foreach (var language in enabledLanguages)
+                        {
+                            var selected = string.Equals(currentLang, language.CultureCode, StringComparison.OrdinalIgnoreCase)
+                                || currentLang.StartsWith(language.CultureCode + "-", StringComparison.OrdinalIgnoreCase);
+                            <option value="@Url.Action("Set", "Language", new { lang = language.CultureCode, returnUrl })"
+                                    selected="@selected">
+                                @language.Flag @language.NativeName
+                            </option>
+                        }
+                    </select>
+                </div>
+            }
 
-            @* ===== User Menu ===== *@
             <div class="dropdown">
                 <button type="button" class="topbar-user" data-bs-toggle="dropdown">
                     <div class="topbar-user-avatar">@initial</div>
