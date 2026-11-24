@@ -110,6 +110,31 @@ public sealed class LanguageAdministrationCoverageTests
         Assert.Equal(0, page.MissingCount);
     }
 
+    [Fact]
+    public void SourceScan_ExcludesDynamicLocalizationPrefixesAndKeepsCompleteLiteralKeys()
+    {
+        const string source = """
+            @Loc.T("PlanFeature_" + featureKey)
+            @Loc.T("PlanFeatureDescription_" + featureKey)
+            @Loc.T("Platform_Tenant_Status_" + Model.Status)
+            @Loc.T("Platform_Subscription_Status_" + status)
+            @Loc.T("Platform_Membership_Status_" + member.Status)
+            @Loc.T("Tenant_Role_" + roleName)
+            @Loc.T("Platform_Save")
+            Loc.Js("Js_Save_Completed")
+            """;
+
+        var keys = LanguageAdministrationService.FindLiteralLocalizationKeys(source);
+
+        Assert.Equal(new[] { "Js_Save_Completed", "Platform_Save" }, keys.OrderBy(key => key));
+        Assert.DoesNotContain("PlanFeature_", keys);
+        Assert.DoesNotContain("PlanFeatureDescription_", keys);
+        Assert.DoesNotContain("Platform_Tenant_Status_", keys);
+        Assert.DoesNotContain("Platform_Subscription_Status_", keys);
+        Assert.DoesNotContain("Platform_Membership_Status_", keys);
+        Assert.DoesNotContain("Tenant_Role_", keys);
+    }
+
     private static LanguageAdministrationService CreateService(TestContextFactory factory) =>
         new(factory, new Mock<IAuditLogger>().Object, NullLogger<LanguageAdministrationService>.Instance);
 

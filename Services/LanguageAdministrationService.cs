@@ -33,6 +33,9 @@ public sealed class LanguageAdministrationService
     private static IReadOnlyList<LanguageOptionRow> _enabledLanguages = Array.Empty<LanguageOptionRow>();
     private static string _defaultCulture = "ar";
     private static readonly Regex CulturePattern = new(@"^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$", RegexOptions.Compiled);
+    private static readonly Regex LiteralLocalizationKeyPattern = new(
+        @"(?:Loc\\.T|Loc\\.Js|Loc\\.JsonDict|LocalizationService\\.Get)\\s*\\(\\s*[""]([A-Za-z0-9_.-]+)[""](?!\\s*\\+)",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     public LanguageAdministrationService(IDbContextFactory<AppDbContext> factory, IAuditLogger audit, ILogger<LanguageAdministrationService> logger)
     { _factory = factory; _audit = audit; _logger = logger; }
@@ -195,6 +198,16 @@ public sealed class LanguageAdministrationService
         return new(languages, groups, rows, selected, category, search, missingOnly, totalKeys, missingCount);
     }
 
+    /// <summary>Extracts complete literal localization keys, excluding concatenated dynamic-key prefixes.</summary>
+    internal static IReadOnlyCollection<string> FindLiteralLocalizationKeys(string source)
+    {
+        if (string.IsNullOrEmpty(source)) return Array.Empty<string>();
+        return LiteralLocalizationKeyPattern.Matches(source)
+            .Select(match => match.Groups[1].Value)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
     /// <summary>Preserves usable database translations and repairs invalid values from a verified resource.</summary>
     internal static string? ResolveResourceScanValue(string key, string? storedValue, string? resourceValue)
     {
@@ -293,7 +306,9 @@ public sealed class LanguageAdministrationService
         var root = Path.GetFullPath(contentRoot);
         var folders = new[] { ("Controllers","Controllers"),("Services","Services"),("Views","Views"),(Path.Combine("wwwroot","js"),"JavaScript") };
         var discovered = new Dictionary<string,(string Category,string Group)>(StringComparer.OrdinalIgnoreCase);
-        var keyPattern = new Regex(@"(?:Loc\.T|Loc\.Js|Loc\.JsonDict|LocalizationService\.Get)\s*\(\s*[""]([A-Za-z0-9_.-]+)[""]", RegexOptions.Compiled);
+        // A literal immediately followed by '+' is only a dynamic-key prefix,
+        // not a complete translation key. Resource scanning below discovers the
+        // concrete keys declared by the resource files.
         foreach (var (folder, category) in folders)
         {
             var path = Path.Combine(root, folder);
@@ -305,8 +320,8 @@ public sealed class LanguageAdministrationService
                 if (group.Length > 160) group = group[^160..];
                 string source;
                 try { source = await File.ReadAllTextAsync(file,ct); } catch (IOException) { continue; }
-                foreach (Match match in keyPattern.Matches(source))
-                    discovered.TryAdd(match.Groups[1].Value,(category,group));
+                foreach (var key in FindLiteralLocalizationKeys(source))
+                    discovered.TryAdd(key,(category,group));
             }
         }
 
