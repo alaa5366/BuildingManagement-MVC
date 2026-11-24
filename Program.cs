@@ -250,20 +250,41 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
             .DistinctBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-        options.DefaultRequestCulture = new RequestCulture("ar");
+        options.DefaultRequestCulture = new RequestCulture(LanguageAdministrationService.GetDefaultCulture());
         options.SupportedCultures = supportedCultures;
         options.SupportedUICultures = supportedCultures;
 
         options.RequestCultureProviders.Clear();
-
-        options.RequestCultureProviders.Add(new CookieRequestCultureProvider
+        options.RequestCultureProviders.Add(new CustomRequestCultureProvider(context =>
         {
-            CookieName = CookieRequestCultureProvider.DefaultCookieName
-        });
-        options.RequestCultureProviders.Add(new CustomRequestCultureProvider(_ =>
-            Task.FromResult<ProviderCultureResult?>(new ProviderCultureResult(LanguageAdministrationService.GetDefaultCulture()))));
+            // Accept a persisted preference only while its culture remains enabled in
+            // the language catalog. This also invalidates stale cookies after a language
+            // is disabled, without requiring a database query on every request.
+            var defaultCulture = LanguageAdministrationService.GetDefaultCulture();
+            var enabledCultures = LanguageAdministrationService.GetEnabledLanguages()
+                .Select(language => language.CultureCode)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        // Culture selection is explicit through the validated language cookie and the current database default.
+            var cookie = context.Request.Cookies[CookieRequestCultureProvider.DefaultCookieName];
+            var parsed = string.IsNullOrWhiteSpace(cookie)
+                ? null
+                : CookieRequestCultureProvider.ParseCookieValue(cookie);
+            var requestedCulture = parsed?.Cultures.FirstOrDefault().Value;
+
+            if (!string.IsNullOrWhiteSpace(requestedCulture) &&
+                enabledCultures.Contains(requestedCulture) &&
+                CultureInfo.GetCultureInfo(requestedCulture) is not null)
+            {
+                return Task.FromResult<ProviderCultureResult?>(
+                    new ProviderCultureResult(requestedCulture));
+            }
+
+            return Task.FromResult<ProviderCultureResult?>(
+                new ProviderCultureResult(defaultCulture));
+        }));
+
+        // The database-backed language cache is refreshed before middleware starts,
+        // so both the default and cookie validation use the current enabled catalog.
     });
 
     builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
