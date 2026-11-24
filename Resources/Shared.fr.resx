@@ -5911,4 +5911,22 @@ Cette opération peut prendre quelques secondes.</value>
   <data name="Platform_Revoke" xml:space="preserve"><value>Révoquer</value></data>
   <data name="Tenant_Audit_History_Latest_100" xml:space="preserve"><value>Historique d’audit du client (100 derniers événements)</value></data>
   <data name="No_Tenant_Audit_Events" xml:space="preserve"><value>Aucun événement d’audit pour ce client.</value></data>
+  <data name="Sidebar_IdentityGovernance" xml:space="preserve">
+    <value>Gouvernance des identités et des accès</value>
+  </data>
+  <data name="Sidebar_AccountCenterPin" xml:space="preserve">
+    <value>Centre des comptes et des codes PIN</value>
+  </data>
+  <data name="Sidebar_ResidentAccounts" xml:space="preserve">
+    <value>Comptes des résidents</value>
+  </data>
+  <data name="Sidebar_LanguageManagement" xml:space="preserve">
+    <value>Gestion des langues</value>
+  </data>
+  <data name="Sidebar_SystemHealth" xml:space="preserve">
+    <value>État du système</value>
+  </data>
+  <data name="LanguageAdmin_FallbackInvalid" xml:space="preserve">
+    <value>La langue de repli n’est pas valide.</value>
+  </data>
 </root>
