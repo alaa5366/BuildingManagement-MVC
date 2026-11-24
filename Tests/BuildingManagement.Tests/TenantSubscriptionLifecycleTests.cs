@@ -1,4 +1,4 @@
-﻿using BuildingManagementMvc.Data;
+using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Services;
 using System.Security.Claims;
@@ -204,7 +204,8 @@ public sealed class TenantSubscriptionLifecycleTests
             factory, new MemoryCache(new MemoryCacheOptions()), Configuration());
         var middleware = new TenantSubscriptionReadOnlyMiddleware(
             _ => Task.CompletedTask,
-            NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance);
+            NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
+            factory);
 
         var blocked = new DefaultHttpContext();
         blocked.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
@@ -217,7 +218,8 @@ public sealed class TenantSubscriptionLifecycleTests
         var nextCalled = false;
         var blockingMiddleware = new TenantSubscriptionReadOnlyMiddleware(
             _ => { nextCalled = true; return Task.CompletedTask; },
-            NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance);
+            NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
+            factory);
 
         await blockingMiddleware.InvokeAsync(blocked, access);
         Assert.False(nextCalled);
@@ -232,9 +234,122 @@ public sealed class TenantSubscriptionLifecycleTests
         var paymentNextCalled = false;
         var paymentMiddleware = new TenantSubscriptionReadOnlyMiddleware(
             _ => { paymentNextCalled = true; return Task.CompletedTask; },
-            NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance);
+            NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
+            factory);
 
         await paymentMiddleware.InvokeAsync(payment, access);
         Assert.True(paymentNextCalled);
     }
+    [Fact]
+    public async Task Unassigned_building_is_denied_after_first_tenant_is_provisioned()
+    {
+        var factory = new Factory();
+        var seed = await SeedAsync(factory);
+        await using (var db = factory.CreateDbContext())
+        {
+            db.Buildings.Add(new BuildingEntity
+            {
+                Id = "legacy-unassigned-building",
+                BuildingNumber = "LEGACY-01",
+                Name = "Legacy Building"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var access = new TenantSubscriptionAccessService(
+            factory, new MemoryCache(new MemoryCacheOptions()), Configuration());
+        var nextCalled = false;
+        var middleware = new TenantSubscriptionReadOnlyMiddleware(
+            _ => { nextCalled = true; return Task.CompletedTask; },
+            NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
+            factory);
+        var context = new DefaultHttpContext();
+        context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim("buildingId", "legacy-unassigned-building"),
+            new Claim("accountId", Guid.NewGuid().ToString("D"))
+        }, "test"));
+        context.Request.Method = HttpMethods.Post;
+        context.Request.Path = "/Expenses/Add";
+        context.Response.Body = new MemoryStream();
+
+        await middleware.InvokeAsync(context, access);
+
+        Assert.False(nextCalled);
+        Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Legacy_unassigned_building_remains_available_before_saas_provisioning()
+    {
+        var factory = new Factory();
+        await using (var db = factory.CreateDbContext())
+        {
+            db.Buildings.Add(new BuildingEntity
+            {
+                Id = "legacy-unassigned-building",
+                BuildingNumber = "LEGACY-01",
+                Name = "Legacy Building"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var access = new TenantSubscriptionAccessService(
+            factory, new MemoryCache(new MemoryCacheOptions()), Configuration());
+        var nextCalled = false;
+        var middleware = new TenantSubscriptionReadOnlyMiddleware(
+            _ => { nextCalled = true; return Task.CompletedTask; },
+            NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
+            factory);
+        var context = new DefaultHttpContext();
+        context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim("buildingId", "legacy-unassigned-building")
+        }, "test"));
+        context.Request.Method = HttpMethods.Get;
+        context.Request.Path = "/Home/Index";
+
+        await middleware.InvokeAsync(context, access);
+
+        Assert.True(nextCalled);
+    }
+
+    [Fact]
+    public async Task Assigned_building_requires_matching_signed_tenant_context()
+    {
+        var factory = new Factory();
+        var seed = await SeedAsync(factory);
+        await using (var db = factory.CreateDbContext())
+        {
+            db.Buildings.Add(new BuildingEntity
+            {
+                Id = "tenant-building",
+                BuildingNumber = "TENANT-01",
+                Name = "Tenant Building",
+                TenantId = seed.TenantId
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var access = new TenantSubscriptionAccessService(
+            factory, new MemoryCache(new MemoryCacheOptions()), Configuration());
+        var nextCalled = false;
+        var middleware = new TenantSubscriptionReadOnlyMiddleware(
+            _ => { nextCalled = true; return Task.CompletedTask; },
+            NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
+            factory);
+        var context = new DefaultHttpContext();
+        context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim("buildingId", "tenant-building")
+        }, "test"));
+        context.Request.Method = HttpMethods.Get;
+        context.Request.Path = "/Home/Index";
+
+        await middleware.InvokeAsync(context, access);
+
+        Assert.False(nextCalled);
+        Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);
+    }
+
 }

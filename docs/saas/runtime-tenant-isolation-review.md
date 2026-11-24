@@ -243,3 +243,10 @@ Latest SQL Server integration result: 7/7 passed on each approved LocalDB QA dat
 ## Tenant feature request-scope binding — 2026-11-24
 
 `PlanFeatureAuthorizationFilter` now rejects tenant-context requests when an explicit `buildingId` route or query parameter, or any value in `buildingIds`, differs from the signed `buildingId` claim. Platform SuperAdmins outside tenant context retain platform-wide access. Unit tests cover both route and query tampering. This closes the mismatch between the trusted building claim checked by the feature gate and an alternate building identifier supplied by the request; action-level review of JSON/form body identifiers remains part of the broader ownership inventory.
+
+
+## 2026-11-24 — SaaS cutover closes unrestricted unassigned-building path
+
+The subscription middleware now validates the authenticated building claim against persisted `Buildings.TenantId` on every authenticated building-scoped request. A building assigned to a tenant requires an exact signed `tenant_id` match. Once at least one SaaS tenant has been provisioned, unassigned buildings are denied by default instead of silently inheriting unrestricted legacy access; an explicit `Saas:AllowLegacyUnassignedBuildings=true` setting is available only for a reviewed hybrid migration period. Before the first tenant is provisioned, legacy unassigned-building operation remains unchanged. Account identity/recovery routes and platform SuperAdmin remain available. This is an application-level cutover gate; it does not assign buildings, create subscriptions, modify financial data, or delete customer records.
+
+Added middleware tests for the SaaS cutover, pre-SaaS legacy compatibility, and missing/mismatched tenant context. Build and test execution must be confirmed in the local development environment before this checkpoint is considered verified.
