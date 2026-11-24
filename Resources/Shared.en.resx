@@ -3131,4 +3131,6 @@
   <data name="LanguageAdmin_FallbackInvalid" xml:space="preserve">
     <value>The fallback culture value is invalid.</value>
   </data>
+  <data name="Sidebar_ToggleMenu" xml:space="preserve"><value>Open navigation menu</value></data>
+  <data name="Sidebar_SelectLanguage" xml:space="preserve"><value>Select language</value></data>
 </root>
