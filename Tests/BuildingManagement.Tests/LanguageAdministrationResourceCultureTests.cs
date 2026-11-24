@@ -124,9 +124,9 @@ public sealed class LanguageAdministrationResourceCultureTests
             var germanValue = german!.GetString(key);
             Assert.False(string.IsNullOrWhiteSpace(germanValue), $"German translation is missing for {key}.");
 
-            var sourceArguments = Regex.Matches(sourceValue, @"\\{\\d+(?::[^}]+)?\\}")
+            var sourceArguments = Regex.Matches(sourceValue, @"\{\d+(?::[^}]+)?\}")
                 .Select(match => match.Value).OrderBy(value => value).ToArray();
-            var germanArguments = Regex.Matches(germanValue!, @"\\{\\d+(?::[^}]+)?\\}")
+            var germanArguments = Regex.Matches(germanValue!, @"\{\d+(?::[^}]+)?\}")
                 .Select(match => match.Value).OrderBy(value => value).ToArray();
             Assert.Equal(sourceArguments, germanArguments);
         }
