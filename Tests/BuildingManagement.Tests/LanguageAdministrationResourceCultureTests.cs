@@ -130,6 +130,30 @@ public sealed class LanguageAdministrationResourceCultureTests
     }
 
     [Fact]
+    public void ResourceScan_UsesVerifiedResourceToRepairCorruptedStoredTranslation()
+    {
+        const string corrupted = "ظ„ط§ ظٹظ…ظƒظ†";
+        const string resourceValue = "لا يمكن تعطيل المصادقة الثنائية";
+        Assert.Equal(resourceValue,
+            LanguageAdministrationService.ResolveResourceScanValue("Mfa_Disable_Not_Allowed", corrupted, resourceValue));
+    }
+
+    [Fact]
+    public void ResourceScan_PreservesUsableStoredTranslation()
+    {
+        Assert.Equal("Traduction personnalisée",
+            LanguageAdministrationService.ResolveResourceScanValue("Sample_Key", "Traduction personnalisée", "Resource fallback"));
+    }
+
+    [Fact]
+    public void ResourceScan_DoesNotPromoteCorruptedResourceValue()
+    {
+        const string corrupted = "ظ„ط§ ظٹظ…ظƒظ†";
+        Assert.Equal(corrupted,
+            LanguageAdministrationService.ResolveResourceScanValue("Sample_Key", null, corrupted));
+    }
+
+    [Fact]
     public void LanguageEditor_PrefersValidResourceWhenStoredTranslationIsCorrupted()
     {
         const string corrupted = "ظ„ط§ ظٹظ…ظƒظ† طھط¹ط·ظٹظ„";
