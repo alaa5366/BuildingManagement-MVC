@@ -99,7 +99,7 @@ public sealed class TenantBillingService
 
         var subscription = await db.Subscriptions.AsNoTracking()
              .Where(item => item.TenantId == tenantId)
-            .OrderByDescending(item => item.CreatedAtUtc)
+            .OrderByDescending(item => item.CreatedAtUtc).ThenByDescending(item => item.SubscriptionId)
             .FirstOrDefaultAsync(cancellationToken);
         if (subscription is null) return null;
 
@@ -153,6 +153,7 @@ public sealed class TenantBillingService
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
+            await AcquireSaasApplicationLockAsync(db, $"BuildingManagement:SaasTenant:{tenantId:N}", cancellationToken);
             var membership = await db.TenantMemberships.AsNoTracking().SingleOrDefaultAsync(item =>
                 item.TenantId == tenantId && item.AccountId == accountId &&
                 item.Status == TenantMembershipStatus.Active &&
@@ -162,7 +163,7 @@ public sealed class TenantBillingService
                 item.TenantId == tenantId && item.Status == TenantStatus.Active, cancellationToken);
             if (tenant is null) return new(false, null, "TenantUnavailable");
             var latest = await db.Subscriptions.Where(item => item.TenantId == tenantId)
-                .OrderByDescending(item => item.CreatedAtUtc).FirstOrDefaultAsync(cancellationToken);
+                .OrderByDescending(item => item.CreatedAtUtc).ThenByDescending(item => item.SubscriptionId).FirstOrDefaultAsync(cancellationToken);
             if (latest is null || latest.Status != SubscriptionStatus.Cancelled)
                 return new(false, null, "ReplacementSubscriptionNotAllowed");
             if (await db.ManualPayments.AnyAsync(item =>
@@ -174,6 +175,8 @@ public sealed class TenantBillingService
             var amount = billingCycle == SubscriptionBillingCycle.Monthly ? plan.MonthlyPrice : plan.AnnualPrice;
             if (amount <= 0m) return new(false, null, "NoPaymentDue");
             var now = DateTime.UtcNow;
+            var earliestNextCreatedAt = latest.CreatedAtUtc.AddMilliseconds(1);
+            if (now < earliestNextCreatedAt) now = earliestNextCreatedAt;
             var subscriptionId = Guid.NewGuid();
             var periodStart = now.AddDays(-1);
             db.Subscriptions.Add(new SubscriptionEntity
@@ -249,6 +252,7 @@ public sealed class TenantBillingService
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
+            await AcquireSaasApplicationLockAsync(db, $"BuildingManagement:SaasTenant:{tenantId:N}", cancellationToken);
             var membership = await db.TenantMemberships.AsNoTracking()
                 .SingleOrDefaultAsync(item => item.TenantId == tenantId && item.AccountId == accountId &&
                     item.Status == TenantMembershipStatus.Active &&
@@ -261,7 +265,7 @@ public sealed class TenantBillingService
             if (tenant is null) return new(false, null, "TenantUnavailable");
 
             var subscription = await db.Subscriptions.Where(item => item.TenantId == tenantId)
-                .OrderByDescending(item => item.CreatedAtUtc)
+                .OrderByDescending(item => item.CreatedAtUtc).ThenByDescending(item => item.SubscriptionId)
                 .FirstOrDefaultAsync(cancellationToken);
             if (subscription is null || subscription.Status == SubscriptionStatus.Cancelled)
                 return new(false, null, "SubscriptionUnavailable");
@@ -361,6 +365,7 @@ public sealed class TenantBillingService
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
+            await AcquireSaasApplicationLockAsync(db, $"BuildingManagement:SaasPayment:{paymentId:N}", cancellationToken);
             var actorIsPlatformSuperAdmin = await (
                 from assignment in db.UserRoleAssignments.AsNoTracking()
                 join role in db.RoleDefinitions.AsNoTracking() on assignment.RoleKey equals role.RoleKey
@@ -481,6 +486,16 @@ public sealed class TenantBillingService
         var path = ResolveStoragePath(proof.StorageKey);
         if (!File.Exists(path)) return null;
         return new PaymentProofDownload(path, proof.ContentType, proof.OriginalFileName);
+    }
+
+    private static async Task AcquireSaasApplicationLockAsync(
+        AppDbContext db, string resource, CancellationToken cancellationToken)
+    {
+        if (!db.Database.IsSqlServer()) return;
+
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"DECLARE @lockResult int; EXEC @lockResult = sys.sp_getapplock @Resource = {resource}, @LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = 15000; IF @lockResult < 0 THROW 51000, N'Unable to acquire SaaS transaction lock.', 1;",
+            cancellationToken);
     }
 
     private async Task<(byte[] Bytes, string Extension, string ContentType)?> ReadAndValidateProofAsync(
