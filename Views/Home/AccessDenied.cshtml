@@ -1,0 +1,25 @@
+@{
+    ViewData["Title"] = ViewBag.ErrorTitle ?? "غير مسموح بالوصول";
+    var message = ViewBag.ErrorMessage as string ?? "لا تملك الصلاحية اللازمة لفتح هذه الصفحة.";
+    var homeUrl = User.Identity?.IsAuthenticated == true
+        ? User.IsInRole("resident") ? Url.Action("Index", "ResidentHome")
+            : User.IsInRole("superadmin") ? Url.Action("Index", "SuperAdminHome")
+            : User.IsInRole("tenantbilling") ? Url.Action("Index", "TenantBilling")
+            : Url.Action("Index", "AdminHome")
+        : Url.Action("UnifiedLogin", "Account");
+    var homeText = User.Identity?.IsAuthenticated == true ? "العودة إلى مساحة العمل" : "تسجيل الدخول";
+}
+<div class="container py-5" style="max-width: 760px">
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4 p-md-5 text-center">
+            <div class="display-4 text-warning mb-3"><i class="bi bi-shield-lock"></i></div>
+            <h1 class="h3 mb-3">@(ViewBag.ErrorTitle ?? "غير مسموح بالوصول")</h1>
+            <p class="text-muted fs-5 mb-4">@message</p>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <a href="@homeUrl" class="btn btn-primary">@homeText</a>
+                <a asp-controller="Home" asp-action="Privacy" class="btn btn-outline-secondary">معلومات النظام</a>
+            </div>
+            <p class="small text-muted mt-4 mb-0">إذا كنت تعتقد أن هذا المنع غير صحيح، تواصل مع مسؤول النظام واذكر الصفحة التي حاولت فتحها.</p>
+        </div>
+    </div>
+</div>
