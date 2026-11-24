@@ -5426,4 +5426,18 @@ This operation can take a few seconds.</value>
   <data name="LanguageAdmin_SearchByKey" xml:space="preserve"><value>Search by key, file, or description</value></data>
   <data name="LanguageAdmin_ResourceScanNote" xml:space="preserve"><value>Scanning imports new resource values and preserves existing administrator translations.</value></data>
   <data name="LanguageAdmin_DescriptionColumn" xml:space="preserve"><value>Description</value></data>
+  <data name="LanguageAdmin_ScanCompleted" xml:space="preserve"><value>Scanned project source and imported resources. Discovered keys: {0}.</value></data>
+  <data name="LanguageAdmin_InvalidCsv" xml:space="preserve"><value>The CSV file is invalid or exceeds 5 MB.</value></data>
+  <data name="LanguageAdmin_ImportCompleted" xml:space="preserve"><value>Imported or updated {0} translations.</value></data>
+  <data name="LanguageAdmin_InvalidCulture" xml:space="preserve"><value>The language code is invalid or unsupported by .NET.</value></data>
+  <data name="LanguageAdmin_InvalidLanguageDetails" xml:space="preserve"><value>Language details or text direction are invalid.</value></data>
+  <data name="LanguageAdmin_InvalidFallback" xml:space="preserve"><value>The fallback culture is invalid.</value></data>
+  <data name="LanguageAdmin_FallbackUnavailable" xml:space="preserve"><value>The fallback language does not exist or is disabled.</value></data>
+  <data name="LanguageAdmin_DefaultDisabled" xml:space="preserve"><value>A disabled language cannot be the default.</value></data>
+  <data name="LanguageAdmin_DefaultReplacementRequired" xml:space="preserve"><value>Choose another default language before removing the current default.</value></data>
+  <data name="LanguageAdmin_FallbackCycle" xml:space="preserve"><value>The fallback configuration creates a translation cycle.</value></data>
+  <data name="LanguageAdmin_LanguageSaved" xml:space="preserve"><value>Language settings saved.</value></data>
+  <data name="LanguageAdmin_TranslationInvalid" xml:space="preserve"><value>The key or translation is invalid or contains corrupted text.</value></data>
+  <data name="LanguageAdmin_LanguageNotEnabled" xml:space="preserve"><value>The language does not exist or is disabled.</value></data>
+  <data name="LanguageAdmin_TranslationSaved" xml:space="preserve"><value>Translation saved.</value></data>
 </root>
