@@ -500,13 +500,14 @@ public class AccountController : Controller
     {
         var resident = await _identityAuth.AuthenticateResidentAsync(
             identifier, credential, cancellationToken: HttpContext.RequestAborted);
-        var admin = await _identityAuth.AuthenticateAdminAsync(
-            identifier, credential, cancellationToken: HttpContext.RequestAborted);
+        var adminContexts = await _identityAuth.AuthenticateAdminContextsAsync(
+            identifier, credential, HttpContext.RequestAborted);
 
         var results = new List<AuthResult>();
         var tenantContexts = await _identityAuth.AuthenticateTenantMembershipContextsAsync(
             identifier, credential, HttpContext.RequestAborted);
         results.AddRange(tenantContexts);
+        results.AddRange(adminContexts);
         if (resident?.Success == true)
         {
             var scopes = resident.ResidentScopes.Count > 0
@@ -520,19 +521,6 @@ public class AccountController : Controller
             {
                 results.Add(CloneAuthResult(resident, "resident",
                     new List<string> { scope.BuildingId }, scope.ApartmentId));
-            }
-        }
-
-        if (admin?.Success == true && admin.BuildingIds.Count > 0)
-        {
-            foreach (var buildingId in admin.BuildingIds.Distinct(StringComparer.Ordinal))
-            {
-                // Re-authenticate in the individual building scope so permission overrides
-                // are evaluated for this building rather than intersected across buildings.
-                var scopedAdmin = await _identityAuth.AuthenticateAdminAsync(
-                    identifier, credential, buildingId, HttpContext.RequestAborted);
-                if (scopedAdmin?.Success == true)
-                    results.Add(scopedAdmin);
             }
         }
 
@@ -609,7 +597,7 @@ public class AccountController : Controller
             : result.Role == "resident"
             ? "resident:" + (result.BuildingIds.FirstOrDefault() ?? "") + ":" + (result.ApartmentId ?? "")
             : result.Role == "admin"
-                ? "admin:" + (result.BuildingIds.FirstOrDefault() ?? "")
+                ? "admin:" + (result.Uid ?? "") + ":" + (result.BuildingIds.FirstOrDefault() ?? "")
                 : result.Role ?? "";
 
     private async Task<List<RoleContextOptionVm>> BuildRoleContextOptionsAsync(List<AuthResult> contexts)
