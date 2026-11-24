@@ -89,6 +89,14 @@
       <Generator></Generator>
       <WithCulture>true</WithCulture>
     </EmbeddedResource>
+    <EmbeddedResource Update="Resources\Shared.fr.resx">
+      <Generator></Generator>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Resources\Shared.de.resx">
+      <Generator></Generator>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
   </ItemGroup>
 
   <ItemGroup>
