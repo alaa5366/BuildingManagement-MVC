@@ -6,14 +6,16 @@ namespace BuildingManagement.Tests;
 public sealed class AdministratorMfaPolicyTests
 {
     [Theory]
-    [InlineData("admin")]
     [InlineData("superadmin")]
+    [InlineData("tenantbilling")]
     public void Privileged_administrator_roles_require_mfa(string role)
     {
         Assert.True(AdministratorMfaPolicy.RequiresMfa(role));
     }
 
     [Theory]
+    [InlineData("admin")]
+    [InlineData("building-admin")]
     [InlineData("resident")]
     [InlineData("building-visitor")]
     [InlineData(null)]
