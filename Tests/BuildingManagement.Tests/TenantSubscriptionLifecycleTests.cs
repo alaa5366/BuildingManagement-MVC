@@ -220,7 +220,8 @@ public sealed class TenantSubscriptionLifecycleTests
         var blockingMiddleware = new TenantSubscriptionReadOnlyMiddleware(
             _ => { nextCalled = true; return Task.CompletedTask; },
             NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
-            factory);
+            factory,
+            Configuration());
 
         await blockingMiddleware.InvokeAsync(blocked, access);
         Assert.False(nextCalled);
@@ -236,7 +237,8 @@ public sealed class TenantSubscriptionLifecycleTests
         var paymentMiddleware = new TenantSubscriptionReadOnlyMiddleware(
             _ => { paymentNextCalled = true; return Task.CompletedTask; },
             NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
-            factory);
+            factory,
+            Configuration());
 
         await paymentMiddleware.InvokeAsync(payment, access);
         Assert.True(paymentNextCalled);
@@ -263,7 +265,8 @@ public sealed class TenantSubscriptionLifecycleTests
         var middleware = new TenantSubscriptionReadOnlyMiddleware(
             _ => { nextCalled = true; return Task.CompletedTask; },
             NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
-            factory);
+            factory,
+            Configuration());
         var context = new DefaultHttpContext();
         context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
@@ -301,7 +304,8 @@ public sealed class TenantSubscriptionLifecycleTests
         var middleware = new TenantSubscriptionReadOnlyMiddleware(
             _ => { nextCalled = true; return Task.CompletedTask; },
             NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
-            factory);
+            factory,
+            Configuration());
         var context = new DefaultHttpContext();
         context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
@@ -338,7 +342,8 @@ public sealed class TenantSubscriptionLifecycleTests
         var middleware = new TenantSubscriptionReadOnlyMiddleware(
             _ => { nextCalled = true; return Task.CompletedTask; },
             NullLogger<TenantSubscriptionReadOnlyMiddleware>.Instance,
-            factory);
+            factory,
+            Configuration());
         var context = new DefaultHttpContext();
         context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
