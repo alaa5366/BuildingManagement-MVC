@@ -38,6 +38,14 @@ public sealed class LanguageAdministrationResourceCultureTests
     }
 
     [Fact]
+    public void EnglishCultureCoverage_IncludesNeutralEnglishResources()
+    {
+        Assert.Equal(
+            Loc.GetExactCultureResourceValue("Name1", ""),
+            Loc.GetExactCultureResourceValue("Name1", "en"));
+    }
+
+    [Fact]
     public void RuntimeResolution_PrefersRequestedCultureResourceBeforeConfiguredOrDefaultRuntime()
     {
         var value = Loc.ResolveTranslationValue("Nav_Home", null, "Accueil", "الرئيسية", "Home", "الرئيسية");
