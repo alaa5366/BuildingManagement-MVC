@@ -3055,4 +3055,58 @@
   <data name="Settings_Api_Key" xml:space="preserve"><value>API key</value></data>
   <data name="Settings_Feature_Flags" xml:space="preserve"><value>Feature flags</value></data>
   <data name="Settings_Qr_Access" xml:space="preserve"><value>QR access</value></data>
+  <data name="PlanFeature_building_management" xml:space="preserve"><value>Buildings and apartments</value></data>
+  <data name="PlanFeatureDescription_building_management" xml:space="preserve"><value>Building, floor, apartment and occupancy administration.</value></data>
+  <data name="PlanFeature_resident_management" xml:space="preserve"><value>Resident management</value></data>
+  <data name="PlanFeatureDescription_resident_management" xml:space="preserve"><value>Resident records, account provisioning and apartment assignments.</value></data>
+  <data name="PlanFeature_building_settings" xml:space="preserve"><value>Building settings</value></data>
+  <data name="PlanFeatureDescription_building_settings" xml:space="preserve"><value>Building-specific operational, financial and workflow configuration.</value></data>
+  <data name="PlanFeature_maintenance" xml:space="preserve"><value>Maintenance requests</value></data>
+  <data name="PlanFeatureDescription_maintenance" xml:space="preserve"><value>Resident and administrator maintenance workflows.</value></data>
+  <data name="PlanFeature_polls" xml:space="preserve"><value>Polls and voting</value></data>
+  <data name="PlanFeatureDescription_polls" xml:space="preserve"><value>Building polls, voting and results.</value></data>
+  <data name="PlanFeature_wallet" xml:space="preserve"><value>Resident wallet</value></data>
+  <data name="PlanFeatureDescription_wallet" xml:space="preserve"><value>Resident wallet, deposits and financial self-service.</value></data>
+  <data name="PlanFeature_expenses" xml:space="preserve"><value>Expense management</value></data>
+  <data name="PlanFeatureDescription_expenses" xml:space="preserve"><value>Building expenses and recurring cost records.</value></data>
+  <data name="PlanFeature_revenues" xml:space="preserve"><value>Revenue management</value></data>
+  <data name="PlanFeatureDescription_revenues" xml:space="preserve"><value>Building revenue and collection records.</value></data>
+  <data name="PlanFeature_financial_categories" xml:space="preserve"><value>Financial categories</value></data>
+  <data name="PlanFeatureDescription_financial_categories" xml:space="preserve"><value>Expense and revenue categories and configuration.</value></data>
+  <data name="PlanFeature_invoices" xml:space="preserve"><value>Invoices</value></data>
+  <data name="PlanFeatureDescription_invoices" xml:space="preserve"><value>Resident and building invoice generation and downloads.</value></data>
+  <data name="PlanFeature_whatsapp" xml:space="preserve"><value>WhatsApp notifications</value></data>
+  <data name="PlanFeatureDescription_whatsapp" xml:space="preserve"><value>WhatsApp messaging and notification integration.</value></data>
+  <data name="PlanFeature_notifications" xml:space="preserve"><value>In-app notifications</value></data>
+  <data name="PlanFeatureDescription_notifications" xml:space="preserve"><value>Resident and administrator notification center.</value></data>
+  <data name="PlanFeature_qr_access" xml:space="preserve"><value>QR access</value></data>
+  <data name="PlanFeatureDescription_qr_access" xml:space="preserve"><value>QR-based resident and visitor access workflows.</value></data>
+  <data name="PlanFeature_dvr_cctv" xml:space="preserve"><value>DVR and CCTV cameras</value></data>
+  <data name="PlanFeatureDescription_dvr_cctv" xml:space="preserve"><value>DVR device management, camera configuration and live video streaming.</value></data>
+  <data name="PlanFeature_presence" xml:space="preserve"><value>Presence and activity</value></data>
+  <data name="PlanFeatureDescription_presence" xml:space="preserve"><value>Authenticated user presence and activity status.</value></data>
+  <data name="PlanFeature_reports" xml:space="preserve"><value>Advanced reports</value></data>
+  <data name="PlanFeatureDescription_reports" xml:space="preserve"><value>Operational and financial reporting and exports.</value></data>
+  <data name="PlanFeature_audit_logs" xml:space="preserve"><value>Audit log center</value></data>
+  <data name="PlanFeatureDescription_audit_logs" xml:space="preserve"><value>Tenant-scoped business audit history and review tools.</value></data>
+  <data name="Platform_Tenant_Status_Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Platform_Tenant_Status_Suspended" xml:space="preserve"><value>Suspended</value></data>
+  <data name="Platform_Tenant_Status_Archived" xml:space="preserve"><value>Archived</value></data>
+  <data name="Platform_Membership_Status_Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Platform_Membership_Status_Suspended" xml:space="preserve"><value>Suspended</value></data>
+  <data name="Platform_Membership_Status_Revoked" xml:space="preserve"><value>Revoked</value></data>
+  <data name="Platform_Subscription_Status_Trial" xml:space="preserve"><value>Trial</value></data>
+  <data name="Platform_Subscription_Status_Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Platform_Subscription_Status_PastDue" xml:space="preserve"><value>Past due</value></data>
+  <data name="Platform_Subscription_Status_Expired" xml:space="preserve"><value>Expired</value></data>
+  <data name="Platform_Subscription_Status_Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Platform_Subscription_Status_Suspended" xml:space="preserve"><value>Suspended</value></data>
+  <data name="Platform_Suspend_Tenant_Confirm" xml:space="preserve"><value>Suspend this tenant?</value></data>
+  <data name="Platform_Reactivate_Tenant_Confirm" xml:space="preserve"><value>Reactivate this tenant?</value></data>
+  <data name="Platform_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Platform_Suspend" xml:space="preserve"><value>Suspend</value></data>
+  <data name="Tenant_Role_Owner" xml:space="preserve"><value>Owner</value></data>
+  <data name="Tenant_Role_Administrator" xml:space="preserve"><value>Administrator</value></data>
+  <data name="Tenant_Role_BillingManager" xml:space="preserve"><value>Billing manager</value></data>
+  <data name="Tenant_Role_Viewer" xml:space="preserve"><value>Viewer</value></data>
 </root>
