@@ -383,6 +383,9 @@ Tenant_Role_Administrator|Administrator|مسؤول|Administrateur|Administrator
 Tenant_Role_BillingManager|Billing manager|مسؤول الفوترة|Responsable de facturation|Abrechnungsmanager
 Tenant_Role_Viewer|Viewer|مشاهد|Lecteur|Betrachter
 Platform_Current_Period_End|Current period ends (UTC)|نهاية الفترة الحالية (UTC)|Fin de la période en cours (UTC)|Ende des aktuellen Zeitraums (UTC)
+Platform_Revoke|Revoke|إلغاء العضوية|Révoquer|Widerrufen
+Tenant_Audit_History_Latest_100|Tenant audit history (latest 100)|سجل تدقيق العميل (أحدث 100 حدث)|Historique d’audit du client (100 derniers événements)|Mandanten-Auditverlauf (letzte 100 Ereignisse)
+No_Tenant_Audit_Events|No tenant audit events.|لا توجد أحداث تدقيق لهذا العميل.|Aucun événement d’audit pour ce client.|Keine Audit-Ereignisse für diesen Mandanten.
 '@ | ConvertFrom-Csv -Delimiter '|' -Header Key,En,Ar,Fr,De
 $arabicFixRows = @'
 Mfa_Setup_Title|إعداد المصادقة الثنائية
