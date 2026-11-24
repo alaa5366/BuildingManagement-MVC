@@ -56,6 +56,18 @@ public static class Loc
         }
         catch (CultureNotFoundException) { }
         catch (MissingManifestResourceException) { }
+
+        // Shared.resx is the application's neutral English resource; count it as
+        // English coverage, but do not mistake it for a translation in other cultures.
+        if (culture.StartsWith("en", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                var neutralValue = Rm.GetString(key, CultureInfo.InvariantCulture);
+                if (!string.IsNullOrWhiteSpace(neutralValue)) return neutralValue;
+            }
+            catch (MissingManifestResourceException) { }
+        }
         return null;
     }
 
