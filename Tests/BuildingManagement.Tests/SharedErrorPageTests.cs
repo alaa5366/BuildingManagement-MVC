@@ -19,12 +19,17 @@ public sealed class SharedErrorPageTests
 
     [Theory]
     [InlineData(400)]
+    [InlineData(401)]
     [InlineData(403)]
     [InlineData(404)]
+    [InlineData(405)]
     [InlineData(409)]
+    [InlineData(410)]
+    [InlineData(422)]
     [InlineData(423)]
     [InlineData(429)]
     [InlineData(500)]
+    [InlineData(502)]
     [InlineData(503)]
     public void StatusCode_returns_shared_view_and_preserves_http_status(int statusCode)
     {
