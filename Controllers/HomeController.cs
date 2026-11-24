@@ -50,7 +50,7 @@ public class HomeController : Controller
 
     /// <summary>Renders a friendly page for otherwise-empty browser HTTP error responses.</summary>
     [Microsoft.AspNetCore.Authorization.AllowAnonymous]
-    [HttpGet("/Home/StatusCode/{code:int}")]
+    [Route("/Home/StatusCode/{code:int}")]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult StatusCode(int code)
     {
