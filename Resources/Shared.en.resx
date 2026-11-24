@@ -75,7 +75,7 @@
   <data name="Offline" xml:space="preserve"><value>Offline</value></data>
   <data name="Negative_Balance" xml:space="preserve"><value>Negative balance</value></data>
   <data name="Closed" xml:space="preserve"><value>Closed</value></data>
-  <data name="Wallet" xml:space="preserve"><value>💼 Wallet</value></data>
+  <data name="Wallet" xml:space="preserve"><value>Wallet</value></data>
   <data name="Manage_Apartments_2" xml:space="preserve"><value>🏠 Manage apartments</value></data>
   <data name="Reports" xml:space="preserve"><value>📊 Reports</value></data>
   <data name="Apartment_N_2" xml:space="preserve"><value>🏠 Apartment {0}</value></data>
@@ -1847,7 +1847,7 @@
     <value>🔧 In progress</value>
   </data>
   <data name="Done" xml:space="preserve">
-    <value>✅ Done</value>
+    <value>Done</value>
   </data>
   <data name="Cancelled" xml:space="preserve">
     <value>❌ Cancelled</value>
@@ -2766,4 +2766,293 @@
   <data name="Failed_To_Add_Revenue" xml:space="preserve"><value>Failed to add revenue.</value></data>
   <data name="Failed_To_Delete_Revenue" xml:space="preserve"><value>Failed to delete revenue.</value></data>
   <data name="Please_Check_The_Entered_Data" xml:space="preserve"><value>Please check the entered data.</value></data>
+  <data name="Subscription_And_Billing" xml:space="preserve"><value>Subscription and billing</value></data>
+  <data name="Current_Subscription" xml:space="preserve"><value>Current subscription</value></data>
+  <data name="Submit_Manual_Payment" xml:space="preserve"><value>Submit a manual payment</value></data>
+  <data name="Payment_Amount_Currency_Approval" xml:space="preserve"><value>The amount and currency are calculated from the selected plan. Uploading proof submits a request only; the subscription and license change only after platform approval.</value></data>
+  <data name="Billing_Cycle" xml:space="preserve"><value>Billing cycle</value></data>
+  <data name="Payment_Method" xml:space="preserve"><value>Payment method</value></data>
+  <data name="Transfer_Receipt_Reference" xml:space="preserve"><value>Transfer / receipt reference (optional)</value></data>
+  <data name="Payment_Proof_File" xml:space="preserve"><value>Payment proof (PDF, PNG or JPEG; maximum 10 MB)</value></data>
+  <data name="Private_File_Storage" xml:space="preserve"><value>Files are stored privately outside the public website directory.</value></data>
+  <data name="Submit_Payment_For_Review" xml:space="preserve"><value>Submit payment for review</value></data>
+  <data name="Start_New_Subscription" xml:space="preserve"><value>Start a new subscription</value></data>
+  <data name="Choose_Active_Plan_Billing" xml:space="preserve"><value>Choose an active plan and billing cycle. The new subscription remains read-only until you submit payment proof and the platform team approves it. Previous subscription and payment history are preserved.</value></data>
+  <data name="Create_Replacement_Subscription" xml:space="preserve"><value>Create replacement subscription</value></data>
+  <data name="No_Active_Plans" xml:space="preserve"><value>No active plans are currently available. Contact the platform team.</value></data>
+  <data name="Billing_Read_Only_Role" xml:space="preserve"><value>Your tenant role is read-only for billing. Only the Owner or Billing Manager can submit payment requests.</value></data>
+  <data name="Payment_History" xml:space="preserve"><value>Payment history</value></data>
+  <data name="Payment_Requests_Empty" xml:space="preserve"><value>No payment requests yet.</value></data>
+  <data name="Payment_Proof_Review" xml:space="preserve"><value>Proof / review</value></data>
+  <data name="Save_Recovery_Codes" xml:space="preserve"><value>Save your recovery codes</value></data>
+  <data name="Recovery_Codes_One_Time_Warning" xml:space="preserve"><value>These codes are shown only once. Store them somewhere safe. Each code can be used one time.</value></data>
+  <data name="Verify_Identity_Complete_Signin" xml:space="preserve"><value>Verify your identity to complete sign-in</value></data>
+  <data name="Two_Step_Verification" xml:space="preserve"><value>Two-step verification</value></data>
+  <data name="Password_Accepted_Enter_Code" xml:space="preserve"><value>Your password was accepted. Enter the code from your authenticator app, or use a recovery code.</value></data>
+  <data name="Authenticator_Or_Recovery_Code" xml:space="preserve"><value>Authenticator or recovery code</value></data>
+  <data name="Six_Digit_Or_Recovery_Help" xml:space="preserve"><value>Enter your current six-digit code or one unused recovery code.</value></data>
+  <data name="Verify_And_Sign_In" xml:space="preserve"><value>Verify and sign in</value></data>
+  <data name="Back_To_Sign_In" xml:space="preserve"><value>Back to sign in</value></data>
+  <data name="After_Sign_In_Choose_Context" xml:space="preserve"><value>After sign-in, choose an active role and the building or apartment you want to access.</value></data>
+  <data name="Application_System_Health" xml:space="preserve"><value>System Health</value></data>
+  <data name="Live_Readiness_Process_Status" xml:space="preserve"><value>Live readiness checks and application process status.</value></data>
+  <data name="Administrative_Sanitized_Health" xml:space="preserve"><value>Administrative view · sanitized health data</value></data>
+  <data name="Overall_Status" xml:space="preserve"><value>Overall status</value></data>
+  <data name="Health_Check_Duration" xml:space="preserve"><value>Health check duration</value></data>
+  <data name="Latest_Check_Execution" xml:space="preserve"><value>Latest check execution</value></data>
+  <data name="Healthy_Checks" xml:space="preserve"><value>Healthy checks</value></data>
+  <data name="Registered_Checks_Passing" xml:space="preserve"><value>Registered checks passing</value></data>
+  <data name="Degraded_Checks" xml:space="preserve"><value>Degraded checks</value></data>
+  <data name="Unhealthy_Checks" xml:space="preserve"><value>Unhealthy checks</value></data>
+  <data name="Checks_Require_Attention" xml:space="preserve"><value>Checks requiring attention</value></data>
+  <data name="Registered_Health_Checks" xml:space="preserve"><value>Registered health checks</value></data>
+  <data name="Health_Checks_Only_Safe_Data" xml:space="preserve"><value>Only check names, status, duration and tags are shown. Exception details are never exposed.</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="No_Health_Checks_Registered" xml:space="preserve"><value>No health checks are registered.</value></data>
+  <data name="Application_Process" xml:space="preserve"><value>Application process</value></data>
+  <data name="Process_Started_UTC" xml:space="preserve"><value>Process started (UTC)</value></data>
+  <data name="Process_Uptime" xml:space="preserve"><value>Process uptime</value></data>
+  <data name="Last_Health_Check_UTC" xml:space="preserve"><value>Last health check (UTC)</value></data>
+  <data name="Working_Set" xml:space="preserve"><value>Working set</value></data>
+  <data name="Private_Memory" xml:space="preserve"><value>Private memory</value></data>
+  <data name="Managed_Heap" xml:space="preserve"><value>Managed heap</value></data>
+  <data name="Threads" xml:space="preserve"><value>Threads</value></data>
+  <data name="Handles" xml:space="preserve"><value>Handles</value></data>
+  <data name="Observability_Sections" xml:space="preserve"><value>Observability sections</value></data>
+  <data name="Runtime_Events" xml:space="preserve"><value>Runtime events</value></data>
+  <data name="Business_Activity" xml:space="preserve"><value>Business activity</value></data>
+  <data name="Readiness_Checks" xml:space="preserve"><value>Readiness checks</value></data>
+  <data name="Audit_Role_Scoped_Read_Only" xml:space="preserve"><value>Role-scoped, read-only audit events</value></data>
+  <data name="Matching_Events" xml:space="preserve"><value>Matching events</value></data>
+  <data name="All_Filtered_Records" xml:space="preserve"><value>All filtered records</value></data>
+  <data name="Visible_Page_Only" xml:space="preserve"><value>Visible page only</value></data>
+  <data name="Errors_Critical" xml:space="preserve"><value>Errors / Critical</value></data>
+  <data name="Time_Range" xml:space="preserve"><value>Time range</value></data>
+  <data name="Last_7_Days" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="Last_30_Days" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="Discover" xml:space="preserve"><value>Discover</value></data>
+  <data name="Trace_Correlation_ID" xml:space="preserve"><value>Trace / correlation ID</value></data>
+  <data name="Immutable_Business_Events" xml:space="preserve"><value>Immutable business events · newest first</value></data>
+  <data name="Event_Stream" xml:space="preserve"><value>Event stream</value></data>
+  <data name="Adjust_Filters_Discover_Audit" xml:space="preserve"><value>Adjust the filters to discover audit events.</value></data>
+  <data name="Filter_By_Correlation_ID" xml:space="preserve"><value>Filter by correlation ID</value></data>
+  <data name="Receipt_Attached" xml:space="preserve"><value>Receipt attached</value></data>
+  <data name="Tenant_Details" xml:space="preserve"><value>Tenant details</value></data>
+  <data name="SaaS_Platform" xml:space="preserve"><value>SaaS platform</value></data>
+  <data name="Tenant_Portfolio_Subscriptions_Trials" xml:space="preserve"><value>Tenant portfolio, subscriptions and trial status</value></data>
+  <data name="Platform_Tenant_Access_Control" xml:space="preserve"><value>Platform tenant access control</value></data>
+  <data name="Tenant_Suspension_Explanation" xml:space="preserve"><value>Suspension blocks tenant access. Reactivation restores access subject to the subscription and license state. No buildings, memberships, financial records or files are deleted.</value></data>
+  <data name="Reason_Required_10_500" xml:space="preserve"><value>Reason (required, 10 to 500 characters)</value></data>
+  <data name="Suspend_Tenant" xml:space="preserve"><value>Suspend tenant</value></data>
+  <data name="Reactivate_Tenant" xml:space="preserve"><value>Reactivate tenant</value></data>
+  <data name="Assigned_Buildings" xml:space="preserve"><value>Assigned buildings</value></data>
+  <data name="No_Buildings_Assigned" xml:space="preserve"><value>No buildings assigned.</value></data>
+  <data name="Subscriptions" xml:space="preserve"><value>Subscriptions</value></data>
+  <data name="No_Subscription_Records" xml:space="preserve"><value>No subscription records.</value></data>
+  <data name="Tenant_Memberships" xml:space="preserve"><value>Tenant memberships</value></data>
+  <data name="Tenant_Roles_Separate_Building" xml:space="preserve"><value>Tenant roles are separate from BuildingAdmin and Resident roles. Adding or changing a tenant membership never changes existing building or apartment permissions.</value></data>
+  <data name="Existing_Canonical_Account" xml:space="preserve"><value>Existing canonical account</value></data>
+  <data name="Select_Eligible_Account" xml:space="preserve"><value>Select an eligible account</value></data>
+  <data name="Tenant_Role" xml:space="preserve"><value>Tenant role</value></data>
+  <data name="Add_Reactivate_Member" xml:space="preserve"><value>Add / reactivate member</value></data>
+  <data name="No_Tenant_Memberships" xml:space="preserve"><value>No tenant memberships.</value></data>
+  <data name="Billing_Plan_Label" xml:space="preserve"><value>Plan</value></data>
+  <data name="Billing_Current_Cycle" xml:space="preserve"><value>Current billing cycle</value></data>
+  <data name="Billing_Current_Price_Snapshot" xml:space="preserve"><value>Current price snapshot</value></data>
+  <data name="Billing_Period_Start_UTC" xml:space="preserve"><value>Period starts (UTC)</value></data>
+  <data name="Billing_Period_End_UTC" xml:space="preserve"><value>Period ends (UTC)</value></data>
+  <data name="Billing_Trial_End_UTC" xml:space="preserve"><value>Trial ends (UTC)</value></data>
+  <data name="Billing_Monthly" xml:space="preserve"><value>Monthly</value></data>
+  <data name="Billing_Annual" xml:space="preserve"><value>Annual</value></data>
+  <data name="Billing_Submitted_UTC" xml:space="preserve"><value>Submitted (UTC)</value></data>
+  <data name="Billing_Amount" xml:space="preserve"><value>Amount</value></data>
+  <data name="Billing_Cycle_Short" xml:space="preserve"><value>Cycle</value></data>
+  <data name="Billing_Method" xml:space="preserve"><value>Method</value></data>
+  <data name="Billing_Reference" xml:space="preserve"><value>Reference</value></data>
+  <data name="Billing_Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Platform_Member" xml:space="preserve"><value>Member</value></data>
+  <data name="Platform_Contact" xml:space="preserve"><value>Contact</value></data>
+  <data name="Platform_Joined_Created_UTC" xml:space="preserve"><value>Joined / created (UTC)</value></data>
+  <data name="Platform_Actions" xml:space="preserve"><value>Actions</value></data>
+  <data name="Audit_Time" xml:space="preserve"><value>TIME</value></data>
+  <data name="Audit_Severity" xml:space="preserve"><value>SEVERITY</value></data>
+  <data name="Audit_Event_Action" xml:space="preserve"><value>EVENT / ACTION</value></data>
+  <data name="Audit_Actor" xml:space="preserve"><value>ACTOR</value></data>
+  <data name="Audit_Scope" xml:space="preserve"><value>SCOPE</value></data>
+  <data name="Audit_Correlation" xml:space="preserve"><value>CORRELATION</value></data>
+  <data name="Audit_Details" xml:space="preserve"><value>DETAILS</value></data>
+  <data name="Audit_Time_Local" xml:space="preserve"><value>LOCAL</value></data>
+  <data name="Health_Check" xml:space="preserve"><value>CHECK</value></data>
+  <data name="Health_Status" xml:space="preserve"><value>STATUS</value></data>
+  <data name="Health_Duration" xml:space="preserve"><value>DURATION</value></data>
+  <data name="Health_Tags" xml:space="preserve"><value>TAGS</value></data>
+  <data name="Audit_Trail" xml:space="preserve"><value>Audit Trail</value></data>
+  <data name="Logs_Average_Response" xml:space="preserve"><value>Average response</value></data>
+  <data name="Logs_Http_Requests_This_Page" xml:space="preserve"><value>HTTP requests on this page</value></data>
+  <data name="Logs_P95_Visible_Requests" xml:space="preserve"><value>95th percentile of visible requests</value></data>
+  <data name="Logs_Slow_Requests" xml:space="preserve"><value>Slow requests</value></data>
+  <data name="Logs_Current_Page_Only" xml:space="preserve"><value>current page only</value></data>
+  <data name="Logs_Export_Current_Page_Csv" xml:space="preserve"><value>Export current page CSV</value></data>
+  <data name="Logs_Component_Type" xml:space="preserve"><value>Component type</value></data>
+  <data name="Logs_All_Components" xml:space="preserve"><value>All components</value></data>
+  <data name="Logs_Other_Unknown" xml:space="preserve"><value>Other / unknown</value></data>
+  <data name="Logs_SourceContext_Classification" xml:space="preserve"><value>Classified from recorded SourceContext; events without clear source metadata appear under Other.</value></data>
+  <data name="Logs_Http_Status" xml:space="preserve"><value>HTTP status</value></data>
+  <data name="Logs_All_Statuses" xml:space="preserve"><value>All statuses</value></data>
+  <data name="Logs_Min_Duration" xml:space="preserve"><value>Min duration (ms)</value></data>
+  <data name="Logs_Max_Duration" xml:space="preserve"><value>Max duration (ms)</value></data>
+  <data name="Logs_Time_Range" xml:space="preserve"><value>Time range</value></data>
+  <data name="Logs_Today_Yesterday" xml:space="preserve"><value>Today &amp; yesterday</value></data>
+  <data name="Logs_Correlation_Placeholder" xml:space="preserve"><value>Correlation ID</value></data>
+  <data name="Logs_P95_Response_Time" xml:space="preserve"><value>P95 response time</value></data>
+  <data name="Logs_Quick_Time_Ranges" xml:space="preserve"><value>Quick time ranges</value></data>
+  <data name="Logs_Http_Duration" xml:space="preserve"><value>HTTP / Duration</value></data>
+  <data name="Logs_Filter_By_This_Source" xml:space="preserve"><value>Filter by this source</value></data>
+  <data name="Logs_Component_Controller" xml:space="preserve"><value>Controller</value></data>
+  <data name="Logs_Component_Service" xml:space="preserve"><value>Service</value></data>
+  <data name="Logs_Component_View" xml:space="preserve"><value>View</value></data>
+  <data name="Logs_Component_Middleware" xml:space="preserve"><value>Middleware</value></data>
+  <data name="Logs_Component_Repository" xml:space="preserve"><value>Repository / Data</value></data>
+  <data name="Logs_Component_Database" xml:space="preserve"><value>Database</value></data>
+  <data name="Logs_Component_Background_Job" xml:space="preserve"><value>Background Job</value></data>
+  <data name="Logs_Component_External_Dependency" xml:space="preserve"><value>External Dependency</value></data>
+  <data name="Choose_Workspace" xml:space="preserve"><value>Choose workspace</value></data>
+  <data name="Secure_Workspace" xml:space="preserve"><value>SECURE WORKSPACE</value></data>
+  <data name="Welcome_User" xml:space="preserve"><value>Welcome</value></data>
+  <data name="Identity_Verified_Select_Workspace" xml:space="preserve"><value>Your identity has been verified. Choose the workspace you want to continue to.</value></data>
+  <data name="Pin_Change_Required_After_Context" xml:space="preserve"><value>Your PIN has been verified. After you choose a building or apartment, you will be asked to set a new PIN before entering.</value></data>
+  <data name="Resident_Account" xml:space="preserve"><value>Resident account</value></data>
+  <data name="Choose_Apartment_To_Access" xml:space="preserve"><value>Choose the apartment you want to access</value></data>
+  <data name="Apartments_Label" xml:space="preserve"><value>apartments</value></data>
+  <data name="Building_Administration" xml:space="preserve"><value>Building administration</value></data>
+  <data name="Building_Admin_Workspaces_Separate" xml:space="preserve"><value>Each building has its own administration workspace and independent permissions.</value></data>
+  <data name="Buildings_Label" xml:space="preserve"><value>buildings</value></data>
+  <data name="Workspace_Selection_Valid_5_Minutes" xml:space="preserve"><value>Selection remains valid for 5 minutes</value></data>
+  <data name="Return_To_Sign_In" xml:space="preserve"><value>Return to sign in</value></data>
+  <data name="Settings_Manage_Identity_Security_Preferences" xml:space="preserve"><value>Manage your identity, account security and personal preferences</value></data>
+  <data name="Settings_Profile_Photo_Alt" xml:space="preserve"><value>Profile photo</value></data>
+  <data name="Settings_Pin_Change_Required" xml:space="preserve"><value>PIN change required</value></data>
+  <data name="Settings_Personal_Identity" xml:space="preserve"><value>Personal identity</value></data>
+  <data name="Settings_Display_Name" xml:space="preserve"><value>Display name</value></data>
+  <data name="Settings_Legal_Name" xml:space="preserve"><value>Legal name</value></data>
+  <data name="Settings_Contact_Email" xml:space="preserve"><value>Contact email</value></data>
+  <data name="Settings_Contact_Email_Separate_Login" xml:space="preserve"><value>This contact address is separate from your sign-in identifier.</value></data>
+  <data name="Settings_Mobile_Number" xml:space="preserve"><value>Mobile number</value></data>
+  <data name="Settings_Mobile_Change_Mfa_Explanation" xml:space="preserve"><value>Changing the mobile number requires your current PIN; SuperAdmin contact changes require recent MFA verification.</value></data>
+  <data name="Settings_Whatsapp_Number" xml:space="preserve"><value>WhatsApp number</value></data>
+  <data name="Settings_Profile_Photo_Url" xml:space="preserve"><value>Profile photo URL</value></data>
+  <data name="Settings_Apartment_Display_Label" xml:space="preserve"><value>Apartment display label</value></data>
+  <data name="Settings_Account_Security_Information" xml:space="preserve"><value>Account and security information</value></data>
+  <data name="Settings_Account_Status" xml:space="preserve"><value>Account status</value></data>
+  <data name="Settings_Sign_In_Identifier" xml:space="preserve"><value>Sign-in identifier</value></data>
+  <data name="Settings_Not_Configured" xml:space="preserve"><value>Not configured</value></data>
+  <data name="Settings_External_Sign_In_Provider" xml:space="preserve"><value>External sign-in provider</value></data>
+  <data name="Settings_Not_Linked" xml:space="preserve"><value>Not linked</value></data>
+  <data name="Settings_Pin_Update_Required" xml:space="preserve"><value>PIN update required</value></data>
+  <data name="Settings_Yes" xml:space="preserve"><value>Yes</value></data>
+  <data name="Settings_No" xml:space="preserve"><value>No</value></data>
+  <data name="Settings_Account_Created_Utc" xml:space="preserve"><value>Account created (UTC)</value></data>
+  <data name="Settings_Last_Sign_In_Utc" xml:space="preserve"><value>Last sign-in (UTC)</value></data>
+  <data name="Settings_No_Sign_In_Recorded" xml:space="preserve"><value>No sign-in recorded</value></data>
+  <data name="Settings_Change_Pin" xml:space="preserve"><value>Change PIN</value></data>
+  <data name="Settings_Leave_Pin_Empty" xml:space="preserve"><value>Leave all three fields empty if you do not want to change your PIN.</value></data>
+  <data name="Settings_Current_Pin" xml:space="preserve"><value>Current PIN</value></data>
+  <data name="Settings_New_Pin" xml:space="preserve"><value>New PIN</value></data>
+  <data name="Settings_Confirm_New_Pin" xml:space="preserve"><value>Confirm new PIN</value></data>
+  <data name="Settings_Show" xml:space="preserve"><value>Show</value></data>
+  <data name="Settings_Personal_Preferences" xml:space="preserve"><value>Personal preferences</value></data>
+  <data name="Settings_Language" xml:space="preserve"><value>Language</value></data>
+  <data name="Settings_Preferred_Payment_Method" xml:space="preserve"><value>Preferred payment method</value></data>
+  <data name="Settings_Notification_Channels" xml:space="preserve"><value>Notification channels</value></data>
+  <data name="Settings_Email_Channel" xml:space="preserve"><value>Email</value></data>
+  <data name="Settings_In_App_Channel" xml:space="preserve"><value>In-app</value></data>
+  <data name="Settings_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Settings_Save_Changes" xml:space="preserve"><value>Save changes</value></data>
+  <data name="Account_Status_Pending" xml:space="preserve"><value>Pending</value></data>
+  <data name="Account_Status_Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Account_Status_Suspended" xml:space="preserve"><value>Suspended</value></data>
+  <data name="Account_Status_Closed" xml:space="preserve"><value>Closed</value></data>
+  <data name="Account_Status_Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Pin_Label" xml:space="preserve"><value>PIN</value></data>
+  <data name="Phone_Incorrect_Or_Need_Correction" xml:space="preserve"><value>My phone number is incorrect or needs correction</value></data>
+  <data name="Platform_Payment_Review" xml:space="preserve"><value>Payment review</value></data>
+  <data name="Platform_Subscription_Plans" xml:space="preserve"><value>Subscription plans</value></data>
+  <data name="Platform_Provision_Tenant" xml:space="preserve"><value>Provision tenant</value></data>
+  <data name="Platform_Tenant" xml:space="preserve"><value>Tenant</value></data>
+  <data name="Platform_Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Platform_Buildings" xml:space="preserve"><value>Buildings</value></data>
+  <data name="Platform_Members" xml:space="preserve"><value>Members</value></data>
+  <data name="Platform_Plan_Subscription" xml:space="preserve"><value>Plan / subscription</value></data>
+  <data name="Platform_Trial_Ends_UTC" xml:space="preserve"><value>Trial ends (UTC)</value></data>
+  <data name="Platform_No_Tenants" xml:space="preserve"><value>No tenants have been provisioned.</value></data>
+  <data name="Platform_Details" xml:space="preserve"><value>Details</value></data>
+  <data name="Platform_Commercial_Catalog" xml:space="preserve"><value>Commercial catalog used for new tenant subscriptions</value></data>
+  <data name="Platform_Immutable_Plans_Explanation" xml:space="preserve"><value>Plans are immutable versions. Use New version to change pricing, limits or features without rewriting existing subscription history.</value></data>
+  <data name="Platform_New_Version" xml:space="preserve"><value>New version</value></data>
+  <data name="Platform_Tenants" xml:space="preserve"><value>Tenants</value></data>
+  <data name="Platform_Create_Plan" xml:space="preserve"><value>Create plan</value></data>
+  <data name="Platform_Plan" xml:space="preserve"><value>Plan</value></data>
+  <data name="Platform_Monthly" xml:space="preserve"><value>Monthly</value></data>
+  <data name="Platform_Annual" xml:space="preserve"><value>Annual</value></data>
+  <data name="Platform_Limits" xml:space="preserve"><value>Limits</value></data>
+  <data name="Platform_Features" xml:space="preserve"><value>Features</value></data>
+  <data name="Platform_Subscriptions" xml:space="preserve"><value>Subscriptions</value></data>
+  <data name="Platform_No_Plans" xml:space="preserve"><value>No plans configured. Create an approved commercial plan before provisioning tenants.</value></data>
+  <data name="Platform_Unlimited" xml:space="preserve"><value>Unlimited</value></data>
+  <data name="Platform_No_Feature_Modules" xml:space="preserve"><value>No feature modules</value></data>
+  <data name="Platform_Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Platform_Inactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="Platform_Deactivate" xml:space="preserve"><value>Deactivate</value></data>
+  <data name="Platform_Activate" xml:space="preserve"><value>Activate</value></data>
+  <data name="Platform_Create_Plan_Version" xml:space="preserve"><value>Create subscription plan version</value></data>
+  <data name="Platform_Create_Plan_Version_Description" xml:space="preserve"><value>This creates a separate plan version for future subscriptions. Existing subscriptions keep their current plan and price snapshot.</value></data>
+  <data name="Platform_Plan_Code" xml:space="preserve"><value>Plan code</value></data>
+  <data name="Platform_Display_Name" xml:space="preserve"><value>Display name</value></data>
+  <data name="Platform_Currency_ISO" xml:space="preserve"><value>Currency (ISO 4217)</value></data>
+  <data name="Platform_Monthly_Price" xml:space="preserve"><value>Monthly price</value></data>
+  <data name="Platform_Annual_Price" xml:space="preserve"><value>Annual price</value></data>
+  <data name="Platform_Max_Buildings" xml:space="preserve"><value>Maximum buildings (blank = unlimited)</value></data>
+  <data name="Platform_Max_Users" xml:space="preserve"><value>Maximum users (blank = unlimited)</value></data>
+  <data name="Platform_Display_Order" xml:space="preserve"><value>Display order</value></data>
+  <data name="Platform_Included_Features" xml:space="preserve"><value>Included features</value></data>
+  <data name="Platform_Feature_Grants_Description" xml:space="preserve"><value>Feature grants are stored with the plan. Features not selected are not included.</value></data>
+  <data name="Platform_No_Default_Pricing" xml:space="preserve"><value>No default pricing is assumed. Enter the commercial prices approved by the platform owner.</value></data>
+  <data name="Platform_Save_New_Plan" xml:space="preserve"><value>Save new plan version</value></data>
+  <data name="Platform_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Platform_Provision_Tenant_Title" xml:space="preserve"><value>Provision tenant</value></data>
+  <data name="Platform_Provision_Tenant_Description" xml:space="preserve"><value>Creates the tenant, owner membership, 14-day trial and license in one transaction.</value></data>
+  <data name="Platform_Tenant_Key" xml:space="preserve"><value>Tenant key</value></data>
+  <data name="Platform_Customer_Organization" xml:space="preserve"><value>Customer / organization name</value></data>
+  <data name="Platform_Existing_Owner_Account" xml:space="preserve"><value>Existing canonical owner account</value></data>
+  <data name="Platform_Select_Active_Account" xml:space="preserve"><value>Select an active account</value></data>
+  <data name="Platform_Subscription_Plan" xml:space="preserve"><value>Subscription plan</value></data>
+  <data name="Platform_Select_Active_Plan" xml:space="preserve"><value>Select an active plan</value></data>
+  <data name="Platform_Existing_Buildings_Optional" xml:space="preserve"><value>Existing buildings to assign (optional)</value></data>
+  <data name="Platform_Unassigned_Buildings_Only" xml:space="preserve"><value>Only currently unassigned buildings are listed. No building is assigned unless explicitly selected.</value></data>
+  <data name="Platform_Ownership_Change_Warning" xml:space="preserve"><value>This operation changes ownership of the selected buildings. Verify the customer, owner account and building list before submitting.</value></data>
+  <data name="Platform_Create_Tenant_Start_Trial" xml:space="preserve"><value>Create tenant and start trial</value></data>
+  <data name="Platform_Payment_Review_Queue" xml:space="preserve"><value>Payment review queue</value></data>
+  <data name="Platform_Manual_Payment_Review" xml:space="preserve"><value>Manual payment review</value></data>
+  <data name="Platform_Only_SuperAdmins_Review" xml:space="preserve"><value>Only platform SuperAdmins can approve or reject payments.</value></data>
+  <data name="Platform_No_Payments_Review" xml:space="preserve"><value>No payments are waiting for review.</value></data>
+  <data name="Platform_Review" xml:space="preserve"><value>Review</value></data>
+  <data name="Platform_Review_Manual_Payment" xml:space="preserve"><value>Review manual payment</value></data>
+  <data name="Platform_Review_Payment" xml:space="preserve"><value>Review payment</value></data>
+  <data name="Platform_Payment_Details" xml:space="preserve"><value>Payment details</value></data>
+  <data name="Platform_External_Reference" xml:space="preserve"><value>External reference</value></data>
+  <data name="Platform_Proof" xml:space="preserve"><value>Proof</value></data>
+  <data name="Platform_Download_Private_Proof" xml:space="preserve"><value>Download private proof</value></data>
+  <data name="Platform_No_Proof_Attached" xml:space="preserve"><value>No proof attached</value></data>
+  <data name="Platform_Approval_Atomic_Explanation" xml:space="preserve"><value>Approval activates or renews the subscription and license in the same database transaction. Rejection records the decision and leaves both unchanged. Verify the proof and amount before approving.</value></data>
+  <data name="Platform_Review_Notes_Optional" xml:space="preserve"><value>Review notes (optional)</value></data>
+  <data name="Platform_Approve_Activate_Renew" xml:space="preserve"><value>Approve and activate / renew</value></data>
+  <data name="Platform_Reject_Payment" xml:space="preserve"><value>Reject payment</value></data>
+  <data name="Settings_Whatsapp_Api_Integration" xml:space="preserve"><value>WhatsApp API integration</value></data>
+  <data name="Settings_Api_Token" xml:space="preserve"><value>API token</value></data>
+  <data name="Settings_Phone_Id" xml:space="preserve"><value>Phone ID</value></data>
+  <data name="Settings_Cloudinary_Integration" xml:space="preserve"><value>Cloudinary integration</value></data>
+  <data name="Settings_Cloud_Name" xml:space="preserve"><value>Cloud name</value></data>
+  <data name="Settings_Api_Key" xml:space="preserve"><value>API key</value></data>
+  <data name="Settings_Feature_Flags" xml:space="preserve"><value>Feature flags</value></data>
+  <data name="Settings_Qr_Access" xml:space="preserve"><value>QR access</value></data>
 </root>

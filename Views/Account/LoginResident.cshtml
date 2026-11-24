@@ -1,4 +1,4 @@
-@* =============================================================================
+﻿@* =============================================================================
    View:        Account/LoginResident
    Rendered by: AccountController.LoginResident
    Model:       ResidentLoginVm
@@ -71,13 +71,13 @@
             @* PIN                                                         *@
             @* ═══════════════════════════════════════════════════════ *@
             <div class="field">
-                <label>PIN</label>
+                <label>@Loc.T("Pin_Label")</label>
                 <input name="Pin" type="password" class="form-control"
                        required maxlength="12" inputmode="numeric" />
             </div>
 
             <button type="submit" class="btn btn-brand w-100">@Loc.T("Log_In")</button>
-            <div class="text-center mt-3"><a asp-controller="PhoneCorrection" asp-action="Request">رقمي غير صحيح أو أحتاج إلى تصحيحه</a></div>
+            <div class="text-center mt-3"><a asp-controller="PhoneCorrection" asp-action="Request">@Loc.T("Phone_Incorrect_Or_Need_Correction")</a></div>
         </form>
     </div>
 </div>
@@ -183,7 +183,7 @@
                     floorSelect.disabled = false;
                 } catch (err) {
                     console.error(err);
-                    floorSelect.innerHTML = '<option value="">— Error —</option>';
+                    floorSelect.innerHTML = '<option value="">— @Html.Raw(Loc.Js("Error")) —</option>';
                 }
             });
 
@@ -221,7 +221,7 @@
                     aptSelect.disabled = false;
                 } catch (err) {
                     console.error(err);
-                    aptSelect.innerHTML = '<option value="">— Error —</option>';
+                    aptSelect.innerHTML = '<option value="">— @Html.Raw(Loc.Js("Error")) —</option>';
                 }
             });
         });

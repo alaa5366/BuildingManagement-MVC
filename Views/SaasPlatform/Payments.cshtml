@@ -1,12 +1,12 @@
-@model List<BuildingManagementMvc.Models.PlatformPaymentListItemVm>
-@{ ViewData["Title"] = "Payment review queue"; }
-<div class="d-flex justify-content-between align-items-center mb-3"><div><h2>Manual payment review</h2><p class="text-muted mb-0">Only platform SuperAdmins can approve or reject payments.</p></div><a asp-action="Index" class="btn btn-outline-secondary">SaaS platform</a></div>
+﻿@model List<BuildingManagementMvc.Models.PlatformPaymentListItemVm>
+@{ ViewData["Title"] = Loc.T("Platform_Payment_Review_Queue"); }
+<div class="d-flex justify-content-between align-items-center mb-3"><div><h2>@Loc.T("Platform_Manual_Payment_Review")</h2><p class="text-muted mb-0">@Loc.T("Platform_Only_SuperAdmins_Review")</p></div><a asp-action="Index" class="btn btn-outline-secondary">@Loc.T("SaaS_Platform")</a></div>
 @if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
 @if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
 <div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
-<thead><tr><th>Tenant</th><th>Submitted (UTC)</th><th>Amount</th><th>Cycle</th><th>Method</th><th>Reference</th><th></th></tr></thead><tbody>
-@if (Model.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">No payments are waiting for review.</td></tr> }
+<thead><tr><th>@Loc.T("Platform_Tenant")</th><th>@Loc.T("Billing_Submitted_UTC")</th><th>@Loc.T("Billing_Amount")</th><th>@Loc.T("Billing_Cycle_Short")</th><th>@Loc.T("Billing_Method")</th><th>@Loc.T("Billing_Reference")</th><th></th></tr></thead><tbody>
+@if (Model.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">@Loc.T("Platform_No_Payments_Review")</td></tr> }
 @foreach (var payment in Model) {
-<tr><td><strong>@payment.TenantName</strong><div class="small text-muted">@payment.TenantKey</div></td><td>@payment.SubmittedAtUtc.ToString("yyyy-MM-dd HH:mm")</td><td>@payment.CurrencyCode @payment.Amount.ToString("N2")</td><td>@payment.BillingCycle</td><td>@payment.Method</td><td>@(payment.ExternalReference ?? "—")</td><td><a asp-action="ReviewPayment" asp-route-id="@payment.PaymentId" class="btn btn-sm btn-primary">Review</a></td></tr>
+<tr><td><strong>@payment.TenantName</strong><div class="small text-muted">@payment.TenantKey</div></td><td>@payment.SubmittedAtUtc.ToString("yyyy-MM-dd HH:mm")</td><td>@payment.CurrencyCode @payment.Amount.ToString("N2")</td><td>@payment.BillingCycle</td><td>@payment.Method</td><td>@(payment.ExternalReference ?? "—")</td><td><a asp-action="ReviewPayment" asp-route-id="@payment.PaymentId" class="btn btn-sm btn-primary">@Loc.T("Platform_Review")</a></td></tr>
 }
 </tbody></table></div></div>

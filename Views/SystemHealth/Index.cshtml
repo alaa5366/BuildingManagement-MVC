@@ -1,6 +1,6 @@
-@model BuildingManagementMvc.Models.SystemHealthViewModel
+﻿@model BuildingManagementMvc.Models.SystemHealthViewModel
 @{
-    ViewData["Title"] = "System Health";
+    ViewData["Title"] = Loc.T("Application_System_Health");
     var isHealthy = Model.OverallStatus == "Healthy";
     var isDegraded = Model.OverallStatus == "Degraded";
 }
@@ -11,44 +11,44 @@
     <header class="log-hero">
         <div class="log-hero-copy">
             <div class="log-eyebrow"><i class="bi bi-heart-pulse"></i> OBSERVABILITY / HEALTH</div>
-            <h1>System Health</h1>
-            <p>Live readiness checks and application process status.</p>
-            <div class="log-hero-note"><i class="bi bi-shield-lock"></i><span>Administrative view · sanitized health data</span></div>
+            <h1>@Loc.T("Application_System_Health")</h1>
+            <p>@Loc.T("Live_Readiness_Process_Status")</p>
+            <div class="log-hero-note"><i class="bi bi-shield-lock"></i><span>@Loc.T("Administrative_Sanitized_Health")</span></div>
         </div>
         <div class="log-hero-total">
-            <span>Overall status</span>
+            <span>@Loc.T("Overall_Status")</span>
             <strong class="health-status-text @(isHealthy ? "health-healthy" : isDegraded ? "health-degraded" : "health-unhealthy")">@Model.OverallStatus</strong>
             <small>Checked @Model.CheckedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</small>
         </div>
     </header>
 
-    <nav class="observability-nav" aria-label="Observability sections">
-        <a asp-controller="ApplicationLogs" asp-action="Index"><i class="bi bi-terminal"></i><span>Application Logs</span><small>Runtime events</small></a>
+    <nav class="observability-nav" aria-label="@Loc.T("Observability_Sections")">
+        <a asp-controller="ApplicationLogs" asp-action="Index"><i class="bi bi-terminal"></i><span>Application Logs</span><small>@Loc.T("Runtime_Events")</small></a>
         @if (ViewBag.CanViewAuditTrail as bool? == true)
         {
-            <a asp-controller="AuditLog" asp-action="Index"><i class="bi bi-shield-check"></i><span>Audit Trail</span><small>Business activity</small></a>
+            <a asp-controller="AuditLog" asp-action="Index"><i class="bi bi-shield-check"></i><span>Audit Trail</span><small>@Loc.T("Business_Activity")</small></a>
         }
-        <a class="active" asp-controller="SystemHealth" asp-action="Index"><i class="bi bi-heart-pulse"></i><span>System Health</span><small>Readiness checks</small></a>
+        <a class="active" asp-controller="SystemHealth" asp-action="Index"><i class="bi bi-heart-pulse"></i><span>@Loc.T("Application_System_Health")</span><small>@Loc.T("Readiness_Checks")</small></a>
     </nav>
 
     <section class="log-metrics health-metrics">
-        <article class="log-metric-card metric-blue"><div class="log-metric-top"><span class="log-metric-icon"><i class="bi bi-stopwatch"></i></span><span class="log-metric-caption">Health check duration</span></div><strong>@Model.TotalDuration.TotalMilliseconds.ToString("N0") ms</strong><small>Latest check execution</small></article>
-        <article class="log-metric-card metric-teal"><div class="log-metric-top"><span class="log-metric-icon"><i class="bi bi-check2-circle"></i></span><span class="log-metric-caption">Healthy checks</span></div><strong>@Model.Checks.Count(x => x.Status == "Healthy")</strong><small>Registered checks passing</small></article>
-        <article class="log-metric-card metric-amber"><div class="log-metric-top"><span class="log-metric-icon"><i class="bi bi-exclamation-triangle"></i></span><span class="log-metric-caption">Degraded checks</span></div><strong>@Model.Checks.Count(x => x.Status == "Degraded")</strong><small>Checks reporting degradation</small></article>
-        <article class="log-metric-card metric-red"><div class="log-metric-top"><span class="log-metric-icon"><i class="bi bi-x-octagon"></i></span><span class="log-metric-caption">Unhealthy checks</span></div><strong>@Model.Checks.Count(x => x.Status == "Unhealthy")</strong><small>Checks requiring attention</small></article>
+        <article class="log-metric-card metric-blue"><div class="log-metric-top"><span class="log-metric-icon"><i class="bi bi-stopwatch"></i></span><span class="log-metric-caption">@Loc.T("Health_Check_Duration")</span></div><strong>@Model.TotalDuration.TotalMilliseconds.ToString("N0") ms</strong><small>@Loc.T("Latest_Check_Execution")</small></article>
+        <article class="log-metric-card metric-teal"><div class="log-metric-top"><span class="log-metric-icon"><i class="bi bi-check2-circle"></i></span><span class="log-metric-caption">@Loc.T("Healthy_Checks")</span></div><strong>@Model.Checks.Count(x => x.Status == "Healthy")</strong><small>@Loc.T("Registered_Checks_Passing")</small></article>
+        <article class="log-metric-card metric-amber"><div class="log-metric-top"><span class="log-metric-icon"><i class="bi bi-exclamation-triangle"></i></span><span class="log-metric-caption">@Loc.T("Degraded_Checks")</span></div><strong>@Model.Checks.Count(x => x.Status == "Degraded")</strong><small>@Loc.T("Degraded_Checks")</small></article>
+        <article class="log-metric-card metric-red"><div class="log-metric-top"><span class="log-metric-icon"><i class="bi bi-x-octagon"></i></span><span class="log-metric-caption">@Loc.T("Unhealthy_Checks")</span></div><strong>@Model.Checks.Count(x => x.Status == "Unhealthy")</strong><small>@Loc.T("Checks_Require_Attention")</small></article>
     </section>
 
     <section class="log-results-panel">
-        <div class="log-results-heading"><div><span class="log-section-kicker">READINESS</span><h2><i class="bi bi-activity"></i> Registered health checks</h2><p>Only check names, status, duration and tags are shown. Exception details are never exposed.</p></div>
-            <a asp-action="Index" class="btn btn-outline-primary btn-sm"><i class="bi bi-arrow-clockwise"></i> Refresh</a>
+        <div class="log-results-heading"><div><span class="log-section-kicker">READINESS</span><h2><i class="bi bi-activity"></i> @Loc.T("Registered_Health_Checks")</h2><p>@Loc.T("Health_Checks_Only_Safe_Data")</p></div>
+            <a asp-action="Index" class="btn btn-outline-primary btn-sm"><i class="bi bi-arrow-clockwise"></i> @Loc.T("Refresh")</a>
         </div>
         <div class="table-responsive log-table-wrap">
             <table class="table log-table align-middle mb-0">
-                <thead><tr><th>CHECK</th><th>STATUS</th><th>DURATION</th><th>TAGS</th></tr></thead>
+                <thead><tr><th>@Loc.T("Health_Check")</th><th>@Loc.T("Health_Status")</th><th>@Loc.T("Health_Duration")</th><th>@Loc.T("Health_Tags")</th></tr></thead>
                 <tbody>
                 @if (Model.Checks.Count == 0)
                 {
-                    <tr><td colspan="4"><div class="log-empty-state"><strong>No health checks are registered.</strong></div></td></tr>
+                    <tr><td colspan="4"><div class="log-empty-state"><strong>@Loc.T("No_Health_Checks_Registered")</strong></div></td></tr>
                 }
                 else
                 {
@@ -64,16 +64,16 @@
     </section>
 
     <section class="log-filter-panel health-process-panel">
-        <div class="log-section-heading"><div><span class="log-section-kicker">PROCESS</span><h2><i class="bi bi-cpu"></i> Application process</h2></div></div>
+        <div class="log-section-heading"><div><span class="log-section-kicker">PROCESS</span><h2><i class="bi bi-cpu"></i> @Loc.T("Application_Process")</h2></div></div>
         <div class="health-process-grid">
-            <div><small>Process started (UTC)</small><strong>@Model.ProcessStartedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</strong></div>
-            <div><small>Process uptime</small><strong>@((DateTimeOffset.UtcNow - Model.ProcessStartedAtUtc).ToString(@"d\.hh\:mm\:ss"))</strong></div>
-            <div><small>Last health check (UTC)</small><strong>@Model.CheckedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</strong></div>
-            <div><small>Working set</small><strong>@((Model.WorkingSetBytes / 1024d / 1024d).ToString("N1")) MB</strong></div>
-            <div><small>Private memory</small><strong>@((Model.PrivateMemoryBytes / 1024d / 1024d).ToString("N1")) MB</strong></div>
-            <div><small>Managed heap</small><strong>@((Model.ManagedMemoryBytes / 1024d / 1024d).ToString("N1")) MB</strong></div>
-            <div><small>Threads</small><strong>@Model.ThreadCount.ToString("N0")</strong></div>
-            <div><small>Handles</small><strong>@Model.HandleCount.ToString("N0")</strong></div>
+            <div><small>@Loc.T("Process_Started_UTC")</small><strong>@Model.ProcessStartedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</strong></div>
+            <div><small>@Loc.T("Process_Uptime")</small><strong>@((DateTimeOffset.UtcNow - Model.ProcessStartedAtUtc).ToString(@"d\.hh\:mm\:ss"))</strong></div>
+            <div><small>@Loc.T("Last_Health_Check_UTC")</small><strong>@Model.CheckedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</strong></div>
+            <div><small>@Loc.T("Working_Set")</small><strong>@((Model.WorkingSetBytes / 1024d / 1024d).ToString("N1")) MB</strong></div>
+            <div><small>@Loc.T("Private_Memory")</small><strong>@((Model.PrivateMemoryBytes / 1024d / 1024d).ToString("N1")) MB</strong></div>
+            <div><small>@Loc.T("Managed_Heap")</small><strong>@((Model.ManagedMemoryBytes / 1024d / 1024d).ToString("N1")) MB</strong></div>
+            <div><small>@Loc.T("Threads")</small><strong>@Model.ThreadCount.ToString("N0")</strong></div>
+            <div><small>@Loc.T("Handles")</small><strong>@Model.HandleCount.ToString("N0")</strong></div>
         </div>
     </section>
 </div>

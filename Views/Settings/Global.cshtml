@@ -42,16 +42,16 @@
         @* WhatsApp API *@
         <div class="card mb-3">
             <div class="card-header bg-success text-white">
-                <strong>💬 WhatsApp API</strong>
+                <strong>@Loc.T("Settings_Whatsapp_Api_Integration")</strong>
             </div>
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label">API Token</label>
+                        <label class="form-label">@Loc.T("Settings_Api_Token")</label>
                         <input name="WhatsappApiToken" value="@Model.WhatsappApiToken" class="form-control" dir="ltr" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">Phone ID</label>
+                        <label class="form-label">@Loc.T("Settings_Phone_Id")</label>
                         <input name="WhatsappPhoneId" value="@Model.WhatsappPhoneId" class="form-control" dir="ltr" />
                     </div>
                 </div>
@@ -61,16 +61,16 @@
         @* Cloudinary *@
         <div class="card mb-3">
             <div class="card-header bg-info text-dark">
-                <strong>☁️ Cloudinary</strong>
+                <strong>@Loc.T("Settings_Cloudinary_Integration")</strong>
             </div>
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label">Cloud Name</label>
+                        <label class="form-label">@Loc.T("Settings_Cloud_Name")</label>
                         <input name="CloudinaryCloudName" value="@Model.CloudinaryCloudName" class="form-control" dir="ltr" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">API Key</label>
+                        <label class="form-label">@Loc.T("Settings_Api_Key")</label>
                         <input name="CloudinaryApiKey" value="@Model.CloudinaryApiKey" class="form-control" dir="ltr" />
                     </div>
                 </div>
@@ -80,7 +80,7 @@
         @* Feature Flags *@
         <div class="card mb-3">
             <div class="card-header bg-warning">
-                <strong>🚩 Feature Flags</strong>
+                <strong>@Loc.T("Settings_Feature_Flags")</strong>
             </div>
             <div class="card-body">
                 <div class="row g-3">
@@ -120,7 +120,7 @@
                                    class="form-check-input" id="flagQr"
                             @(Model.FeatureFlags.EnableQrAccess ? "checked" : "") />
                             <label class="form-check-label" for="flagQr">
-                                QR Access
+                                @Loc.T("Settings_Qr_Access")
                             </label>
                         </div>
                     </div>

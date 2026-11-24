@@ -1,18 +1,18 @@
-@model BuildingManagementMvc.Models.PlatformPaymentReviewVm
-@{ ViewData["Title"] = "Review manual payment"; }
-<div class="mb-3"><a asp-action="Payments" class="text-decoration-none">← Payment review queue</a><h2 class="mt-2">Review payment</h2></div>
-<div class="card shadow-sm mb-3"><div class="card-header fw-semibold">Payment details</div><div class="card-body"><dl class="row mb-0">
-<dt class="col-sm-3">Tenant</dt><dd class="col-sm-9">@Model.TenantName (@Model.TenantKey)</dd>
-<dt class="col-sm-3">Amount</dt><dd class="col-sm-9">@Model.CurrencyCode @Model.Amount.ToString("N2")</dd>
-<dt class="col-sm-3">Billing cycle</dt><dd class="col-sm-9">@Model.BillingCycle</dd>
-<dt class="col-sm-3">Method</dt><dd class="col-sm-9">@Model.Method</dd>
-<dt class="col-sm-3">External reference</dt><dd class="col-sm-9">@(Model.ExternalReference ?? "—")</dd>
-<dt class="col-sm-3">Submitted (UTC)</dt><dd class="col-sm-9">@Model.SubmittedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</dd>
-<dt class="col-sm-3">Proof</dt><dd class="col-sm-9">@if (Model.PaymentProofId.HasValue) { <a asp-action="DownloadPaymentProof" asp-route-id="@Model.PaymentProofId" class="btn btn-sm btn-outline-primary">Download private proof</a> } else { <span class="text-danger">No proof attached</span> }</dd>
+﻿@model BuildingManagementMvc.Models.PlatformPaymentReviewVm
+@{ ViewData["Title"] = Loc.T("Platform_Review_Manual_Payment"); }
+<div class="mb-3"><a asp-action="Payments" class="text-decoration-none">← Payment review queue</a><h2 class="mt-2">@Loc.T("Platform_Review_Payment")</h2></div>
+<div class="card shadow-sm mb-3"><div class="card-header fw-semibold">@Loc.T("Platform_Payment_Details")</div><div class="card-body"><dl class="row mb-0">
+<dt class="col-sm-3">@Loc.T("Platform_Tenant")</dt><dd class="col-sm-9">@Model.TenantName (@Model.TenantKey)</dd>
+<dt class="col-sm-3">@Loc.T("Billing_Amount")</dt><dd class="col-sm-9">@Model.CurrencyCode @Model.Amount.ToString("N2")</dd>
+<dt class="col-sm-3">@Loc.T("Billing_Cycle")</dt><dd class="col-sm-9">@Model.BillingCycle</dd>
+<dt class="col-sm-3">@Loc.T("Billing_Method")</dt><dd class="col-sm-9">@Model.Method</dd>
+<dt class="col-sm-3">@Loc.T("Platform_External_Reference")</dt><dd class="col-sm-9">@(Model.ExternalReference ?? "—")</dd>
+<dt class="col-sm-3">@Loc.T("Billing_Submitted_UTC")</dt><dd class="col-sm-9">@Model.SubmittedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</dd>
+<dt class="col-sm-3">@Loc.T("Platform_Proof")</dt><dd class="col-sm-9">@if (Model.PaymentProofId.HasValue) { <a asp-action="DownloadPaymentProof" asp-route-id="@Model.PaymentProofId" class="btn btn-sm btn-outline-primary">@Loc.T("Platform_Download_Private_Proof")</a> } else { <span class="text-danger">@Loc.T("Platform_No_Proof_Attached")</span> }</dd>
 </dl></div></div>
-<div class="alert alert-warning">Approval activates or renews the subscription and license in the same database transaction. Rejection records the decision and leaves both unchanged. Verify the proof and amount before approving.</div>
+<div class="alert alert-warning">@Loc.T("Platform_Approval_Atomic_Explanation")</div>
 <form asp-action="ReviewPayment" method="post">
 <input type="hidden" name="id" value="@Model.PaymentId" />
-<div class="mb-3"><label asp-for="ReviewNotes" class="form-label">Review notes (optional)</label><textarea asp-for="ReviewNotes" class="form-control" rows="3" maxlength="1000"></textarea><span asp-validation-for="ReviewNotes" class="text-danger"></span></div>
-<div class="d-flex flex-wrap gap-2"><button type="submit" name="approve" value="true" class="btn btn-success">Approve and activate / renew</button><button type="submit" name="approve" value="false" class="btn btn-danger">Reject payment</button><a asp-action="Payments" class="btn btn-outline-secondary">Cancel</a></div>
+<div class="mb-3"><label asp-for="ReviewNotes" class="form-label">@Loc.T("Platform_Review_Notes_Optional")</label><textarea asp-for="ReviewNotes" class="form-control" rows="3" maxlength="1000"></textarea><span asp-validation-for="ReviewNotes" class="text-danger"></span></div>
+<div class="d-flex flex-wrap gap-2"><button type="submit" name="approve" value="true" class="btn btn-success">@Loc.T("Platform_Approve_Activate_Renew")</button><button type="submit" name="approve" value="false" class="btn btn-danger">@Loc.T("Platform_Reject_Payment")</button><a asp-action="Payments" class="btn btn-outline-secondary">@Loc.T("Platform_Cancel")</a></div>
 </form>

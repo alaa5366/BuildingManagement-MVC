@@ -35,6 +35,8 @@ public sealed class TenantMembershipManagementService
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
+            await AcquireTenantMembershipLockAsync(db, tenantId, cancellationToken);
+
             if (!await IsPlatformSuperAdminAsync(db, actorAccountId, cancellationToken))
                 return new(false, null, "PlatformSuperAdminRequired");
 
@@ -128,10 +130,21 @@ public sealed class TenantMembershipManagementService
         CancellationToken cancellationToken = default)
     {
         if (!Enum.IsDefined(newRole)) return new(false, null, "InvalidMembershipRole");
+        Guid? targetTenantId;
+        await using (var lookupDb = await _dbFactory.CreateDbContextAsync(cancellationToken))
+        {
+            targetTenantId = await lookupDb.TenantMemberships.AsNoTracking()
+                .Where(item => item.MembershipId == membershipId)
+                .Select(item => (Guid?)item.TenantId)
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+        if (!targetTenantId.HasValue) return new(false, null, "MembershipNotFound");
+
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
+            await AcquireTenantMembershipLockAsync(db, targetTenantId.Value, cancellationToken);
             if (!await IsPlatformSuperAdminAsync(db, actorAccountId, cancellationToken))
                 return new(false, null, "PlatformSuperAdminRequired");
 
@@ -175,10 +188,21 @@ public sealed class TenantMembershipManagementService
         if (status is not (TenantMembershipStatus.Suspended or TenantMembershipStatus.Revoked))
             return new(false, null, "InvalidMembershipStatus");
 
+        Guid? targetTenantId;
+        await using (var lookupDb = await _dbFactory.CreateDbContextAsync(cancellationToken))
+        {
+            targetTenantId = await lookupDb.TenantMemberships.AsNoTracking()
+                .Where(item => item.MembershipId == membershipId)
+                .Select(item => (Guid?)item.TenantId)
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+        if (!targetTenantId.HasValue) return new(false, null, "MembershipNotFound");
+
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         try
         {
+            await AcquireTenantMembershipLockAsync(db, targetTenantId.Value, cancellationToken);
             if (!await IsPlatformSuperAdminAsync(db, actorAccountId, cancellationToken))
                 return new(false, null, "PlatformSuperAdminRequired");
 
@@ -214,6 +238,16 @@ public sealed class TenantMembershipManagementService
         }
     }
 
+    private static async Task AcquireTenantMembershipLockAsync(
+        AppDbContext db, Guid tenantId, CancellationToken cancellationToken)
+    {
+                if (!db.Database.IsSqlServer()) return;
+
+var resource = $"BuildingManagement:TenantMembership:{tenantId:N}";
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"DECLARE @lockResult int; EXEC @lockResult = sys.sp_getapplock @Resource = {resource}, @LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = 15000; IF @lockResult < 0 THROW 51000, N'Unable to acquire tenant membership lock.', 1;",
+            cancellationToken);
+    }
     private static async Task<bool> IsPlatformSuperAdminAsync(
         AppDbContext db, Guid actorAccountId, CancellationToken cancellationToken)
     {

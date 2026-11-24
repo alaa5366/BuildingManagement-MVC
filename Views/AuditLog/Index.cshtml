@@ -33,10 +33,10 @@
 <div class="container-fluid log-center audit-log-page kibana-audit">
     <header class="log-hero">
         <div class="log-hero-copy">
-            <div class="log-eyebrow"><i class="bi bi-shield-check"></i> OBSERVABILITY / AUDIT</div>
+            <div class="log-eyebrow"><i class="bi bi-shield-check"></i> @Loc.T("Observability_Sections")</div>
             <h1>@Loc.T("Log_2")</h1>
             <p>@(role == "superadmin" ? Loc.T("All_Records") : role == "admin" ? Loc.T("My_Building_S_Log") : Loc.T("My_Apartment_S_Log"))</p>
-            <div class="log-hero-note"><i class="bi bi-lock"></i><span>Role-scoped, read-only audit events</span></div>
+            <div class="log-hero-note"><i class="bi bi-lock"></i><span>@Loc.T("Audit_Role_Scoped_Read_Only")</span></div>
         </div>
         <div class="log-hero-total">
             <span>@Loc.T("Log_Total_Matching")</span>
@@ -48,20 +48,20 @@
     <nav class="observability-nav" aria-label="Observability sections">
         @if (User.HasClaim("perm", "system.logs.view"))
         {
-            <a asp-controller="ApplicationLogs" asp-action="Index"><i class="bi bi-terminal"></i><span>Application Logs</span><small>Runtime events</small></a>
+            <a asp-controller="ApplicationLogs" asp-action="Index"><i class="bi bi-terminal"></i><span>@Loc.T("Application_Logs")</span><small>@Loc.T("Runtime_Events")</small></a>
         }
-        <a class="active" asp-controller="AuditLog" asp-action="Index"><i class="bi bi-shield-check"></i><span>Audit Trail</span><small>Business activity</small></a>
+        <a class="active" asp-controller="AuditLog" asp-action="Index"><i class="bi bi-shield-check"></i><span>@Loc.T("Audit_Trail")</span><small>@Loc.T("Business_Activity")</small></a>
         @if (User.HasClaim("perm", "system.health.view"))
         {
-            <a asp-controller="SystemHealth" asp-action="Index"><i class="bi bi-heart-pulse"></i><span>System Health</span><small>Readiness checks</small></a>
+            <a asp-controller="SystemHealth" asp-action="Index"><i class="bi bi-heart-pulse"></i><span>@Loc.T("Application_System_Health")</span><small>@Loc.T("Readiness_Checks")</small></a>
         }
     </nav>
 
     <section class="log-metrics audit-kpi-grid" aria-label="Audit event levels">
-        <article class="log-metric-card metric-blue"><div class="log-metric-top"><span class="log-metric-icon"><i class="bi bi-activity"></i></span><span class="log-metric-caption">Matching events</span></div><strong>@Model.TotalItems.ToString("N0")</strong><small>All filtered records</small></article>
-        <article class="log-metric-card metric-teal"><div class="log-metric-top"><span class="log-metric-icon"><i class="bi bi-info-circle"></i></span><span class="log-metric-caption">@Loc.T("Info")</span></div><strong>@infoCount</strong><small>Visible page only</small></article>
-        <article class="log-metric-card metric-amber"><div class="log-metric-top"><span class="log-metric-icon"><i class="bi bi-exclamation-triangle"></i></span><span class="log-metric-caption">@Loc.T("Warning")</span></div><strong>@warningCount</strong><small>Visible page only</small></article>
-        <article class="log-metric-card metric-red"><div class="log-metric-top"><span class="log-metric-icon"><i class="bi bi-exclamation-octagon"></i></span><span class="log-metric-caption">Errors / Critical</span></div><strong>@(errorCount + criticalCount)</strong><small>@errorCount errors · @criticalCount critical</small></article>
+        <article class="log-metric-card metric-blue"><div class="log-metric-top"><span class="log-metric-icon"><i class="bi bi-activity"></i></span><span class="log-metric-caption">@Loc.T("Matching_Events")</span></div><strong>@Model.TotalItems.ToString("N0")</strong><small>@Loc.T("All_Filtered_Records")</small></article>
+        <article class="log-metric-card metric-teal"><div class="log-metric-top"><span class="log-metric-icon"><i class="bi bi-info-circle"></i></span><span class="log-metric-caption">@Loc.T("Info")</span></div><strong>@infoCount</strong><small>@Loc.T("Visible_Page_Only")</small></article>
+        <article class="log-metric-card metric-amber"><div class="log-metric-top"><span class="log-metric-icon"><i class="bi bi-exclamation-triangle"></i></span><span class="log-metric-caption">@Loc.T("Warning")</span></div><strong>@warningCount</strong><small>@Loc.T("Visible_Page_Only")</small></article>
+        <article class="log-metric-card metric-red"><div class="log-metric-top"><span class="log-metric-icon"><i class="bi bi-exclamation-octagon"></i></span><span class="log-metric-caption">@Loc.T("Errors_Critical")</span></div><strong>@(errorCount + criticalCount)</strong><small>@errorCount errors · @criticalCount critical</small></article>
     </section>
 
     <section class="log-filter-panel audit-kibana-filter">
@@ -70,9 +70,9 @@
             <a asp-controller="AuditLog" asp-action="Index" class="log-reset-link"><i class="bi bi-arrow-counterclockwise"></i> @Loc.T("Reset")</a>
         </div>
         <div class="observability-time-presets" aria-label="Quick time ranges">
-            <span><i class="bi bi-clock-history"></i> Time range</span>
-            <a asp-action="Index" asp-route-from="@DateTime.UtcNow.AddDays(-7).ToString("yyyy-MM-dd")" asp-route-to="@DateTime.UtcNow.ToString("yyyy-MM-dd")" asp-route-buildingId="@ViewBag.SelectedBuildingId" asp-route-apartmentId="@ViewBag.SelectedApartmentId" asp-route-userId="@ViewBag.SelectedUserId" asp-route-actionFilter="@ViewBag.SelectedAction" asp-route-severity="@ViewBag.SelectedSeverity" asp-route-pageSize="@Model.PageSize">Last 7 days</a>
-            <a asp-action="Index" asp-route-from="@DateTime.UtcNow.AddDays(-30).ToString("yyyy-MM-dd")" asp-route-to="@DateTime.UtcNow.ToString("yyyy-MM-dd")" asp-route-buildingId="@ViewBag.SelectedBuildingId" asp-route-apartmentId="@ViewBag.SelectedApartmentId" asp-route-userId="@ViewBag.SelectedUserId" asp-route-actionFilter="@ViewBag.SelectedAction" asp-route-severity="@ViewBag.SelectedSeverity" asp-route-pageSize="@Model.PageSize">Last 30 days</a>
+            <span><i class="bi bi-clock-history"></i> @Loc.T("Time_Range")</span>
+            <a asp-action="Index" asp-route-from="@DateTime.UtcNow.AddDays(-7).ToString("yyyy-MM-dd")" asp-route-to="@DateTime.UtcNow.ToString("yyyy-MM-dd")" asp-route-buildingId="@ViewBag.SelectedBuildingId" asp-route-apartmentId="@ViewBag.SelectedApartmentId" asp-route-userId="@ViewBag.SelectedUserId" asp-route-actionFilter="@ViewBag.SelectedAction" asp-route-severity="@ViewBag.SelectedSeverity" asp-route-pageSize="@Model.PageSize">@Loc.T("Last_7_Days")</a>
+            <a asp-action="Index" asp-route-from="@DateTime.UtcNow.AddDays(-30).ToString("yyyy-MM-dd")" asp-route-to="@DateTime.UtcNow.ToString("yyyy-MM-dd")" asp-route-buildingId="@ViewBag.SelectedBuildingId" asp-route-apartmentId="@ViewBag.SelectedApartmentId" asp-route-userId="@ViewBag.SelectedUserId" asp-route-actionFilter="@ViewBag.SelectedAction" asp-route-severity="@ViewBag.SelectedSeverity" asp-route-pageSize="@Model.PageSize">@Loc.T("Last_30_Days")</a>
         </div>
         <form method="get" asp-controller="AuditLog" asp-action="Index" class="audit-kibana-filter-grid">
             @if (canFilterBuilding && buildings.Count > 0)
@@ -80,7 +80,7 @@
                 <div><label class="form-label">@Loc.T("Building")</label><select name="buildingId" class="form-select"><option value="">@Loc.T("All_Buildings")</option>@foreach (var b in buildings){<option value="@b.Id" selected="@(ViewBag.SelectedBuildingId == b.Id)">@b.Name (@b.BuildingNumber)</option>}</select></div>
             }
             <div><label class="form-label">@Loc.T("Action")</label><select name="actionFilter" class="form-select"><option value="">@Loc.T("All")</option>@foreach (var action in knownActions){<option value="@action" selected="@(ViewBag.SelectedAction == action)">@BuildingManagementMvc.Services.AuditLogQueryService.LabelAr(action)</option>}</select></div>
-            <div><label class="form-label">Correlation ID</label><input name="correlationId" value="@ViewBag.SelectedCorrelationId" class="form-control" maxlength="100" autocomplete="off" placeholder="Trace / correlation ID" /></div>
+            <div><label class="form-label">@Loc.T("Correlation_ID")</label><input name="correlationId" value="@ViewBag.SelectedCorrelationId" class="form-control" maxlength="100" autocomplete="off" placeholder="@Loc.T("Trace_Correlation_ID")" /></div>
             <div><label class="form-label">@Loc.T("Severity")</label><select name="severity" class="form-select"><option value="">@Loc.T("All")</option><option value="info" selected="@(ViewBag.SelectedSeverity == "info")">@Loc.T("Info")</option><option value="warning" selected="@(ViewBag.SelectedSeverity == "warning")">@Loc.T("Warning")</option><option value="error" selected="@(ViewBag.SelectedSeverity == "error")">@Loc.T("Error")</option><option value="critical" selected="@(ViewBag.SelectedSeverity == "critical")">@Loc.T("Critical")</option></select></div>
             @if (canFilterApartment){<div><label class="form-label">@Loc.T("Apartment")</label><input name="apartmentId" value="@ViewBag.SelectedApartmentId" class="form-control" placeholder="@Loc.T("Optional")" /></div>}
             @if (canFilterUser){<div><label class="form-label">@Loc.T("User")</label><input name="userId" value="@ViewBag.SelectedUserId" class="form-control" maxlength="160" autocomplete="off" /></div>}
@@ -93,7 +93,7 @@
 
     <section class="log-results-panel audit-kibana-results">
         <div class="log-results-heading d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <div><span class="log-section-kicker">EVENT STREAM</span><h2 class="h5 mb-0">@Loc.T("Log_2")</h2><p>Immutable business events · newest first</p></div>
+            <div><span class="log-section-kicker">@Loc.T("Event_Stream")</span><h2 class="h5 mb-0">@Loc.T("Log_2")</h2><p>@Loc.T("Immutable_Business_Events")</p></div>
             <a asp-action="ExportCsv" asp-route-buildingId="@ViewBag.SelectedBuildingId" asp-route-apartmentId="@ViewBag.SelectedApartmentId" asp-route-userId="@ViewBag.SelectedUserId" asp-route-actionFilter="@ViewBag.SelectedAction" asp-route-severity="@ViewBag.SelectedSeverity" asp-route-correlationId="@ViewBag.SelectedCorrelationId" asp-route-from="@ViewBag.From" asp-route-to="@ViewBag.To" class="btn btn-outline-success btn-sm"><i class="bi bi-download"></i> @Loc.T("Export_CSV")</a>
         </div>
         <div class="log-level-summary">
@@ -105,11 +105,11 @@
         </div>
         <div class="table-responsive log-table-wrap">
             <table class="table log-table align-middle mb-0 audit-kibana-table">
-                <thead><tr><th>TIME</th><th>SEVERITY</th><th>EVENT / ACTION</th><th>ACTOR</th><th>SCOPE</th><th>CORRELATION</th><th>DETAILS</th></tr></thead>
+                <thead><tr><th>@Loc.T("Audit_Time")</th><th>@Loc.T("Audit_Severity")</th><th>@Loc.T("Audit_Event_Action")</th><th>@Loc.T("Audit_Actor")</th><th>@Loc.T("Audit_Scope")</th><th>@Loc.T("Audit_Correlation")</th><th>@Loc.T("Audit_Details")</th></tr></thead>
                 <tbody>
                 @if (Model.Items.Count == 0)
                 {
-                    <tr><td colspan="7"><div class="log-empty-state"><span class="log-empty-icon"><i class="bi bi-search"></i></span><strong>@Loc.T("No_Records_Match_The_Filters")</strong><p>Adjust the filters to discover audit events.</p></div></td></tr>
+                    <tr><td colspan="7"><div class="log-empty-state"><span class="log-empty-icon"><i class="bi bi-search"></i></span><strong>@Loc.T("No_Records_Match_The_Filters")</strong><p>@Loc.T("Adjust_Filters_Discover_Audit")</p></div></td></tr>
                 }
                 else
                 {
@@ -118,15 +118,15 @@
                         var severityClass = e.Severity switch { "critical" => "log-level-fatal", "error" => "log-level-error", "warning" => "log-level-warning", "info" => "log-level-information", _ => "log-level-muted" };
                         var severityIcon = e.Severity switch { "critical" or "error" => "bi-exclamation-octagon-fill", "warning" => "bi-exclamation-triangle-fill", _ => "bi-info-circle-fill" };
                         <tr>
-                            <td class="log-time-cell"><span>@e.EffectiveDate.ToLocalTime().ToString("yyyy-MM-dd")</span><strong>@e.EffectiveDate.ToLocalTime().ToString("HH:mm:ss.fff")</strong><small>LOCAL</small></td>
+                            <td class="log-time-cell"><span>@e.EffectiveDate.ToLocalTime().ToString("yyyy-MM-dd")</span><strong>@e.EffectiveDate.ToLocalTime().ToString("HH:mm:ss.fff")</strong><small>@Loc.T("Audit_Time_Local")</small></td>
                             <td><span class="log-level-badge @severityClass"><i class="bi @severityIcon"></i>@BuildingManagementMvc.Services.AuditLogQueryService.SeverityLabelAr(e.Severity)</span></td>
                             <td class="log-message-cell"><a asp-action="Index" asp-route-actionFilter="@e.Action" asp-route-severity="@ViewBag.SelectedSeverity" asp-route-buildingId="@ViewBag.SelectedBuildingId" asp-route-apartmentId="@ViewBag.SelectedApartmentId" asp-route-userId="@ViewBag.SelectedUserId" asp-route-from="@ViewBag.From" asp-route-to="@ViewBag.To" class="audit-event-filter"><strong>@BuildingManagementMvc.Services.AuditLogQueryService.LabelAr(e.Action)</strong><small class="d-block text-muted"><code>@e.Action</code></small></a></td>
                             <td class="audit-actor-cell"><span>@(e.UserId ?? "—")</span>@if(!string.IsNullOrWhiteSpace(e.UserRole)){<small>@e.UserRole</small>}</td>
                             <td class="audit-scope-cell"><span>@(e.BuildingId ?? "—")</span><small>@(e.ApartmentId ?? "—")</small></td>
-                            <td class="audit-correlation-cell">@if(!string.IsNullOrWhiteSpace(e.CorrelationId)){<a asp-action="Index" asp-route-correlationId="@e.CorrelationId" title="Filter by correlation ID"><code>@e.CorrelationId</code></a>}else{<span class="text-muted">—</span>}</td>
+                            <td class="audit-correlation-cell">@if(!string.IsNullOrWhiteSpace(e.CorrelationId)){<a asp-action="Index" asp-route-correlationId="@e.CorrelationId" title="@Loc.T("Filter_By_Correlation_ID")"><code>@e.CorrelationId</code></a>}else{<span class="text-muted">—</span>}</td>
                             <td>                            @if (e.Metadata != null && e.Metadata.TryGetValue("hasReceipt", out var hasReceiptValue) && bool.TryParse(hasReceiptValue?.ToString(), out var hasReceipt) && hasReceipt)
                             {
-                                <span class="badge bg-secondary">Receipt attached</span>
+                                <span class="badge bg-secondary">@Loc.T("Receipt_Attached")</span>
                             }@if (e.Metadata != null && e.Metadata.Count > 0)
                                 {
                                     <details class="log-event-details">

@@ -209,3 +209,19 @@ New receipt uploads and in-app delivery are now protected by authenticated Cloud
 - Tests cover the resident apartment boundary, admin building boundary, invalid asset-folder ownership and receipt URL suppression. Full test suite passed: 803/803; application build passed with 0 warnings and 0 errors.
 - **Legacy asset caveat:** previously uploaded assets remain Cloudinary `upload` delivery assets unless separately migrated at Cloudinary. The application no longer emits their direct CDN URLs in wallet/audit views and serves them through the authorization-checked proxy, but an old URL copied before this change may still work until that asset is changed to authenticated delivery or otherwise revoked. Do not claim legacy CDN revocation is complete.
 - No Cloudinary asset mutation, database migration, QA database update, production-host change or data deletion was performed. A controlled migration of existing Cloudinary assets and verification of old URL revocation remains a separate deployment task.
+
+
+## SQL Server cross-instance concurrency follow-up — 2026-11-24
+
+A real SQL Server race test exposed a deadlock when two independent application scopes attempted to add the final tenant seats concurrently. Serializable isolation and the existing membership indexes prevented an over-limit commit, but could elect one transaction as a deadlock victim and surface an exception to the caller.
+
+`TenantMembershipManagementService` now acquires a transaction-owned SQL Server application lock scoped to the tenant (`BuildingManagement:TenantMembership:{TenantId}`) before evaluating or changing membership state. The same lock is used by add/reactivate, role update and status update operations so seat counts and last-active-owner invariants serialize across application instances. The lock is released automatically when the transaction commits or rolls back. Non-SQL Server test providers skip the SQL-specific lock and retain their provider transaction behavior.
+
+The SQL Server integration suite now includes:
+- Concurrent additions from independent service instances at `MaxUsers=2`; exactly one addition succeeds and active membership count remains two.
+- Concurrent pending-payment inserts from independent context factories; the unique pending-payment index allows exactly one row for a subscription.
+- Existing backup/restore round trip, restore rollback, rowversion stale-write rejection and cross-tenant building-claim rejection.
+
+Latest SQL Server integration result: 6/6 passed on each approved local QA database (18/18 total). The suite uses unique fixtures and cleanup; no migrations were applied. Full solution tests remain 809/809 passing.
+
+This closes the previously documented SQL Server membership seat-race gap and adds direct evidence for independent-context payment idempotency. It does not yet prove concurrent approval/rejection races against two live web processes or distributed coordination for other building-scoped operations.

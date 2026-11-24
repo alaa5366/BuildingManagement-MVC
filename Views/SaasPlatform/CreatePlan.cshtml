@@ -1,22 +1,22 @@
 ﻿@model BuildingManagementMvc.Models.SaasPlanEditorVm
-@{ ViewData["Title"] = "Create subscription plan version"; }
-<div class="mb-3"><a asp-action="Plans" class="text-decoration-none">← Subscription plans</a><h2 class="mt-2">Create subscription plan version</h2><p class="text-muted">This creates a separate plan version for future subscriptions. Existing subscriptions keep their current plan and price snapshot.</p></div>
+@{ ViewData["Title"] = Loc.T("Platform_Create_Plan_Version"); }
+<div class="mb-3"><a asp-action="Plans" class="text-decoration-none">← Subscription plans</a><h2 class="mt-2">@Loc.T("Platform_Create_Plan_Version")</h2><p class="text-muted">@Loc.T("Platform_Create_Plan_Version_Description")</p></div>
 <div class="card shadow-sm"><div class="card-body">
 <form asp-action="CreatePlan" method="post">
 <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 <div class="row g-3">
-<div class="col-md-4"><label asp-for="Code" class="form-label">Plan code</label><input asp-for="Code" class="form-control" placeholder="STARTER" /><span asp-validation-for="Code" class="text-danger"></span></div>
-<div class="col-md-8"><label asp-for="Name" class="form-label">Display name</label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger"></span></div>
-<div class="col-md-4"><label asp-for="CurrencyCode" class="form-label">Currency (ISO 4217)</label><input asp-for="CurrencyCode" class="form-control" /><span asp-validation-for="CurrencyCode" class="text-danger"></span></div>
-<div class="col-md-4"><label asp-for="MonthlyPrice" class="form-label">Monthly price</label><input asp-for="MonthlyPrice" class="form-control" type="number" min="0" step="0.01" /><span asp-validation-for="MonthlyPrice" class="text-danger"></span></div>
-<div class="col-md-4"><label asp-for="AnnualPrice" class="form-label">Annual price</label><input asp-for="AnnualPrice" class="form-control" type="number" min="0" step="0.01" /><span asp-validation-for="AnnualPrice" class="text-danger"></span></div>
-<div class="col-md-4"><label asp-for="MaxBuildings" class="form-label">Maximum buildings (blank = unlimited)</label><input asp-for="MaxBuildings" class="form-control" type="number" min="1" /></div>
-<div class="col-md-4"><label asp-for="MaxUsers" class="form-label">Maximum users (blank = unlimited)</label><input asp-for="MaxUsers" class="form-control" type="number" min="1" /></div>
-<div class="col-md-4"><label asp-for="SortOrder" class="form-label">Display order</label><input asp-for="SortOrder" class="form-control" type="number" min="0" /></div>
+<div class="col-md-4"><label asp-for="Code" class="form-label">@Loc.T("Platform_Plan_Code")</label><input asp-for="Code" class="form-control" placeholder="STARTER" /><span asp-validation-for="Code" class="text-danger"></span></div>
+<div class="col-md-8"><label asp-for="Name" class="form-label">@Loc.T("Platform_Display_Name")</label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger"></span></div>
+<div class="col-md-4"><label asp-for="CurrencyCode" class="form-label">@Loc.T("Platform_Currency_ISO")</label><input asp-for="CurrencyCode" class="form-control" /><span asp-validation-for="CurrencyCode" class="text-danger"></span></div>
+<div class="col-md-4"><label asp-for="MonthlyPrice" class="form-label">@Loc.T("Platform_Monthly_Price")</label><input asp-for="MonthlyPrice" class="form-control" type="number" min="0" step="0.01" /><span asp-validation-for="MonthlyPrice" class="text-danger"></span></div>
+<div class="col-md-4"><label asp-for="AnnualPrice" class="form-label">@Loc.T("Platform_Annual_Price")</label><input asp-for="AnnualPrice" class="form-control" type="number" min="0" step="0.01" /><span asp-validation-for="AnnualPrice" class="text-danger"></span></div>
+<div class="col-md-4"><label asp-for="MaxBuildings" class="form-label">@Loc.T("Platform_Max_Buildings")</label><input asp-for="MaxBuildings" class="form-control" type="number" min="1" /></div>
+<div class="col-md-4"><label asp-for="MaxUsers" class="form-label">@Loc.T("Platform_Max_Users")</label><input asp-for="MaxUsers" class="form-control" type="number" min="1" /></div>
+<div class="col-md-4"><label asp-for="SortOrder" class="form-label">@Loc.T("Platform_Display_Order")</label><input asp-for="SortOrder" class="form-control" type="number" min="0" /></div>
 </div>
 <hr class="my-4" />
-<h5>Included features</h5>
-<p class="text-muted small">Feature grants are stored with the plan. Features not selected are not included.</p>
+<h5>@Loc.T("Platform_Included_Features")</h5>
+<p class="text-muted small">@Loc.T("Platform_Feature_Grants_Description")</p>
 <div class="row g-3">
 @for (var i = 0; i < Model.Features.Count; i++)
 {
@@ -31,7 +31,7 @@
         </div>
     </div>
 }
-</div><div class="alert alert-info mt-3 mb-3">No default pricing is assumed. Enter the commercial prices approved by the platform owner.</div>
-<div class="d-flex gap-2"><button type="submit" class="btn btn-brand">Save new plan version</button><a asp-action="Plans" class="btn btn-outline-secondary">Cancel</a></div>
+</div><div class="alert alert-info mt-3 mb-3">@Loc.T("Platform_No_Default_Pricing")</div>
+<div class="d-flex gap-2"><button type="submit" class="btn btn-brand">@Loc.T("Platform_Save_New_Plan")</button><a asp-action="Plans" class="btn btn-outline-secondary">@Loc.T("Platform_Cancel")</a></div>
 </form></div></div>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace BuildingManagement.SqlServerIntegration;
@@ -145,6 +146,282 @@ public sealed class SqlServerTenantIsolationIntegrationTests
             if (building is not null) cleanup.Buildings.Remove(building);
             var tenant = await cleanup.Tenants.SingleOrDefaultAsync(item => item.TenantId == owningTenantId);
             if (tenant is not null) cleanup.Tenants.Remove(tenant);
+            await cleanup.SaveChangesAsync();
+        }
+    }
+    [SqlServerFact]
+    public async Task SqlServer_independent_contexts_allow_only_one_pending_payment_per_subscription()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("BM_SQLSERVER_TEST_CONNECTION");
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("Set BM_SQLSERVER_TEST_CONNECTION to an approved local QA database.");
+
+        // Separate factories model independent application scopes/instances.
+        var firstFactory = new SqlServerContextFactory(connectionString);
+        var secondFactory = new SqlServerContextFactory(connectionString);
+        var tenantId = Guid.NewGuid();
+        var planId = Guid.NewGuid();
+        var subscriptionId = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+
+        try
+        {
+            await using (var seed = await firstFactory.CreateDbContextAsync())
+            {
+                seed.Tenants.Add(new TenantEntity
+                {
+                    TenantId = tenantId,
+                    TenantKey = "QA-PAY-" + Guid.NewGuid().ToString("N")[..12],
+                    Name = "Concurrent payment fixture",
+                    Status = TenantStatus.Active,
+                    CreatedAtUtc = now
+                });
+                seed.SubscriptionPlans.Add(new SubscriptionPlanEntity
+                {
+                    PlanId = planId,
+                    Code = "QA-" + Guid.NewGuid().ToString("N")[..12],
+                    Name = "Concurrent payment test",
+                    CurrencyCode = "EGP",
+                    MonthlyPrice = 100,
+                    AnnualPrice = 1000,
+                    IsActive = true,
+                    CreatedAtUtc = now
+                });
+                seed.Subscriptions.Add(new SubscriptionEntity
+                {
+                    SubscriptionId = subscriptionId,
+                    TenantId = tenantId,
+                    PlanId = planId,
+                    BillingCycle = SubscriptionBillingCycle.Monthly,
+                    Status = SubscriptionStatus.Active,
+                    PriceAmount = 100,
+                    CurrencyCode = "EGP",
+                    StartedAtUtc = now,
+                    CurrentPeriodStartUtc = now,
+                    CurrentPeriodEndUtc = now.AddMonths(1),
+                    CreatedAtUtc = now
+                });
+                await seed.SaveChangesAsync();
+            }
+
+            async Task<bool> TryInsertPendingPaymentAsync(
+                IDbContextFactory<AppDbContext> factory, Guid paymentId)
+            {
+                await using var db = await factory.CreateDbContextAsync();
+                db.ManualPayments.Add(new ManualPaymentEntity
+                {
+                    PaymentId = paymentId,
+                    TenantId = tenantId,
+                    SubscriptionId = subscriptionId,
+                    Amount = 100,
+                    CurrencyCode = "EGP",
+                    Method = ManualPaymentMethod.BankTransfer,
+                    RequestedBillingCycle = SubscriptionBillingCycle.Monthly,
+                    Status = ManualPaymentStatus.PendingReview,
+                    SubmittedAtUtc = DateTime.UtcNow,
+                    CreatedAtUtc = DateTime.UtcNow
+                });
+                try
+                {
+                    await db.SaveChangesAsync();
+                    return true;
+                }
+                catch (DbUpdateException)
+                {
+                    return false;
+                }
+            }
+
+            var outcomes = await Task.WhenAll(
+                TryInsertPendingPaymentAsync(firstFactory, Guid.NewGuid()),
+                TryInsertPendingPaymentAsync(secondFactory, Guid.NewGuid()));
+
+            Assert.Single(outcomes.Where(success => success));
+            Assert.Single(outcomes.Where(success => !success));
+
+            await using var verify = await firstFactory.CreateDbContextAsync();
+            Assert.Equal(1, await verify.ManualPayments.CountAsync(item =>
+                item.SubscriptionId == subscriptionId && item.Status == ManualPaymentStatus.PendingReview));
+        }
+        finally
+        {
+            await using var cleanup = await firstFactory.CreateDbContextAsync();
+            var payments = await cleanup.ManualPayments
+                .Where(item => item.SubscriptionId == subscriptionId).ToListAsync();
+            cleanup.ManualPayments.RemoveRange(payments);
+            var subscription = await cleanup.Subscriptions
+                .SingleOrDefaultAsync(item => item.SubscriptionId == subscriptionId);
+            if (subscription is not null) cleanup.Subscriptions.Remove(subscription);
+            var plan = await cleanup.SubscriptionPlans.SingleOrDefaultAsync(item => item.PlanId == planId);
+            if (plan is not null) cleanup.SubscriptionPlans.Remove(plan);
+            var tenant = await cleanup.Tenants.SingleOrDefaultAsync(item => item.TenantId == tenantId);
+            if (tenant is not null) cleanup.Tenants.Remove(tenant);
+            await cleanup.SaveChangesAsync();
+        }
+    }
+    [SqlServerFact]
+    public async Task SqlServer_concurrent_membership_additions_respect_the_plan_user_limit()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("BM_SQLSERVER_TEST_CONNECTION");
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("Set BM_SQLSERVER_TEST_CONNECTION to an approved local QA database.");
+
+        var factoryA = new SqlServerContextFactory(connectionString);
+        var factoryB = new SqlServerContextFactory(connectionString);
+        var tenantId = Guid.NewGuid();
+        var planId = Guid.NewGuid();
+        var subscriptionId = Guid.NewGuid();
+        var actorId = Guid.NewGuid();
+        var ownerId = Guid.NewGuid();
+        var candidateA = Guid.NewGuid();
+        var candidateB = Guid.NewGuid();
+        var personIds = new[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
+        var roleCreated = false;
+        var now = DateTime.UtcNow;
+
+        try
+        {
+            await using (var seed = await factoryA.CreateDbContextAsync())
+            {
+                if (!await seed.RoleDefinitions.AnyAsync(role => role.RoleKey == "superadmin"))
+                {
+                    seed.RoleDefinitions.Add(new RoleDefinitionEntity
+                    {
+                        RoleKey = "superadmin",
+                        DisplayName = "Platform Super Administrator",
+                        IsSystemRole = true,
+                        IsActive = true
+                    });
+                    roleCreated = true;
+                }
+
+                var accountIds = new[] { actorId, ownerId, candidateA, candidateB };
+                seed.Persons.AddRange(accountIds.Select((accountId, index) => new PersonEntity
+                {
+                    PersonId = personIds[index],
+                    DisplayName = "QA Membership " + index,
+                    PrimaryPhone = "+2010" + Guid.NewGuid().ToString("N")[..8],
+                    CreatedAtUtc = now
+                }));
+                seed.UserAccounts.AddRange(accountIds.Select((accountId, index) => new UserAccountEntity
+                {
+                    AccountId = accountId,
+                    PersonId = personIds[index],
+                    AccountStatus = 1,
+                    SecurityStamp = Guid.NewGuid().ToString("N"),
+                    CreatedAtUtc = now
+                }));
+                seed.UserCredentials.AddRange(accountIds.Select(accountId => new UserCredentialEntity
+                {
+                    CredentialId = Guid.NewGuid(),
+                    AccountId = accountId,
+                    CredentialType = 0,
+                    CredentialHash = "qa-fixture-hash",
+                    HashAlgorithm = "bcrypt-v1",
+                    CreatedAtUtc = now
+                }));
+                seed.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(),
+                    AccountId = actorId,
+                    RoleKey = "superadmin",
+                    ScopeType = 0,
+                    ValidFromUtc = now.AddMinutes(-1),
+                    GrantedAtUtc = now,
+                    GrantReason = "SQL Server integration fixture"
+                });
+                seed.Tenants.Add(new TenantEntity
+                {
+                    TenantId = tenantId,
+                    TenantKey = "QA-SEAT-" + Guid.NewGuid().ToString("N")[..12],
+                    Name = "Membership seat race fixture",
+                    Status = TenantStatus.Active,
+                    CreatedAtUtc = now
+                });
+                seed.SubscriptionPlans.Add(new SubscriptionPlanEntity
+                {
+                    PlanId = planId,
+                    Code = "QA-SEAT-" + Guid.NewGuid().ToString("N")[..8],
+                    Name = "Two-seat integration plan",
+                    CurrencyCode = "EGP",
+                    MonthlyPrice = 100,
+                    AnnualPrice = 1000,
+                    MaxUsers = 2,
+                    IsActive = true,
+                    CreatedAtUtc = now
+                });
+                seed.Subscriptions.Add(new SubscriptionEntity
+                {
+                    SubscriptionId = subscriptionId,
+                    TenantId = tenantId,
+                    PlanId = planId,
+                    BillingCycle = SubscriptionBillingCycle.Monthly,
+                    Status = SubscriptionStatus.Active,
+                    PriceAmount = 100,
+                    CurrencyCode = "EGP",
+                    StartedAtUtc = now,
+                    CurrentPeriodStartUtc = now,
+                    CurrentPeriodEndUtc = now.AddMonths(1),
+                    CreatedAtUtc = now
+                });
+                seed.TenantMemberships.Add(new TenantMembershipEntity
+                {
+                    MembershipId = Guid.NewGuid(),
+                    TenantId = tenantId,
+                    AccountId = ownerId,
+                    Role = TenantMembershipRole.Owner,
+                    Status = TenantMembershipStatus.Active,
+                    CreatedAtUtc = now,
+                    JoinedAtUtc = now
+                });
+                await seed.SaveChangesAsync();
+            }
+
+            var serviceA = new TenantMembershipManagementService(
+                factoryA, NullLogger<TenantMembershipManagementService>.Instance);
+            var serviceB = new TenantMembershipManagementService(
+                factoryB, NullLogger<TenantMembershipManagementService>.Instance);
+
+            var results = await Task.WhenAll(
+                serviceA.AddOrReactivateAsync(actorId, tenantId, candidateA, TenantMembershipRole.Viewer),
+                serviceB.AddOrReactivateAsync(actorId, tenantId, candidateB, TenantMembershipRole.Viewer));
+
+            Assert.Single(results.Where(result => result.Success));
+            Assert.Single(results.Where(result => !result.Success));
+
+            await using var verify = await factoryA.CreateDbContextAsync();
+            Assert.Equal(2, await verify.TenantMemberships.CountAsync(item =>
+                item.TenantId == tenantId && item.Status == TenantMembershipStatus.Active));
+        }
+        finally
+        {
+            await using var cleanup = await factoryA.CreateDbContextAsync();
+            var memberships = await cleanup.TenantMemberships.Where(item => item.TenantId == tenantId).ToListAsync();
+            cleanup.TenantMemberships.RemoveRange(memberships);
+            await cleanup.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM dbo.TenantAuditEvents WHERE TenantId = {tenantId}");
+            var assignment = await cleanup.UserRoleAssignments.SingleOrDefaultAsync(item => item.AccountId == actorId);
+            if (assignment is not null) cleanup.UserRoleAssignments.Remove(assignment);
+            var credentials = await cleanup.UserCredentials.Where(item =>
+                item.AccountId == actorId || item.AccountId == ownerId ||
+                item.AccountId == candidateA || item.AccountId == candidateB).ToListAsync();
+            cleanup.UserCredentials.RemoveRange(credentials);
+            var accounts = await cleanup.UserAccounts.Where(item =>
+                item.AccountId == actorId || item.AccountId == ownerId ||
+                item.AccountId == candidateA || item.AccountId == candidateB).ToListAsync();
+            cleanup.UserAccounts.RemoveRange(accounts);
+            var persons = await cleanup.Persons.Where(item => personIds.Contains(item.PersonId)).ToListAsync();
+            cleanup.Persons.RemoveRange(persons);
+            var subscription = await cleanup.Subscriptions.SingleOrDefaultAsync(item => item.SubscriptionId == subscriptionId);
+            if (subscription is not null) cleanup.Subscriptions.Remove(subscription);
+            var plan = await cleanup.SubscriptionPlans.SingleOrDefaultAsync(item => item.PlanId == planId);
+            if (plan is not null) cleanup.SubscriptionPlans.Remove(plan);
+            var tenant = await cleanup.Tenants.SingleOrDefaultAsync(item => item.TenantId == tenantId);
+            if (tenant is not null) cleanup.Tenants.Remove(tenant);
+            if (roleCreated)
+            {
+                var role = await cleanup.RoleDefinitions.SingleOrDefaultAsync(item => item.RoleKey == "superadmin");
+                if (role is not null) cleanup.RoleDefinitions.Remove(role);
+            }
             await cleanup.SaveChangesAsync();
         }
     }

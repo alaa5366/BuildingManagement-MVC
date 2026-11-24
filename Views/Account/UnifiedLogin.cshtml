@@ -10,7 +10,7 @@
         <div class="auth-brand text-center">
             <div class="auth-brand-icon" aria-hidden="true">🏢</div>
             <h1>@Loc.T("Building_Management_System")</h1>
-            <p>@(twoFactorStep ? "Verify your identity to complete sign-in" : Loc.T("Sign_In_To_Continue"))</p>
+            <p>@(twoFactorStep ? Loc.T("Verify_Identity_Complete_Signin") : Loc.T("Sign_In_To_Continue"))</p>
         </div>
 
         @if (ViewBag.Error != null)
@@ -23,15 +23,15 @@
             <div class="auth-security-note">
                 <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
                 <div>
-                    <strong>Two-step verification</strong>
-                    <span>Your password was accepted. Enter the code from your authenticator app, or use a recovery code.</span>
+                    <strong>@Loc.T("Two_Step_Verification")</strong>
+                    <span>@Loc.T("Password_Accepted_Enter_Code")</span>
                 </div>
             </div>
 
             <form method="post" asp-action="UnifiedLogin" autocomplete="off">
                 @Html.AntiForgeryToken()
                 <div class="field">
-                    <label asp-for="TwoFactorCode">Authenticator or recovery code</label>
+                    <label asp-for="TwoFactorCode">@Loc.T("Authenticator_Or_Recovery_Code")</label>
                     <input asp-for="TwoFactorCode"
                            class="form-control form-control-lg auth-code-input"
                            autocomplete="one-time-code"
@@ -41,17 +41,17 @@
                            placeholder="123456 / recovery code"
                            aria-describedby="twoFactorHelp" />
                     <span asp-validation-for="TwoFactorCode" class="text-danger small"></span>
-                    <div id="twoFactorHelp" class="form-text">Enter your current six-digit code or one unused recovery code.</div>
+                    <div id="twoFactorHelp" class="form-text">@Loc.T("Six_Digit_Or_Recovery_Help")</div>
                 </div>
                 <button type="submit" class="btn btn-brand w-100 btn-lg">
                     <i class="bi bi-shield-check me-1" aria-hidden="true"></i>
-                    Verify and sign in
+                    @Loc.T("Verify_And_Sign_In")
                 </button>
             </form>
 
             <form method="post" asp-action="CancelTwoFactor" class="mt-3">
                 @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-link w-100 text-decoration-none">Back to sign in</button>
+                <button type="submit" class="btn btn-link w-100 text-decoration-none">@Loc.T("Back_To_Sign_In")</button>
             </form>
         }
         else
@@ -89,7 +89,7 @@
 
             <div class="auth-footnote text-center">
                 <i class="bi bi-shield-check me-1" aria-hidden="true"></i>
-                After sign-in, choose an active role and the building or apartment you want to access.
+                @Loc.T("After_Sign_In_Choose_Context")
             </div>
         }
     </div>

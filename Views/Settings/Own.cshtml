@@ -1,4 +1,4 @@
-@model BuildingManagementMvc.Models.OwnSettings
+﻿@model BuildingManagementMvc.Models.OwnSettings
 @{
     ViewData["Title"] = Loc.T("My_Settings");
     var isResident = ViewBag.IsResident as bool? ?? false;
@@ -15,11 +15,11 @@
         .Take(2).Select(part => part[0]));
     var statusLabel = Model.AccountStatus switch
     {
-        0 => "Pending",
-        1 => "Active",
-        2 => "Suspended",
-        3 => "Closed",
-        _ => $"Unknown ({Model.AccountStatus})"
+        0 => Loc.T("Account_Status_Pending"),
+        1 => Loc.T("Account_Status_Active"),
+        2 => Loc.T("Account_Status_Suspended"),
+        3 => Loc.T("Account_Status_Closed"),
+        _ => Loc.T("Account_Status_Unknown") + $" ({Model.AccountStatus})"
     };
 }
 
@@ -27,7 +27,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h2 class="mb-1">@Loc.T("My_Settings_2")</h2>
-            <p class="text-muted mb-0">Manage your identity, account security and personal preferences</p>
+            <p class="text-muted mb-0">@Loc.T("Settings_Manage_Identity_Security_Preferences")</p>
         </div>
         <span class="badge rounded-pill text-bg-secondary px-3 py-2">@roleLabel</span>
     </div>
@@ -50,7 +50,7 @@
                 <div class="d-flex align-items-center gap-3 flex-wrap mb-4">
                     @if (!string.IsNullOrWhiteSpace(Model.PhotoUrl))
                     {
-                        <img src="@Model.PhotoUrl" alt="Profile photo" class="rounded-circle border"
+                        <img src="@Model.PhotoUrl" alt="@Loc.T("Settings_Profile_Photo_Alt")" class="rounded-circle border"
                              style="width:76px;height:76px;object-fit:cover" />
                     }
                     else
@@ -71,48 +71,48 @@
                     </div>
                     @if (Model.MustChangePin)
                     {
-                        <span class="badge text-bg-warning">PIN change required</span>
+                        <span class="badge text-bg-warning">@Loc.T("Settings_Pin_Change_Required")</span>
                     }
                 </div>
 
-                <h5 class="mb-3">Personal identity</h5>
+                <h5 class="mb-3">@Loc.T("Settings_Personal_Identity")</h5>
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label asp-for="DisplayName" class="form-label fw-semibold">Display name</label>
+                        <label asp-for="DisplayName" class="form-label fw-semibold">@Loc.T("Settings_Display_Name")</label>
                         <input asp-for="DisplayName" class="form-control" maxlength="160" required autocomplete="name" />
                         <span asp-validation-for="DisplayName" class="text-danger small"></span>
                     </div>
                     <div class="col-md-6">
-                        <label asp-for="LegalName" class="form-label fw-semibold">Legal name</label>
+                        <label asp-for="LegalName" class="form-label fw-semibold">@Loc.T("Settings_Legal_Name")</label>
                         <input asp-for="LegalName" class="form-control" maxlength="200" autocomplete="off" />
                         <span asp-validation-for="LegalName" class="text-danger small"></span>
                     </div>
                     <div class="col-md-6">
-                        <label asp-for="PrimaryEmail" class="form-label fw-semibold">Contact email</label>
+                        <label asp-for="PrimaryEmail" class="form-label fw-semibold">@Loc.T("Settings_Contact_Email")</label>
                         <input asp-for="PrimaryEmail" type="email" class="form-control" maxlength="254" autocomplete="email" />
                         <span asp-validation-for="PrimaryEmail" class="text-danger small"></span>
-                        <div class="form-text">This contact address is separate from your sign-in identifier.</div>
+                        <div class="form-text">@Loc.T("Settings_Contact_Email_Separate_Login")</div>
                     </div>
                     <div class="col-md-6">
-                        <label asp-for="PrimaryPhone" class="form-label fw-semibold">Mobile number</label>
+                        <label asp-for="PrimaryPhone" class="form-label fw-semibold">@Loc.T("Settings_Mobile_Number")</label>
                         <input asp-for="PrimaryPhone" type="tel" class="form-control" maxlength="32" dir="ltr" autocomplete="tel" />
                         <span asp-validation-for="PrimaryPhone" class="text-danger small"></span>
-                        <div class="form-text">Changing the mobile number requires your current PIN; SuperAdmin contact changes require recent MFA verification.</div>
+                        <div class="form-text">@Loc.T("Settings_Mobile_Change_Mfa_Explanation")</div>
                     </div>
                     <div class="col-md-6">
-                        <label asp-for="Whatsapp" class="form-label fw-semibold">WhatsApp number</label>
+                        <label asp-for="Whatsapp" class="form-label fw-semibold">@Loc.T("Settings_Whatsapp_Number")</label>
                         <input asp-for="Whatsapp" type="tel" class="form-control" maxlength="32" dir="ltr" autocomplete="tel" />
                         <span asp-validation-for="Whatsapp" class="text-danger small"></span>
                     </div>
                     <div class="col-md-6">
-                        <label asp-for="PhotoUrl" class="form-label fw-semibold">Profile photo URL</label>
+                        <label asp-for="PhotoUrl" class="form-label fw-semibold">@Loc.T("Settings_Profile_Photo_Url")</label>
                         <input asp-for="PhotoUrl" type="url" class="form-control" maxlength="2048" dir="ltr" placeholder="https://..." />
                         <span asp-validation-for="PhotoUrl" class="text-danger small"></span>
                     </div>
                     @if (isResident)
                     {
                         <div class="col-md-6">
-                            <label asp-for="ApartmentLabel" class="form-label fw-semibold">Apartment display label</label>
+                            <label asp-for="ApartmentLabel" class="form-label fw-semibold">@Loc.T("Settings_Apartment_Display_Label")</label>
                             <input asp-for="ApartmentLabel" class="form-control" maxlength="60" />
                             <span asp-validation-for="ApartmentLabel" class="text-danger small"></span>
                         </div>
@@ -123,31 +123,31 @@
 
         <section class="card border-0 shadow-sm mb-4">
             <div class="card-body p-4">
-                <h5 class="mb-3">Account and security information</h5>
+                <h5 class="mb-3">@Loc.T("Settings_Account_Security_Information")</h5>
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <div class="small text-muted">Account status</div>
+                        <div class="small text-muted">@Loc.T("Settings_Account_Status")</div>
                         <div class="fw-semibold">@statusLabel (@Model.AccountStatus)</div>
                     </div>
                     <div class="col-md-6">
-                        <div class="small text-muted">Sign-in identifier</div>
-                        <div class="fw-semibold text-break">@(string.IsNullOrWhiteSpace(Model.LoginEmail) ? "Not configured" : Model.LoginEmail)</div>
+                        <div class="small text-muted">@Loc.T("Settings_Sign_In_Identifier")</div>
+                        <div class="fw-semibold text-break">@(string.IsNullOrWhiteSpace(Model.LoginEmail) ? Loc.T("Settings_Not_Configured") : Model.LoginEmail)</div>
                     </div>
                     <div class="col-md-6">
-                        <div class="small text-muted">External sign-in provider</div>
-                        <div class="fw-semibold">@(Model.ExternalProvider ?? "Not linked")</div>
+                        <div class="small text-muted">@Loc.T("Settings_External_Sign_In_Provider")</div>
+                        <div class="fw-semibold">@(Model.ExternalProvider ?? Loc.T("Settings_Not_Linked"))</div>
                     </div>
                     <div class="col-md-6">
-                        <div class="small text-muted">PIN update required</div>
-                        <div class="fw-semibold">@(Model.MustChangePin ? "Yes" : "No")</div>
+                        <div class="small text-muted">@Loc.T("Settings_Pin_Update_Required")</div>
+                        <div class="fw-semibold">@(Model.MustChangePin ? Loc.T("Settings_Yes") : Loc.T("Settings_No"))</div>
                     </div>
                     <div class="col-md-6">
-                        <div class="small text-muted">Account created (UTC)</div>
+                        <div class="small text-muted">@Loc.T("Settings_Account_Created_Utc")</div>
                         <div class="fw-semibold">@Model.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</div>
                     </div>
                     <div class="col-md-6">
-                        <div class="small text-muted">Last sign-in (UTC)</div>
-                        <div class="fw-semibold">@(Model.LastLoginAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "No sign-in recorded")</div>
+                        <div class="small text-muted">@Loc.T("Settings_Last_Sign_In_Utc")</div>
+                        <div class="fw-semibold">@(Model.LastLoginAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? Loc.T("Settings_No_Sign_In_Recorded"))</div>
                     </div>
                     <div class="col-md-6">
                         <div class="small text-muted">@Loc.T("Mfa_Status_Label")</div>
@@ -200,31 +200,31 @@
         {
             <section class="card border-0 shadow-sm mb-4">
                 <div class="card-body p-4">
-                    <h5 class="mb-1">Change PIN</h5>
-                    <p class="text-muted small mb-3">Leave all three fields empty if you do not want to change your PIN.</p>
+                    <h5 class="mb-1">@Loc.T("Settings_Change_Pin")</h5>
+                    <p class="text-muted small mb-3">@Loc.T("Settings_Leave_Pin_Empty")</p>
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label asp-for="CurrentPin" class="form-label">Current PIN</label>
+                            <label asp-for="CurrentPin" class="form-label">@Loc.T("Settings_Current_Pin")</label>
                             <div class="input-group">
                                 <input asp-for="CurrentPin" type="password" inputmode="numeric" minlength="4" maxlength="12"
                                        pattern="[0-9]{4,12}" class="form-control pin-field" autocomplete="current-password" />
-                                <button type="button" class="btn btn-outline-secondary toggle-pin" data-target="CurrentPin">Show</button>
+                                <button type="button" class="btn btn-outline-secondary toggle-pin" data-target="CurrentPin">@Loc.T("Settings_Show")</button>
                             </div>
                         </div>
                         <div class="col-md-4">
-                            <label asp-for="NewPin" class="form-label">New PIN</label>
+                            <label asp-for="NewPin" class="form-label">@Loc.T("Settings_New_Pin")</label>
                             <div class="input-group">
                                 <input asp-for="NewPin" type="password" inputmode="numeric" minlength="4" maxlength="12"
                                        pattern="[0-9]{4,12}" class="form-control pin-field" autocomplete="new-password" />
-                                <button type="button" class="btn btn-outline-secondary toggle-pin" data-target="NewPin">Show</button>
+                                <button type="button" class="btn btn-outline-secondary toggle-pin" data-target="NewPin">@Loc.T("Settings_Show")</button>
                             </div>
                         </div>
                         <div class="col-md-4">
-                            <label asp-for="ConfirmNewPin" class="form-label">Confirm new PIN</label>
+                            <label asp-for="ConfirmNewPin" class="form-label">@Loc.T("Settings_Confirm_New_Pin")</label>
                             <div class="input-group">
                                 <input asp-for="ConfirmNewPin" type="password" inputmode="numeric" minlength="4" maxlength="12"
                                        pattern="[0-9]{4,12}" class="form-control pin-field" autocomplete="new-password" />
-                                <button type="button" class="btn btn-outline-secondary toggle-pin" data-target="ConfirmNewPin">Show</button>
+                                <button type="button" class="btn btn-outline-secondary toggle-pin" data-target="ConfirmNewPin">@Loc.T("Settings_Show")</button>
                             </div>
                             <div id="pinMatchMessage" class="form-text" aria-live="polite"></div>
                         </div>
@@ -235,10 +235,10 @@
 
         <section class="card border-0 shadow-sm mb-4">
             <div class="card-body p-4">
-                <h5 class="mb-3">Personal preferences</h5>
+                <h5 class="mb-3">@Loc.T("Settings_Personal_Preferences")</h5>
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
-                        <label asp-for="Language" class="form-label fw-semibold">Language</label>
+                        <label asp-for="Language" class="form-label fw-semibold">@Loc.T("Settings_Language")</label>
                         <select asp-for="Language" class="form-select">
                             <option value="ar">العربية</option>
                             <option value="en">English</option>
@@ -247,7 +247,7 @@
                         </select>
                     </div>
                     <div class="col-md-6">
-                        <label asp-for="PreferredPaymentMethod" class="form-label fw-semibold">Preferred payment method</label>
+                        <label asp-for="PreferredPaymentMethod" class="form-label fw-semibold">@Loc.T("Settings_Preferred_Payment_Method")</label>
                         <select asp-for="PreferredPaymentMethod" class="form-select">
                             <option value="instapay">InstaPay</option>
                             <option value="cash">@Loc.T("Cash")</option>
@@ -256,7 +256,7 @@
                         </select>
                     </div>
                 </div>
-                <label class="form-label fw-semibold">Notification channels</label>
+                <label class="form-label fw-semibold">@Loc.T("Settings_Notification_Channels")</label>
                 <div class="row g-2">
                     <div class="col-md-4">
                         <div class="form-check form-switch border rounded p-3">
@@ -267,13 +267,13 @@
                     <div class="col-md-4">
                         <div class="form-check form-switch border rounded p-3">
                             <input asp-for="NotificationPreferences.Email" class="form-check-input" />
-                            <label asp-for="NotificationPreferences.Email" class="form-check-label">Email</label>
+                            <label asp-for="NotificationPreferences.Email" class="form-check-label">@Loc.T("Settings_Email_Channel")</label>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="form-check form-switch border rounded p-3">
                             <input asp-for="NotificationPreferences.InApp" class="form-check-input" />
-                            <label asp-for="NotificationPreferences.InApp" class="form-check-label">In-app</label>
+                            <label asp-for="NotificationPreferences.InApp" class="form-check-label">@Loc.T("Settings_In_App_Channel")</label>
                         </div>
                     </div>
                 </div>
@@ -281,8 +281,8 @@
         </section>
 
         <div class="d-flex flex-wrap justify-content-end gap-2 mb-5">
-            <a asp-controller="Settings" asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
-            <button type="submit" class="btn btn-primary px-4">Save changes</button>
+            <a asp-controller="Settings" asp-action="Index" class="btn btn-outline-secondary">@Loc.T("Settings_Cancel")</a>
+            <button type="submit" class="btn btn-primary px-4">@Loc.T("Settings_Save_Changes")</button>
         </div>
     </form>
 </div>

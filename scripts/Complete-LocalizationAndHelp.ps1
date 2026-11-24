@@ -31,6 +31,302 @@ Failed_To_Delete_Expense|Failed to delete expense.|تعذر حذف المصرو�
 Failed_To_Add_Revenue|Failed to add revenue.|تعذر إضافة الإيراد.|Échec de l’ajout du revenu.|Einnahme konnte nicht hinzugefügt werden.
 Failed_To_Delete_Revenue|Failed to delete revenue.|تعذر حذف الإيراد.|Échec de la suppression du revenu.|Einnahme konnte nicht gelöscht werden.
 Please_Check_The_Entered_Data|Please check the entered data.|يرجى مراجعة البيانات المدخلة.|Veuillez vérifier les données saisies.|Bitte überprüfen Sie die eingegebenen Daten.
+Subscription_And_Billing|Subscription and billing|الاشتراك والفوترة|Abonnement et facturation|Abonnement und Abrechnung
+Current_Subscription|Current subscription|الاشتراك الحالي|Abonnement actuel|Aktuelles Abonnement
+Submit_Manual_Payment|Submit a manual payment|إرسال دفعة يدوية|Soumettre un paiement manuel|Manuelle Zahlung einreichen
+Payment_Amount_Currency_Approval|The amount and currency are calculated from the selected plan. Uploading proof submits a request only; the subscription and license change only after platform approval.|يُحتسب المبلغ والعملة وفق الخطة المختارة. رفع الإثبات يرسل طلبًا فقط؛ ولا يتغير الاشتراك أو الترخيص إلا بعد موافقة المنصة.|Le montant et la devise sont calculés selon le forfait choisi. Le dépôt du justificatif soumet une demande uniquement ; l’abonnement et la licence ne changent qu’après approbation de la plateforme.|Betrag und Währung werden anhand des gewählten Tarifs berechnet. Der Nachweis übermittelt nur einen Antrag; Abonnement und Lizenz ändern sich erst nach Genehmigung durch die Plattform.
+Billing_Cycle|Billing cycle|دورة الفوترة|Cycle de facturation|Abrechnungszeitraum
+Payment_Method|Payment method|طريقة الدفع|Mode de paiement|Zahlungsmethode
+Bank_Transfer|Bank transfer|تحويل بنكي|Virement bancaire|Banküberweisung
+Cash|Cash|نقدًا|Espèces|Barzahlung
+Wallet|Wallet|محفظة|Portefeuille|Wallet
+Other|Other|أخرى|Autre|Sonstiges
+Transfer_Receipt_Reference|Transfer / receipt reference (optional)|مرجع التحويل / الإيصال (اختياري)|Référence du virement / reçu (facultatif)|Überweisungs-/Belegreferenz (optional)
+Payment_Proof_File|Payment proof (PDF, PNG or JPEG; maximum 10 MB)|إثبات الدفع (PDF أو PNG أو JPEG؛ بحد أقصى 10 ميجابايت)|Justificatif de paiement (PDF, PNG ou JPEG ; 10 Mo maximum)|Zahlungsnachweis (PDF, PNG oder JPEG; maximal 10 MB)
+Private_File_Storage|Files are stored privately outside the public website directory.|تُخزّن الملفات بشكل خاص خارج مجلد الموقع العام.|Les fichiers sont stockés de manière privée hors du répertoire public du site.|Dateien werden privat außerhalb des öffentlichen Website-Verzeichnisses gespeichert.
+Submit_Payment_For_Review|Submit payment for review|إرسال الدفعة للمراجعة|Soumettre le paiement pour examen|Zahlung zur Prüfung einreichen
+Start_New_Subscription|Start a new subscription|بدء اشتراك جديد|Démarrer un nouvel abonnement|Neues Abonnement starten
+Choose_Active_Plan_Billing|Choose an active plan and billing cycle. The new subscription remains read-only until you submit payment proof and the platform team approves it. Previous subscription and payment history are preserved.|اختر خطة نشطة ودورة فوترة. يظل الاشتراك الجديد للقراءة فقط حتى ترسل إثبات الدفع وتعتمده إدارة المنصة. يظل سجل الاشتراكات والمدفوعات السابقة محفوظًا.|Choisissez un forfait actif et un cycle de facturation. Le nouvel abonnement reste en lecture seule jusqu’au dépôt du justificatif et à son approbation par la plateforme. L’historique précédent est conservé.|Wählen Sie einen aktiven Tarif und Abrechnungszeitraum. Das neue Abonnement bleibt schreibgeschützt, bis Sie einen Zahlungsnachweis einreichen und die Plattform ihn genehmigt. Der bisherige Verlauf bleibt erhalten.
+Create_Replacement_Subscription|Create replacement subscription|إنشاء اشتراك بديل|Créer un abonnement de remplacement|Ersatzabonnement erstellen
+No_Active_Plans|No active plans are currently available. Contact the platform team.|لا توجد خطط نشطة متاحة حاليًا. تواصل مع إدارة المنصة.|Aucun forfait actif n’est disponible actuellement. Contactez l’équipe de la plateforme.|Derzeit sind keine aktiven Tarife verfügbar. Wenden Sie sich an das Plattformteam.
+Billing_Read_Only_Role|Your tenant role is read-only for billing. Only the Owner or Billing Manager can submit payment requests.|دورك داخل العميل يسمح بالقراءة فقط في الفوترة. يمكن للمالك أو مدير الفوترة فقط إرسال طلبات الدفع.|Votre rôle dans l’espace client est en lecture seule pour la facturation. Seul le propriétaire ou le responsable de facturation peut soumettre des demandes de paiement.|Ihre Mandantenrolle ist für die Abrechnung schreibgeschützt. Nur Eigentümer oder Abrechnungsmanager können Zahlungsanträge einreichen.
+Payment_History|Payment history|سجل المدفوعات|Historique des paiements|Zahlungsverlauf
+Payment_Requests_Empty|No payment requests yet.|لا توجد طلبات دفع حتى الآن.|Aucune demande de paiement pour le moment.|Noch keine Zahlungsanträge.
+Payment_Proof_Review|Proof / review|الإثبات / المراجعة|Justificatif / examen|Nachweis / Prüfung
+Receipt|Receipt|الإيصال|Reçu|Beleg
+Save_Recovery_Codes|Save your recovery codes|احفظ رموز الاسترداد|Enregistrez vos codes de récupération|Speichern Sie Ihre Wiederherstellungscodes
+Recovery_Codes_One_Time_Warning|These codes are shown only once. Store them somewhere safe. Each code can be used one time.|تظهر هذه الرموز مرة واحدة فقط. احتفظ بها في مكان آمن. يمكن استخدام كل رمز مرة واحدة.|Ces codes ne sont affichés qu’une seule fois. Conservez-les en lieu sûr. Chaque code ne peut être utilisé qu’une fois.|Diese Codes werden nur einmal angezeigt. Bewahren Sie sie sicher auf. Jeder Code kann nur einmal verwendet werden.
+Done|Done|تم|Terminé|Fertig
+Verify_Identity_Complete_Signin|Verify your identity to complete sign-in|تحقق من هويتك لإكمال تسجيل الدخول|Vérifiez votre identité pour terminer la connexion|Bestätigen Sie Ihre Identität, um die Anmeldung abzuschließen
+Two_Step_Verification|Two-step verification|التحقق بخطوتين|Vérification en deux étapes|Zwei-Schritt-Verifizierung
+Password_Accepted_Enter_Code|Your password was accepted. Enter the code from your authenticator app, or use a recovery code.|تم قبول كلمة المرور. أدخل الرمز من تطبيق المصادقة أو استخدم رمز استرداد.|Votre mot de passe a été accepté. Saisissez le code de votre application d’authentification ou utilisez un code de récupération.|Ihr Passwort wurde akzeptiert. Geben Sie den Code Ihrer Authentifizierungs-App oder einen Wiederherstellungscode ein.
+Authenticator_Or_Recovery_Code|Authenticator or recovery code|رمز تطبيق المصادقة أو رمز الاسترداد|Code d’authentification ou de récupération|Authentifizierungs- oder Wiederherstellungscode
+Six_Digit_Or_Recovery_Help|Enter your current six-digit code or one unused recovery code.|أدخل الرمز الحالي المكوّن من ستة أرقام أو رمز استرداد لم يُستخدم.|Saisissez votre code actuel à six chiffres ou un code de récupération non utilisé.|Geben Sie Ihren aktuellen sechsstelligen Code oder einen unbenutzten Wiederherstellungscode ein.
+Verify_And_Sign_In|Verify and sign in|تحقق وتسجيل الدخول|Vérifier et se connecter|Bestätigen und anmelden
+Back_To_Sign_In|Back to sign in|العودة إلى تسجيل الدخول|Retour à la connexion|Zurück zur Anmeldung
+After_Sign_In_Choose_Context|After sign-in, choose an active role and the building or apartment you want to access.|بعد تسجيل الدخول، اختر دورًا نشطًا والعمارة أو الشقة التي تريد الوصول إليها.|Après la connexion, choisissez un rôle actif ainsi que l’immeuble ou l’appartement auquel vous souhaitez accéder.|Wählen Sie nach der Anmeldung eine aktive Rolle sowie das Gebäude oder die Wohnung aus, auf die Sie zugreifen möchten.
+Application_System_Health|System Health|سلامة النظام|État du système|Systemzustand
+Live_Readiness_Process_Status|Live readiness checks and application process status.|فحوصات الجاهزية المباشرة وحالة تشغيل التطبيق.|Contrôles de disponibilité en direct et état du processus de l’application.|Live-Bereitschaftsprüfungen und Status des Anwendungsprozesses.
+Administrative_Sanitized_Health|Administrative view · sanitized health data|عرض إداري · بيانات صحة النظام منقحة|Vue administrative · données de santé assainies|Administrationsansicht · bereinigte Zustandsdaten
+Overall_Status|Overall status|الحالة العامة|État général|Gesamtstatus
+Health_Check_Duration|Health check duration|مدة فحص الصحة|Durée du contrôle d’état|Dauer der Zustandsprüfung
+Latest_Check_Execution|Latest check execution|تنفيذ آخر فحص|Dernière exécution du contrôle|Letzte Prüfausführung
+Healthy_Checks|Healthy checks|الفحوصات السليمة|Contrôles sains|Erfolgreiche Prüfungen
+Registered_Checks_Passing|Registered checks passing|الفحوصات المسجلة الناجحة|Contrôles enregistrés réussis|Registrierte Prüfungen erfolgreich
+Degraded_Checks|Degraded checks|فحوصات متدهورة|Contrôles dégradés|Beeinträchtigte Prüfungen
+Unhealthy_Checks|Unhealthy checks|فحوصات غير سليمة|Contrôles défaillants|Fehlerhafte Prüfungen
+Checks_Require_Attention|Checks requiring attention|فحوصات تتطلب الانتباه|Contrôles nécessitant une attention|Prüfungen erfordern Aufmerksamkeit
+Registered_Health_Checks|Registered health checks|فحوصات الصحة المسجلة|Contrôles d’état enregistrés|Registrierte Zustandsprüfungen
+Health_Checks_Only_Safe_Data|Only check names, status, duration and tags are shown. Exception details are never exposed.|يتم عرض أسماء الفحوصات وحالتها ومدتها ووسومها فقط. لا يتم كشف تفاصيل الاستثناءات.|Seuls les noms, états, durées et balises des contrôles sont affichés. Les détails des exceptions ne sont jamais exposés.|Es werden nur Namen, Status, Dauer und Tags der Prüfungen angezeigt. Ausnahmedetails werden niemals offengelegt.
+Refresh|Refresh|تحديث|Actualiser|Aktualisieren
+No_Health_Checks_Registered|No health checks are registered.|لا توجد فحوصات صحة مسجلة.|Aucun contrôle d’état n’est enregistré.|Keine Zustandsprüfungen registriert.
+Application_Process|Application process|عملية التطبيق|Processus de l’application|Anwendungsprozess
+Process_Started_UTC|Process started (UTC)|بدء العملية (UTC)|Démarrage du processus (UTC)|Prozessstart (UTC)
+Process_Uptime|Process uptime|مدة تشغيل العملية|Durée de fonctionnement du processus|Prozesslaufzeit
+Last_Health_Check_UTC|Last health check (UTC)|آخر فحص صحة (UTC)|Dernier contrôle d’état (UTC)|Letzte Zustandsprüfung (UTC)
+Working_Set|Working set|الذاكرة المستخدمة|Ensemble de travail|Arbeitsspeicherbelegung
+Private_Memory|Private memory|الذاكرة الخاصة|Mémoire privée|Privater Speicher
+Managed_Heap|Managed heap|كومة الذاكرة المُدارة|Tas managé|Verwalteter Heap
+Threads|Threads|المسارات|Threads|Threads
+Handles|Handles|المقابض|Handles|Handles
+Observability_Sections|Observability sections|أقسام المراقبة|Sections d’observabilité|Beobachtungsbereiche
+Runtime_Events|Runtime events|أحداث التشغيل|Événements d’exécution|Laufzeitereignisse
+Business_Activity|Business activity|نشاط الأعمال|Activité métier|Geschäftsaktivität
+Readiness_Checks|Readiness checks|فحوصات الجاهزية|Contrôles de disponibilité|Bereitschaftsprüfungen
+Audit_Role_Scoped_Read_Only|Role-scoped, read-only audit events|أحداث مراجعة للقراءة فقط وفق نطاق الدور|Événements d’audit en lecture seule selon le rôle|Rollenbezogene Audit-Ereignisse, schreibgeschützt
+Matching_Events|Matching events|الأحداث المطابقة|Événements correspondants|Übereinstimmende Ereignisse
+All_Filtered_Records|All filtered records|كل السجلات المطابقة للتصفية|Tous les enregistrements filtrés|Alle gefilterten Datensätze
+Visible_Page_Only|Visible page only|الصفحة المعروضة فقط|Page visible uniquement|Nur sichtbare Seite
+Errors_Critical|Errors / Critical|أخطاء / حرجة|Erreurs / critiques|Fehler / kritisch
+Time_Range|Time range|النطاق الزمني|Plage temporelle|Zeitraum
+Last_7_Days|Last 7 days|آخر 7 أيام|7 derniers jours|Letzte 7 Tage
+Last_30_Days|Last 30 days|آخر 30 يومًا|30 derniers jours|Letzte 30 Tage
+Discover|Discover|استكشاف|Découvrir|Entdecken
+Correlation_ID|Correlation ID|معرّف الترابط|ID de corrélation|Korrelations-ID
+Trace_Correlation_ID|Trace / correlation ID|معرّف التتبع / الترابط|ID de trace / corrélation|Trace-/Korrelations-ID
+Immutable_Business_Events|Immutable business events · newest first|أحداث أعمال غير قابلة للتعديل · الأحدث أولًا|Événements métier immuables · du plus récent au plus ancien|Unveränderliche Geschäftsereignisse · neueste zuerst
+Event_Stream|Event stream|تدفق الأحداث|Flux d’événements|Ereignisstrom
+Adjust_Filters_Discover_Audit|Adjust the filters to discover audit events.|عدّل عوامل التصفية لاستكشاف أحداث المراجعة.|Ajustez les filtres pour explorer les événements d’audit.|Passen Sie die Filter an, um Audit-Ereignisse zu finden.
+Filter_By_Correlation_ID|Filter by correlation ID|تصفية حسب معرّف الترابط|Filtrer par ID de corrélation|Nach Korrelations-ID filtern
+Receipt_Attached|Receipt attached|الإيصال مرفق|Reçu joint|Beleg angehängt
+Tenant_Details|Tenant details|تفاصيل العميل|Détails du client|Mandantendetails
+SaaS_Platform|SaaS platform|منصة SaaS|Plateforme SaaS|SaaS-Plattform
+Tenant_Portfolio_Subscriptions_Trials|Tenant portfolio, subscriptions and trial status|محفظة العملاء والاشتراكات وحالة التجربة|Portefeuille clients, abonnements et état des essais|Mandantenportfolio, Abonnements und Teststatus
+Platform_Tenant_Access_Control|Platform tenant access control|التحكم في وصول العميل من المنصة|Contrôle d’accès du client par la plateforme|Mandantenzugriff durch die Plattform
+Tenant_Suspension_Explanation|Suspension blocks tenant access. Reactivation restores access subject to the subscription and license state. No buildings, memberships, financial records or files are deleted.|يؤدي الإيقاف إلى منع وصول العميل. وتعيد إعادة التنشيط الوصول وفق حالة الاشتراك والترخيص. لا يتم حذف المباني أو العضويات أو السجلات المالية أو الملفات.|La suspension bloque l’accès du client. La réactivation rétablit l’accès selon l’état de l’abonnement et de la licence. Aucun immeuble, membre, document financier ou fichier n’est supprimé.|Eine Sperrung blockiert den Mandantenzugriff. Die Reaktivierung stellt den Zugriff entsprechend Abonnement- und Lizenzstatus wieder her. Gebäude, Mitgliedschaften, Finanzdaten oder Dateien werden nicht gelöscht.
+Reason_Required_10_500|Reason (required, 10 to 500 characters)|السبب (مطلوب، من 10 إلى 500 حرف)|Motif (obligatoire, de 10 à 500 caractères)|Begründung (erforderlich, 10 bis 500 Zeichen)
+Suspend_Tenant|Suspend tenant|إيقاف العميل|Suspendre le client|Mandant sperren
+Reactivate_Tenant|Reactivate tenant|إعادة تنشيط العميل|Réactiver le client|Mandant reaktivieren
+Assigned_Buildings|Assigned buildings|المباني المخصصة|Immeubles attribués|Zugewiesene Gebäude
+No_Buildings_Assigned|No buildings assigned.|لا توجد مبانٍ مخصصة.|Aucun immeuble attribué.|Keine Gebäude zugewiesen.
+Subscriptions|Subscriptions|الاشتراكات|Abonnements|Abonnements
+No_Subscription_Records|No subscription records.|لا توجد سجلات اشتراك.|Aucun enregistrement d’abonnement.|Keine Abonnementdatensätze.
+Tenant_Memberships|Tenant memberships|عضويات العميل|Adhésions du client|Mandantenmitgliedschaften
+Tenant_Roles_Separate_Building|Tenant roles are separate from BuildingAdmin and Resident roles. Adding or changing a tenant membership never changes existing building or apartment permissions.|أدوار العميل منفصلة عن أدوار مدير العمارة والساكن. إضافة عضوية عميل أو تغييرها لا يغيّر صلاحيات المباني أو الشقق الحالية.|Les rôles du client sont distincts des rôles administrateur d’immeuble et résident. L’ajout ou la modification d’une adhésion ne change jamais les autorisations existantes des immeubles ou appartements.|Mandantenrollen sind von Gebäudeadministrator- und Bewohnerrollen getrennt. Das Hinzufügen oder Ändern einer Mitgliedschaft verändert niemals bestehende Gebäude- oder Wohnungsberechtigungen.
+Existing_Canonical_Account|Existing canonical account|الحساب الأساسي الموجود|Compte canonique existant|Vorhandenes kanonisches Konto
+Select_Eligible_Account|Select an eligible account|اختر حسابًا مؤهلًا|Sélectionnez un compte éligible|Geeignetes Konto auswählen
+Tenant_Role|Tenant role|دور العميل|Rôle du client|Mandantenrolle
+Add_Reactivate_Member|Add / reactivate member|إضافة / إعادة تنشيط عضو|Ajouter / réactiver un membre|Mitglied hinzufügen / reaktivieren
+No_Tenant_Memberships|No tenant memberships.|لا توجد عضويات للعميل.|Aucune adhésion au client.|Keine Mandantenmitgliedschaften.
+Billing_Plan_Label|Plan|الخطة|Forfait|Tarif
+Billing_Current_Cycle|Current billing cycle|دورة الفوترة الحالية|Cycle de facturation actuel|Aktueller Abrechnungszeitraum
+Billing_Current_Price_Snapshot|Current price snapshot|نسخة السعر الحالية|Instantané du prix actuel|Aktueller Preisstand
+Billing_Period_Start_UTC|Period starts (UTC)|بداية الفترة (UTC)|Début de période (UTC)|Periodenbeginn (UTC)
+Billing_Period_End_UTC|Period ends (UTC)|نهاية الفترة (UTC)|Fin de période (UTC)|Periodenende (UTC)
+Billing_Trial_End_UTC|Trial ends (UTC)|انتهاء الفترة التجريبية (UTC)|Fin de l’essai (UTC)|Ende der Testphase (UTC)
+Billing_Monthly|Monthly|شهري|Mensuel|Monatlich
+Billing_Annual|Annual|سنوي|Annuel|Jährlich
+Billing_Submitted_UTC|Submitted (UTC)|تاريخ الإرسال (UTC)|Soumis le (UTC)|Eingereicht (UTC)
+Billing_Amount|Amount|المبلغ|Montant|Betrag
+Billing_Cycle_Short|Cycle|الدورة|Cycle|Zeitraum
+Billing_Method|Method|الطريقة|Mode|Methode
+Billing_Reference|Reference|المرجع|Référence|Referenz
+Billing_Status|Status|الحالة|État|Status
+Platform_Member|Member|العضو|Membre|Mitglied
+Platform_Contact|Contact|بيانات الاتصال|Contact|Kontakt
+Platform_Joined_Created_UTC|Joined / created (UTC)|الانضمام / الإنشاء (UTC)|Inscription / création (UTC)|Beitritt / erstellt (UTC)
+Platform_Actions|Actions|الإجراءات|Actions|Aktionen
+Audit_Time|TIME|الوقت|HEURE|ZEIT
+Audit_Severity|SEVERITY|الخطورة|GRAVITÉ|SCHWEREGRAD
+Audit_Event_Action|EVENT / ACTION|الحدث / الإجراء|ÉVÉNEMENT / ACTION|EREIGNIS / AKTION
+Audit_Actor|ACTOR|المنفذ|ACTEUR|AKTEUR
+Audit_Scope|SCOPE|النطاق|PÉRIMÈTRE|BEREICH
+Audit_Correlation|CORRELATION|الترابط|CORRÉLATION|KORRELATION
+Audit_Details|DETAILS|التفاصيل|DÉTAILS|DETAILS
+Audit_Time_Local|LOCAL|محلي|LOCAL|LOKAL
+Health_Check|CHECK|الفحص|CONTRÔLE|PRÜFUNG
+Health_Status|STATUS|الحالة|ÉTAT|STATUS
+Health_Duration|DURATION|المدة|DURÉE|DAUER
+Health_Tags|TAGS|الوسوم|BALISES|TAGS
+Audit_Trail|Audit Trail|سجل المراجعة|Piste d'audit|Audit-Protokoll
+Logs_Average_Response|Average response|متوسط زمن الاستجابة|Temps de réponse moyen|Durchschnittliche Antwortzeit
+Logs_Http_Requests_This_Page|HTTP requests on this page|طلبات HTTP في هذه الصفحة|Requêtes HTTP sur cette page|HTTP-Anfragen auf dieser Seite
+Logs_P95_Visible_Requests|95th percentile of visible requests|المئين 95 لزمن استجابة الطلبات المعروضة|95e centile des temps de réponse visibles|95. Perzentil der sichtbaren Antwortzeiten
+Logs_Slow_Requests|Slow requests|الطلبات البطيئة|Requêtes lentes|Langsame Anfragen
+Logs_Current_Page_Only|current page only|في الصفحة الحالية فقط|page actuelle uniquement|nur aktuelle Seite
+Logs_Export_Current_Page_Csv|Export current page CSV|تصدير CSV للصفحة الحالية|Exporter la page actuelle en CSV|Aktuelle Seite als CSV exportieren
+Logs_Component_Type|Component type|نوع المكوّن|Type de composant|Komponententyp
+Logs_All_Components|All components|كل المكونات|Tous les composants|Alle Komponenten
+Logs_Other_Unknown|Other / unknown|أخرى / غير محدد|Autre / inconnu|Sonstiges / unbekannt
+Logs_SourceContext_Classification|Classified from recorded SourceContext; events without clear source metadata appear under Other.|يُصنّف حسب SourceContext المسجل؛ وتظهر الأحداث التي لا تحتوي على بيانات مصدر واضحة ضمن أخرى.|Classé selon le SourceContext enregistré ; les événements sans métadonnées de source claires apparaissent sous Autre.|Anhand des aufgezeichneten SourceContext klassifiziert; Ereignisse ohne eindeutige Quellmetadaten erscheinen unter Sonstiges.
+Logs_Http_Status|HTTP status|حالة HTTP|Statut HTTP|HTTP-Status
+Logs_All_Statuses|All statuses|كل الحالات|Tous les statuts|Alle Statuswerte
+Logs_Min_Duration|Min duration (ms)|الحد الأدنى للمدة (ms)|Durée minimale (ms)|Mindestdauer (ms)
+Logs_Max_Duration|Max duration (ms)|الحد الأقصى للمدة (ms)|Durée maximale (ms)|Höchstdauer (ms)
+Logs_Time_Range|Time range|النطاق الزمني|Plage temporelle|Zeitraum
+Logs_Today_Yesterday|Today & yesterday|اليوم والأمس|Aujourd’hui et hier|Heute und gestern
+Logs_Correlation_Placeholder|Correlation ID|معرّف الترابط|ID de corrélation|Korrelations-ID
+Logs_P95_Response_Time|P95 response time|زمن الاستجابة عند المئين 95|Temps de réponse au 95e centile|Antwortzeit beim 95. Perzentil
+Logs_Quick_Time_Ranges|Quick time ranges|نطاقات زمنية سريعة|Plages temporelles rapides|Schnelle Zeiträume
+Logs_Http_Duration|HTTP / Duration|HTTP / المدة|HTTP / Durée|HTTP / Dauer
+Logs_Filter_By_This_Source|Filter by this source|تصفية حسب هذا المصدر|Filtrer par cette source|Nach dieser Quelle filtern
+Logs_Component_Controller|Controller|وحدة التحكم|Contrôleur|Controller
+Logs_Component_Service|Service|الخدمة|Service|Dienst
+Logs_Component_View|View|واجهة العرض|Vue|Ansicht
+Logs_Component_Middleware|Middleware|الوسيط البرمجي|Intergiciel|Middleware
+Logs_Component_Repository|Repository / Data|مستودع البيانات|Dépôt / données|Repository / Daten
+Logs_Component_Database|Database|قاعدة البيانات|Base de données|Datenbank
+Logs_Component_Background_Job|Background Job|مهمة خلفية|Tâche en arrière-plan|Hintergrundaufgabe
+Logs_Component_External_Dependency|External Dependency|اعتماد خارجي|Dépendance externe|Externe Abhängigkeit
+Choose_Workspace|Choose workspace|اختيار مساحة العمل|Choisir un espace de travail|Arbeitsbereich auswählen
+Secure_Workspace|SECURE WORKSPACE|مساحة عمل آمنة|ESPACE DE TRAVAIL SÉCURISÉ|SICHERER ARBEITSBEREICH
+Welcome_User|Welcome|أهلاً|Bienvenue|Willkommen
+Identity_Verified_Select_Workspace|Your identity has been verified. Choose the workspace you want to continue to.|تم التحقق من هويتك. اختر مساحة العمل التي تريد المتابعة إليها.|Votre identité a été vérifiée. Choisissez l’espace de travail pour continuer.|Ihre Identität wurde bestätigt. Wählen Sie den Arbeitsbereich, in dem Sie fortfahren möchten.
+Pin_Change_Required_After_Context|Your PIN has been verified. After you choose a building or apartment, you will be asked to set a new PIN before entering.|تم التحقق من رقمك السري. بعد اختيار العمارة أو الشقة، سيُطلب منك تعيين رقم سري جديد قبل الدخول.|Votre code PIN a été vérifié. Après avoir choisi un immeuble ou un appartement, vous devrez définir un nouveau code PIN avant d’entrer.|Ihre PIN wurde bestätigt. Nachdem Sie ein Gebäude oder eine Wohnung ausgewählt haben, müssen Sie vor dem Zugriff eine neue PIN festlegen.
+Resident_Account|Resident account|حساب الساكن|Compte résident|Bewohnerkonto
+Choose_Apartment_To_Access|Choose the apartment you want to access|اختر الشقة التي تريد الدخول إليها|Choisissez l’appartement auquel vous souhaitez accéder|Wählen Sie die Wohnung aus, auf die Sie zugreifen möchten
+Apartments_Label|apartments|شقق|appartements|Wohnungen
+Building_Administration|Building administration|إدارة العمارات|Administration des immeubles|Gebäudeverwaltung
+Building_Admin_Workspaces_Separate|Each building has its own administration workspace and independent permissions.|لكل عمارة مساحة إدارة وصلاحيات مستقلة.|Chaque immeuble dispose de son propre espace d’administration et de permissions indépendantes.|Jedes Gebäude verfügt über einen eigenen Verwaltungsbereich mit unabhängigen Berechtigungen.
+Buildings_Label|buildings|عمارات|immeubles|Gebäude
+Workspace_Selection_Valid_5_Minutes|Selection remains valid for 5 minutes|يظل الاختيار صالحًا لمدة 5 دقائق|La sélection reste valable pendant 5 minutes|Die Auswahl ist 5 Minuten gültig
+Return_To_Sign_In|Return to sign in|العودة لتسجيل الدخول|Retour à la connexion|Zurück zur Anmeldung
+Settings_Manage_Identity_Security_Preferences|Manage your identity, account security and personal preferences|إدارة هويتك وأمان حسابك وتفضيلاتك الشخصية|Gérez votre identité, la sécurité de votre compte et vos préférences personnelles|Verwalten Sie Ihre Identität, Kontosicherheit und persönlichen Einstellungen
+Settings_Profile_Photo_Alt|Profile photo|الصورة الشخصية|Photo de profil|Profilfoto
+Settings_Pin_Change_Required|PIN change required|يلزم تغيير رقم PIN|Changement du code PIN requis|PIN-Änderung erforderlich
+Settings_Personal_Identity|Personal identity|البيانات الشخصية|Identité personnelle|Persönliche Identität
+Settings_Display_Name|Display name|اسم العرض|Nom affiché|Anzeigename
+Settings_Legal_Name|Legal name|الاسم القانوني|Nom légal|Rechtlicher Name
+Settings_Contact_Email|Contact email|بريد التواصل|E-mail de contact|Kontakt-E-Mail
+Settings_Contact_Email_Separate_Login|This contact address is separate from your sign-in identifier.|عنوان التواصل هذا منفصل عن معرّف تسجيل الدخول.|Cette adresse de contact est distincte de votre identifiant de connexion.|Diese Kontaktadresse ist von Ihrer Anmeldekennung getrennt.
+Settings_Mobile_Number|Mobile number|رقم الهاتف المحمول|Numéro de mobile|Mobilnummer
+Settings_Mobile_Change_Mfa_Explanation|Changing the mobile number requires your current PIN; SuperAdmin contact changes require recent MFA verification.|يتطلب تغيير رقم الهاتف إدخال PIN الحالي؛ كما يتطلب تغيير بيانات اتصال مسؤول المنصة تحققًا حديثًا بالمصادقة متعددة العوامل.|La modification du numéro mobile nécessite votre code PIN actuel ; les changements de coordonnées du SuperAdmin nécessitent une vérification MFA récente.|Zum Ändern der Mobilnummer ist Ihre aktuelle PIN erforderlich; Kontaktänderungen des SuperAdmins erfordern eine aktuelle MFA-Prüfung.
+Settings_Whatsapp_Number|WhatsApp number|رقم WhatsApp|Numéro WhatsApp|WhatsApp-Nummer
+Settings_Profile_Photo_Url|Profile photo URL|رابط الصورة الشخصية|URL de la photo de profil|URL des Profilfotos
+Settings_Apartment_Display_Label|Apartment display label|اسم عرض الشقة|Libellé affiché de l’appartement|Anzeigename der Wohnung
+Settings_Account_Security_Information|Account and security information|معلومات الحساب والأمان|Informations du compte et de sécurité|Konto- und Sicherheitsinformationen
+Settings_Account_Status|Account status|حالة الحساب|État du compte|Kontostatus
+Settings_Sign_In_Identifier|Sign-in identifier|معرّف تسجيل الدخول|Identifiant de connexion|Anmeldekennung
+Settings_Not_Configured|Not configured|غير مُعد|Non configuré|Nicht konfiguriert
+Settings_External_Sign_In_Provider|External sign-in provider|موفر تسجيل الدخول الخارجي|Fournisseur de connexion externe|Externer Anmeldeanbieter
+Settings_Not_Linked|Not linked|غير مرتبط|Non associé|Nicht verknüpft
+Settings_Pin_Update_Required|PIN update required|يلزم تحديث PIN|Mise à jour du code PIN requise|PIN-Aktualisierung erforderlich
+Settings_Yes|Yes|نعم|Oui|Ja
+Settings_No|No|لا|Non|Nein
+Settings_Account_Created_Utc|Account created (UTC)|تاريخ إنشاء الحساب (UTC)|Compte créé (UTC)|Konto erstellt (UTC)
+Settings_Last_Sign_In_Utc|Last sign-in (UTC)|آخر تسجيل دخول (UTC)|Dernière connexion (UTC)|Letzte Anmeldung (UTC)
+Settings_No_Sign_In_Recorded|No sign-in recorded|لا يوجد تسجيل دخول مسجل|Aucune connexion enregistrée|Keine Anmeldung aufgezeichnet
+Settings_Change_Pin|Change PIN|تغيير PIN|Changer le code PIN|PIN ändern
+Settings_Leave_Pin_Empty|Leave all three fields empty if you do not want to change your PIN.|اترك الحقول الثلاثة فارغة إذا لم تكن تريد تغيير PIN.|Laissez les trois champs vides si vous ne souhaitez pas modifier votre code PIN.|Lassen Sie alle drei Felder leer, wenn Sie Ihre PIN nicht ändern möchten.
+Settings_Current_Pin|Current PIN|PIN الحالي|Code PIN actuel|Aktuelle PIN
+Settings_New_Pin|New PIN|PIN الجديد|Nouveau code PIN|Neue PIN
+Settings_Confirm_New_Pin|Confirm new PIN|تأكيد PIN الجديد|Confirmer le nouveau code PIN|Neue PIN bestätigen
+Settings_Show|Show|إظهار|Afficher|Anzeigen
+Settings_Personal_Preferences|Personal preferences|التفضيلات الشخصية|Préférences personnelles|Persönliche Einstellungen
+Settings_Language|Language|اللغة|Langue|Sprache
+Settings_Preferred_Payment_Method|Preferred payment method|طريقة الدفع المفضلة|Mode de paiement préféré|Bevorzugte Zahlungsmethode
+Settings_Notification_Channels|Notification channels|قنوات الإشعارات|Canaux de notification|Benachrichtigungskanäle
+Settings_Email_Channel|Email|البريد الإلكتروني|E-mail|E-Mail
+Settings_In_App_Channel|In-app|داخل التطبيق|Dans l’application|In-App
+Settings_Cancel|Cancel|إلغاء|Annuler|Abbrechen
+Settings_Save_Changes|Save changes|حفظ التغييرات|Enregistrer les modifications|Änderungen speichern
+Account_Status_Pending|Pending|قيد الانتظار|En attente|Ausstehend
+Account_Status_Active|Active|نشط|Actif|Aktiv
+Account_Status_Suspended|Suspended|موقوف|Suspendu|Gesperrt
+Account_Status_Closed|Closed|مغلق|Fermé|Geschlossen
+Account_Status_Unknown|Unknown|غير معروف|Inconnu|Unbekannt
+Pin_Label|PIN|رقم PIN|Code PIN|PIN
+Phone_Incorrect_Or_Need_Correction|My phone number is incorrect or needs correction|رقم هاتفي غير صحيح أو يحتاج إلى تصحيح|Mon numéro de téléphone est incorrect ou doit être corrigé|Meine Telefonnummer ist falsch oder muss korrigiert werden
+Platform_Payment_Review|Payment review|مراجعة المدفوعات|Examen des paiements|Zahlungsprüfung
+Platform_Subscription_Plans|Subscription plans|خطط الاشتراك|Forfaits d’abonnement|Abonnementtarife
+Platform_Provision_Tenant|Provision tenant|إنشاء عميل|Créer un client|Mandant einrichten
+Platform_Tenant|Tenant|العميل|Client|Mandant
+Platform_Status|Status|الحالة|État|Status
+Platform_Buildings|Buildings|المباني|Immeubles|Gebäude
+Platform_Members|Members|الأعضاء|Membres|Mitglieder
+Platform_Plan_Subscription|Plan / subscription|الخطة / الاشتراك|Forfait / abonnement|Tarif / Abonnement
+Platform_Trial_Ends_UTC|Trial ends (UTC)|انتهاء الفترة التجريبية (UTC)|Fin de l’essai (UTC)|Ende der Testphase (UTC)
+Platform_No_Tenants|No tenants have been provisioned.|لم يتم إنشاء أي عملاء حتى الآن.|Aucun client n’a encore été créé.|Es wurden noch keine Mandanten eingerichtet.
+Platform_Details|Details|التفاصيل|Détails|Details
+Platform_Commercial_Catalog|Commercial catalog used for new tenant subscriptions|الكتالوج التجاري المستخدم لاشتراكات العملاء الجدد|Catalogue commercial utilisé pour les nouveaux abonnements clients|Für neue Mandantenabonnements verwendeter Tarifkatalog
+Platform_Immutable_Plans_Explanation|Plans are immutable versions. Use New version to change pricing, limits or features without rewriting existing subscription history.|الخطط إصدارات ثابتة. استخدم إصدارًا جديدًا لتغيير الأسعار أو الحدود أو المزايا دون تعديل سجل الاشتراكات الحالية.|Les forfaits sont des versions immuables. Créez une nouvelle version pour modifier les prix, limites ou fonctionnalités sans réécrire l’historique des abonnements existants.|Tarife sind unveränderliche Versionen. Verwenden Sie eine neue Version, um Preise, Limits oder Funktionen zu ändern, ohne bestehende Abonnementverläufe umzuschreiben.
+Platform_New_Version|New version|إصدار جديد|Nouvelle version|Neue Version
+Platform_Tenants|Tenants|العملاء|Clients|Mandanten
+Platform_Create_Plan|Create plan|إنشاء خطة|Créer un forfait|Tarif erstellen
+Platform_Plan|Plan|الخطة|Forfait|Tarif
+Platform_Monthly|Monthly|شهري|Mensuel|Monatlich
+Platform_Annual|Annual|سنوي|Annuel|Jährlich
+Platform_Limits|Limits|الحدود|Limites|Limits
+Platform_Features|Features|المزايا|Fonctionnalités|Funktionen
+Platform_Subscriptions|Subscriptions|الاشتراكات|Abonnements|Abonnements
+Platform_No_Plans|No plans configured. Create an approved commercial plan before provisioning tenants.|لم يتم إعداد أي خطط. أنشئ خطة تجارية معتمدة قبل إنشاء العملاء.|Aucun forfait n’est configuré. Créez un forfait commercial approuvé avant d’ajouter des clients.|Keine Tarife konfiguriert. Erstellen Sie vor der Einrichtung von Mandanten einen genehmigten Tarif.
+Platform_Unlimited|Unlimited|غير محدود|Illimité|Unbegrenzt
+Platform_No_Feature_Modules|No feature modules|لا توجد وحدات مزايا|Aucun module fonctionnel|Keine Funktionsmodule
+Platform_Active|Active|نشط|Actif|Aktiv
+Platform_Inactive|Inactive|غير نشط|Inactif|Inaktiv
+Platform_Deactivate|Deactivate|إلغاء التنشيط|Désactiver|Deaktivieren
+Platform_Activate|Activate|تنشيط|Activer|Aktivieren
+Platform_Create_Plan_Version|Create subscription plan version|إنشاء إصدار لخطة الاشتراك|Créer une version de forfait d’abonnement|Abonnementtarif-Version erstellen
+Platform_Create_Plan_Version_Description|This creates a separate plan version for future subscriptions. Existing subscriptions keep their current plan and price snapshot.|ينشئ هذا إصدارًا منفصلًا للاشتراكات المستقبلية. تحتفظ الاشتراكات الحالية بخطتها ونسخة السعر الخاصة بها.|Cette opération crée une version distincte pour les futurs abonnements. Les abonnements existants conservent leur forfait et leur instantané de prix actuels.|Dadurch wird eine separate Tarifversion für künftige Abonnements erstellt. Bestehende Abonnements behalten ihren Tarif und Preisstand.
+Platform_Plan_Code|Plan code|رمز الخطة|Code du forfait|Tarifcode
+Platform_Display_Name|Display name|اسم العرض|Nom affiché|Anzeigename
+Platform_Currency_ISO|Currency (ISO 4217)|العملة (ISO 4217)|Devise (ISO 4217)|Währung (ISO 4217)
+Platform_Monthly_Price|Monthly price|السعر الشهري|Prix mensuel|Monatlicher Preis
+Platform_Annual_Price|Annual price|السعر السنوي|Prix annuel|Jahrespreis
+Platform_Max_Buildings|Maximum buildings (blank = unlimited)|الحد الأقصى للمباني (فارغ = غير محدود)|Nombre maximal d’immeubles (vide = illimité)|Maximale Gebäude (leer = unbegrenzt)
+Platform_Max_Users|Maximum users (blank = unlimited)|الحد الأقصى للمستخدمين (فارغ = غير محدود)|Nombre maximal d’utilisateurs (vide = illimité)|Maximale Benutzer (leer = unbegrenzt)
+Platform_Display_Order|Display order|ترتيب العرض|Ordre d’affichage|Anzeigereihenfolge
+Platform_Included_Features|Included features|المزايا المضمنة|Fonctionnalités incluses|Enthaltene Funktionen
+Platform_Feature_Grants_Description|Feature grants are stored with the plan. Features not selected are not included.|تُحفظ صلاحيات المزايا ضمن الخطة. المزايا غير المحددة غير مضمنة.|Les droits aux fonctionnalités sont enregistrés avec le forfait. Les fonctionnalités non sélectionnées ne sont pas incluses.|Funktionsfreigaben werden im Tarif gespeichert. Nicht ausgewählte Funktionen sind nicht enthalten.
+Platform_No_Default_Pricing|No default pricing is assumed. Enter the commercial prices approved by the platform owner.|لا يتم افتراض أسعار افتراضية. أدخل الأسعار التجارية التي اعتمدها مالك المنصة.|Aucun tarif par défaut n’est supposé. Saisissez les prix commerciaux approuvés par le propriétaire de la plateforme.|Es werden keine Standardpreise angenommen. Geben Sie die vom Plattforminhaber genehmigten Preise ein.
+Platform_Save_New_Plan|Save new plan version|حفظ إصدار الخطة الجديد|Enregistrer la nouvelle version du forfait|Neue Tarifversion speichern
+Platform_Cancel|Cancel|إلغاء|Annuler|Abbrechen
+Platform_Provision_Tenant_Title|Provision tenant|إنشاء عميل|Créer un client|Mandant einrichten
+Platform_Provision_Tenant_Description|Creates the tenant, owner membership, 14-day trial and license in one transaction.|ينشئ العميل وعضوية المالك والفترة التجريبية لمدة 14 يومًا والترخيص في معاملة واحدة.|Crée le client, l’adhésion du propriétaire, l’essai de 14 jours et la licence dans une seule transaction.|Erstellt Mandant, Eigentümermitgliedschaft, 14-tägige Testphase und Lizenz in einer Transaktion.
+Platform_Tenant_Key|Tenant key|مفتاح العميل|Clé du client|Mandantenschlüssel
+Platform_Customer_Organization|Customer / organization name|اسم العميل / المؤسسة|Nom du client / de l’organisation|Kunden-/Organisationsname
+Platform_Existing_Owner_Account|Existing canonical owner account|حساب المالك الأساسي الحالي|Compte propriétaire canonique existant|Vorhandenes kanonisches Eigentümerkonto
+Platform_Select_Active_Account|Select an active account|اختر حسابًا نشطًا|Sélectionnez un compte actif|Aktives Konto auswählen
+Platform_Subscription_Plan|Subscription plan|خطة الاشتراك|Forfait d’abonnement|Abonnementtarif
+Platform_Select_Active_Plan|Select an active plan|اختر خطة نشطة|Sélectionnez un forfait actif|Aktiven Tarif auswählen
+Platform_Existing_Buildings_Optional|Existing buildings to assign (optional)|المباني الحالية المراد تخصيصها (اختياري)|Immeubles existants à attribuer (facultatif)|Vorhandene Gebäude zuweisen (optional)
+Platform_Unassigned_Buildings_Only|Only currently unassigned buildings are listed. No building is assigned unless explicitly selected.|تظهر المباني غير المخصصة حاليًا فقط. لن يتم تخصيص أي مبنى ما لم يتم اختياره صراحةً.|Seuls les immeubles actuellement non attribués sont listés. Aucun immeuble n’est attribué sans sélection explicite.|Es werden nur derzeit nicht zugewiesene Gebäude angezeigt. Ohne ausdrückliche Auswahl wird kein Gebäude zugewiesen.
+Platform_Ownership_Change_Warning|This operation changes ownership of the selected buildings. Verify the customer, owner account and building list before submitting.|تغيّر هذه العملية ملكية المباني المحددة. تحقق من العميل وحساب المالك وقائمة المباني قبل الإرسال.|Cette opération modifie la propriété des immeubles sélectionnés. Vérifiez le client, le compte propriétaire et la liste des immeubles avant de soumettre.|Dieser Vorgang ändert die Zuordnung der ausgewählten Gebäude. Prüfen Sie vor dem Absenden den Mandanten, das Eigentümerkonto und die Gebäudeliste.
+Platform_Create_Tenant_Start_Trial|Create tenant and start trial|إنشاء العميل وبدء الفترة التجريبية|Créer le client et démarrer l’essai|Mandant erstellen und Testphase starten
+Platform_Payment_Review_Queue|Payment review queue|قائمة مراجعة المدفوعات|File d’examen des paiements|Zahlungsprüfwarteschlange
+Platform_Manual_Payment_Review|Manual payment review|مراجعة الدفع اليدوي|Examen des paiements manuels|Manuelle Zahlungsprüfung
+Platform_Only_SuperAdmins_Review|Only platform SuperAdmins can approve or reject payments.|يمكن لمسؤولي المنصة الأعلى فقط الموافقة على المدفوعات أو رفضها.|Seuls les SuperAdmins de la plateforme peuvent approuver ou rejeter les paiements.|Nur Plattform-SuperAdmins dürfen Zahlungen genehmigen oder ablehnen.
+Platform_No_Payments_Review|No payments are waiting for review.|لا توجد مدفوعات تنتظر المراجعة.|Aucun paiement n’est en attente d’examen.|Keine Zahlungen warten auf Prüfung.
+Platform_Review|Review|مراجعة|Examiner|Prüfen
+Platform_Review_Manual_Payment|Review manual payment|مراجعة دفعة يدوية|Examiner un paiement manuel|Manuelle Zahlung prüfen
+Platform_Review_Payment|Review payment|مراجعة الدفع|Examiner le paiement|Zahlung prüfen
+Platform_Payment_Details|Payment details|تفاصيل الدفع|Détails du paiement|Zahlungsdetails
+Platform_External_Reference|External reference|المرجع الخارجي|Référence externe|Externe Referenz
+Platform_Proof|Proof|الإثبات|Justificatif|Nachweis
+Platform_Download_Private_Proof|Download private proof|تنزيل إثبات الدفع الخاص|Télécharger le justificatif privé|Privaten Nachweis herunterladen
+Platform_No_Proof_Attached|No proof attached|لا يوجد إثبات مرفق|Aucun justificatif joint|Kein Nachweis angehängt
+Platform_Approval_Atomic_Explanation|Approval activates or renews the subscription and license in the same database transaction. Rejection records the decision and leaves both unchanged. Verify the proof and amount before approving.|تؤدي الموافقة إلى تفعيل الاشتراك والترخيص أو تجديدهما في معاملة قاعدة بيانات واحدة. يسجل الرفض القرار دون تغيير أي منهما. تحقق من الإثبات والمبلغ قبل الموافقة.|L’approbation active ou renouvelle l’abonnement et la licence dans la même transaction de base de données. Le rejet enregistre la décision sans modifier ni l’un ni l’autre. Vérifiez le justificatif et le montant avant d’approuver.|Die Genehmigung aktiviert oder verlängert Abonnement und Lizenz in derselben Datenbanktransaktion. Eine Ablehnung protokolliert die Entscheidung, ohne beides zu ändern. Prüfen Sie Nachweis und Betrag vor der Genehmigung.
+Platform_Review_Notes_Optional|Review notes (optional)|ملاحظات المراجعة (اختياري)|Notes d’examen (facultatif)|Prüfnotizen (optional)
+Platform_Approve_Activate_Renew|Approve and activate / renew|الموافقة والتفعيل / التجديد|Approuver et activer / renouveler|Genehmigen und aktivieren / verlängern
+Platform_Reject_Payment|Reject payment|رفض الدفع|Rejeter le paiement|Zahlung ablehnen
+Settings_Whatsapp_Api_Integration|WhatsApp API integration|تكامل واجهة WhatsApp البرمجية|Intégration de l’API WhatsApp|WhatsApp-API-Integration
+Settings_Api_Token|API token|رمز API|Jeton API|API-Token
+Settings_Phone_Id|Phone ID|معرّف الهاتف|ID du téléphone|Telefon-ID
+Settings_Cloudinary_Integration|Cloudinary integration|تكامل Cloudinary|Intégration Cloudinary|Cloudinary-Integration
+Settings_Cloud_Name|Cloud name|اسم السحابة|Nom du cloud|Cloud-Name
+Settings_Api_Key|API key|مفتاح API|Clé API|API-Schlüssel
+Settings_Feature_Flags|Feature flags|مفاتيح تفعيل المزايا|Indicateurs de fonctionnalités|Funktionsschalter
+Settings_Qr_Access|QR access|الوصول عبر QR|Accès par QR|QR-Zugriff
 '@ | ConvertFrom-Csv -Delimiter '|' -Header Key,En,Ar,Fr,De
 $arabicFixRows = @'
 Mfa_Setup_Title|إعداد المصادقة الثنائية
