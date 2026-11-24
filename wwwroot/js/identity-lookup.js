@@ -60,6 +60,16 @@
                 if (selected) {
                     p.search.value = selected.label + (selected.detail ? " — " + selected.detail : "");
                     p.search.required = false;
+                    root.dispatchEvent(new CustomEvent("identitylookup:selected", {
+                        bubbles: true,
+                        detail: {
+                            id: selected.id,
+                            label: selected.label || "",
+                            phone: selected.phone || "",
+                            whatsapp: selected.whatsapp || "",
+                            email: selected.email || ""
+                        }
+                    }));
                 } else {
                     p.value.value = "";
                     p.search.required = root.dataset.required === "true";
