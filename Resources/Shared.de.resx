@@ -2194,4 +2194,6 @@ Beispiel: Bewohner verreist – leere Wohnung – Wartung</value></data>
   <data name="LanguageAdmin_FallbackInvalid" xml:space="preserve">
     <value>Die Fallback-Sprache ist ungültig.</value>
   </data>
+  <data name="Sidebar_ToggleMenu" xml:space="preserve"><value>Navigationsmenü öffnen</value></data>
+  <data name="Sidebar_SelectLanguage" xml:space="preserve"><value>Sprache auswählen</value></data>
 </root>
