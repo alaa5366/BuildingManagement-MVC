@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication;
 using System.Text;
 using System.Security.Cryptography;
 using BuildingManagementMvc.Attributes;
+using BuildingManagementMvc.Controllers;
 using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Services;
@@ -670,6 +671,7 @@ public sealed class SqlServerTenantIsolationIntegrationTests
                     Id = buildingId,
                     BuildingNumber = "QR-" + Guid.NewGuid().ToString("N")[..6],
                     Name = "Stable QR QA fixture",
+                    DataVersion = "3.2",
                     TenantId = null
                 });
                 seed.Floors.Add(new FloorEntity
