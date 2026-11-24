@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Localization;
 
 namespace BuildingManagementMvc.Services;
 
@@ -89,6 +90,27 @@ public sealed class LanguageAdministrationService
     {
         lock (CacheLock)
             return _runtime.TryGetValue(_defaultCulture, out var defaults) && defaults.TryGetValue(key, out var value) ? value : null;
+    }
+
+    /// <summary>Resolves a saved request-culture cookie against the currently enabled language catalog.</summary>
+    public static string ResolveEnabledRequestCulture(string? cookieValue)
+    {
+        lock (CacheLock)
+        {
+            if (!string.IsNullOrWhiteSpace(cookieValue))
+            {
+                var parsed = CookieRequestCultureProvider.ParseCookieValue(cookieValue);
+                var requestedCulture = parsed?.Cultures.FirstOrDefault().Value;
+                if (!string.IsNullOrWhiteSpace(requestedCulture))
+                {
+                    var enabled = _enabledLanguages.FirstOrDefault(language =>
+                        string.Equals(language.CultureCode, requestedCulture, StringComparison.OrdinalIgnoreCase));
+                    if (enabled is not null) return enabled.CultureCode;
+                }
+            }
+
+            return _defaultCulture;
+        }
     }
 
     /// <summary>Gets the configured default culture.</summary>
