@@ -2196,4 +2196,44 @@ Beispiel: Bewohner verreist – leere Wohnung – Wartung</value></data>
   </data>
   <data name="Sidebar_ToggleMenu" xml:space="preserve"><value>Navigationsmenü öffnen</value></data>
   <data name="Sidebar_SelectLanguage" xml:space="preserve"><value>Sprache auswählen</value></data>
+  <data name="LanguageAdmin_Title" xml:space="preserve"><value>Sprach- und Übersetzungsverwaltung</value></data>
+  <data name="LanguageAdmin_Description" xml:space="preserve"><value>Aktivierte Sprachen, Übersetzungsschlüssel und Quellgruppen verwalten.</value></data>
+  <data name="LanguageAdmin_LanguageCount" xml:space="preserve"><value>{0} Sprachen</value></data>
+  <data name="LanguageAdmin_Default" xml:space="preserve"><value>Standard</value></data>
+  <data name="LanguageAdmin_Enabled" xml:space="preserve"><value>Aktiviert</value></data>
+  <data name="LanguageAdmin_Disabled" xml:space="preserve"><value>Deaktiviert</value></data>
+  <data name="LanguageAdmin_EnglishName" xml:space="preserve"><value>Englischer Name</value></data>
+  <data name="LanguageAdmin_NativeName" xml:space="preserve"><value>Lokaler Name</value></data>
+  <data name="LanguageAdmin_Direction" xml:space="preserve"><value>Schreibrichtung</value></data>
+  <data name="LanguageAdmin_FallbackCulture" xml:space="preserve"><value>Fallback-Sprache</value></data>
+  <data name="LanguageAdmin_FallbackOptional" xml:space="preserve"><value>Fallback-Sprache (optional)</value></data>
+  <data name="LanguageAdmin_Flag" xml:space="preserve"><value>Flagge / Emoji</value></data>
+  <data name="LanguageAdmin_AddLanguage" xml:space="preserve"><value>Sprache hinzufügen</value></data>
+  <data name="LanguageAdmin_SaveLanguage" xml:space="preserve"><value>Spracheinstellungen speichern</value></data>
+  <data name="LanguageAdmin_Language" xml:space="preserve"><value>Sprache</value></data>
+  <data name="LanguageAdmin_Source" xml:space="preserve"><value>Quelle</value></data>
+  <data name="LanguageAdmin_AllSources" xml:space="preserve"><value>Alle Quellen</value></data>
+  <data name="LanguageAdmin_SearchPlaceholder" xml:space="preserve"><value>Nach Schlüssel, Datei oder Beschreibung suchen</value></data>
+  <data name="LanguageAdmin_MissingOnly" xml:space="preserve"><value>Nur fehlende oder ungültige</value></data>
+  <data name="LanguageAdmin_Filter" xml:space="preserve"><value>Filter anwenden</value></data>
+  <data name="LanguageAdmin_AddKeyTitle" xml:space="preserve"><value>Übersetzungsschlüssel hinzufügen</value></data>
+  <data name="LanguageAdmin_TranslationKey" xml:space="preserve"><value>Übersetzungsschlüssel</value></data>
+  <data name="LanguageAdmin_SourceGroup" xml:space="preserve"><value>Quelldatei / Gruppe</value></data>
+  <data name="LanguageAdmin_Translation" xml:space="preserve"><value>Übersetzung</value></data>
+  <data name="LanguageAdmin_ExportCsv" xml:space="preserve"><value>CSV exportieren</value></data>
+  <data name="LanguageAdmin_ImportCsv" xml:space="preserve"><value>CSV importieren</value></data>
+  <data name="LanguageAdmin_ScanResources" xml:space="preserve"><value>Projekt durchsuchen und RESX importieren</value></data>
+  <data name="LanguageAdmin_TotalKeys" xml:space="preserve"><value>Schlüssel im aktuellen Bereich</value></data>
+  <data name="LanguageAdmin_MissingOrInvalid" xml:space="preserve"><value>Fehlende oder ungültige Übersetzungen für die ausgewählte Sprache</value></data>
+  <data name="LanguageAdmin_UsageGroups" xml:space="preserve"><value>Verwendungsgruppen</value></data>
+  <data name="LanguageAdmin_Missing" xml:space="preserve"><value>Fehlt</value></data>
+  <data name="LanguageAdmin_Invalid" xml:space="preserve"><value>Ungültiger Wert</value></data>
+  <data name="LanguageAdmin_Complete" xml:space="preserve"><value>Vollständig</value></data>
+  <data name="LanguageAdmin_Edit" xml:space="preserve"><value>Bearbeiten</value></data>
+  <data name="LanguageAdmin_SaveTranslation" xml:space="preserve"><value>Übersetzung speichern</value></data>
+  <data name="LanguageAdmin_LanguagesCompleted" xml:space="preserve"><value>Übersetzte Sprachen</value></data>
+  <data name="LanguageAdmin_CulturePlaceholder" xml:space="preserve"><value>z. B. es oder it</value></data>
+  <data name="LanguageAdmin_AddKey" xml:space="preserve"><value>Schlüssel und Übersetzung hinzufügen</value></data>
+  <data name="LanguageAdmin_SearchByKey" xml:space="preserve"><value>Nach Schlüssel, Datei oder Beschreibung suchen</value></data>
+  <data name="LanguageAdmin_ResourceScanNote" xml:space="preserve"><value>Der Scan ergänzt neue RESX-Werte und erhält vorhandene Administratorübersetzungen.</value></data>
 </root>
