@@ -74,22 +74,22 @@ public sealed class TwoFactorService
         return await VerifyAndConsumeTargetAsync(accountId, code, cancellationToken);
     }
 
-    /// <summary>Disables MFA only when the configured environment policy permits it; production keeps mandatory administrator MFA.</summary>
+    /// <summary>Disables optional MFA after atomically validating and consuming a current TOTP or recovery code.</summary>
     /// <param name="uid">The administrator account identifier.</param>
-    /// <param name="code">A verification code when MFA is mandatory; ignored only when the environment policy disables MFA.</param>
+    /// <param name="code">A current authenticator or unused recovery code.</param>
     /// <param name="cancellationToken">A token used to cancel the database operation.</param>
-    /// <returns>True when the account MFA settings and recovery codes were disabled successfully.</returns>
+    /// <returns>True when verification succeeds and MFA is disabled.</returns>
     public async Task<bool> DisableAsync(
         string uid, string code, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!Guid.TryParse(uid, out var accountId)) return false;
+        if (!Guid.TryParse(uid, out var accountId) || string.IsNullOrWhiteSpace(code))
+            return false;
 
+        using var gate = await KeyedLock.AcquireAsync("2fa:" + accountId.ToString("D"), cancellationToken);
         await using var db = await _factory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(
             System.Data.IsolationLevel.Serializable, cancellationToken);
-        if (!await db.UserAccounts.AnyAsync(item => item.AccountId == accountId, cancellationToken))
-            return false;
 
         var now = DateTime.UtcNow;
         var eligibleAdministrator = await (
@@ -109,19 +109,22 @@ public sealed class TwoFactorService
                 && role.IsActive && assignment.RevokedAtUtc == null && assignment.ValidFromUtc <= now
                 && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
             select assignment.RoleAssignmentId).AnyAsync(cancellationToken);
-        if (!eligibleAdministrator || hasActiveSuperAdmin) return false;
+        if (!eligibleAdministrator || hasActiveSuperAdmin)
+            return false;
+
         var setting = await db.UserTwoFactorSettings.SingleOrDefaultAsync(
-            item => item.AccountId == accountId, cancellationToken);
-        if (setting != null)
-        {
-            setting.IsEnabled = false;
-            setting.SecretCiphertext = null;
-            setting.KeyVersion = null;
-            setting.LastAcceptedTimeStep = null;
-            setting.EnrolledAtUtc = null;
-            setting.LastVerifiedAtUtc = null;
-            setting.UpdatedAtUtc = DateTime.UtcNow;
-        }
+            item => item.AccountId == accountId && item.IsEnabled, cancellationToken);
+        if (setting == null || !await VerifyCodeWithinTransactionAsync(
+            db, accountId, setting, code, now, cancellationToken))
+            return false;
+
+        setting.IsEnabled = false;
+        setting.SecretCiphertext = null;
+        setting.KeyVersion = null;
+        setting.LastAcceptedTimeStep = null;
+        setting.EnrolledAtUtc = null;
+        setting.LastVerifiedAtUtc = null;
+        setting.UpdatedAtUtc = now;
 
         var recoveryCodes = await db.UserRecoveryCodes
             .Where(item => item.AccountId == accountId).ToListAsync(cancellationToken);
@@ -131,6 +134,7 @@ public sealed class TwoFactorService
         _logger.LogInformation("MFA disabled for optional-MFA administrator account {AccountId}", accountId);
         return true;
     }
+
     private async Task<bool> IsTargetAccountAsync(Guid accountId, CancellationToken cancellationToken)
     {
         await using var db = await _factory.CreateDbContextAsync(cancellationToken);
@@ -229,13 +233,28 @@ public sealed class TwoFactorService
         if (setting == null || !await IsEligibleTargetAdminAsync(db, accountId, now, cancellationToken))
             return false;
 
+        if (!await VerifyCodeWithinTransactionAsync(db, accountId, setting, code, now, cancellationToken))
+            return false;
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    private async Task<bool> VerifyCodeWithinTransactionAsync(
+        AppDbContext db,
+        Guid accountId,
+        UserTwoFactorSettingEntity setting,
+        string code,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
         var normalized = NormalizeRecoveryCode(code);
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(normalized));
-        var recovery = await db.UserRecoveryCodes
-            .Where(x => x.AccountId == accountId && x.UsedAtUtc == null)
+        var recoveryCodes = await db.UserRecoveryCodes
+            .Where(item => item.AccountId == accountId && item.UsedAtUtc == null)
             .ToListAsync(cancellationToken);
-        var matched = recovery.FirstOrDefault(x =>
-            CryptographicOperations.FixedTimeEquals(x.CodeHash, hash));
+        var matched = recoveryCodes.FirstOrDefault(item =>
+            CryptographicOperations.FixedTimeEquals(item.CodeHash, hash));
         if (matched != null)
         {
             matched.UsedAtUtc = now;
@@ -244,13 +263,18 @@ public sealed class TwoFactorService
         {
             if (setting.SecretCiphertext == null || setting.KeyVersion != "aes-gcm-v1")
                 return false;
+
             string secret;
-            try { secret = _encryption.Decrypt(Encoding.UTF8.GetString(setting.SecretCiphertext)); }
+            try
+            {
+                secret = _encryption.Decrypt(Encoding.UTF8.GetString(setting.SecretCiphertext));
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Unable to decrypt target two-factor secret for account {AccountId}", accountId);
                 return false;
             }
+
             try
             {
                 if (!TotpAuthenticator.TryVerify(secret, code, DateTimeOffset.UtcNow, out var step)
@@ -258,12 +282,14 @@ public sealed class TwoFactorService
                     return false;
                 setting.LastAcceptedTimeStep = step;
             }
-            catch (FormatException) { return false; }
+            catch (FormatException)
+            {
+                return false;
+            }
         }
+
         setting.LastVerifiedAtUtc = now;
         setting.UpdatedAtUtc = now;
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
         return true;
     }
 
