@@ -29,7 +29,9 @@ public sealed class TenantSubscriptionReadOnlyMiddleware
     public async Task InvokeAsync(HttpContext context, TenantSubscriptionAccessService accessService)
     {
         if (context.User.Identity?.IsAuthenticated != true ||
-            context.Request.Path.StartsWithSegments("/Account", StringComparison.OrdinalIgnoreCase))
+            context.Request.Path.StartsWithSegments("/Account", StringComparison.OrdinalIgnoreCase) ||
+            context.Request.Path.StartsWithSegments("/Home/AccessDenied", StringComparison.OrdinalIgnoreCase) ||
+            context.Request.Path.StartsWithSegments("/Home/StatusCode", StringComparison.OrdinalIgnoreCase))
         {
             await _next(context);
             return;
@@ -93,11 +95,8 @@ public sealed class TenantSubscriptionReadOnlyMiddleware
             _logger.LogInformation(
                 "Blocked tenant write for tenant {TenantId}; access mode {Reason}; path {Path}",
                 tenantId, decision.Reason, context.Request.Path);
+            context.Items["AccessDeniedReason"] = "SubscriptionReadOnly";
             context.Response.StatusCode = StatusCodes.Status423Locked;
-            context.Response.ContentType = "text/plain; charset=utf-8";
-            await context.Response.WriteAsync(
-                "حساب العميل في وضع القراءة فقط بسبب انتهاء التجربة أو الاشتراك. يمكن لمالك العميل أو مدير الفوترة إرسال إثبات الدفع من صفحة الفوترة.",
-                context.RequestAborted);
             return;
         }
 
@@ -111,11 +110,9 @@ public sealed class TenantSubscriptionReadOnlyMiddleware
             reason,
             context.User.FindFirst("accountId")?.Value ?? context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "unknown",
             context.Request.Path);
+        context.Items["TenantAccessReason"] = reason;
+        context.Items["AccessDeniedReason"] = reason;
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
-        context.Response.ContentType = "text/plain; charset=utf-8";
-        await context.Response.WriteAsync(
-            "هذا المبنى غير مرتبط باشتراك SaaS صالح لهذا الحساب. يرجى التواصل مع مسؤول المنصة لتفعيل اشتراك مستقل.",
-            context.RequestAborted);
     }
 
     private static bool IsWriteMethod(string method) =>
