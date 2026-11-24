@@ -1,6 +1,6 @@
 ﻿@model BuildingManagementMvc.Models.SaasPlanEditorVm
 @{ ViewData["Title"] = Loc.T("Platform_Create_Plan_Version"); }
-<div class="mb-3"><a asp-action="Plans" class="text-decoration-none">← Subscription plans</a><h2 class="mt-2">@Loc.T("Platform_Create_Plan_Version")</h2><p class="text-muted">@Loc.T("Platform_Create_Plan_Version_Description")</p></div>
+<div class="mb-3"><a asp-action="Plans" class="text-decoration-none">← @Loc.T("Platform_Subscription_Plans")</a><h2 class="mt-2">@Loc.T("Platform_Create_Plan_Version")</h2><p class="text-muted">@Loc.T("Platform_Create_Plan_Version_Description")</p></div>
 <div class="card shadow-sm"><div class="card-body">
 <form asp-action="CreatePlan" method="post">
 <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
