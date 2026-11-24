@@ -201,6 +201,11 @@ public class SettingsController : Controller
         {
             var settings = await _settings.GetOwnAsync(
                 CurrentUserId, CurrentRole, CurrentBuildingId, CurrentApartmentId);
+            var enabledLanguages = LanguageAdministrationService.GetEnabledLanguages();
+            ViewBag.EnabledLanguages = enabledLanguages;
+            if (enabledLanguages.Count > 0 && !enabledLanguages.Any(item =>
+                string.Equals(item.CultureCode, settings.Language, StringComparison.OrdinalIgnoreCase)))
+                settings.Language = LanguageAdministrationService.GetDefaultCulture();
             ViewBag.IsResident = CurrentRole == "resident";
             ViewBag.CanManageTwoFactor = (CurrentRole is "admin" or "superadmin")
                 && !User.HasClaim("impersonated", "true");
@@ -237,8 +242,7 @@ public class SettingsController : Controller
         }
 
         var pinChanged = !string.IsNullOrWhiteSpace(model.NewPin);
-        if (pinChanged && (model.NewPin != model.ConfirmNewPin
-            || model.NewPin!.Length is < 4 or > 12
+        if (pinChanged && (model.NewPin != model.ConfirmNewPin            || model.NewPin!.Length is < 4 or > 12
             || model.NewPin.Any(character => character < '0' || character > '9')
             || string.IsNullOrWhiteSpace(model.CurrentPin)
             || model.CurrentPin.Length is < 4 or > 12
@@ -284,10 +288,11 @@ public class SettingsController : Controller
         else
             TempData["Error"] = Loc.T("Save_Failed_3") + string.Join(" | ", saveErrors);
 
-        var currentLang = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
-        var newLang = string.IsNullOrWhiteSpace(model.Language) ? "ar" : model.Language.ToLowerInvariant();
-        if (newLang is not ("ar" or "en" or "fr" or "de")) newLang = "ar";
-        if (newLang != currentLang)
+        var currentLang = System.Globalization.CultureInfo.CurrentUICulture.Name;
+        var newLang = string.IsNullOrWhiteSpace(model.Language)
+            ? LanguageAdministrationService.GetDefaultCulture()
+            : model.Language.Trim();
+        if (!string.Equals(newLang, currentLang, StringComparison.OrdinalIgnoreCase))
             return RedirectToAction("Set", "Language", new
             {
                 lang = newLang,
