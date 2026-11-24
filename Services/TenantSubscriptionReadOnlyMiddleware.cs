@@ -5,7 +5,7 @@ namespace BuildingManagementMvc.Services;
 
 /// <summary>
 /// Enforces tenant assignment and read-only mode for tenant-owned building workspaces.
-/// Legacy unassigned buildings remain available only until the first SaaS tenant is provisioned.
+/// Unassigned buildings are unavailable to customer accounts until a platform SuperAdmin assigns them to a tenant.
 /// Billing and account-recovery actions remain available; customer data is never deleted.
 /// </summary>
 public sealed class TenantSubscriptionReadOnlyMiddleware
@@ -13,19 +13,16 @@ public sealed class TenantSubscriptionReadOnlyMiddleware
     private readonly RequestDelegate _next;
     private readonly ILogger<TenantSubscriptionReadOnlyMiddleware> _logger;
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
-    private readonly bool _allowLegacyUnassignedBuildings;
 
     /// <summary>Initializes the tenant subscription enforcement middleware.</summary>
     public TenantSubscriptionReadOnlyMiddleware(
         RequestDelegate next,
         ILogger<TenantSubscriptionReadOnlyMiddleware> logger,
-        IDbContextFactory<AppDbContext> dbFactory,
-        IConfiguration configuration)
+        IDbContextFactory<AppDbContext> dbFactory)
     {
         _next = next;
         _logger = logger;
         _dbFactory = dbFactory;
-        _allowLegacyUnassignedBuildings = configuration.GetValue("Saas:AllowLegacyUnassignedBuildings", false);
     }
 
     /// <summary>Validates the selected building's tenant boundary and subscription write mode.</summary>
@@ -40,8 +37,9 @@ public sealed class TenantSubscriptionReadOnlyMiddleware
 
         var tenantClaim = context.User.FindFirst("tenant_id")?.Value;
 
-        // Platform SuperAdmins remain platform-scoped unless they deliberately enter a tenant context.
-        if (context.User.IsInRole("superadmin") && string.IsNullOrWhiteSpace(tenantClaim))
+        // Platform SuperAdmins are not customer subscribers. They must retain platform-wide
+        // access to inspect, assign and provision every building, including unassigned ones.
+        if (context.User.IsInRole("superadmin"))
         {
             await _next(context);
             return;
@@ -64,19 +62,10 @@ public sealed class TenantSubscriptionReadOnlyMiddleware
             var assignedTenantId = buildingOwnership.TenantId;
             if (!assignedTenantId.HasValue)
             {
-                // SaaS cutover: once a tenant has been provisioned, an unassigned building
-                // must not inherit unrestricted legacy access from another tenant's subscription.
-                // Set Saas:AllowLegacyUnassignedBuildings=true only for an explicitly approved
-                // hybrid migration period.
-                var hasProvisionedTenant = await db.Tenants.AsNoTracking().AnyAsync(context.RequestAborted);
-                if (!string.IsNullOrWhiteSpace(tenantClaim) ||
-                    (hasProvisionedTenant && !_allowLegacyUnassignedBuildings))
-                {
-                    await ForbidBuildingAccessAsync(context, "BuildingNotAssignedToTenant");
-                    return;
-                }
-
-                await _next(context);
+                // No customer session may use a building until a platform SuperAdmin
+                // explicitly assigns it to a tenant. This rule is independent of how many
+                // tenants currently exist and does not depend on a legacy-mode setting.
+                await ForbidBuildingAccessAsync(context, "BuildingNotAssignedToTenant");
                 return;
             }
 
