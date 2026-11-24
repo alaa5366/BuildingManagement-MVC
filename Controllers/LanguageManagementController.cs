@@ -30,7 +30,7 @@ public sealed class LanguageManagementController : Controller
         if(User.HasClaim("impersonated","true")) return Forbid();
         var actor=User.FindFirstValue(ClaimTypes.NameIdentifier); if(string.IsNullOrWhiteSpace(actor)) return Forbid();
         var count=await _service.ScanSourceFilesAsync(_environment.ContentRootPath,actor,ct);
-        TempData["Message"]="تم فحص ملفات المصدر واستيراد الموارد الحالية. عدد المفاتيح المكتشفة: "+count+".";
+        TempData["Message"]=BuildingManagementMvc.Loc.T("LanguageAdmin_ScanCompleted", count);
         return RedirectToAction(nameof(Index));
     }
 
@@ -49,7 +49,7 @@ public sealed class LanguageManagementController : Controller
     {
         if(User.HasClaim("impersonated","true")) return Forbid();
         var actor=User.FindFirstValue(ClaimTypes.NameIdentifier); if(string.IsNullOrWhiteSpace(actor)) return Forbid();
-        if(file==null||file.Length==0||file.Length>5*1024*1024){TempData["Error"]="ملف CSV غير صالح أو أكبر من 5 ميجابايت.";return RedirectToAction(nameof(Index));}
+        if(file==null||file.Length==0||file.Length>5*1024*1024){TempData["Error"]=BuildingManagementMvc.Loc.T("LanguageAdmin_InvalidCsv");return RedirectToAction(nameof(Index));}
         using var reader=new StreamReader(file.OpenReadStream(),System.Text.Encoding.UTF8,true);
         var rows=new List<TranslationImportRow>(); var lineNumber=0;
         while(await reader.ReadLineAsync(ct) is string line){lineNumber++;if(lineNumber==1||string.IsNullOrWhiteSpace(line))continue;
@@ -58,7 +58,7 @@ public sealed class LanguageManagementController : Controller
             if(rows.Count>=5000) break;
         }
         var count=await _service.ImportTranslationsAsync(rows,actor,ct);
-        TempData["Message"]="تم استيراد أو تحديث "+count+" ترجمة."; return RedirectToAction(nameof(Index));
+        TempData["Message"]=BuildingManagementMvc.Loc.T("LanguageAdmin_ImportCompleted", count); return RedirectToAction(nameof(Index));
     }
 
     private static List<string> ParseCsvLine(string line)
