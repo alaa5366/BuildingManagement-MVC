@@ -1,0 +1,30 @@
+@model BuildingManagementMvc.Models.IdentityLookupPickerVm
+<div class="identity-lookup position-relative"
+     data-identity-lookup
+     data-entity="@Model.Entity"
+     data-purpose="@Model.Purpose"
+     data-context-id="@Model.ContextId"
+     data-selected-id="@Model.SelectedId"
+     data-placeholder="@Model.Placeholder"
+     data-required="@Model.Required.ToString().ToLowerInvariant()"
+     data-role-filter="@(Model.RoleFilter ?? "all")">
+    <input type="hidden" name="@Model.FieldName" value="@Model.SelectedId" data-identity-lookup-value />
+    <div class="d-flex gap-2">
+        <input type="search" class="form-control" autocomplete="off" spellcheck="false"
+               placeholder="@Model.Placeholder" aria-label="@Model.Placeholder"
+               data-identity-lookup-search required="@Model.Required" />
+        @if (Model.Entity == "account")
+        {
+            <select class="form-select" style="max-width:145px" aria-label="تصفية حسب الدور" data-identity-lookup-role>
+                <option value="all">كل الأدوار</option>
+                <option value="resident">ساكن</option>
+                <option value="admin">أدمن</option>
+                <option value="superadmin">Super Admin</option>
+            </select>
+        }
+        <button type="button" class="btn btn-outline-secondary" data-identity-lookup-clear aria-label="مسح الاختيار">×</button>
+    </div>
+    <div class="list-group position-absolute w-100 shadow" style="z-index:1050;max-height:18rem;overflow-y:auto" role="listbox" hidden data-identity-lookup-results></div>
+    <div class="form-text" data-identity-lookup-status>اكتب حرفين على الأقل لبدء البحث.</div>
+</div>
+<script src="~/js/identity-lookup.js" asp-append-version="true"></script>

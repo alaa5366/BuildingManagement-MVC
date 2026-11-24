@@ -346,25 +346,6 @@ public sealed class SaasPlatformController : Controller
                 CreatedAtUtc = membership.CreatedAtUtc
             }).ToListAsync(cancellationToken);
 
-        var availableMemberOptions = await (
-            from account in db.UserAccounts.AsNoTracking()
-            join person in db.Persons.AsNoTracking() on account.PersonId equals person.PersonId
-            where account.AccountStatus == 1 && !person.IsArchived
-                && !string.IsNullOrWhiteSpace(person.PrimaryPhone)
-                && db.UserCredentials.Any(credential => credential.AccountId == account.AccountId
-                    && credential.CredentialType == 0
-                    && (credential.HashAlgorithm == "BCrypt.Net-Next" || credential.HashAlgorithm == "bcrypt-v1")
-                    && credential.RevokedAtUtc == null
-                    && (credential.ExpiresAtUtc == null || credential.ExpiresAtUtc > DateTime.UtcNow))
-                && !db.TenantMemberships.Any(membership => membership.TenantId == id
-                    && membership.AccountId == account.AccountId
-                    && membership.Status == TenantMembershipStatus.Active)
-            orderby person.DisplayName
-            select new SelectListItem(
-                $"{person.DisplayName} — {person.PrimaryPhone}",
-                account.AccountId.ToString("D")))
-            .ToListAsync(cancellationToken);
-
         var membershipRoleOptions = Enum.GetValues<TenantMembershipRole>()
             .Select(role => new SelectListItem(role.ToString(), ((byte)role).ToString()))
             .ToList();
@@ -398,7 +379,7 @@ public sealed class SaasPlatformController : Controller
             CreatedAtUtc = tenant.CreatedAtUtc,
             Buildings = buildings,
             Members = members,
-            AvailableMemberOptions = availableMemberOptions,
+            AvailableMemberOptions = new(),
             MembershipRoleOptions = membershipRoleOptions,
             Subscriptions = subscriptions,
             AuditEvents = auditEvents
@@ -591,20 +572,7 @@ public sealed class SaasPlatformController : Controller
                 item.PlanId.ToString("D"), item.PlanId == model.PlanId))
             .ToListAsync(cancellationToken);
 
-        model.OwnerOptions = await (
-            from account in db.UserAccounts.AsNoTracking()
-            join person in db.Persons.AsNoTracking() on account.PersonId equals person.PersonId
-            where account.AccountStatus == 1 && !person.IsArchived
-                && person.PrimaryPhone != null
-                && db.UserCredentials.Any(credential => credential.AccountId == account.AccountId
-                    && credential.CredentialType == 0 && (credential.HashAlgorithm == "BCrypt.Net-Next" || credential.HashAlgorithm == "bcrypt-v1")
-                    && credential.RevokedAtUtc == null
-                    && (credential.ExpiresAtUtc == null || credential.ExpiresAtUtc > DateTime.UtcNow))
-            orderby person.DisplayName
-            select new SelectListItem(
-                $"{person.DisplayName} — {account.NormalizedEmail ?? account.AccountId.ToString()}",
-                account.AccountId.ToString("D"), account.AccountId == model.OwnerAccountId))
-            .ToListAsync(cancellationToken);
+        model.OwnerOptions = new();
 
         model.BuildingOptions = await db.Buildings.AsNoTracking()
             .Where(item => item.TenantId == null)

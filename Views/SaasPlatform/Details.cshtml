@@ -39,7 +39,7 @@
         <p class="text-muted">@Loc.T("Tenant_Roles_Separate_Building")</p>
         <form asp-action="AddMember" method="post" class="row g-2 align-items-end mb-3">
             <input type="hidden" name="tenantId" value="@Model.TenantId" />
-            <div class="col-lg-6"><label class="form-label" for="accountId">@Loc.T("Existing_Canonical_Account")</label><select class="form-select" id="accountId" name="accountId" asp-items="Model.AvailableMemberOptions"><option value="">@Loc.T("Select_Eligible_Account")</option></select></div>
+            <div class="col-lg-6"><label class="form-label" for="accountId">@Loc.T("Existing_Canonical_Account")</label>@await Html.PartialAsync("_IdentityLookup", new BuildingManagementMvc.Models.IdentityLookupPickerVm { FieldName = "accountId", Entity = "account", Purpose = "tenant-member", ContextId = Model.TenantId.ToString("D"), Placeholder = "ابحث عن حساب مؤهل بالاسم أو الهاتف أو البريد...", Required = true })</div>
             <div class="col-lg-3"><label class="form-label" for="newRole">@Loc.T("Tenant_Role")</label><select class="form-select" id="newRole" name="role">
                 @foreach (var role in Model.MembershipRoleOptions)
                 {
