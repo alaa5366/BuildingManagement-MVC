@@ -128,7 +128,7 @@ public sealed class LanguageAdministrationCoverageTests
         var keys = LanguageAdministrationService.FindLiteralLocalizationKeys(source);
 
         Assert.Equal(
-            new[] { "Js_First", "Js_Second", "Js_Third", "Js_Save_Completed", "Platform_Save" },
+            new[] { "Js_First", "Js_Save_Completed", "Js_Second", "Js_Third", "Platform_Save" },
             keys.OrderBy(key => key));
         Assert.DoesNotContain("PlanFeature_", keys);
         Assert.DoesNotContain("PlanFeatureDescription_", keys);
