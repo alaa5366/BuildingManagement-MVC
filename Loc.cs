@@ -19,9 +19,11 @@ public static class Loc
         new("BuildingManagementMvc.Resources.Shared", typeof(Loc).Assembly);
 
     // Runtime translations are database-backed and may outlive a resource-file repair.
-    // Detect common UTF-8/Windows-1256 mojibake and fall back to the embedded .resx value.
+    // Detect UTF-8 bytes that were decoded using a legacy code page (for example: ط§ظ„ظ†...).
+    // The mojibake markers have a non-Arabic character immediately after ط or ظ.
     private static readonly Regex MojibakePattern = new(
-        @"(?:ط[ء-ي]|ظ[ء-ي]){2,}|(?:Ã.|Â.|Ø.|Ù.){2,}", RegexOptions.Compiled);
+        @"(?:[طظ][^\u0600-\u06FF\s]){1,}|(?:Ã.|Â.|Ø.|Ù.){2,}",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     /// <summary>
     /// Returns the t.
