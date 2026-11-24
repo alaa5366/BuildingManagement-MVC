@@ -75,7 +75,7 @@ public sealed class LanguageAdministrationCoverageTests
         var row = Assert.Single(page.Entries);
         Assert.True(row.IsInvalid);
         Assert.False(row.IsMissing);
-        Assert.Equal("Sidebar_IdentityGovernance", row.Value);
+        Assert.Equal("Gouvernance des identités et des accès", row.Value);
         Assert.Equal(1, page.MissingCount);
     }
 
