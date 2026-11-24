@@ -5324,4 +5324,44 @@
   </data>
   <data name="Sidebar_ToggleMenu" xml:space="preserve"><value>فتح القائمة الجانبية</value></data>
   <data name="Sidebar_SelectLanguage" xml:space="preserve"><value>اختيار اللغة</value></data>
+  <data name="LanguageAdmin_Title" xml:space="preserve"><value>إدارة اللغات والترجمات</value></data>
+  <data name="LanguageAdmin_Description" xml:space="preserve"><value>إدارة اللغات المفعّلة ومفاتيح الترجمة ومجموعات مصادرها.</value></data>
+  <data name="LanguageAdmin_LanguageCount" xml:space="preserve"><value>{0} لغة</value></data>
+  <data name="LanguageAdmin_Default" xml:space="preserve"><value>افتراضية</value></data>
+  <data name="LanguageAdmin_Enabled" xml:space="preserve"><value>مفعّلة</value></data>
+  <data name="LanguageAdmin_Disabled" xml:space="preserve"><value>معطّلة</value></data>
+  <data name="LanguageAdmin_EnglishName" xml:space="preserve"><value>الاسم بالإنجليزية</value></data>
+  <data name="LanguageAdmin_NativeName" xml:space="preserve"><value>الاسم المحلي</value></data>
+  <data name="LanguageAdmin_Direction" xml:space="preserve"><value>اتجاه الكتابة</value></data>
+  <data name="LanguageAdmin_FallbackCulture" xml:space="preserve"><value>اللغة الاحتياطية</value></data>
+  <data name="LanguageAdmin_FallbackOptional" xml:space="preserve"><value>اللغة الاحتياطية (اختياري)</value></data>
+  <data name="LanguageAdmin_Flag" xml:space="preserve"><value>العَلَم / الرمز</value></data>
+  <data name="LanguageAdmin_AddLanguage" xml:space="preserve"><value>إضافة لغة</value></data>
+  <data name="LanguageAdmin_SaveLanguage" xml:space="preserve"><value>حفظ إعدادات اللغة</value></data>
+  <data name="LanguageAdmin_Language" xml:space="preserve"><value>اللغة</value></data>
+  <data name="LanguageAdmin_Source" xml:space="preserve"><value>المصدر</value></data>
+  <data name="LanguageAdmin_AllSources" xml:space="preserve"><value>كل المصادر</value></data>
+  <data name="LanguageAdmin_SearchPlaceholder" xml:space="preserve"><value>بحث بالمفتاح أو الملف أو الوصف</value></data>
+  <data name="LanguageAdmin_MissingOnly" xml:space="preserve"><value>الناقص أو غير الصالح فقط</value></data>
+  <data name="LanguageAdmin_Filter" xml:space="preserve"><value>تطبيق التصفية</value></data>
+  <data name="LanguageAdmin_AddKeyTitle" xml:space="preserve"><value>إضافة مفتاح ترجمة</value></data>
+  <data name="LanguageAdmin_TranslationKey" xml:space="preserve"><value>مفتاح الترجمة</value></data>
+  <data name="LanguageAdmin_SourceGroup" xml:space="preserve"><value>ملف / مجموعة المصدر</value></data>
+  <data name="LanguageAdmin_Translation" xml:space="preserve"><value>الترجمة</value></data>
+  <data name="LanguageAdmin_ExportCsv" xml:space="preserve"><value>تصدير CSV</value></data>
+  <data name="LanguageAdmin_ImportCsv" xml:space="preserve"><value>استيراد CSV</value></data>
+  <data name="LanguageAdmin_ScanResources" xml:space="preserve"><value>فحص المشروع واستيراد ملفات RESX</value></data>
+  <data name="LanguageAdmin_TotalKeys" xml:space="preserve"><value>المفاتيح ضمن النطاق الحالي</value></data>
+  <data name="LanguageAdmin_MissingOrInvalid" xml:space="preserve"><value>الترجمات الناقصة أو غير الصالحة للغة المحددة</value></data>
+  <data name="LanguageAdmin_UsageGroups" xml:space="preserve"><value>مجموعات الاستخدام</value></data>
+  <data name="LanguageAdmin_Missing" xml:space="preserve"><value>ناقص</value></data>
+  <data name="LanguageAdmin_Invalid" xml:space="preserve"><value>قيمة غير صالحة</value></data>
+  <data name="LanguageAdmin_Complete" xml:space="preserve"><value>مكتمل</value></data>
+  <data name="LanguageAdmin_Edit" xml:space="preserve"><value>تحرير</value></data>
+  <data name="LanguageAdmin_SaveTranslation" xml:space="preserve"><value>حفظ الترجمة</value></data>
+  <data name="LanguageAdmin_LanguagesCompleted" xml:space="preserve"><value>اللغات المكتملة</value></data>
+  <data name="LanguageAdmin_CulturePlaceholder" xml:space="preserve"><value>مثال: es أو it</value></data>
+  <data name="LanguageAdmin_AddKey" xml:space="preserve"><value>إضافة المفتاح والترجمة</value></data>
+  <data name="LanguageAdmin_SearchByKey" xml:space="preserve"><value>بحث بالمفتاح أو الملف أو الوصف</value></data>
+  <data name="LanguageAdmin_ResourceScanNote" xml:space="preserve"><value>يفحص الموارد ويضيف القيم الجديدة مع الحفاظ على الترجمات التي أدخلها المسؤول.</value></data>
 </root>
