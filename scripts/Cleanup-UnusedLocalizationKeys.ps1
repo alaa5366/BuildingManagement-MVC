@@ -99,15 +99,70 @@ foreach ($file in $sourceFiles) {
     }
 }
 
-$dynamicLookupFiles = @(
-    $sourceContents | Where-Object {
-        $_.Content -match '(?is)\bLoc\s*\.\s*(?:T|Js|JsonDict)\s*\(\s*(?!["''])'
-    } | ForEach-Object { $_.Path }
-) | Select-Object -Unique
+# Parse the compiled resource definitions separately from application call sites.
+# Resource presence is not proof of code usage, but deleting its DB row alone is
+# not a durable cleanup: the resource scan can recreate it and runtime fallback
+# can still resolve it from the .resx file.
+$resourceDefinitionMap = @{}
+$resourceFiles = @(Get-ChildItem -LiteralPath (Join-Path $ProjectPath "Resources") -Filter "Shared*.resx" -File)
+if ($resourceFiles.Count -eq 0) {
+    throw "Safety stop: no Resources/Shared*.resx files were found. Resource-backed key detection cannot run."
+}
+foreach ($resourceFile in $resourceFiles) {
+    try {
+        $resourceXml = New-Object System.Xml.XmlDocument
+        $resourceXml.Load($resourceFile.FullName)
+        foreach ($node in $resourceXml.SelectNodes("/root/data[@name]")) {
+            $resourceKey = [string]$node.GetAttribute("name")
+            if ([string]::IsNullOrWhiteSpace($resourceKey)) { continue }
+            if (-not $resourceDefinitionMap.ContainsKey($resourceKey)) {
+                $resourceDefinitionMap[$resourceKey] = New-Object System.Collections.Generic.List[string]
+            }
+            [void]$resourceDefinitionMap[$resourceKey].Add($resourceFile.FullName)
+        }
+    }
+    catch {
+        throw "Safety stop: failed to parse resource file '$($resourceFile.FullName)': $($_.Exception.Message)"
+    }
+}
+
+# Detect dynamic and externally-addressable localization paths conservatively.
+# In particular, string concatenation (Loc.T("Prefix_" + value)), variable keys,
+# JsonDict call sites, and IStringLocalizer adapters must block automatic deletion.
+$dynamicLookupPatterns = @(
+    [pscustomobject]@{
+        Name = "Loc.T/Loc.Js non-literal or composed key"
+        Pattern = '(?is)\bLoc\s*\.\s*(?:T|Js)\s*\(\s*(?!(?:"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*'')\s*(?:,|\)))'
+    },
+    [pscustomobject]@{
+        Name = "Loc.T/Loc.Js concatenated key"
+        Pattern = '(?is)\bLoc\s*\.\s*(?:T|Js)\s*\(\s*(?:"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*'')\s*\+'
+    },
+    [pscustomobject]@{
+        Name = "Loc.JsonDict call site requires review"
+        Pattern = '(?is)\bLoc\s*\.\s*JsonDict\s*\('
+    },
+    [pscustomobject]@{
+        Name = "IStringLocalizer dynamic key adapter"
+        Pattern = '(?is)\bIStringLocalizer\b|\bthis\s*\[\s*string\s+\w+\s*\]'
+    }
+)
+$dynamicLookupFindings = @()
+foreach ($source in $sourceContents) {
+    foreach ($pattern in $dynamicLookupPatterns) {
+        if ([regex]::IsMatch($source.Content, $pattern.Pattern)) {
+            $dynamicLookupFindings += [pscustomobject]@{
+                Path = $source.Path
+                Pattern = $pattern.Name
+            }
+        }
+    }
+}
+$dynamicLookupFiles = @($dynamicLookupFindings | Select-Object -ExpandProperty Path -Unique)
 
 if ($dynamicLookupFiles.Count -gt 0) {
-    Write-Warn "Dynamic localization lookup detected. Automatic deletion will be blocked for safety."
-    $dynamicLookupFiles | ForEach-Object { Write-Warn "Dynamic lookup: $_" }
+    Write-Warn "Dynamic or externally-addressable localization paths detected. Automatic deletion will be blocked."
+    $dynamicLookupFindings | ForEach-Object { Write-Warn "Lookup review ($($_.Pattern)): $($_.Path)" }
 }
 
 $allDbReports = @()
@@ -155,6 +210,19 @@ FROM dbo.TranslationValues ORDER BY [Key], CultureCode;
                 }
             }
             if ($hits.Count -eq 0) {
+                $resourcePaths = @()
+                if ($resourceDefinitionMap.ContainsKey($key)) {
+                    $resourcePaths = @($resourceDefinitionMap[$key].ToArray())
+                }
+                $decision = if ($dynamicLookupFiles.Count -gt 0) {
+                    "REVIEW_DYNAMIC_LOOKUP"
+                }
+                elseif ($resourcePaths.Count -gt 0) {
+                    "RESOURCE_BACKED_REVIEW"
+                }
+                else {
+                    "CANDIDATE_REQUIRES_REVIEW"
+                }
                 $candidateRows += [pscustomobject]@{
                     Database = $dbName
                     Key = $key
@@ -163,7 +231,9 @@ FROM dbo.TranslationValues ORDER BY [Key], CultureCode;
                     IsArchived = [bool]$entry.IsArchived
                     TranslationValueRows = @($values.Rows | Where-Object { [string]$_.Key -ceq $key }).Count
                     SourceReferences = 0
-                    Decision = if ($dynamicLookupFiles.Count -gt 0) { "REVIEW_DYNAMIC_LOOKUP" } else { "CANDIDATE_REQUIRES_REVIEW" }
+                    ResourceDefinitionCount = $resourcePaths.Count
+                    ResourceDefinitionFiles = ($resourcePaths -join ";")
+                    Decision = $decision
                 }
             }
         }
@@ -189,7 +259,11 @@ $report = [pscustomobject]@{
     ProjectPath = $ProjectPath
     Databases = $allDbReports
     DynamicLookupFiles = $dynamicLookupFiles
-    Note = "Candidates are not automatically safe to delete. Static analysis cannot prove the absence of reflection, generated keys, database-driven keys, or external consumers."
+    DynamicLookupFindings = $dynamicLookupFindings
+    ResourceFilesScanned = @($resourceFiles | ForEach-Object { $_.FullName })
+    ResourceDefinitionKeyCount = $resourceDefinitionMap.Count
+    ResourceBackedCandidateCount = @($flatCandidates | Where-Object { $_.ResourceDefinitionCount -gt 0 }).Count
+    Note = "Candidates are not automatically safe to delete. Dynamic localization APIs, IStringLocalizer adapters, and resource-backed definitions are preserved for review."
 }
 $jsonPath = Join-Path $ReportDirectory "localization-cleanup-report.json"
 $csvPath = Join-Path $ReportDirectory "localization-cleanup-candidates.csv"
@@ -197,7 +271,7 @@ $report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $jsonPath -Encoding
 if ($flatCandidates.Count -gt 0) {
     $flatCandidates | Export-Csv -LiteralPath $csvPath -NoTypeInformation -Encoding UTF8
 } else {
-    "Database,Key,Category,SourceGroup,IsArchived,TranslationValueRows,SourceReferences,Decision" |
+    "Database,Key,Category,SourceGroup,IsArchived,TranslationValueRows,SourceReferences,ResourceDefinitionCount,ResourceDefinitionFiles,Decision" |
         Set-Content -LiteralPath $csvPath -Encoding UTF8
 }
 Write-Ok "Reports created:"
@@ -209,7 +283,11 @@ if (-not $Apply) {
     return
 }
 if ($dynamicLookupFiles.Count -gt 0) {
-    throw "Deletion blocked: dynamic localization lookups exist. Resolve all dynamic lookup paths before deleting anything."
+    throw "Deletion blocked: dynamic or externally-addressable localization paths exist. Review all reported lookup paths before deleting anything."
+}
+$resourceBackedCandidates = @($flatCandidates | Where-Object { $_.ResourceDefinitionCount -gt 0 })
+if ($resourceBackedCandidates.Count -gt 0) {
+    throw "Deletion blocked: $($resourceBackedCandidates.Count) candidate rows still have source .resx definitions. Remove or explicitly retire the source resources first, then regenerate the report."
 }
 if ($flatCandidates.Count -eq 0) {
     Write-Ok "No possible orphan keys found. Nothing to delete."
