@@ -5929,4 +5929,6 @@ Cette opération peut prendre quelques secondes.</value>
   <data name="LanguageAdmin_FallbackInvalid" xml:space="preserve">
     <value>La langue de repli n’est pas valide.</value>
   </data>
+  <data name="Sidebar_ToggleMenu" xml:space="preserve"><value>Ouvrir le menu de navigation</value></data>
+  <data name="Sidebar_SelectLanguage" xml:space="preserve"><value>Choisir la langue</value></data>
 </root>
