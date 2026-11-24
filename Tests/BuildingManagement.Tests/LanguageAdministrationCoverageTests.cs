@@ -79,6 +79,37 @@ public sealed class LanguageAdministrationCoverageTests
         Assert.Equal(1, page.MissingCount);
     }
 
+    [Fact]
+    public async Task GetPageAsync_RecognizesFrenchOnlySatelliteResourceKeys()
+    {
+        var factory = new TestContextFactory();
+        await using (var db = factory.CreateDbContext())
+        {
+            AddLanguage(db, "ar", "Arabic", "العربية", "RTL", isDefault: true);
+            AddLanguage(db, "en", "English", "English", "LTR");
+            AddLanguage(db, "fr", "French", "Français", "LTR");
+            db.TranslationEntries.Add(new TranslationEntryEntity
+            {
+                Key = "Buildings_Comparison",
+                Category = "Shared",
+                SourceGroup = "Resources/Shared.fr.resx",
+                IsArchived = false,
+                UpdatedAtUtc = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var service = CreateService(factory);
+        var page = await service.GetPageAsync("fr", null, null, true, CancellationToken.None);
+
+        var row = Assert.Single(page.Entries);
+        Assert.False(row.IsMissing);
+        Assert.False(row.IsInvalid);
+        Assert.Equal("Comparaison des immeubles", row.Value);
+        Assert.Equal(1, row.LanguageCount);
+        Assert.Equal(0, page.MissingCount);
+    }
+
     private static LanguageAdministrationService CreateService(TestContextFactory factory) =>
         new(factory, new Mock<IAuditLogger>().Object, NullLogger<LanguageAdministrationService>.Instance);
 
