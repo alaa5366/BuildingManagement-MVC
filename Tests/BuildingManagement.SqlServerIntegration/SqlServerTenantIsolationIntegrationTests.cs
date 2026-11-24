@@ -629,6 +629,7 @@ public sealed class SqlServerTenantIsolationIntegrationTests
     public async Task SqlServer_stable_qr_login_issues_a_revalidatable_canonical_resident_session()
     {
         var factory = CreateFactory();
+        var tenantId = Guid.NewGuid();
         var buildingId = "QRQA-" + Guid.NewGuid().ToString("N")[..12];
         var floorId = "F-" + Guid.NewGuid().ToString("N")[..8];
         var apartmentId = "A-" + Guid.NewGuid().ToString("N")[..8];
@@ -666,13 +667,21 @@ public sealed class SqlServerTenantIsolationIntegrationTests
                     roleCreated = true;
                 }
 
+                seed.Tenants.Add(new TenantEntity
+                {
+                    TenantId = tenantId,
+                    TenantKey = "QA-QR-" + Guid.NewGuid().ToString("N")[..10],
+                    Name = "Stable QR tenant fixture",
+                    Status = TenantStatus.Active,
+                    CreatedAtUtc = now
+                });
                 seed.Buildings.Add(new BuildingEntity
                 {
-                    Id = buildingId,
+                    Id = buildingId, 
                     BuildingNumber = "QR-" + Guid.NewGuid().ToString("N")[..6],
                     Name = "Stable QR QA fixture",
                     DataVersion = "3.2",
-                    TenantId = null
+                    TenantId = tenantId
                 });
                 seed.Floors.Add(new FloorEntity
                 {
@@ -707,6 +716,16 @@ public sealed class SqlServerTenantIsolationIntegrationTests
                     MustChangePin = false,
                     SecurityStamp = Guid.NewGuid().ToString("N"),
                     CreatedAtUtc = now
+                });
+                seed.TenantMemberships.Add(new TenantMembershipEntity
+                {
+                    MembershipId = Guid.NewGuid(),
+                    TenantId = tenantId,
+                    AccountId = accountId,
+                    Role = TenantMembershipRole.Viewer,
+                    Status = TenantMembershipStatus.Active,
+                    CreatedAtUtc = now,
+                    JoinedAtUtc = now
                 });
                 seed.UserRoleAssignments.Add(new UserRoleAssignmentEntity
                 {
@@ -757,6 +776,7 @@ public sealed class SqlServerTenantIsolationIntegrationTests
             Assert.Equal("resident", principal.FindFirst(ClaimTypes.Role)?.Value);
             Assert.Equal(buildingId, principal.FindFirst("buildingId")?.Value);
             Assert.Equal(apartmentId, principal.FindFirst("apartmentId")?.Value);
+            Assert.Equal(tenantId.ToString("D"), principal.FindFirst("tenant_id")?.Value);
             Assert.DoesNotContain(principal.Claims, claim =>
                 claim.Type == ClaimTypes.NameIdentifier && claim.Value.StartsWith("qr-", StringComparison.Ordinal));
 
@@ -801,8 +821,12 @@ public sealed class SqlServerTenantIsolationIntegrationTests
             if (apartment is not null) cleanup.Apartments.Remove(apartment);
             var floor = await cleanup.Floors.SingleOrDefaultAsync(item => item.BuildingId == buildingId && item.Id == floorId);
             if (floor is not null) cleanup.Floors.Remove(floor);
+            var membership = await cleanup.TenantMemberships.SingleOrDefaultAsync(item => item.TenantId == tenantId && item.AccountId == accountId);
+            if (membership is not null) cleanup.TenantMemberships.Remove(membership);
             var building = await cleanup.Buildings.SingleOrDefaultAsync(item => item.Id == buildingId);
             if (building is not null) cleanup.Buildings.Remove(building);
+            var tenant = await cleanup.Tenants.SingleOrDefaultAsync(item => item.TenantId == tenantId);
+            if (tenant is not null) cleanup.Tenants.Remove(tenant);
             var account = await cleanup.UserAccounts.SingleOrDefaultAsync(item => item.AccountId == accountId);
             if (account is not null) cleanup.UserAccounts.Remove(account);
             var person = await cleanup.Persons.SingleOrDefaultAsync(item => item.PersonId == personId);
