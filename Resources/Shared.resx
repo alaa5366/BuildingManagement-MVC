@@ -5377,4 +5377,22 @@ This operation can take a few seconds.</value>
   <data name="Platform_Revoke" xml:space="preserve"><value>Revoke</value></data>
   <data name="Tenant_Audit_History_Latest_100" xml:space="preserve"><value>Tenant audit history (latest 100)</value></data>
   <data name="No_Tenant_Audit_Events" xml:space="preserve"><value>No tenant audit events.</value></data>
+  <data name="Sidebar_IdentityGovernance" xml:space="preserve">
+    <value>حوكمة الهوية والصلاحيات</value>
+  </data>
+  <data name="Sidebar_AccountCenterPin" xml:space="preserve">
+    <value>مركز الحسابات ورقم PIN</value>
+  </data>
+  <data name="Sidebar_ResidentAccounts" xml:space="preserve">
+    <value>حسابات السكان</value>
+  </data>
+  <data name="Sidebar_LanguageManagement" xml:space="preserve">
+    <value>إدارة اللغات</value>
+  </data>
+  <data name="Sidebar_SystemHealth" xml:space="preserve">
+    <value>حالة النظام</value>
+  </data>
+  <data name="LanguageAdmin_FallbackInvalid" xml:space="preserve">
+    <value>قيمة اللغة الاحتياطية (Fallback) غير صحيحة.</value>
+  </data>
 </root>
