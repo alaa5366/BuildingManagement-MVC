@@ -24,9 +24,9 @@ QuestPDF.Settings.UseEnvironmentFonts = false;
 
 static bool IsNonBrowserRequest(HttpRequest request) =>
     request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase) ||
-    request.Headers["X-Requested-With"] == "XMLHttpRequest" ||
-    (request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase) &&
-     !request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase));
+    string.Equals(request.Headers["X-Requested-With"].ToString(), "XMLHttpRequest", StringComparison.OrdinalIgnoreCase) ||
+    (request.Headers["Accept"].ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase) &&
+     !request.Headers["Accept"].ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase));
 
 var builder = WebApplication.CreateBuilder(args);
 var isSuperAdminBootstrapCommand = args.Contains("--bootstrap-superadmins", StringComparer.OrdinalIgnoreCase);
