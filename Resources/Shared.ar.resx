@@ -5365,4 +5365,18 @@
   <data name="LanguageAdmin_SearchByKey" xml:space="preserve"><value>بحث بالمفتاح أو الملف أو الوصف</value></data>
   <data name="LanguageAdmin_ResourceScanNote" xml:space="preserve"><value>يفحص الموارد ويضيف القيم الجديدة مع الحفاظ على الترجمات التي أدخلها المسؤول.</value></data>
   <data name="LanguageAdmin_DescriptionColumn" xml:space="preserve"><value>الوصف</value></data>
+  <data name="LanguageAdmin_ScanCompleted" xml:space="preserve"><value>تم فحص ملفات المشروع واستيراد الموارد. عدد المفاتيح المكتشفة: {0}.</value></data>
+  <data name="LanguageAdmin_InvalidCsv" xml:space="preserve"><value>ملف CSV غير صالح أو يتجاوز 5 ميجابايت.</value></data>
+  <data name="LanguageAdmin_ImportCompleted" xml:space="preserve"><value>تم استيراد أو تحديث {0} ترجمة.</value></data>
+  <data name="LanguageAdmin_InvalidCulture" xml:space="preserve"><value>كود اللغة غير صحيح أو غير مدعوم في بيئة .NET.</value></data>
+  <data name="LanguageAdmin_InvalidLanguageDetails" xml:space="preserve"><value>بيانات اللغة أو اتجاه الكتابة غير صحيحة.</value></data>
+  <data name="LanguageAdmin_InvalidFallback" xml:space="preserve"><value>قيمة اللغة الاحتياطية غير صحيحة.</value></data>
+  <data name="LanguageAdmin_FallbackUnavailable" xml:space="preserve"><value>اللغة الاحتياطية غير موجودة أو غير مفعّلة.</value></data>
+  <data name="LanguageAdmin_DefaultDisabled" xml:space="preserve"><value>لا يمكن تعيين لغة معطلة كافتراضية.</value></data>
+  <data name="LanguageAdmin_DefaultReplacementRequired" xml:space="preserve"><value>اختر لغة افتراضية بديلة قبل إلغاء الافتراضية الحالية.</value></data>
+  <data name="LanguageAdmin_FallbackCycle" xml:space="preserve"><value>إعداد اللغة الاحتياطية يؤدي إلى حلقة ترجمة.</value></data>
+  <data name="LanguageAdmin_LanguageSaved" xml:space="preserve"><value>تم حفظ إعدادات اللغة.</value></data>
+  <data name="LanguageAdmin_TranslationInvalid" xml:space="preserve"><value>مفتاح الترجمة أو النص غير صالح أو يحتوي على نص مشوّه.</value></data>
+  <data name="LanguageAdmin_LanguageNotEnabled" xml:space="preserve"><value>اللغة غير موجودة أو غير مفعّلة.</value></data>
+  <data name="LanguageAdmin_TranslationSaved" xml:space="preserve"><value>تم حفظ الترجمة.</value></data>
 </root>
