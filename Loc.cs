@@ -40,6 +40,38 @@ public static class Loc
             && !candidate.Contains('\uFFFD');
     }
 
+    private static string? ReadSatelliteResourceValue(CultureInfo culture, string key)
+    {
+        try
+        {
+            var satellite = typeof(Loc).Assembly.GetSatelliteAssembly(culture);
+            var resourceNames = satellite.GetManifestResourceNames()
+                .Where(name => name.EndsWith(".resources", StringComparison.OrdinalIgnoreCase)
+                    && name.Contains(Rm.BaseName, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase);
+
+            foreach (var resourceName in resourceNames)
+            {
+                using var stream = satellite.GetManifestResourceStream(resourceName);
+                if (stream is null) continue;
+                using var reader = new ResourceReader(stream);
+                var entries = reader.GetEnumerator();
+                while (entries.MoveNext())
+                {
+                    if (entries.Key is string resourceKey
+                        && string.Equals(resourceKey, key, StringComparison.Ordinal))
+                        return entries.Value as string;
+                }
+            }
+        }
+        catch (CultureNotFoundException) { }
+        catch (System.IO.FileNotFoundException) { }
+        catch (FileLoadException) { }
+        catch (BadImageFormatException) { }
+
+        return null;
+    }
+
     /// <summary>Reads a resource value from the selected culture or its parents, excluding neutral fallback.</summary>
     public static string? GetExactCultureResourceValue(string key, string culture)
     {
@@ -48,6 +80,12 @@ public static class Loc
             var current = CultureInfo.GetCultureInfo(culture);
             while (!string.IsNullOrEmpty(current.Name))
             {
+                // Read the satellite assembly directly first. This avoids losing
+                // culture-specific values when ResourceManager's resource-set cache
+                // has not materialized a satellite set in test/administration paths.
+                var satelliteValue = ReadSatelliteResourceValue(current, key);
+                if (!string.IsNullOrWhiteSpace(satelliteValue)) return satelliteValue;
+
                 var set = Rm.GetResourceSet(current, createIfNotExists: true, tryParents: false);
                 var value = set?.GetString(key, ignoreCase: false);
                 if (!string.IsNullOrWhiteSpace(value)) return value;
@@ -63,9 +101,6 @@ public static class Loc
         {
             try
             {
-                // Read the neutral resource set directly. GetString(key, "en") only
-                // checks the English satellite when that set exists; it does not
-                // reliably fall back per key when the satellite lacks this entry.
                 var neutralSet = Rm.GetResourceSet(
                     CultureInfo.InvariantCulture,
                     createIfNotExists: true,
