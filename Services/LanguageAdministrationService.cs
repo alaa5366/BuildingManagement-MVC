@@ -46,13 +46,10 @@ public sealed class LanguageAdministrationService
             while (!string.IsNullOrWhiteSpace(current) && visited.Add(current))
             {
                 if (_runtime.TryGetValue(current, out var values) && values.TryGetValue(key, out var value)) return value;
-                try
-                {
-                    var parent = CultureInfo.GetCultureInfo(current).Parent.Name;
-                    if (!string.IsNullOrWhiteSpace(parent) && !visited.Contains(parent)) { current = parent; continue; }
-                }
-                catch (CultureNotFoundException) { }
-                if (string.IsNullOrWhiteSpace(parent)) break;
+                string parent;
+                try { parent = CultureInfo.GetCultureInfo(current).Parent.Name; }
+                catch (CultureNotFoundException) { break; }
+                if (string.IsNullOrWhiteSpace(parent) || visited.Contains(parent)) break;
                 current = parent;
             }
             return null;
