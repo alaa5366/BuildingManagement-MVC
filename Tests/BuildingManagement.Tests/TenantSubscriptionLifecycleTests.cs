@@ -224,6 +224,7 @@ public sealed class TenantSubscriptionLifecycleTests
         await blockingMiddleware.InvokeAsync(blocked, access);
         Assert.False(nextCalled);
         Assert.Equal(StatusCodes.Status423Locked, blocked.Response.StatusCode);
+        Assert.Equal("SubscriptionReadOnly", blocked.Items["TenantAccessReason"]);
         Assert.Equal("ReadOnly", blocked.Response.Headers["X-Tenant-Access-Mode"].ToString());
 
         var payment = new DefaultHttpContext();
@@ -276,6 +277,7 @@ public sealed class TenantSubscriptionLifecycleTests
 
         Assert.False(nextCalled);
         Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);
+        Assert.Equal("BuildingNotAssignedToTenant", context.Items["TenantAccessReason"]);
     }
 
     [Fact]
