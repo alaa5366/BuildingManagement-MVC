@@ -21,6 +21,14 @@ namespace BuildingManagementMvc.Controllers;
 [AllowAnonymous]
 public class AccountController : Controller
 {
+    private enum SignInCookieOutcome
+    {
+        Success,
+        TenantAccessDenied
+    }
+
+    private IActionResult TenantAccessDenied() => RedirectToAction(
+        "AccessDenied", "Home", new { reason = "BuildingNotAssignedToTenant" });
     private readonly IdentityAccountAuthenticationService _identityAuth;
     private readonly BuildingsService _buildings;
     private readonly LoginThrottle _throttle;
@@ -135,11 +143,8 @@ public class AccountController : Controller
         _throttle.Reset(throttleKey);
         if (res.MustChangePin)
             return StartPinChangeChallenge(res, vm.Phone, vm.BuildingId, vm.AptId);
-        if (!await SignInCookieAsync(res))
-        {
-            TempData["Error"] = Loc.T("Invalid_Login_Details");
-            return RedirectToAction(nameof(UnifiedLogin));
-        }
+        if (await SignInCookieAsync(res) == SignInCookieOutcome.TenantAccessDenied)
+            return TenantAccessDenied();
         return RedirectToAction("Index", "ResidentHome");
     }
 
@@ -815,6 +820,19 @@ public class AccountController : Controller
 
     private async Task<IActionResult> CompleteSignInAsync(AuthResult result, string? throttleKey)
     {
+        // Credentials have already been verified. Resolve the tenant boundary now so
+        // a tenant denial is not misreported as invalid credentials or hidden behind MFA.
+        var tenantContext = await _identityAuth.ResolveTenantSignInContextAsync(
+            result, HttpContext.RequestAborted);
+        if (!tenantContext.Valid)
+        {
+            _log.LogWarning(
+                "Rejecting authenticated sign-in because its building scope has no active tenant membership for account {AccountId}",
+                result.Uid);
+            return TenantAccessDenied();
+        }
+        result.TenantId = tenantContext.TenantId;
+
         if (_requireAdministratorMfa && AdministratorMfaPolicy.RequiresMfa(result.Role))
         {
             if (!result.UsesTargetIdentity || !Guid.TryParse(result.Uid, out _))
@@ -848,11 +866,8 @@ public class AccountController : Controller
         }
 
         if (!string.IsNullOrWhiteSpace(throttleKey)) _throttle.Reset(throttleKey);
-        if (!await SignInCookieAsync(result))
-        {
-            TempData["Error"] = Loc.T("Invalid_Login_Details");
-            return RedirectToAction(nameof(UnifiedLogin));
-        }
+        if (await SignInCookieAsync(result) == SignInCookieOutcome.TenantAccessDenied)
+            return TenantAccessDenied();
         return RedirectBasedOnRole(result.Role!);
     }
 
@@ -917,11 +932,10 @@ public class AccountController : Controller
         _log.LogInformation("Two-factor verification succeeded for account {Uid}", pending.Result.Uid);
         HttpContext.Session.Remove("2fa_pending");
         _throttle.Reset(throttleKey);
-        if (!await SignInCookieAsync(pending.Result, twoFactorVerified: true))
+        if (await SignInCookieAsync(pending.Result, twoFactorVerified: true) == SignInCookieOutcome.TenantAccessDenied)
         {
             ClearPendingTwoFactorState();
-            TempData["Error"] = Loc.T("Invalid_Login_Details");
-            return RedirectToAction(nameof(UnifiedLogin));
+            return TenantAccessDenied();
         }
         return RedirectBasedOnRole(pending.Result.Role!);
     }
@@ -1228,13 +1242,13 @@ public class AccountController : Controller
             properties);
     }
 
-    private async Task<bool> SignInCookieAsync(AuthResult res, bool twoFactorVerified = false)
+    private async Task<SignInCookieOutcome> SignInCookieAsync(AuthResult res, bool twoFactorVerified = false)
     {
         var tenantContext = await _identityAuth.ResolveTenantSignInContextAsync(res, HttpContext.RequestAborted);
         if (!tenantContext.Valid)
         {
             _log.LogWarning("Rejecting sign-in because the selected building scope has no active tenant membership for account {AccountId}", res.Uid);
-            return false;
+            return SignInCookieOutcome.TenantAccessDenied;
         }
         res.TenantId = tenantContext.TenantId;
 
@@ -1303,7 +1317,7 @@ public class AccountController : Controller
             CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(identity),
             props);
-        return true;
+        return SignInCookieOutcome.Success;
     }
 
     private static string MapError(string? error, string? reason = null) => error switch
@@ -1493,11 +1507,8 @@ public class AccountController : Controller
             return StartPinChangeChallenge(result, result.Phone, payload.BuildingId, payload.AptId);
         }
 
-        if (!await SignInCookieAsync(result))
-        {
-            ViewBag.Error = Loc.T("Invalid_Login_Details");
-            return View("QuickLoginError");
-        }
+        if (await SignInCookieAsync(result) == SignInCookieOutcome.TenantAccessDenied)
+            return TenantAccessDenied();
         _log.LogInformation("[QuickLogin] Target resident account logged in for apartment {Apt}",
             apartment.ApartmentNumber);
         return RedirectToAction("Index", "ResidentHome");
