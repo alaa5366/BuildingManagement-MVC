@@ -224,7 +224,7 @@ public class OwnSettings
     [StringLength(12)]
     public string? ConfirmNewPin { get; set; }
 
-    [Required, RegularExpression("^(ar|en|fr|de)$")]
+    [Required, RegularExpression("^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$")]
     public string Language { get; set; } = "ar";
     public NotificationPreferences NotificationPreferences { get; set; } = new();
 
@@ -237,8 +237,7 @@ public class OwnSettings
 /// <summary>
 /// Which notification channels (WhatsApp, e-mail, in-app) a user wants.
 /// </summary>
-public class NotificationPreferences
-{
+public class NotificationPreferences{
     /// <summary>
     /// Gets or sets a value indicating whether it is whats app.
     /// </summary>
