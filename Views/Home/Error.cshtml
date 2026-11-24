@@ -1,6 +1,13 @@
 @{
     ViewData["Title"] = "حدث خطأ";
     var message = ViewBag.ErrorMessage as string;
+    var homeUrl = User.Identity?.IsAuthenticated == true
+        ? User.IsInRole("resident") ? Url.Action("Index", "ResidentHome")
+            : User.IsInRole("superadmin") ? Url.Action("Index", "SuperAdminHome")
+            : User.IsInRole("tenantbilling") ? Url.Action("Index", "TenantBilling")
+            : Url.Action("Index", "AdminHome")
+        : Url.Action("UnifiedLogin", "Account");
+    var homeText = User.Identity?.IsAuthenticated == true ? "العودة إلى مساحة العمل" : "تسجيل الدخول";
 }
 
 <div class="container py-5" style="max-width: 760px">
@@ -15,7 +22,5 @@
         }
         <p class="small text-muted mt-3 mb-0">رقم التتبع: @ViewBag.TraceId</p>
     </div>
-    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">
-        العودة إلى الصفحة الرئيسية
-    </a>
+    <a href="@homeUrl" class="btn btn-primary">@homeText</a>
 </div>
