@@ -5971,4 +5971,5 @@ Cette opération peut prendre quelques secondes.</value>
   <data name="LanguageAdmin_AddKey" xml:space="preserve"><value>Ajouter la clé et la traduction</value></data>
   <data name="LanguageAdmin_SearchByKey" xml:space="preserve"><value>Rechercher par clé, fichier ou description</value></data>
   <data name="LanguageAdmin_ResourceScanNote" xml:space="preserve"><value>L’analyse ajoute les nouvelles valeurs RESX et préserve les traductions administrateur existantes.</value></data>
+  <data name="LanguageAdmin_DescriptionColumn" xml:space="preserve"><value>Description</value></data>
 </root>
