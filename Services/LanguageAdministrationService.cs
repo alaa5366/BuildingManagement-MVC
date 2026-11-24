@@ -328,7 +328,7 @@ public sealed class LanguageAdministrationService
     public async Task<int> ScanSourceFilesAsync(string contentRoot, string actor, CancellationToken ct)
     {
         var root = Path.GetFullPath(contentRoot);
-        var folders = new[] { ("","System"),("Controllers","Controllers"),("Services","Services"),("Views","Views"),("Models","Models"),("ViewModels","ViewModels"),("Data","System"),("Attributes","System"),(Path.Combine("wwwroot","js"),"JavaScript") };
+        var folders = new[] { ("","System"),("Controllers","Controllers"),("Services","Services"),("Views","Views"),("Models","System"),("ViewModels","System"),("Data","System"),("Attributes","System"),(Path.Combine("wwwroot","js"),"JavaScript") };
         var discovered = new Dictionary<string,(string Category,string Group)>(StringComparer.OrdinalIgnoreCase);
         // A literal immediately followed by '+' is only a dynamic-key prefix,
         // not a complete translation key. Resource scanning below discovers the
@@ -337,7 +337,8 @@ public sealed class LanguageAdministrationService
         {
             var path = Path.Combine(root, folder);
             if (!Directory.Exists(path)) continue;
-            foreach (var file in Directory.EnumerateFiles(path, category=="Views"?"*.cshtml":category=="JavaScript"?"*.js":"*.cs", SearchOption.AllDirectories))
+            var searchOption = string.IsNullOrEmpty(folder) ? SearchOption.TopDirectoryOnly : SearchOption.AllDirectories;
+            foreach (var file in Directory.EnumerateFiles(path, category=="Views"?"*.cshtml":category=="JavaScript"?"*.js":"*.cs", searchOption))
             {
                 ct.ThrowIfCancellationRequested();
                 var group = Path.GetRelativePath(path,file).Replace('\\','/');
