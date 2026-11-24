@@ -123,7 +123,7 @@ public sealed class SaasPlanListItemVm
     public int? MaxUsers { get; set; }
     /// <summary>Gets or sets whether the plan is available for new subscriptions.</summary>
     public bool IsActive { get; set; }
-    /// <summary>Gets or sets enabled feature names for display.</summary>
+    /// <summary>Gets or sets enabled feature keys for localized display.</summary>
     public List<string> EnabledFeatures { get; set; } = new();    /// <summary>Gets or sets the number of subscriptions using the plan.</summary>
     public int SubscriptionCount { get; set; }
 }
