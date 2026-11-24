@@ -57,14 +57,9 @@ public class AdminPermissionAttribute : Attribute, IAsyncAuthorizationFilter
             if (decision.Decision == AuthorizationDecision.Allow)
                 return;
 
-            context.Result = new ContentResult
-            {
-                StatusCode = StatusCodes.Status403Forbidden,
-                ContentType = "text/plain; charset=utf-8",
-                Content = decision.Decision == AuthorizationDecision.RequiresStepUp
-                    ? "Additional authentication is required."
-                    : Loc.T("You_Don_T_Have_Permission_To")
-            };
+            context.HttpContext.Items["AccessDeniedReason"] =
+                decision.Decision == AuthorizationDecision.RequiresStepUp ? "StepUpRequired" : "PermissionDenied";
+            context.Result = new ForbidResult();
             return;
         }
 
@@ -72,11 +67,7 @@ public class AdminPermissionAttribute : Attribute, IAsyncAuthorizationFilter
         if (user.HasClaim("perm", _permission))
             return;
 
-        context.Result = new ContentResult
-        {
-            StatusCode = StatusCodes.Status403Forbidden,
-            ContentType = "text/plain; charset=utf-8",
-            Content = Loc.T("You_Don_T_Have_Permission_To")
-        };
+        context.HttpContext.Items["AccessDeniedReason"] = "PermissionDenied";
+        context.Result = new ForbidResult();
     }
 }
