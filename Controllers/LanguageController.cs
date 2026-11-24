@@ -30,7 +30,14 @@ public class LanguageController : Controller
     public async Task<IActionResult> Set(string lang, string? returnUrl, CancellationToken ct)
     {
         await using var db = await _factory.CreateDbContextAsync(ct);
-        var value = await db.Languages.AsNoTracking().AnyAsync(x => x.CultureCode == lang && x.IsEnabled, ct) ? lang.ToLowerInvariant() : "ar";
+        var requestedCulture = await db.Languages.AsNoTracking()
+            .Where(x => x.CultureCode == lang && x.IsEnabled)
+            .Select(x => x.CultureCode)
+            .FirstOrDefaultAsync(ct);
+        var value = requestedCulture ?? BuildingManagementMvc.Services.LanguageAdministrationService.GetDefaultCulture();
+        if (!await db.Languages.AsNoTracking().AnyAsync(x => x.CultureCode == value && x.IsEnabled, ct))
+            value = await db.Languages.AsNoTracking().Where(x => x.IsEnabled && x.IsDefault)
+                .Select(x => x.CultureCode).FirstOrDefaultAsync(ct) ?? "en";
 
         var cookieValue = CookieRequestCultureProvider.MakeCookieValue(
             new RequestCulture(value));
