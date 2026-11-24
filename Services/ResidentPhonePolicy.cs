@@ -5,7 +5,8 @@ namespace BuildingManagementMvc.Services;
 
 /// <summary>
 /// Defines phone uniqueness for resident sign-in identities. Admin-only and
-/// SuperAdmin-only contact records are not resident phone-login identities.
+/// SuperAdmin-only contact records are not resident phone-login identities;
+/// unprovisioned people remain part of the check to prevent future collisions.
 /// </summary>
 public static class ResidentPhonePolicy
 {
@@ -26,9 +27,8 @@ public static class ResidentPhonePolicy
             return false;
 
         var now = DateTime.UtcNow;
-        var residentPhoneOwners = await (
+        var residentPersonIds = await (
             from account in db.UserAccounts.AsNoTracking()
-            join candidate in db.Persons.AsNoTracking() on account.PersonId equals candidate.PersonId
             join assignment in db.UserRoleAssignments.AsNoTracking() on account.AccountId equals assignment.AccountId
             join definition in db.RoleDefinitions.AsNoTracking() on assignment.RoleKey equals definition.RoleKey
             where assignment.RoleKey == "resident"
@@ -36,13 +36,30 @@ public static class ResidentPhonePolicy
                 && assignment.ValidFromUtc <= now
                 && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
                 && assignment.RevokedAtUtc == null
-                && !candidate.IsArchived
-                && candidate.PrimaryPhone != null
-            select new { candidate.PersonId, candidate.PrimaryPhone })
+            select account.PersonId)
             .Distinct()
             .ToListAsync(cancellationToken);
 
-        var matchingPersonIds = residentPhoneOwners
+        var adminOnlyPersonIds = await (
+            from account in db.UserAccounts.AsNoTracking()
+            join assignment in db.UserRoleAssignments.AsNoTracking() on account.AccountId equals assignment.AccountId
+            where (assignment.RoleKey == "admin" || assignment.RoleKey == "building-admin" ||
+                   assignment.RoleKey == "superadmin")
+                && assignment.ValidFromUtc <= now
+                && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
+                && assignment.RevokedAtUtc == null
+            select account.PersonId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        var excludedAdminOnlyIds = adminOnlyPersonIds.Except(residentPersonIds).ToArray();
+        var people = await db.Persons.AsNoTracking()
+            .Where(item => !item.IsArchived && item.PrimaryPhone != null
+                && !excludedAdminOnlyIds.Contains(item.PersonId))
+            .Select(item => new { item.PersonId, item.PrimaryPhone })
+            .ToListAsync(cancellationToken);
+
+        var matchingPersonIds = people
             .Where(item => string.Equals(
                 AuthHelpers.NormalizePhone(item.PrimaryPhone), normalizedPhone, StringComparison.Ordinal))
             .Select(item => item.PersonId)
