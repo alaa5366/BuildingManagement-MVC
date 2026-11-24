@@ -22,24 +22,66 @@ public static class Loc
     // Detect UTF-8 bytes that were decoded using a legacy code page (for example: ط§ظ„ظ†...).
     // The mojibake markers have a non-Arabic character immediately after ط or ظ.
     private static readonly Regex MojibakePattern = new(
-        @"(?:[طظ][^\u0600-\u06FF\s]){1,}|(?:Ã.|Â.|Ø.|Ù.){2,}",
+        @"(?:[طظ][\u0080-\u00FF]){1,}|(?:Ã.|Â.|Ø.|Ù.){2,}",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex ReplacementQuestionPattern = new(
+        @"\?{3,}", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     /// <summary>
     /// Returns the t.
     /// </summary>
-    internal static bool IsUsableRuntimeTranslation(string key, string? value) =>
-        !string.IsNullOrWhiteSpace(value) &&
-        !string.Equals(value.Trim(), key, StringComparison.OrdinalIgnoreCase) &&
-        !MojibakePattern.IsMatch(value);
+    internal static bool IsUsableRuntimeTranslation(string key, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        var candidate = value.Trim();
+        if (key.Contains('_') && string.Equals(candidate, key, StringComparison.OrdinalIgnoreCase)) return false;
+        return !MojibakePattern.IsMatch(candidate)
+            && !ReplacementQuestionPattern.IsMatch(candidate)
+            && !candidate.Contains('\uFFFD');
+    }
+
+    /// <summary>Reads a resource value from the selected culture or its parents, excluding neutral fallback.</summary>
+    public static string? GetExactCultureResourceValue(string key, string culture)
+    {
+        try
+        {
+            var current = CultureInfo.GetCultureInfo(culture);
+            while (!string.IsNullOrEmpty(current.Name))
+            {
+                var set = Rm.GetResourceSet(current, createIfNotExists: true, tryParents: false);
+                var value = set?.GetString(key, ignoreCase: false);
+                if (!string.IsNullOrWhiteSpace(value)) return value;
+                current = current.Parent;
+            }
+        }
+        catch (CultureNotFoundException) { }
+        catch (MissingManifestResourceException) { }
+        return null;
+    }
+
+    /// <summary>Resolves the localization precedence independently of the resource manager.</summary>
+    internal static string ResolveTranslationValue(string key, string? cultureRuntime, string? cultureResource,
+        string? configuredFallback, string? neutralResource, string? defaultRuntime)
+    {
+        if (IsUsableRuntimeTranslation(key, cultureRuntime)) return cultureRuntime!.Trim();
+        if (IsUsableRuntimeTranslation(key, cultureResource)) return cultureResource!.Trim();
+        if (IsUsableRuntimeTranslation(key, configuredFallback)) return configuredFallback!.Trim();
+        if (IsUsableRuntimeTranslation(key, neutralResource)) return neutralResource!.Trim();
+        if (IsUsableRuntimeTranslation(key, defaultRuntime)) return defaultRuntime!.Trim();
+        return key;
+    }
 
     public static string T(string key)
     {
         try
         {
-            var dynamicValue = BuildingManagementMvc.Services.LanguageAdministrationService.GetRuntime(key, CultureInfo.CurrentUICulture.Name);
-            if (IsUsableRuntimeTranslation(key, dynamicValue)) return dynamicValue!;
-            return Rm.GetString(key, CultureInfo.CurrentUICulture) ?? key;
+            var culture = CultureInfo.CurrentUICulture;
+            var cultureRuntime = BuildingManagementMvc.Services.LanguageAdministrationService.GetRuntime(key, culture.Name);
+            var cultureResource = GetExactCultureResourceValue(key, culture.Name);
+            var configuredFallback = BuildingManagementMvc.Services.LanguageAdministrationService.GetFallbackRuntime(key, culture.Name);
+            var neutralResource = Rm.GetString(key, CultureInfo.InvariantCulture);
+            var defaultRuntime = BuildingManagementMvc.Services.LanguageAdministrationService.GetDefaultRuntime(key);
+            return ResolveTranslationValue(key, cultureRuntime, cultureResource, configuredFallback, neutralResource, defaultRuntime);
         }
         catch (MissingManifestResourceException)
         {
