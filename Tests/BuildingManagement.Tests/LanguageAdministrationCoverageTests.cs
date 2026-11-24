@@ -152,6 +152,21 @@ public sealed class LanguageAdministrationCoverageTests
         Assert.False(LanguageAdministrationService.ShouldArchiveVerifiedUnusedKey("PlanFeature_residents", sourceKeys, resourceKeys));
     }
 
+    [Theory]
+    [InlineData("PlanFeature_")]
+    [InlineData("PlanFeatureDescription_")]
+    [InlineData("Platform_Tenant_Status_")]
+    [InlineData("Platform_Subscription_Status_")]
+    [InlineData("Platform_Membership_Status_")]
+    [InlineData("Tenant_Role_")]
+    [InlineData("Greeting_")]
+    [InlineData("Backup_Collection_")]
+    public void SourceScan_RecognizesOnlyExactDynamicPrefixPlaceholders(string key)
+    {
+        Assert.True(LanguageAdministrationService.IsDynamicLocalizationPrefixPlaceholder(key));
+        Assert.False(LanguageAdministrationService.IsDynamicLocalizationPrefixPlaceholder(key + "active"));
+    }
+
     private static LanguageAdministrationService CreateService(TestContextFactory factory) =>
         new(factory, new Mock<IAuditLogger>().Object, NullLogger<LanguageAdministrationService>.Instance);
 
