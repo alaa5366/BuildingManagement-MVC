@@ -1073,11 +1073,10 @@ public class AccountController : Controller
 
         _throttle.Reset(throttleKey);
         TempData["TwoFactorRecoveryCodes"] = System.Text.Json.JsonSerializer.Serialize(codes);
-        if (!await SignInCookieAsync(pending.Result, twoFactorVerified: true))
+        if (await SignInCookieAsync(pending.Result, twoFactorVerified: true) == SignInCookieOutcome.TenantAccessDenied)
         {
             ClearPendingTwoFactorState();
-            TempData["Error"] = Loc.T("Invalid_Login_Details");
-            return RedirectToAction(nameof(UnifiedLogin));
+            return TenantAccessDenied();
         }
         return RedirectToAction(nameof(TwoFactorRecoveryCodes));
     }
