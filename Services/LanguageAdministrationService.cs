@@ -232,6 +232,15 @@ public sealed class LanguageAdministrationService
             key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// Identifies an accidental database entry containing only a dynamic localization prefix.
+    /// Concrete keys such as PlanFeature_audit_logs remain valid and are never archived.
+    /// </summary>
+    internal static bool IsDynamicLocalizationPrefixPlaceholder(string key) =>
+        !string.IsNullOrWhiteSpace(key) &&
+        DynamicLocalizationPrefixes.Any(prefix =>
+            string.Equals(key, prefix, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Preserves usable database translations and repairs invalid values from a verified resource.</summary>
     internal static string? ResolveResourceScanValue(string key, string? storedValue, string? resourceValue)
     {
@@ -419,6 +428,17 @@ public sealed class LanguageAdministrationService
                     staleEntry.UpdatedBy = actor;
                 }
             }
+        }
+
+        // Earlier scanner versions persisted the literal left-hand side of dynamic
+        // lookups (for example "PlanFeature_") as if it were a complete key.
+        // Archive only exact prefix placeholders; keep all concrete keys and values.
+        foreach (var stalePrefixEntry in existing.Values.Where(entry =>
+            !entry.IsArchived && IsDynamicLocalizationPrefixPlaceholder(entry.Key)))
+        {
+            stalePrefixEntry.IsArchived = true;
+            stalePrefixEntry.UpdatedAtUtc = DateTime.UtcNow;
+            stalePrefixEntry.UpdatedBy = actor;
         }
 
         await db.SaveChangesAsync(ct);
