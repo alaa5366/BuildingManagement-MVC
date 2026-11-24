@@ -11,81 +11,82 @@
     const toggleBtn = document.getElementById('sidebarToggle');
     const overlay = document.getElementById('sidebarOverlay');
 
-    // ============================================================
-    // 1. Restore collapsed state (Desktop only)
-    // ============================================================
     function isMobile() {
         return window.innerWidth < MOBILE_BREAKPOINT;
     }
 
-    function restoreState() {
-        if (isMobile()) return;
-
-        const collapsed = localStorage.getItem(STORAGE_KEY) === 'true';
-        if (collapsed) {
-            body.classList.add('sidebar-collapsed');
-        }
+    function setExpanded(expanded) {
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
     }
 
-    // ============================================================
-    // 2. Toggle Sidebar
-    // ============================================================
+    // Restore the saved desktop state, but never keep the collapsed desktop
+    // presentation when the drawer is displayed on a narrow screen.
+    function restoreState() {
+        if (isMobile()) {
+            body.classList.remove('sidebar-collapsed');
+            setExpanded(body.classList.contains('sidebar-mobile-open'));
+            return;
+        }
+
+        let collapsed = false;
+        try {
+            collapsed = localStorage.getItem(STORAGE_KEY) === 'true';
+        } catch (_) {
+            // Storage can be unavailable in privacy-restricted browser contexts.
+        }
+        body.classList.toggle('sidebar-collapsed', collapsed);
+        setExpanded(!collapsed);
+    }
+
     function toggleSidebar() {
         if (isMobile()) {
-            // Mobile: open/close drawer
-            body.classList.toggle('sidebar-mobile-open');
-        } else {
-            // Desktop: collapse/expand
-            const collapsed = body.classList.toggle('sidebar-collapsed');
-            localStorage.setItem(STORAGE_KEY, collapsed ? 'true' : 'false');
+            const opened = body.classList.toggle('sidebar-mobile-open');
+            setExpanded(opened);
+            return;
         }
+
+        const collapsed = body.classList.toggle('sidebar-collapsed');
+        try {
+            localStorage.setItem(STORAGE_KEY, collapsed ? 'true' : 'false');
+        } catch (_) {
+            // The sidebar remains usable even when persistence is unavailable.
+        }
+        setExpanded(!collapsed);
     }
 
-    // ============================================================
-    // 3. Close mobile drawer
-    // ============================================================
     function closeMobileDrawer() {
         body.classList.remove('sidebar-mobile-open');
+        setExpanded(false);
     }
 
-    // ============================================================
-    // 4. Event Listeners
-    // ============================================================
-    if (toggleBtn) {
-        toggleBtn.addEventListener('click', toggleSidebar);
-    }
+    if (toggleBtn) toggleBtn.addEventListener('click', toggleSidebar);
+    if (overlay) overlay.addEventListener('click', closeMobileDrawer);
 
-    if (overlay) {
-        overlay.addEventListener('click', closeMobileDrawer);
-    }
-
-    // Close on link click (mobile)
     document.querySelectorAll('.sidebar-nav .nav-link').forEach(link => {
         link.addEventListener('click', () => {
             if (isMobile()) closeMobileDrawer();
         });
     });
 
-    // Close on ESC
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && body.classList.contains('sidebar-mobile-open')) {
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && body.classList.contains('sidebar-mobile-open')) {
             closeMobileDrawer();
         }
     });
 
-    // Handle resize
     let resizeTimer;
     window.addEventListener('resize', () => {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(() => {
-            if (!isMobile()) {
+            if (isMobile()) {
+                body.classList.remove('sidebar-collapsed');
+                setExpanded(body.classList.contains('sidebar-mobile-open'));
+            } else {
                 closeMobileDrawer();
+                restoreState();
             }
         }, 150);
     });
 
-    // ============================================================
-    // 5. Init
-    // ============================================================
     restoreState();
 })();
