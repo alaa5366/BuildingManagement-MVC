@@ -5972,4 +5972,18 @@ Cette opération peut prendre quelques secondes.</value>
   <data name="LanguageAdmin_SearchByKey" xml:space="preserve"><value>Rechercher par clé, fichier ou description</value></data>
   <data name="LanguageAdmin_ResourceScanNote" xml:space="preserve"><value>L’analyse ajoute les nouvelles valeurs RESX et préserve les traductions administrateur existantes.</value></data>
   <data name="LanguageAdmin_DescriptionColumn" xml:space="preserve"><value>Description</value></data>
+  <data name="LanguageAdmin_ScanCompleted" xml:space="preserve"><value>Les sources du projet ont été analysées et les ressources importées. Clés détectées : {0}.</value></data>
+  <data name="LanguageAdmin_InvalidCsv" xml:space="preserve"><value>Le fichier CSV est invalide ou dépasse 5 Mo.</value></data>
+  <data name="LanguageAdmin_ImportCompleted" xml:space="preserve"><value>{0} traductions importées ou mises à jour.</value></data>
+  <data name="LanguageAdmin_InvalidCulture" xml:space="preserve"><value>Le code de langue est invalide ou non pris en charge par .NET.</value></data>
+  <data name="LanguageAdmin_InvalidLanguageDetails" xml:space="preserve"><value>Les informations de langue ou le sens d’écriture sont invalides.</value></data>
+  <data name="LanguageAdmin_InvalidFallback" xml:space="preserve"><value>La langue de repli est invalide.</value></data>
+  <data name="LanguageAdmin_FallbackUnavailable" xml:space="preserve"><value>La langue de repli n’existe pas ou est désactivée.</value></data>
+  <data name="LanguageAdmin_DefaultDisabled" xml:space="preserve"><value>Une langue désactivée ne peut pas être la langue par défaut.</value></data>
+  <data name="LanguageAdmin_DefaultReplacementRequired" xml:space="preserve"><value>Choisissez une autre langue par défaut avant de retirer la langue actuelle.</value></data>
+  <data name="LanguageAdmin_FallbackCycle" xml:space="preserve"><value>La configuration de repli crée une boucle de traduction.</value></data>
+  <data name="LanguageAdmin_LanguageSaved" xml:space="preserve"><value>Paramètres de langue enregistrés.</value></data>
+  <data name="LanguageAdmin_TranslationInvalid" xml:space="preserve"><value>La clé ou la traduction est invalide ou contient du texte corrompu.</value></data>
+  <data name="LanguageAdmin_LanguageNotEnabled" xml:space="preserve"><value>La langue n’existe pas ou est désactivée.</value></data>
+  <data name="LanguageAdmin_TranslationSaved" xml:space="preserve"><value>Traduction enregistrée.</value></data>
 </root>
