@@ -174,7 +174,7 @@ public sealed class TwoFactorServiceTests
     }
 
     [Fact]
-    public async Task Recovery_code_cannot_disable_mandatory_admin_mfa_if_encrypted_secret_is_unreadable()
+    public async Task Valid_recovery_code_can_disable_optional_admin_mfa_even_if_secret_ciphertext_is_unreadable()
     {
         var (service, factory, accountId) = await CreateAsync();
         var secret = TwoFactorService.CreateSecret();
@@ -189,26 +189,27 @@ public sealed class TwoFactorServiceTests
             await db.SaveChangesAsync();
         }
 
-        Assert.False(await service.DisableAsync(accountId.ToString("D"), recovery![0]));
-        Assert.True(await service.IsEnabledAsync(accountId.ToString("D")));
-        Assert.True(await service.VerifyAndConsumeAsync(accountId.ToString("D"), recovery[0]));
+        Assert.True(await service.DisableAsync(accountId.ToString("D"), recovery![0]));
+        Assert.False(await service.IsEnabledAsync(accountId.ToString("D")));
+        Assert.False(await service.VerifyAndConsumeAsync(accountId.ToString("D"), recovery[0]));
     }
 
     [Fact]
-    public async Task Active_administrator_cannot_disable_mfa_even_with_a_valid_recovery_code()
+    public async Task Active_optional_mfa_administrator_can_disable_mfa_with_a_valid_recovery_code()
     {
         var (service, factory, accountId) = await CreateAsync();
         var secret = TwoFactorService.CreateSecret();
         var code = TotpAuthenticator.GenerateCode(secret, DateTimeOffset.UtcNow);
         var recovery = await service.EnableAsync(accountId.ToString("D"), secret, code);
         Assert.NotNull(recovery);
-        Assert.False(await service.DisableAsync(accountId.ToString("D"), recovery![0]));
-        Assert.True(await service.IsEnabledAsync(accountId.ToString("D")));
-        Assert.True(await service.VerifyAndConsumeAsync(accountId.ToString("D"), recovery[0]));
+        Assert.True(await service.DisableAsync(accountId.ToString("D"), recovery![0]));
+        Assert.False(await service.IsEnabledAsync(accountId.ToString("D")));
+        Assert.False(await service.VerifyAndConsumeAsync(accountId.ToString("D"), recovery[0]));
         await using var db = factory.CreateDbContext();
         var setting = await db.UserTwoFactorSettings.SingleAsync(x => x.AccountId == accountId);
-        Assert.True(setting.IsEnabled);
-        Assert.NotNull(setting.SecretCiphertext);
-        Assert.NotNull(setting.KeyVersion);
+        Assert.False(setting.IsEnabled);
+        Assert.Null(setting.SecretCiphertext);
+        Assert.Null(setting.KeyVersion);
+        Assert.Empty(await db.UserRecoveryCodes.Where(x => x.AccountId == accountId).ToListAsync());
     }
 }
