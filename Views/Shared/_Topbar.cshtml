@@ -50,6 +50,11 @@
                 <div class="language-switcher">
                     @{
                         var currentLang = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.UICulture?.Name ?? "ar";
+                        var selectedLanguageCode = enabledLanguages.FirstOrDefault(language =>
+                            string.Equals(currentLang, language.CultureCode, StringComparison.OrdinalIgnoreCase))?.CultureCode
+                            ?? enabledLanguages.Where(language => currentLang.StartsWith(language.CultureCode + "-", StringComparison.OrdinalIgnoreCase))
+                                .OrderByDescending(language => language.CultureCode.Length).Select(language => language.CultureCode).FirstOrDefault()
+                            ?? BuildingManagementMvc.Services.LanguageAdministrationService.GetDefaultCulture();
                         var returnUrl = Context.Request.Path + Context.Request.QueryString;
                     }
                     <select class="form-select form-select-sm"
@@ -58,8 +63,7 @@
                             onchange="window.location.href=this.value">
                         @foreach (var language in enabledLanguages)
                         {
-                            var selected = string.Equals(currentLang, language.CultureCode, StringComparison.OrdinalIgnoreCase)
-                                || currentLang.StartsWith(language.CultureCode + "-", StringComparison.OrdinalIgnoreCase);
+                            var selected = string.Equals(selectedLanguageCode, language.CultureCode, StringComparison.OrdinalIgnoreCase);
                             <option value="@Url.Action("Set", "Language", new { lang = language.CultureCode, returnUrl })"
                                     selected="@selected">
                                 @language.Flag @language.NativeName
