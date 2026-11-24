@@ -257,30 +257,9 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
         options.RequestCultureProviders.Clear();
         options.RequestCultureProviders.Add(new CustomRequestCultureProvider(context =>
         {
-            // Accept a persisted preference only while its culture remains enabled in
-            // the language catalog. This also invalidates stale cookies after a language
-            // is disabled, without requiring a database query on every request.
-            var defaultCulture = LanguageAdministrationService.GetDefaultCulture();
-            var enabledCultures = LanguageAdministrationService.GetEnabledLanguages()
-                .Select(language => language.CultureCode)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
             var cookie = context.Request.Cookies[CookieRequestCultureProvider.DefaultCookieName];
-            var parsed = string.IsNullOrWhiteSpace(cookie)
-                ? null
-                : CookieRequestCultureProvider.ParseCookieValue(cookie);
-            var requestedCulture = parsed?.Cultures.FirstOrDefault().Value;
-
-            if (!string.IsNullOrWhiteSpace(requestedCulture) &&
-                enabledCultures.Contains(requestedCulture) &&
-                CultureInfo.GetCultureInfo(requestedCulture) is not null)
-            {
-                return Task.FromResult<ProviderCultureResult?>(
-                    new ProviderCultureResult(requestedCulture));
-            }
-
-            return Task.FromResult<ProviderCultureResult?>(
-                new ProviderCultureResult(defaultCulture));
+            var culture = LanguageAdministrationService.ResolveEnabledRequestCulture(cookie);
+            return Task.FromResult<ProviderCultureResult?>(new ProviderCultureResult(culture));
         }));
 
         // The database-backed language cache is refreshed before middleware starts,
