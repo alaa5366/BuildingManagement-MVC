@@ -5382,9 +5382,47 @@ This operation can take a few seconds.</value>
   <data name="Sidebar_ResidentAccounts" xml:space="preserve"><value>Resident Accounts</value></data>
   <data name="Sidebar_LanguageManagement" xml:space="preserve"><value>Language Management</value></data>
   <data name="Sidebar_SystemHealth" xml:space="preserve"><value>System Health</value></data>
-  <data name="LanguageAdmin_FallbackInvalid" xml:space="preserve">
-    <value>قيمة اللغة الاحتياطية (Fallback) غير صحيحة.</value>
-  </data>
+  <data name="LanguageAdmin_FallbackInvalid" xml:space="preserve"><value>The fallback culture value is invalid.</value></data>
   <data name="Sidebar_ToggleMenu" xml:space="preserve"><value>Open navigation menu</value></data>
   <data name="Sidebar_SelectLanguage" xml:space="preserve"><value>Select language</value></data>
+  <data name="LanguageAdmin_Title" xml:space="preserve"><value>Language &amp; Translation Management</value></data>
+  <data name="LanguageAdmin_Description" xml:space="preserve"><value>Manage enabled languages, translation keys, and their source groups.</value></data>
+  <data name="LanguageAdmin_LanguageCount" xml:space="preserve"><value>{0} languages</value></data>
+  <data name="LanguageAdmin_Default" xml:space="preserve"><value>Default</value></data>
+  <data name="LanguageAdmin_Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="LanguageAdmin_Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="LanguageAdmin_EnglishName" xml:space="preserve"><value>English name</value></data>
+  <data name="LanguageAdmin_NativeName" xml:space="preserve"><value>Native name</value></data>
+  <data name="LanguageAdmin_Direction" xml:space="preserve"><value>Text direction</value></data>
+  <data name="LanguageAdmin_FallbackCulture" xml:space="preserve"><value>Fallback culture</value></data>
+  <data name="LanguageAdmin_FallbackOptional" xml:space="preserve"><value>Fallback culture (optional)</value></data>
+  <data name="LanguageAdmin_Flag" xml:space="preserve"><value>Flag / emoji</value></data>
+  <data name="LanguageAdmin_AddLanguage" xml:space="preserve"><value>Add language</value></data>
+  <data name="LanguageAdmin_SaveLanguage" xml:space="preserve"><value>Save language settings</value></data>
+  <data name="LanguageAdmin_Language" xml:space="preserve"><value>Language</value></data>
+  <data name="LanguageAdmin_Source" xml:space="preserve"><value>Source</value></data>
+  <data name="LanguageAdmin_AllSources" xml:space="preserve"><value>All sources</value></data>
+  <data name="LanguageAdmin_SearchPlaceholder" xml:space="preserve"><value>Search by key, file, or description</value></data>
+  <data name="LanguageAdmin_MissingOnly" xml:space="preserve"><value>Missing or invalid only</value></data>
+  <data name="LanguageAdmin_Filter" xml:space="preserve"><value>Apply filters</value></data>
+  <data name="LanguageAdmin_AddKeyTitle" xml:space="preserve"><value>Add translation key</value></data>
+  <data name="LanguageAdmin_TranslationKey" xml:space="preserve"><value>Translation key</value></data>
+  <data name="LanguageAdmin_SourceGroup" xml:space="preserve"><value>Source file / group</value></data>
+  <data name="LanguageAdmin_Translation" xml:space="preserve"><value>Translation</value></data>
+  <data name="LanguageAdmin_ExportCsv" xml:space="preserve"><value>Export CSV</value></data>
+  <data name="LanguageAdmin_ImportCsv" xml:space="preserve"><value>Import CSV</value></data>
+  <data name="LanguageAdmin_ScanResources" xml:space="preserve"><value>Scan project and import RESX</value></data>
+  <data name="LanguageAdmin_TotalKeys" xml:space="preserve"><value>Keys in current scope</value></data>
+  <data name="LanguageAdmin_MissingOrInvalid" xml:space="preserve"><value>Missing or invalid translations for selected language</value></data>
+  <data name="LanguageAdmin_UsageGroups" xml:space="preserve"><value>Usage groups</value></data>
+  <data name="LanguageAdmin_Missing" xml:space="preserve"><value>Missing</value></data>
+  <data name="LanguageAdmin_Invalid" xml:space="preserve"><value>Invalid value</value></data>
+  <data name="LanguageAdmin_Complete" xml:space="preserve"><value>Complete</value></data>
+  <data name="LanguageAdmin_Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="LanguageAdmin_SaveTranslation" xml:space="preserve"><value>Save translation</value></data>
+  <data name="LanguageAdmin_LanguagesCompleted" xml:space="preserve"><value>Languages translated</value></data>
+  <data name="LanguageAdmin_CulturePlaceholder" xml:space="preserve"><value>e.g. es or it</value></data>
+  <data name="LanguageAdmin_AddKey" xml:space="preserve"><value>Add key and translation</value></data>
+  <data name="LanguageAdmin_SearchByKey" xml:space="preserve"><value>Search by key, file, or description</value></data>
+  <data name="LanguageAdmin_ResourceScanNote" xml:space="preserve"><value>Scanning imports new resource values and preserves existing administrator translations.</value></data>
 </root>
