@@ -22,6 +22,12 @@ using Serilog.Events;
 QuestPDF.Settings.License = LicenseType.Community;
 QuestPDF.Settings.UseEnvironmentFonts = false;
 
+static bool IsNonBrowserRequest(HttpRequest request) =>
+    request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase) ||
+    request.Headers.XRequestedWith == "XMLHttpRequest" ||
+    (request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase) &&
+     !request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase));
+
 var builder = WebApplication.CreateBuilder(args);
 var isSuperAdminBootstrapCommand = args.Contains("--bootstrap-superadmins", StringComparer.OrdinalIgnoreCase);
 
@@ -264,7 +270,7 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
         .AddCookie(options =>
         {
             options.LoginPath = "/Account/LoginChoice";
-            options.AccessDeniedPath = "/Account/LoginChoice";
+            options.AccessDeniedPath = "/Home/AccessDenied";
             options.ExpireTimeSpan = TimeSpan.FromDays(7);
             options.SlidingExpiration = true;
             options.Cookie.Name = "bm_auth";
@@ -274,6 +280,47 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
 
             options.Events = new CookieAuthenticationEvents
             {
+                OnRedirectToLogin = async ctx =>
+                {
+                    if (IsNonBrowserRequest(ctx.Request))
+                    {
+                        ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        ctx.Response.ContentType = "application/problem+json";
+                        await ctx.Response.WriteAsJsonAsync(new
+                        {
+                            type = "about:blank",
+                            title = "Authentication required",
+                            status = StatusCodes.Status401Unauthorized,
+                            traceId = ctx.HttpContext.TraceIdentifier
+                        });
+                        return;
+                    }
+
+                    ctx.Response.Redirect(ctx.RedirectUri);
+                },
+                OnRedirectToAccessDenied = async ctx =>
+                {
+                    if (IsNonBrowserRequest(ctx.Request))
+                    {
+                        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        ctx.Response.ContentType = "application/problem+json";
+                        await ctx.Response.WriteAsJsonAsync(new
+                        {
+                            type = "about:blank",
+                            title = "Access denied",
+                            status = StatusCodes.Status403Forbidden,
+                            traceId = ctx.HttpContext.TraceIdentifier
+                        });
+                        return;
+                    }
+
+                    var reason = ctx.HttpContext.Items["AccessDeniedReason"]?.ToString() ?? "PermissionDenied";
+                    var target = Microsoft.AspNetCore.Http.Extensions.UriHelper.BuildRelative(
+                        ctx.Request.PathBase,
+                        options.AccessDeniedPath,
+                        Microsoft.AspNetCore.Http.QueryString.Create("reason", reason));
+                    ctx.Response.Redirect(target);
+                },
                 OnValidatePrincipal = async ctx =>
                 {
                     var revalidator = ctx.HttpContext.RequestServices.GetRequiredService<SessionRevalidator>();
@@ -577,6 +624,12 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
     app.UseRequestLocalization(locOptions.Value);
 
     app.UseRouting();
+
+    // Browser navigation receives a consistent, localized error page. API/AJAX
+    // requests keep their real HTTP status and are never replaced with HTML.
+    app.UseWhen(
+        context => !IsNonBrowserRequest(context.Request),
+        branch => branch.UseStatusCodePagesWithReExecute("/Home/StatusCode/{0}"));
 
     app.UseRateLimiter();
 
