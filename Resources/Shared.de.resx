@@ -2251,4 +2251,506 @@ Beispiel: Bewohner verreist – leere Wohnung – Wartung</value></data>
   <data name="LanguageAdmin_TranslationInvalid" xml:space="preserve"><value>Der Schlüssel oder die Übersetzung ist ungültig oder enthält beschädigten Text.</value></data>
   <data name="LanguageAdmin_LanguageNotEnabled" xml:space="preserve"><value>Die Sprache ist nicht vorhanden oder deaktiviert.</value></data>
   <data name="LanguageAdmin_TranslationSaved" xml:space="preserve"><value>Übersetzung gespeichert.</value></data>
+    <data name="Building_Detected_Automatically" xml:space="preserve">
+    <value>📱 Gebäude automatisch erkannt</value>
+  </data>
+  <data name="Just_Enter_Your_WhatsApp_Number_And" xml:space="preserve">
+    <value>💡 Gib einfach deine WhatsApp-Nummer und PIN ein</value>
+  </data>
+  <data name="Choose_The_Building_Floor_And_Apartment" xml:space="preserve">
+    <value>Wähle das Gebäude, das Stockwerk und die Wohnung aus und gib anschließend deine WhatsApp-Nummer und PIN ein</value>
+  </data>
+  <data name="Your_Apartment_Was_Detected_Automatically" xml:space="preserve">
+    <value>📱 Deine Wohnung wurde automatisch erkannt</value>
+  </data>
+  <data name="Sign_In_With_Google_Super_Admin" xml:space="preserve">
+    <value>Mit Google anmelden (Super-Administrator)</value>
+  </data>
+  <data name="Or" xml:space="preserve">
+    <value>─────── oder ───────</value>
+  </data>
+  <data name="Have_A_Quick_Access_QR_Tap" xml:space="preserve">
+    <value>📷 Hast du einen Schnellzugriffs-QR-Code? Tippe hier</value>
+  </data>
+  <data name="Google_Window_Was_Closed" xml:space="preserve">
+    <value>Das Google-Fenster wurde geschlossen</value>
+  </data>
+  <data name="The_Browser_Blocked_The_Window" xml:space="preserve">
+    <value>Der Browser hat das Fenster blockiert</value>
+  </data>
+  <data name="The_Operation_Was_Cancelled" xml:space="preserve">
+    <value>Der Vorgang wurde abgebrochen</value>
+  </data>
+  <data name="The_Domain_Is_Not_Authorized_In" xml:space="preserve">
+    <value>Die Domain ist in Firebase nicht autorisiert</value>
+  </data>
+  <data name="Google_Sign_In_Failed" xml:space="preserve">
+    <value>Die Anmeldung mit Google ist fehlgeschlagen</value>
+  </data>
+  <data name="Login_Failed" xml:space="preserve">
+    <value>Anmeldung fehlgeschlagen</value>
+  </data>
+  <data name="Connection_Error" xml:space="preserve">
+    <value>Verbindungsfehler</value>
+  </data>
+  <data name="Most_Secure_The_Link_Expires_After" xml:space="preserve">
+    <value>Am sichersten – der Link läuft nach der ersten Verwendung ab</value>
+  </data>
+  <data name="Suitable_If_The_Resident_Will_Log" xml:space="preserve">
+    <value>Geeignet, wenn sich der Bewohner von mehreren Geräten aus anmelden möchte</value>
+  </data>
+  <data name="Send_This_Link_To_The_Resident" xml:space="preserve">
+    <value>⚠️ Sende diesen Link dem Bewohner per WhatsApp. Nach Ablauf oder Verwendung funktioniert er nicht mehr.</value>
+  </data>
+  <data name="Up_To" xml:space="preserve">
+    <value>bis zu</value>
+  </data>
+  <data name="Uses" xml:space="preserve">
+    <value>Verwendungen</value>
+  </data>
+  <data name="Valid_For" xml:space="preserve">
+    <value>Gültig für</value>
+  </data>
+  <data name="Warning_Restoring_Writes_Data_To_Firestore" xml:space="preserve">
+    <value>⚠️ &lt;strong&gt;Warnung:&lt;/strong&gt; Beim Wiederherstellen werden Daten in Firestore geschrieben. Verwende zuerst die Vorschau.</value>
+  </data>
+  <data name="Warning_Restoring_Writes_Data_To_Firestore_2" xml:space="preserve">
+    <value>&lt;strong&gt;⚠️ Warnung:&lt;/strong&gt; Beim Wiederherstellen werden Daten in Firestore geschrieben. Verwende zuerst die Option &lt;strong&gt;„Vorschau“&lt;/strong&gt;, um den Inhalt vor der Ausführung zu prüfen.</value>
+  </data>
+  <data name="Fix_Firebase_Auth_Accounts_For_All" xml:space="preserve">
+    <value>Firebase-Auth-Konten für alle Wohnungen reparieren?</value>
+  </data>
+  <data name="Fix_Firebase_Accounts" xml:space="preserve">
+    <value>🔧 Firebase-Konten reparieren</value>
+  </data>
+  <data name="Recreate_Firebase_Accounts_For_All_Apartments" xml:space="preserve">
+    <value>Firebase-Konten für alle Wohnungen neu erstellen?</value>
+  </data>
+  <data name="Recreate_Firebase_Accounts" xml:space="preserve">
+    <value>🔧 Firebase-Konten neu erstellen</value>
+  </data>
+  <data name="Sync_Firebase_Passwords_For_All_Apartments" xml:space="preserve">
+    <value>Firebase-Passwörter für alle Wohnungen synchronisieren?</value>
+  </data>
+  <data name="Sync_Firebase_Passwords" xml:space="preserve">
+    <value>🔄 Firebase-Passwörter synchronisieren</value>
+  </data>
+  <data name="Number_Of_Times_Allowed_During_The" xml:space="preserve">
+    <value>Anzahl der zulässigen Verwendungen während der Gültigkeitsdauer</value>
+  </data>
+  <data name="Connection_Error_2" xml:space="preserve">
+    <value>Verbindungsfehler:</value>
+  </data>
+  <data name="Firebase_Sync_Recreate_Accounts_Update_Passwords" xml:space="preserve">
+    <value>&lt;strong&gt;Firebase-Synchronisierung&lt;/strong&gt; – Konten neu erstellen und Passwörter aktualisieren</value>
+  </data>
+  <data name="12_Permissions_For_A_Regular_Admin" xml:space="preserve">
+    <value>12 Berechtigungen – für einen regulären Administrator</value>
+  </data>
+  <data name="Full_Template_12" xml:space="preserve">
+    <value>⚡ Vollständige Vorlage (12)</value>
+  </data>
+  <data name="22_Permissions_Super_Admin_Permissions" xml:space="preserve">
+    <value>22 Berechtigungen – Superadministrator-Berechtigungen</value>
+  </data>
+  <data name="Super_Template_22" xml:space="preserve">
+    <value>👑 Superadministrator-Vorlage (22)</value>
+  </data>
+  <data name="Resident_Dashboard" xml:space="preserve">
+    <value>Bewohner-Dashboard</value>
+  </data>
+  <data name="Welcome_Apartment_N_N" xml:space="preserve">
+    <value>Willkommen 👋 – Wohnung {0}, {1}</value>
+  </data>
+  <data name="My_Wallet_3" xml:space="preserve">
+    <value>💼 Mein Wallet</value>
+  </data>
+  <data name="Download_My_Invoice_PDF" xml:space="preserve">
+    <value>🧾 Meine Rechnung herunterladen (PDF)</value>
+  </data>
+  <data name="Text_26b1b2" xml:space="preserve">
+    <value>Arabisch</value>
+  </data>
+  <data name="Firebase_Read_Only" xml:space="preserve">
+    <value>🔥 Firebase (nur Lesezugriff)</value>
+  </data>
+  <data name="Read_From_Appsettings_Json" xml:space="preserve">
+    <value>Aus appsettings.json lesen</value>
+  </data>
+  <data name="Changing_It_Automatically_Updates_The_Firebase" xml:space="preserve">
+    <value>⚠️ Eine Änderung aktualisiert automatisch das Firebase-Auth-Konto</value>
+  </data>
+  <data name="Text_bbcf99" xml:space="preserve">
+    <value>🇪🇬 Arabisch</value>
+  </data>
+  <data name="Database_Sync_2" xml:space="preserve">
+    <value>🔄 Datenbanksynchronisierung</value>
+  </data>
+  <data name="Check_And_Fix_Differences_Between_Firebase" xml:space="preserve">
+    <value>Unterschiede zwischen Firebase Auth und Firestore prüfen und beheben</value>
+  </data>
+  <data name="Sync_Admins" xml:space="preserve">
+    <value>👥 Administratoren synchronisieren</value>
+  </data>
+  <data name="Check_Emails_Firebase_Auth" xml:space="preserve">
+    <value>E-Mails und Firebase Auth prüfen</value>
+  </data>
+  <data name="Auto_Fix" xml:space="preserve">
+    <value>Automatisch beheben</value>
+  </data>
+  <data name="Run" xml:space="preserve">
+    <value>▶️ Ausführen</value>
+  </data>
+  <data name="Sync_Residents" xml:space="preserve">
+    <value>🏠 Bewohner synchronisieren</value>
+  </data>
+  <data name="Check_Firebase_Auth_For_Residents" xml:space="preserve">
+    <value>Firebase Auth für Bewohner prüfen</value>
+  </data>
+  <data name="Sync_Passwords" xml:space="preserve">
+    <value>🔑 Passwörter synchronisieren</value>
+  </data>
+  <data name="Update_Firebase_Auth_With_The_Correct" xml:space="preserve">
+    <value>Firebase Auth mit den korrekten Passwörtern aktualisieren</value>
+  </data>
+  <data name="Sync_Result" xml:space="preserve">
+    <value>Synchronisierungsergebnis</value>
+  </data>
+  <data name="Result_Of_N_Sync" xml:space="preserve">
+    <value>Ergebnis der Synchronisierung {0}</value>
+  </data>
+  <data name="Checked" xml:space="preserve">
+    <value>Geprüft:</value>
+  </data>
+  <data name="Issues" xml:space="preserve">
+    <value>Probleme:</value>
+  </data>
+  <data name="Fixed" xml:space="preserve">
+    <value>Behoben:</value>
+  </data>
+  <data name="Duration_N_Seconds" xml:space="preserve">
+    <value>Dauer: {0} Sekunden</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>Typ</value>
+  </data>
+  <data name="Issue" xml:space="preserve">
+    <value>Problem</value>
+  </data>
+  <data name="Fixed_2" xml:space="preserve">
+    <value>Behoben?</value>
+  </data>
+  <data name="No_Issues_Found" xml:space="preserve">
+    <value>✅ Keine Probleme gefunden</value>
+  </data>
+  <data name="Full_Export" xml:space="preserve">
+    <value>Vollständiger Export</value>
+  </data>
+  <data name="Full_Export_2" xml:space="preserve">
+    <value>📦 Vollständiger Export</value>
+  </data>
+  <data name="The_Following_Will_Be_Exported" xml:space="preserve">
+    <value>Folgende Daten werden exportiert:</value>
+  </data>
+  <data name="N_Buildings" xml:space="preserve">
+    <value>— {0} Gebäude</value>
+  </data>
+  <data name="Users_Json_All_Admins" xml:space="preserve">
+    <value>&lt;strong&gt;users.json&lt;/strong&gt; — alle Administratoren</value>
+  </data>
+  <data name="README_Md_Content_Description" xml:space="preserve">
+    <value>&lt;strong&gt;README.md&lt;/strong&gt; — Inhaltsbeschreibung</value>
+  </data>
+  <data name="Export_ZIP" xml:space="preserve">
+    <value>⬇️ ZIP exportieren</value>
+  </data>
+  <data name="Advanced_Tools_2" xml:space="preserve">
+    <value>🧰 Erweiterte Werkzeuge</value>
+  </data>
+  <data name="Convert_The_Old_Building_Log_Building" xml:space="preserve">
+    <value>Das alte Gebäudeprotokoll (building.AuditLog) in die auditLogs-Sammlung konvertieren</value>
+  </data>
+  <data name="Open_Tool" xml:space="preserve">
+    <value>Werkzeug öffnen</value>
+  </data>
+  <data name="DB_Maintenance" xml:space="preserve">
+    <value>🔧 Datenbankwartung</value>
+  </data>
+  <data name="Duplicate_Detection_Cleaning_Up_Pending_Items" xml:space="preserve">
+    <value>Duplikate erkennen, ausstehende Einträge bereinigen, Salden neu berechnen und verwaiste Verweise finden</value>
+  </data>
+  <data name="Export_All_Data_Buildings_Users_As" xml:space="preserve">
+    <value>Alle Daten (Gebäude und Benutzer) als ZIP-Datei exportieren</value>
+  </data>
+  <data name="DB_Maintenance_2" xml:space="preserve">
+    <value>Datenbankwartung</value>
+  </data>
+  <data name="Database_Maintenance" xml:space="preserve">
+    <value>🔧 Datenbankwartung</value>
+  </data>
+  <data name="Detect_Duplicate_Users" xml:space="preserve">
+    <value>👥 Doppelte Benutzer erkennen</value>
+  </data>
+  <data name="Users_With_The_Same_Mobile_Number" xml:space="preserve">
+    <value>Benutzer mit derselben Mobilnummer</value>
+  </data>
+  <data name="Auto_Fix_Delete_Duplicates" xml:space="preserve">
+    <value>Automatisch beheben (Duplikate löschen)</value>
+  </data>
+  <data name="Scan" xml:space="preserve">
+    <value>🔍 Prüfen</value>
+  </data>
+  <data name="Old_Pending_Payments" xml:space="preserve">
+    <value>⏰ Alte ausstehende Zahlungen</value>
+  </data>
+  <data name="Older_Than_Days" xml:space="preserve">
+    <value>Älter als (Tage)</value>
+  </data>
+  <data name="Auto_Cancel" xml:space="preserve">
+    <value>Automatisch stornieren</value>
+  </data>
+  <data name="Recalculate_Balances" xml:space="preserve">
+    <value>🧮 Salden neu berechnen</value>
+  </data>
+  <data name="Select_A_Building" xml:space="preserve">
+    <value>— Gebäude auswählen —</value>
+  </data>
+  <data name="Detect_Orphan_References" xml:space="preserve">
+    <value>🔗 Verwaiste Verweise erkennen</value>
+  </data>
+  <data name="Payments_Linked_To_Apartments_That_Don" xml:space="preserve">
+    <value>Zahlungen, die mit nicht vorhandenen Wohnungen verknüpft sind</value>
+  </data>
+  <data name="Result_N" xml:space="preserve">
+    <value>Ergebnis: {0}</value>
+  </data>
+  <data name="Number_Of_Items" xml:space="preserve">
+    <value>Anzahl der Einträge:</value>
+  </data>
+  <data name="Fixed_3" xml:space="preserve">
+    <value>Behoben:</value>
+  </data>
+  <data name="Details_3" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Migration_Convert_The_Old_Log" xml:space="preserve">
+    <value>🔄 Migration – altes Protokoll konvertieren</value>
+  </data>
+  <data name="Convert_Building_AuditLog_AuditLogs_Collection" xml:space="preserve">
+    <value>&lt;code&gt;building.AuditLog&lt;/code&gt; in die Sammlung &lt;code&gt;auditLogs&lt;/code&gt; konvertieren</value>
+  </data>
+  <data name="Building_Leave_Empty_All_Buildings" xml:space="preserve">
+    <value>Gebäude (leer lassen = alle Gebäude)</value>
+  </data>
+  <data name="Dry_Run_A_Test_Without_Saving" xml:space="preserve">
+    <value>🧪 Probelauf (Test ohne Speichern – zuerst empfohlen)</value>
+  </data>
+  <data name="Start_Migration" xml:space="preserve">
+    <value>▶️ Migration starten</value>
+  </data>
+  <data name="Buildings_3" xml:space="preserve">
+    <value>Gebäude:</value>
+  </data>
+  <data name="Existing_Records" xml:space="preserve">
+    <value>Vorhandene Datensätze:</value>
+  </data>
+  <data name="Skipped_2" xml:space="preserve">
+    <value>Übersprungen:</value>
+  </data>
+  <data name="Failed_4" xml:space="preserve">
+    <value>Fehlgeschlagen:</value>
+  </data>
+  <data name="Details_N" xml:space="preserve">
+    <value>Details ({0})</value>
+  </data>
+  <data name="This_Link_Has_Been_Modified_Or" xml:space="preserve">
+    <value>⚠️ Dieser Link wurde verändert oder ist ungültig. Scanne den ursprünglichen QR-Code.</value>
+  </data>
+  <data name="This_Email_Is_Not_Authorized_For" xml:space="preserve">
+    <value>Diese E-Mail-Adresse ist nicht für den Superadministrator-Zugriff autorisiert</value>
+  </data>
+  <data name="Login_Error_2" xml:space="preserve">
+    <value>Anmeldefehler</value>
+  </data>
+  <data name="The_WhatsApp_Number_Does_Not_Match" xml:space="preserve">
+    <value>Die WhatsApp-Nummer stimmt nicht mit den Daten der Wohnung überein</value>
+  </data>
+  <data name="Incorrect_PIN" xml:space="preserve">
+    <value>Falsche PIN</value>
+  </data>
+  <data name="Invalid_Login_Details_2" xml:space="preserve">
+    <value>Ungültige Anmeldedaten</value>
+  </data>
+  <data name="Fixed_N_Accounts_N_Failed" xml:space="preserve">
+    <value>✅ {0} Konten repariert, {1} fehlgeschlagen</value>
+  </data>
+  <data name="Apartment_N_Already_Exists" xml:space="preserve">
+    <value>✅ Wohnung {0}: ist bereits vorhanden</value>
+  </data>
+  <data name="Apartment_N_Created" xml:space="preserve">
+    <value>✅ Wohnung {0}: erstellt</value>
+  </data>
+  <data name="Apartment_N_Created_But_Sign_In" xml:space="preserve">
+    <value>⚠️ Wohnung {0}: erstellt, aber Anmeldung fehlgeschlagen</value>
+  </data>
+  <data name="Apartment_N_N_3" xml:space="preserve">
+    <value>❌ Wohnung {0}: {1}</value>
+  </data>
+  <data name="N_Succeeded_N_Failed" xml:space="preserve">
+    <value>✅ {0} erfolgreich, {1} fehlgeschlagen</value>
+  </data>
+  <data name="Admins_2" xml:space="preserve">
+    <value>Administratoren</value>
+  </data>
+  <data name="Passwords" xml:space="preserve">
+    <value>Passwörter</value>
+  </data>
+  <data name="Select_A_Building_First" xml:space="preserve">
+    <value>Bitte zuerst ein Gebäude auswählen</value>
+  </data>
+  <data name="Unknown_Tool" xml:space="preserve">
+    <value>Unbekanntes Werkzeug</value>
+  </data>
+  <data name="Index_Super_Admin_All_Records_ExportCsv" xml:space="preserve">
+    <value>Index (Superadministrator – alle Datensätze), ExportCsv</value>
+  </data>
+  <data name="Index_Admin_Own_Building_S_Log" xml:space="preserve">
+    <value>Index (Administrator – Protokoll des eigenen Gebäudes)</value>
+  </data>
+  <data name="Index_Resident_Own_Apartment_S_Log" xml:space="preserve">
+    <value>Index (Bewohner – Protokoll der eigenen Wohnung)</value>
+  </data>
+  <data name="Soon_SettingsService" xml:space="preserve">
+    <value>(demnächst) SettingsService</value>
+  </data>
+  <data name="Soon_SettingsController" xml:space="preserve">
+    <value>(demnächst) SettingsController</value>
+  </data>
+  <data name="Soon_BackupService" xml:space="preserve">
+    <value>(demnächst) BackupService</value>
+  </data>
+  <data name="Soon_BackupController" xml:space="preserve">
+    <value>(demnächst) BackupController</value>
+  </data>
+  <data name="Soon_SecretAccessService" xml:space="preserve">
+    <value>(demnächst) SecretAccessService</value>
+  </data>
+  <data name="Soon_SecretAccessController" xml:space="preserve">
+    <value>(demnächst) SecretAccessController</value>
+  </data>
+  <data name="WhatsApp_Templates" xml:space="preserve">
+    <value>WhatsApp-Vorlagen</value>
+  </data>
+  <data name="N_Invalid_JSON_N" xml:space="preserve">
+    <value>{0}: ungültiges JSON – {1}</value>
+  </data>
+  <data name="Error_N" xml:space="preserve">
+    <value>Fehler: {0}</value>
+  </data>
+  <data name="N_N_Documents" xml:space="preserve">
+    <value>✅ {0}: {1} Dokumente</value>
+  </data>
+  <data name="Duplicate_User_Detection" xml:space="preserve">
+    <value>Erkennung doppelter Benutzer</value>
+  </data>
+  <data name="Phone_N_N_Documents" xml:space="preserve">
+    <value>📱 Telefon: {0} → {1} Dokumente</value>
+  </data>
+  <data name="Pending_Payments_N_Days" xml:space="preserve">
+    <value>Ausstehende Zahlungen &gt; {0} Tage</value>
+  </data>
+  <data name="N_Payment_N_N_EGP" xml:space="preserve">
+    <value>💰 {0} – Zahlung {1} ({2:0.##} EGP)</value>
+  </data>
+  <data name="Recalculate_Balances_2" xml:space="preserve">
+    <value>Salden neu berechnen</value>
+  </data>
+  <data name="N_New_Distribution_N_Apartments" xml:space="preserve">
+    <value>📅 {0}: neue Verteilung = {1} Wohnungen</value>
+  </data>
+  <data name="Orphan_Reference_Detection" xml:space="preserve">
+    <value>Erkennung verwaister Verweise</value>
+  </data>
+  <data name="N_Payment_N_Is_Linked_To" xml:space="preserve">
+    <value>⚠️ {0} – Zahlung {1} ist mit einer nicht vorhandenen Wohnung verknüpft ({2})</value>
+  </data>
+  <data name="Email_Mismatch_N_N" xml:space="preserve">
+    <value>E-Mail-Abweichung: „{0}“ ≠ „{1}“</value>
+  </data>
+  <data name="Firebase_Auth_Account_Does_Not_Exist" xml:space="preserve">
+    <value>Das Firebase-Auth-Konto ist nicht vorhanden</value>
+  </data>
+  <data name="UID_Mismatch_Firestore_N_Auth_N" xml:space="preserve">
+    <value>UID-Abweichung: Firestore={0}, Auth={1}</value>
+  </data>
+  <data name="Apartment_N_N_4" xml:space="preserve">
+    <value>Wohnung {0} – {1}</value>
+  </data>
+  <data name="Admin_N_2" xml:space="preserve">
+    <value>Administrator {0}</value>
+  </data>
+  <data name="Failed_To_Update_The_Password" xml:space="preserve">
+    <value>Das Passwort konnte nicht aktualisiert werden</value>
+  </data>
+  <data name="No_Old_AuditLog_Found_In_The" xml:space="preserve">
+    <value>Kein altes AuditLog im Gebäude gefunden</value>
+  </data>
+  <data name="AuditLog_Is_Not_A_List" xml:space="preserve">
+    <value>auditLog ist keine Liste</value>
+  </data>
+  <data name="Failed_To_Create_The_Firebase_Auth" xml:space="preserve">
+    <value>Das Firebase-Auth-Konto konnte nicht erstellt werden: </value>
+  </data>
+  <data name="Js_PrivateAccess" xml:space="preserve">
+    <value>Privater Zugriff</value>
+  </data>
+  <data name="Js_EnterSecret" xml:space="preserve">
+    <value>Gib das Passwort ein, um auf den Superadministratorbereich zuzugreifen</value>
+  </data>
+  <data name="Js_Password" xml:space="preserve">
+    <value>Passwort</value>
+  </data>
+  <data name="Js_Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="Js_Confirm" xml:space="preserve">
+    <value>Bestätigen</value>
+  </data>
+  <data name="Js_WrongSecret" xml:space="preserve">
+    <value>❌ Falsches Passwort</value>
+  </data>
+  <data name="Apartment_Is_Disabled" xml:space="preserve">
+    <value>Die Wohnung ist deaktiviert</value>
+  </data>
+  <data name="Reason_For_Disabling" xml:space="preserve">
+    <value>Grund für die Deaktivierung</value>
+  </data>
+  <data name="CarryOver_Migration_Title" xml:space="preserve">
+    <value>Übernahme der Vortragssalden</value>
+  </data>
+  <data name="CarryOver_Migration_Desc" xml:space="preserve">
+    <value>Vortragssalden für alle vorhandenen Monate aktualisieren</value>
+  </data>
+  <data name="CarryOver_Migration_Button" xml:space="preserve">
+    <value>Migration jetzt ausführen</value>
+  </data>
+  <data name="CarryOver_Migration_Confirm" xml:space="preserve">
+    <value>⚠️ Möchtest du die Übernahme der Vortragssalden wirklich ausführen?
+
+Dadurch werden die Vortragssalden für alle vorhandenen Monate aktualisiert.
+
+Dieser Vorgang kann einige Sekunden dauern.</value>
+  </data>
+  <data name="CarryOver_Migration_Warn_1" xml:space="preserve">
+    <value>Aktualisiert nur Vortragssalden für vorhandene Monate (Monate mit bereits vorhandenem Vortragssaldo bleiben unverändert)</value>
+  </data>
+  <data name="CarryOver_Migration_Warn_2" xml:space="preserve">
+    <value>Dieser Vorgang ist sicher und idempotent (kann mehrfach ausgeführt werden)</value>
+  </data>
+  <data name="CarryOver_Migration_Warn_3" xml:space="preserve">
+    <value>Erstelle vor der Ausführung für große Datenbanken eine Sicherung</value>
+  </data>
+  <data name="Migration_Success_N_Buildings_N_Months_N_Apts" xml:space="preserve">
+    <value>✅ Migration abgeschlossen: {0} Gebäude, {1} Monate und {2} Wohnungen aktualisiert</value>
+  </data>
 </root>
