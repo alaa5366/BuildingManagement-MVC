@@ -62,6 +62,35 @@ public sealed class DemoRequestSecurityTests
     }
 
     [Fact]
+    public void Demo_request_captures_only_safe_campaign_tags_from_the_landing_url()
+    {
+        var controller = new DemoRequestController(null!, NullLogger<DemoRequestController>.Instance);
+
+        var result = Assert.IsType<ViewResult>(
+            controller.Index("trial", "Facebook", "social", "november-launch"));
+
+        var model = Assert.IsType<DemoRequestCreateVm>(result.Model);
+        Assert.Equal("facebook", model.UtmSource);
+        Assert.Equal("social", model.UtmMedium);
+        Assert.Equal("november-launch", model.UtmCampaign);
+        Assert.Contains("Free trial activation request.", model.Message);
+    }
+
+    [Fact]
+    public void Demo_request_ignores_unsafe_campaign_tags()
+    {
+        var controller = new DemoRequestController(null!, NullLogger<DemoRequestController>.Instance);
+
+        var result = Assert.IsType<ViewResult>(
+            controller.Index(null, "<script>alert(1)</script>", "social media", "launch"));
+
+        var model = Assert.IsType<DemoRequestCreateVm>(result.Model);
+        Assert.Null(model.UtmSource);
+        Assert.Null(model.UtmMedium);
+        Assert.Equal("launch", model.UtmCampaign);
+    }
+
+    [Fact]
     public void Organization_is_optional_for_individual_demo_requesters()
     {
         var property = typeof(DemoRequestCreateVm).GetProperty(nameof(DemoRequestCreateVm.Organization));
