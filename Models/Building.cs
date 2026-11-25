@@ -14,6 +14,8 @@ public class Building
     /// Gets or sets the unique identifier.
     /// </summary>
     public string Id { get; set; } = "";
+    /// <summary>Owning SaaS tenant loaded from the canonical building record.</summary>
+    internal Guid? TenantId { get; set; }
     /// <summary>
     /// Gets or sets the building number.
     /// </summary>

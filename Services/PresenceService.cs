@@ -2,6 +2,7 @@
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 using System.Diagnostics;
 
 namespace BuildingManagementMvc.Services;
@@ -29,103 +30,132 @@ public class PresenceService
             : uid;
 
     /// <summary>Records a heartbeat without deleting historical session evidence.</summary>
-    public async Task HeartbeatAsync(string uid, string aptId, string buildingId)
+    public async Task HeartbeatAsync(
+        string uid,
+        string aptId,
+        string buildingId,
+        CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(uid)) return;
 
-        var now = DateTime.UtcNow;
         var docId = BuildDocId(uid, aptId, buildingId);
+        const int maxDeadlockRetries = 3;
         var totalTimer = Stopwatch.StartNew();
-        long contextCreateMs = 0;
-        long transactionBeginMs = 0;
-        long sessionQueryMs = 0;
-        long saveCommitMs = 0;
-        var stage = "ContextCreate";
-        try
+
+        for (var attempt = 0; ; attempt++)
         {
-            var stageTimer = Stopwatch.StartNew();
-            await using var db = await _sqlFactory.CreateDbContextAsync();
-            stageTimer.Stop();
-            contextCreateMs = stageTimer.ElapsedMilliseconds;
-
-            stage = "BeginTransaction";
-            stageTimer.Restart();
-            await using var tx = await db.Database.BeginTransactionAsync(
-                System.Data.IsolationLevel.Serializable);
-            stageTimer.Stop();
-            transactionBeginMs = stageTimer.ElapsedMilliseconds;
-
-            stage = "FindSession";
-            stageTimer.Restart();
-            var session = await db.PresenceSessions
-                .Where(x => x.LegacyUid == docId && x.Status == 0)
-                .OrderByDescending(x => x.LastSeenAtUtc)
-                .FirstOrDefaultAsync();
-            stageTimer.Stop();
-            sessionQueryMs = stageTimer.ElapsedMilliseconds;
-
-            if (session == null)
+            var stage = "ContextCreate";
+            try
             {
-                session = new PresenceSessionEntity
+                var now = DateTime.UtcNow;
+                await using var db = await _sqlFactory.CreateDbContextAsync(cancellationToken);
+                await using var tx = await db.Database.BeginTransactionAsync(
+                    System.Data.IsolationLevel.ReadCommitted, cancellationToken);
+
+                stage = "FindSession";
+                IQueryable<PresenceSessionEntity> sessionQuery;
+                if (db.Database.IsSqlServer())
                 {
-                    PresenceSessionId = Guid.NewGuid(),
-                    LegacyUid = docId,
-                    BuildingId = string.IsNullOrWhiteSpace(buildingId) ? null : buildingId,
-                    ApartmentId = string.IsNullOrWhiteSpace(aptId) ? null : aptId,
-                    StartedAtUtc = now,
-                    LastSeenAtUtc = now,
-                    ExpiresAtUtc = now.Add(OnlineThreshold),
-                    Status = 0
-                };
-                db.PresenceSessions.Add(session);
+                    // Lock only this LegacyUid active key range. HOLDLOCK protects the
+                    // no-row case; UPDLOCK prevents shared-to-exclusive lock conversion.
+                    sessionQuery = db.PresenceSessions.FromSqlInterpolated($"""
+                        SELECT * FROM dbo.PresenceSessions WITH (UPDLOCK, HOLDLOCK, ROWLOCK)
+                        WHERE LegacyUid = {docId} AND Status = 0
+                        """);
+                }
+                else
+                {
+                    // InMemory provider is used by unit tests and does not support SQL lock hints.
+                    sessionQuery = db.PresenceSessions.Where(x => x.LegacyUid == docId && x.Status == 0);
+                }
+
+                var session = await sessionQuery
+                    .Where(x => x.LegacyUid == docId && x.Status == 0)
+                    .OrderByDescending(x => x.LastSeenAtUtc)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                if (session == null)
+                {
+                    session = new PresenceSessionEntity
+                    {
+                        PresenceSessionId = Guid.NewGuid(),
+                        LegacyUid = docId,
+                        BuildingId = string.IsNullOrWhiteSpace(buildingId) ? null : buildingId,
+                        ApartmentId = string.IsNullOrWhiteSpace(aptId) ? null : aptId,
+                        StartedAtUtc = now,
+                        LastSeenAtUtc = now,
+                        ExpiresAtUtc = now.Add(OnlineThreshold),
+                        Status = 0
+                    };
+                    db.PresenceSessions.Add(session);
+                }
+                else
+                {
+                    session.LastSeenAtUtc = now;
+                    session.ExpiresAtUtc = now.Add(OnlineThreshold);
+                    session.BuildingId = string.IsNullOrWhiteSpace(buildingId) ? session.BuildingId : buildingId;
+                    session.ApartmentId = string.IsNullOrWhiteSpace(aptId) ? session.ApartmentId : aptId;
+                }
+
+                db.PresenceHeartbeats.Add(new PresenceHeartbeatEntity
+                {
+                    PresenceSessionId = session.PresenceSessionId,
+                    ObservedAtUtc = now,
+                    Signal = 0
+                });
+
+                stage = "SaveAndCommit";
+                await db.SaveChangesAsync(cancellationToken);
+                await tx.CommitAsync(cancellationToken);
+
+                totalTimer.Stop();
+                if (totalTimer.ElapsedMilliseconds >= 100)
+                {
+                    _logger.LogWarning(
+                        "[Presence PERF] Heartbeat service slow: Total={TotalMs}ms Attempts={Attempts}",
+                        totalTimer.ElapsedMilliseconds,
+                        attempt + 1);
+                }
+                return;
             }
-            else
+            catch (Exception ex) when (IsSqlDeadlock(ex) && attempt < maxDeadlockRetries)
             {
-                session.LastSeenAtUtc = now;
-                session.ExpiresAtUtc = now.Add(OnlineThreshold);
-                session.BuildingId = string.IsNullOrWhiteSpace(buildingId) ? session.BuildingId : buildingId;
-                session.ApartmentId = string.IsNullOrWhiteSpace(aptId) ? session.ApartmentId : aptId;
+                var delay = TimeSpan.FromMilliseconds(40 * (1 << attempt) + Random.Shared.Next(0, 35));
+                _logger.LogDebug(
+                    ex,
+                    "[Presence] SQL deadlock victim; retrying heartbeat {Attempt}/{MaxAttempts} after {DelayMs}ms",
+                    attempt + 1,
+                    maxDeadlockRetries,
+                    delay.TotalMilliseconds);
+                await Task.Delay(delay, cancellationToken);
             }
-
-            db.PresenceHeartbeats.Add(new PresenceHeartbeatEntity
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                PresenceSessionId = session.PresenceSessionId,
-                ObservedAtUtc = now,
-                Signal = 0
-            });
-
-            stage = "SaveAndCommit";
-            stageTimer.Restart();
-            await db.SaveChangesAsync();
-            await tx.CommitAsync();
-            stageTimer.Stop();
-            saveCommitMs = stageTimer.ElapsedMilliseconds;
-
-            totalTimer.Stop();
-            if (totalTimer.ElapsedMilliseconds >= 100)
+                throw;
+            }
+            catch (Exception ex)
             {
+                totalTimer.Stop();
                 _logger.LogWarning(
-                    "[Presence PERF] Heartbeat service slow: Total={TotalMs}ms ContextCreate={ContextMs}ms TransactionBegin={TransactionMs}ms SessionQuery={QueryMs}ms SaveCommit={SaveCommitMs}ms",
+                    ex,
+                    "[Presence] Heartbeat failed at {Stage}; Total={TotalMs}ms Attempts={Attempts}",
+                    stage,
                     totalTimer.ElapsedMilliseconds,
-                    contextCreateMs,
-                    transactionBeginMs,
-                    sessionQueryMs,
-                    saveCommitMs);
+                    attempt + 1);
+                return;
             }
         }
-        catch (Exception ex)
+    }
+
+    private static bool IsSqlDeadlock(Exception exception)
+    {
+        for (Exception? current = exception; current != null; current = current.InnerException)
         {
-            totalTimer.Stop();
-            _logger.LogWarning(
-                ex,
-                "[Presence] Heartbeat failed at {Stage}; Total={TotalMs}ms ContextCreate={ContextMs}ms TransactionBegin={TransactionMs}ms SessionQuery={QueryMs}ms SaveCommit={SaveCommitMs}ms",
-                stage,
-                totalTimer.ElapsedMilliseconds,
-                contextCreateMs,
-                transactionBeginMs,
-                sessionQueryMs,
-                saveCommitMs);
+            if (current is SqlException sqlException && sqlException.Number == 1205)
+                return true;
         }
+
+        return false;
     }
 
     /// <summary>Gets the number of users currently online in the requested scope.</summary>

@@ -133,7 +133,9 @@ internal static class SaasModelConfiguration
             e.Property(x => x.Amount).HasPrecision(18, 2);
             e.Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
             e.Property(x => x.Method).HasConversion<byte>();
-            e.Property(x => x.RequestedBillingCycle).HasConversion<byte>().HasDefaultValue(SubscriptionBillingCycle.Monthly);
+            e.Property(x => x.RequestedBillingCycle).HasConversion<byte>()
+                .HasDefaultValue(SubscriptionBillingCycle.Monthly)
+                .HasSentinel(SubscriptionBillingCycle.Trial);
             e.Property(x => x.Status).HasConversion<byte>();
             e.Property(x => x.ExternalReference).HasMaxLength(160);
             e.Property(x => x.SubmittedAtUtc).HasColumnType("datetime2(3)");

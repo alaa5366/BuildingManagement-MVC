@@ -294,6 +294,10 @@ public class ImpersonationController : Controller
             new("impersonatedBy", impersonatedBy)
         };
 
+        // Use the target building tenant, not the initiating actor tenant.
+        if (building.TenantId.HasValue)
+            claims.Add(new Claim("tenant_id", building.TenantId.Value.ToString("D")));
+
         AddImpersonationActorClaims(claims, building.Id, apt.Id);
 
         foreach (var p in AdminPermissions.ResidentBasic)

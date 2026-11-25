@@ -54,7 +54,7 @@ public class PresenceController : Controller
         var apartmentId = User.FindFirst("apartmentId")?.Value ?? "";
 
         var serviceTimer = Stopwatch.StartNew();
-        await _presence.HeartbeatAsync(uid, apartmentId, buildingId);
+        await _presence.HeartbeatAsync(uid, apartmentId, buildingId, HttpContext.RequestAborted);
         serviceTimer.Stop();
 
         timer.Stop();

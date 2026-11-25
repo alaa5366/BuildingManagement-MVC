@@ -164,6 +164,7 @@ public static class BuildingSqlMapper
         var b = new Building
         {
             Id = be.Id,
+            TenantId = be.TenantId,
             BuildingNumber = be.BuildingNumber,
             Name = be.Name,
             AdminPin = "",

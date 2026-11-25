@@ -254,10 +254,16 @@ public sealed class IdentityAccountAuthenticationService
                 && (item.ValidToUtc == null || item.ValidToUtc > now)
                 && (buildingId == null || item.BuildingId == buildingId)
                 && (apartmentId == null || item.ApartmentId == apartmentId))
+            .GroupBy(item => new { item.BuildingId, item.ApartmentId })
+            .Select(group => new
+            {
+                group.Key.BuildingId,
+                group.Key.ApartmentId,
+                IsPrimary = group.Max(item => item.IsPrimary ? 1 : 0),
+                ValidFromUtc = group.Max(item => item.ValidFromUtc)
+            })
             .OrderByDescending(item => item.IsPrimary)
             .ThenByDescending(item => item.ValidFromUtc)
-            .Select(item => new { item.BuildingId, item.ApartmentId })
-            .Distinct()
             .ToListAsync(cancellationToken);
 
         var residentScopes = new List<ResidentLoginScope>();

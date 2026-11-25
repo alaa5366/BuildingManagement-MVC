@@ -178,6 +178,58 @@ public sealed class ImpersonationControllerTests
         Assert.Equal(tenantId, claims.Single(claim => claim.Type == "tenant_id").Value);
         Assert.Equal(actorTenantId, claims.Single(claim => claim.Type == "impersonationActorTenantId").Value);
     }
+
+    [Fact]
+    public void Resident_impersonation_carries_the_target_building_tenant()
+    {
+        var tenantId = Guid.Parse("77777777-7777-7777-7777-777777777777");
+        var controller = new ImpersonationController(null!, null!, NullLogger<ImpersonationController>.Instance)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity())
+                }
+            }
+        };
+        var method = typeof(ImpersonationController).GetMethod(
+            "BuildResidentClaims",
+            BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var building = new BuildingManagementMvc.Models.Building { Id = "building-a", TenantId = tenantId };
+        var apartment = new BuildingManagementMvc.Models.Apartment { Id = "apartment-a", Number = 12, Owner = "Resident" };
+
+        var claims = (List<Claim>)method.Invoke(controller, new object[] { building, apartment, "admin-account" })!;
+
+        Assert.Equal(tenantId.ToString("D"), claims.Single(claim => claim.Type == "tenant_id").Value);
+        Assert.Equal("building-a", claims.Single(claim => claim.Type == "buildingId").Value);
+        Assert.Equal("apartment-a", claims.Single(claim => claim.Type == "apartmentId").Value);
+    }
+
+    [Fact]
+    public void Resident_impersonation_does_not_invent_tenant_for_unassigned_building()
+    {
+        var controller = new ImpersonationController(null!, null!, NullLogger<ImpersonationController>.Instance)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity())
+                }
+            }
+        };
+        var method = typeof(ImpersonationController).GetMethod(
+            "BuildResidentClaims",
+            BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var building = new BuildingManagementMvc.Models.Building { Id = "unassigned-building" };
+        var apartment = new BuildingManagementMvc.Models.Apartment { Id = "apartment-a", Number = 12 };
+
+        var claims = (List<Claim>)method.Invoke(controller, new object[] { building, apartment, "admin-account" })!;
+
+        Assert.DoesNotContain(claims, claim => claim.Type == "tenant_id");
+    }
+
     [Fact]
     public void Backup_stack_refuses_a_sixth_layer_without_losing_existing_return_contexts()
     {
