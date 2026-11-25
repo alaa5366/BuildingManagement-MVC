@@ -46,7 +46,7 @@ internal static class SaasModelConfiguration
         mb.Entity<SubscriptionPlanEntity>(e =>
         {
             e.ToTable("SubscriptionPlans", t => t.HasCheckConstraint("CK_SubscriptionPlans_Pricing",
-                "[MonthlyPrice] >= 0 AND [AnnualPrice] >= 0 AND LEN([CurrencyCode]) = 3 AND ([MaxBuildings] IS NULL OR [MaxBuildings] > 0) AND ([MaxUsers] IS NULL OR [MaxUsers] > 0)"));
+                "[MonthlyPrice] >= 0 AND [QuarterlyPrice] >= 0 AND [SemiAnnualPrice] >= 0 AND [AnnualPrice] >= 0 AND LEN([CurrencyCode]) = 3 AND ([MaxBuildings] IS NULL OR [MaxBuildings] > 0) AND ([MaxUsers] IS NULL OR [MaxUsers] > 0)"));
             e.HasKey(x => x.PlanId);
             e.Property(x => x.PlanId).ValueGeneratedNever();
             e.Property(x => x.Code).HasMaxLength(40).IsRequired();
@@ -54,6 +54,8 @@ internal static class SaasModelConfiguration
             e.Property(x => x.CurrencyCode).HasMaxLength(3).IsRequired();
             e.Property(x => x.MonthlyPrice).HasPrecision(18, 2);
             e.Property(x => x.AnnualPrice).HasPrecision(18, 2);
+            e.Property(x => x.QuarterlyPrice).HasPrecision(18, 2);
+            e.Property(x => x.SemiAnnualPrice).HasPrecision(18, 2);
             e.Property(x => x.CreatedAtUtc).HasColumnType("datetime2(3)").HasDefaultValueSql("SYSUTCDATETIME()");
             e.Property(x => x.UpdatedAtUtc).HasColumnType("datetime2(3)");
             e.Property(x => x.RowVersion).IsRowVersion();
@@ -125,7 +127,7 @@ internal static class SaasModelConfiguration
         mb.Entity<ManualPaymentEntity>(e =>
         {
             e.ToTable("ManualPayments", t => t.HasCheckConstraint("CK_ManualPayments_Amount",
-                "[Amount] > 0 AND LEN([CurrencyCode]) = 3 AND [RequestedBillingCycle] IN (1,2) AND (([Status] IN (0,3) AND [ReviewedAtUtc] IS NULL AND [ReviewedByAccountId] IS NULL) OR ([Status] IN (1,2,4) AND [ReviewedAtUtc] IS NOT NULL AND [ReviewedByAccountId] IS NOT NULL))"));
+                "[Amount] > 0 AND LEN([CurrencyCode]) = 3 AND [RequestedBillingCycle] IN (1,2,3,4) AND (([Status] IN (0,3) AND [ReviewedAtUtc] IS NULL AND [ReviewedByAccountId] IS NULL) OR ([Status] IN (1,2,4) AND [ReviewedAtUtc] IS NOT NULL AND [ReviewedByAccountId] IS NOT NULL))"));
             e.HasKey(x => x.PaymentId);
             e.Property(x => x.PaymentId).ValueGeneratedNever();
             e.Property(x => x.Amount).HasPrecision(18, 2);

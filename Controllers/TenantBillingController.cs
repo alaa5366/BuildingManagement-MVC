@@ -39,6 +39,8 @@ public sealed class TenantBillingController : Controller
             BillingCycle = summary.BillingCycle,
             MonthlyPrice = summary.MonthlyPrice,
             AnnualPrice = summary.AnnualPrice,
+            QuarterlyPrice = summary.QuarterlyPrice,
+            SemiAnnualPrice = summary.SemiAnnualPrice,
             CurrentPrice = summary.CurrentPrice,
             CurrencyCode = summary.CurrencyCode,
             PeriodStartUtc = summary.PeriodStartUtc,
@@ -47,7 +49,8 @@ public sealed class TenantBillingController : Controller
             AvailablePlans = summary.AvailablePlans.Select(item => new TenantBillingPlanOptionVm
             {
                 PlanId = item.PlanId, Name = item.Name, CurrencyCode = item.CurrencyCode,
-                MonthlyPrice = item.MonthlyPrice, AnnualPrice = item.AnnualPrice
+                MonthlyPrice = item.MonthlyPrice, QuarterlyPrice = item.QuarterlyPrice,
+                SemiAnnualPrice = item.SemiAnnualPrice, AnnualPrice = item.AnnualPrice
             }).ToList(),            Payments = summary.Payments.Select(item => new TenantPaymentSummaryVm
             {
                 PaymentId = item.PaymentId,

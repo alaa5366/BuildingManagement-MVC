@@ -23,6 +23,8 @@ public sealed class TenantBillingIndexVm
     public decimal MonthlyPrice { get; set; }
     /// <summary>Gets or sets the current annual plan price.</summary>
     public decimal AnnualPrice { get; set; }
+    public decimal QuarterlyPrice { get; set; }
+    public decimal SemiAnnualPrice { get; set; }
     /// <summary>Gets or sets the current subscription price snapshot.</summary>
     public decimal CurrentPrice { get; set; }
     /// <summary>Gets or sets the ISO currency code.</summary>
@@ -52,6 +54,8 @@ public sealed class TenantBillingPlanOptionVm
     public decimal MonthlyPrice { get; set; }
     /// <summary>Gets or sets the annual price.</summary>
     public decimal AnnualPrice { get; set; }
+    public decimal QuarterlyPrice { get; set; }
+    public decimal SemiAnnualPrice { get; set; }
 }
 /// <summary>Safe tenant payment history row.</summary>
 public sealed class TenantPaymentSummaryVm

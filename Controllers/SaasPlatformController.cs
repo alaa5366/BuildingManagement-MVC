@@ -112,6 +112,8 @@ public sealed class SaasPlatformController : Controller
                 CurrencyCode = item.CurrencyCode,
                 MonthlyPrice = item.MonthlyPrice,
                 AnnualPrice = item.AnnualPrice,
+                QuarterlyPrice = item.QuarterlyPrice,
+                SemiAnnualPrice = item.SemiAnnualPrice,
                 MaxBuildings = item.MaxBuildings,
                 MaxUsers = item.MaxUsers,
                 IsActive = item.IsActive
@@ -169,6 +171,8 @@ public sealed class SaasPlatformController : Controller
             CurrencyCode = plan.CurrencyCode,
             MonthlyPrice = plan.MonthlyPrice,
             AnnualPrice = plan.AnnualPrice,
+            QuarterlyPrice = plan.QuarterlyPrice,
+            SemiAnnualPrice = plan.SemiAnnualPrice,
             MaxBuildings = plan.MaxBuildings,
             MaxUsers = plan.MaxUsers,
             SortOrder = plan.SortOrder,
@@ -229,6 +233,8 @@ public sealed class SaasPlatformController : Controller
             CurrencyCode = model.CurrencyCode,
             MonthlyPrice = model.MonthlyPrice,
             AnnualPrice = model.AnnualPrice,
+            QuarterlyPrice = model.QuarterlyPrice,
+            SemiAnnualPrice = model.SemiAnnualPrice,
             MaxBuildings = model.MaxBuildings,
             MaxUsers = model.MaxUsers,
             SortOrder = model.SortOrder,
@@ -247,7 +253,7 @@ public sealed class SaasPlatformController : Controller
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         await _audit.LogAsync("saas.plan.created", userId: CurrentActorId, userRole: "superadmin",
-            metadata: new { plan.PlanId, plan.Code, plan.CurrencyCode, plan.MonthlyPrice, plan.AnnualPrice, plan.MaxBuildings, plan.MaxUsers });
+            metadata: new { plan.PlanId, plan.Code, plan.CurrencyCode, plan.MonthlyPrice, plan.QuarterlyPrice, plan.SemiAnnualPrice, plan.AnnualPrice, plan.MaxBuildings, plan.MaxUsers });
         TempData["Success"] = $"Plan {plan.Code} created.";
         return RedirectToAction(nameof(Plans));
     }
@@ -598,7 +604,7 @@ public sealed class SaasPlatformController : Controller
             .Where(item => item.IsActive)
             .OrderBy(item => item.SortOrder).ThenBy(item => item.Name)
             .Select(item => new SelectListItem(
-                $"{item.Code} — {item.Name} ({item.CurrencyCode} {item.MonthlyPrice:N2}/month; {item.CurrencyCode} {item.AnnualPrice:N2}/year)",
+                $"{item.Code} — {item.Name} ({item.CurrencyCode} {item.MonthlyPrice:N2}/month; {item.CurrencyCode} {item.QuarterlyPrice:N2}/quarter; {item.CurrencyCode} {item.SemiAnnualPrice:N2}/6 months; {item.CurrencyCode} {item.AnnualPrice:N2}/year)",
                 item.PlanId.ToString("D"), item.PlanId == model.PlanId))
             .ToListAsync(cancellationToken);
 

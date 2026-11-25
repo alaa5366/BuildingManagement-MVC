@@ -2097,7 +2097,7 @@ namespace BuildingManagementMvc.Migrations
 
                     b.ToTable("ManualPayments", null, t =>
                         {
-                            t.HasCheckConstraint("CK_ManualPayments_Amount", "[Amount] > 0 AND LEN([CurrencyCode]) = 3 AND [RequestedBillingCycle] IN (1,2) AND (([Status] IN (0,3) AND [ReviewedAtUtc] IS NULL AND [ReviewedByAccountId] IS NULL) OR ([Status] IN (1,2,4) AND [ReviewedAtUtc] IS NOT NULL AND [ReviewedByAccountId] IS NOT NULL))");
+                            t.HasCheckConstraint("CK_ManualPayments_Amount", "[Amount] > 0 AND LEN([CurrencyCode]) = 3 AND [RequestedBillingCycle] IN (1,2,3,4) AND (([Status] IN (0,3) AND [ReviewedAtUtc] IS NULL AND [ReviewedByAccountId] IS NULL) OR ([Status] IN (1,2,4) AND [ReviewedAtUtc] IS NOT NULL AND [ReviewedByAccountId] IS NOT NULL))");
                         });
                 });
 
@@ -3533,11 +3533,19 @@ namespace BuildingManagementMvc.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<decimal>("QuarterlyPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
+
+                    b.Property<decimal>("SemiAnnualPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
@@ -3556,7 +3564,7 @@ namespace BuildingManagementMvc.Migrations
 
                     b.ToTable("SubscriptionPlans", null, t =>
                         {
-                            t.HasCheckConstraint("CK_SubscriptionPlans_Pricing", "[MonthlyPrice] >= 0 AND [AnnualPrice] >= 0 AND LEN([CurrencyCode]) = 3 AND ([MaxBuildings] IS NULL OR [MaxBuildings] > 0) AND ([MaxUsers] IS NULL OR [MaxUsers] > 0)");
+                            t.HasCheckConstraint("CK_SubscriptionPlans_Pricing", "[MonthlyPrice] >= 0 AND [QuarterlyPrice] >= 0 AND [SemiAnnualPrice] >= 0 AND [AnnualPrice] >= 0 AND LEN([CurrencyCode]) = 3 AND ([MaxBuildings] IS NULL OR [MaxBuildings] > 0) AND ([MaxUsers] IS NULL OR [MaxUsers] > 0)");
                         });
                 });
 

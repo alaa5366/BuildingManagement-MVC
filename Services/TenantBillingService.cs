@@ -20,6 +20,8 @@ public sealed record TenantBillingSummary(
     string PlanName,
     decimal MonthlyPrice,
     decimal AnnualPrice,
+    decimal QuarterlyPrice,
+    decimal SemiAnnualPrice,
     decimal CurrentPrice,
     string CurrencyCode,
     DateTime PeriodStartUtc,
@@ -45,7 +47,7 @@ public sealed record TenantPaymentSummary(
 public sealed record PaymentProofDownload(string FilePath, string ContentType, string DownloadName);
 
 /// <summary>Active plan and server-calculated prices available for a replacement subscription.</summary>
-public sealed record TenantBillingPlanOption(Guid PlanId, string Name, string CurrencyCode, decimal MonthlyPrice, decimal AnnualPrice);
+public sealed record TenantBillingPlanOption(Guid PlanId, string Name, string CurrencyCode, decimal MonthlyPrice, decimal QuarterlyPrice, decimal SemiAnnualPrice, decimal AnnualPrice);
 
 /// <summary>Result of starting a replacement subscription after cancellation.</summary>
 public sealed record TenantSubscriptionOperationResult(bool Success, Guid? SubscriptionId, string? Error);
@@ -121,33 +123,44 @@ public sealed class TenantBillingService
                     ? null : (Guid?)proof.PaymentProofId))
             .Take(50).ToListAsync(cancellationToken);
 
-        var currentPrice = subscription.BillingCycle switch
-        {
-            SubscriptionBillingCycle.Monthly => plan.MonthlyPrice,
-            SubscriptionBillingCycle.Annual => plan.AnnualPrice,
-            _ => 0m
-        };
+        var currentPrice = subscription.PriceAmount;
 
         var availablePlans = await db.SubscriptionPlans.AsNoTracking()
             .Where(item => item.IsActive)
             .OrderBy(item => item.SortOrder).ThenBy(item => item.Name)
-            .Select(item => new TenantBillingPlanOption(item.PlanId, item.Name, item.CurrencyCode, item.MonthlyPrice, item.AnnualPrice))
+            .Select(item => new TenantBillingPlanOption(item.PlanId, item.Name, item.CurrencyCode, item.MonthlyPrice, item.QuarterlyPrice, item.SemiAnnualPrice, item.AnnualPrice))
             .ToListAsync(cancellationToken);
 
         return new TenantBillingSummary(
             tenant.TenantId, tenant.Name, tenant.TenantKey, membership.Role.ToString(),
             subscription.Status, subscription.BillingCycle, plan.Name,
-            plan.MonthlyPrice, plan.AnnualPrice, currentPrice,
+            plan.MonthlyPrice, plan.AnnualPrice, plan.QuarterlyPrice, plan.SemiAnnualPrice, currentPrice,
             subscription.CurrencyCode, subscription.CurrentPeriodStartUtc,
             subscription.CurrentPeriodEndUtc, subscription.TrialEndsAtUtc, payments, availablePlans);
     }
+
+    private static decimal GetCyclePrice(SubscriptionPlanEntity plan, SubscriptionBillingCycle cycle) => cycle switch {
+        SubscriptionBillingCycle.Monthly => plan.MonthlyPrice,
+        SubscriptionBillingCycle.Quarterly => plan.QuarterlyPrice,
+        SubscriptionBillingCycle.SemiAnnual => plan.SemiAnnualPrice,
+        SubscriptionBillingCycle.Annual => plan.AnnualPrice,
+        _ => 0m
+    };
+
+    private static DateTime AddBillingPeriod(DateTime start, SubscriptionBillingCycle cycle) => cycle switch {
+        SubscriptionBillingCycle.Monthly => start.AddMonths(1),
+        SubscriptionBillingCycle.Quarterly => start.AddMonths(3),
+        SubscriptionBillingCycle.SemiAnnual => start.AddMonths(6),
+        SubscriptionBillingCycle.Annual => start.AddYears(1),
+        _ => throw new ArgumentOutOfRangeException(nameof(cycle))
+    };
 
     /// <summary>Starts a new unpaid subscription after cancellation; access remains read-only until platform payment approval.</summary>
     public async Task<TenantSubscriptionOperationResult> StartNewSubscriptionAsync(
         Guid tenantId, Guid accountId, Guid planId, SubscriptionBillingCycle billingCycle,
         CancellationToken cancellationToken = default)
     {
-        if (billingCycle is not (SubscriptionBillingCycle.Monthly or SubscriptionBillingCycle.Annual))
+        if (billingCycle is not (SubscriptionBillingCycle.Monthly or SubscriptionBillingCycle.Quarterly or SubscriptionBillingCycle.SemiAnnual or SubscriptionBillingCycle.Annual))
             return new(false, null, "InvalidBillingCycle");
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
@@ -172,7 +185,7 @@ public sealed class TenantBillingService
             var plan = await db.SubscriptionPlans.SingleOrDefaultAsync(
                 item => item.PlanId == planId && item.IsActive, cancellationToken);
             if (plan is null) return new(false, null, "PlanUnavailable");
-            var amount = billingCycle == SubscriptionBillingCycle.Monthly ? plan.MonthlyPrice : plan.AnnualPrice;
+            var amount = GetCyclePrice(plan, billingCycle);
             if (amount <= 0m) return new(false, null, "NoPaymentDue");
             var now = DateTime.UtcNow;
             var earliestNextCreatedAt = latest.CreatedAtUtc.AddMilliseconds(1);
@@ -227,7 +240,7 @@ public sealed class TenantBillingService
         IFormFile? proofFile,
         CancellationToken cancellationToken = default)
     {
-        if (billingCycle is not (SubscriptionBillingCycle.Monthly or SubscriptionBillingCycle.Annual))
+        if (billingCycle is not (SubscriptionBillingCycle.Monthly or SubscriptionBillingCycle.Quarterly or SubscriptionBillingCycle.SemiAnnual or SubscriptionBillingCycle.Annual))
             return new(false, null, "InvalidBillingCycle");
         if (!Enum.IsDefined(method)) return new(false, null, "InvalidPaymentMethod");
         if (proofFile is null || proofFile.Length <= 0 || proofFile.Length > MaxProofLength)
@@ -286,7 +299,7 @@ public sealed class TenantBillingService
                 .SingleOrDefaultAsync(item => item.PlanId == subscription.PlanId, cancellationToken);
             if (plan is null) return new(false, null, "PlanUnavailable");
 
-            var amount = billingCycle == SubscriptionBillingCycle.Monthly ? plan.MonthlyPrice : plan.AnnualPrice;
+            var amount = GetCyclePrice(plan, billingCycle);
             if (amount <= 0m) return new(false, null, "NoPaymentDue");
 
             Directory.CreateDirectory(directory);
@@ -412,12 +425,10 @@ public sealed class TenantBillingService
                 var periodStart = subscription.Status == SubscriptionStatus.Trial
                     ? now
                     : (subscription.CurrentPeriodEndUtc > now ? subscription.CurrentPeriodEndUtc : now);
-                var periodEnd = payment.RequestedBillingCycle == SubscriptionBillingCycle.Annual
-                    ? periodStart.AddYears(1)
-                    : periodStart.AddMonths(1);
-                if (payment.RequestedBillingCycle is not (SubscriptionBillingCycle.Monthly or SubscriptionBillingCycle.Annual))
+                if (payment.RequestedBillingCycle is not (SubscriptionBillingCycle.Monthly or SubscriptionBillingCycle.Quarterly or SubscriptionBillingCycle.SemiAnnual or SubscriptionBillingCycle.Annual))
                     return new(false, null, "InvalidBillingCycle");
 
+                var periodEnd = AddBillingPeriod(periodStart, payment.RequestedBillingCycle);
                 subscription.BillingCycle = payment.RequestedBillingCycle;
                 subscription.Status = SubscriptionStatus.Active;
                 subscription.PriceAmount = payment.Amount;

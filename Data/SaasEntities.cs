@@ -15,7 +15,7 @@ public enum TenantMembershipStatus : byte { Invited = 0, Active = 1, Suspended =
 public enum SubscriptionStatus : byte { Trial = 0, Active = 1, PastDue = 2, Suspended = 3, Cancelled = 4, Expired = 5 }
 
 /// <summary>Subscription billing interval.</summary>
-public enum SubscriptionBillingCycle : byte { Trial = 0, Monthly = 1, Annual = 2 }
+public enum SubscriptionBillingCycle : byte { Trial = 0, Monthly = 1, Annual = 2, Quarterly = 3, SemiAnnual = 4 }
 
 /// <summary>State of a server-managed license record.</summary>
 public enum LicenseStatus : byte { Active = 0, Suspended = 1, Revoked = 2, Expired = 3 }
@@ -62,6 +62,8 @@ public sealed class SubscriptionPlanEntity
     public string CurrencyCode { get; set; } = "EGP";
     public decimal MonthlyPrice { get; set; }
     public decimal AnnualPrice { get; set; }
+    public decimal QuarterlyPrice { get; set; }
+    public decimal SemiAnnualPrice { get; set; }
     public int? MaxBuildings { get; set; }
     public int? MaxUsers { get; set; }
     public bool IsActive { get; set; } = true;

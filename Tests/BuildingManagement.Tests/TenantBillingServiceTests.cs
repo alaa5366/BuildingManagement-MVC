@@ -176,6 +176,41 @@ public sealed class TenantBillingServiceTests
         };
     }
 
+    [Theory]
+    [InlineData(SubscriptionBillingCycle.Quarterly, 345d, 3)]
+    [InlineData(SubscriptionBillingCycle.SemiAnnual, 660d, 6)]
+    public async Task Approval_uses_configured_intermediate_billing_cycle_price_and_term(SubscriptionBillingCycle cycle, double expectedAmount, int months)
+    {
+        var factory = new Factory();
+        var seed = await SeedAsync(factory);
+        try
+        {
+            await using (var db = factory.CreateDbContext())
+            {
+                var plan = await db.SubscriptionPlans.SingleAsync();
+                plan.QuarterlyPrice = 345m;
+                plan.SemiAnnualPrice = 660m;
+                await db.SaveChangesAsync();
+            }
+            var service = CreateService(factory, seed.Root);
+            var submitted = await service.SubmitPaymentAsync(seed.TenantId, seed.OwnerId, cycle, ManualPaymentMethod.BankTransfer, null, PdfProof());
+            Assert.True(submitted.Success);
+            var approved = await service.ReviewPaymentAsync(submitted.PaymentId!.Value, seed.PlatformActorId, true, "Verified intermediate-cycle receipt");
+            Assert.True(approved.Success);
+            await using var verify = factory.CreateDbContext();
+            var payment = await verify.ManualPayments.SingleAsync();
+            Assert.Equal((decimal)expectedAmount, payment.Amount);
+            var subscription = await verify.Subscriptions.SingleAsync();
+            Assert.Equal(cycle, subscription.BillingCycle);
+            Assert.Equal(subscription.CurrentPeriodStartUtc.AddMonths(months), subscription.CurrentPeriodEndUtc);
+            Assert.Equal((decimal)expectedAmount, subscription.PriceAmount);
+        }
+        finally
+        {
+            if (Directory.Exists(seed.Root)) Directory.Delete(seed.Root, true);
+        }
+    }
+
     [Fact]
     public async Task Submission_uses_server_price_stores_private_proof_and_does_not_activate_subscription()
     {

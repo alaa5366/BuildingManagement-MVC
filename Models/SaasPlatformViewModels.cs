@@ -87,6 +87,12 @@ public sealed class SaasPlanEditorVm
     /// <summary>Gets or sets the annual price.</summary>
     [Range(typeof(decimal), "0", "1000000000")]
     public decimal AnnualPrice { get; set; }
+    /// <summary>Gets or sets the quarterly price.</summary>
+    [Range(typeof(decimal), "0", "1000000000")]
+    public decimal QuarterlyPrice { get; set; }
+    /// <summary>Gets or sets the semiannual price.</summary>
+    [Range(typeof(decimal), "0", "1000000000")]
+    public decimal SemiAnnualPrice { get; set; }
     /// <summary>Gets or sets the optional building limit.</summary>
     [Range(1, 100000)]
     public int? MaxBuildings { get; set; }
@@ -125,6 +131,12 @@ public sealed class SaasPlanListItemVm
     public decimal MonthlyPrice { get; set; }
     /// <summary>Gets or sets the annual price.</summary>
     public decimal AnnualPrice { get; set; }
+    /// <summary>Gets or sets the quarterly price.</summary>
+    [Range(typeof(decimal), "0", "1000000000")]
+    public decimal QuarterlyPrice { get; set; }
+    /// <summary>Gets or sets the semiannual price.</summary>
+    [Range(typeof(decimal), "0", "1000000000")]
+    public decimal SemiAnnualPrice { get; set; }
     /// <summary>Gets or sets the building limit.</summary>
     public int? MaxBuildings { get; set; }
     /// <summary>Gets or sets the user limit.</summary>
