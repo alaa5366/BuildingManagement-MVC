@@ -5,7 +5,7 @@
 .marketing-brand{display:flex;align-items:center;gap:10px;color:var(--mk-ink);font-weight:800;font-size:1.08rem}
 .brand-mark{width:40px;height:40px;display:grid;place-items:center;background:var(--mk-soft);color:var(--mk-brand);border-radius:12px;font-size:1.25rem}
 .brand-accent{color:var(--mk-brand)}
-.marketing-nav nav{display:flex;gap:28px}
+.marketing-nav nav{display:flex;flex-wrap:wrap;align-items:center;gap:28px}
 .marketing-nav nav a{font-size:.92rem;color:var(--mk-muted);font-weight:600}
 .marketing-nav nav a:hover{color:var(--mk-brand)}
 .marketing-login{border-radius:10px;font-weight:700;padding:9px 15px}
@@ -92,4 +92,18 @@
 .demo-thanks .btn-primary{background:var(--mk-brand);border-color:var(--mk-brand)}
 @media(max-width:900px){.demo-shell{grid-template-columns:1fr;gap:28px}}
 @media(max-width:900px){.marketing-hero{grid-template-columns:1fr;gap:36px;padding-top:44px}.hero-copy{max-width:760px}.hero-visual{min-height:390px}.feature-grid{grid-template-columns:repeat(2,1fr)}.plans-section{align-items:flex-start;flex-direction:column}.plans-note{max-width:100%}}
-@media(max-width:640px){.marketing-nav{padding:16px 18px;flex-wrap:wrap}.marketing-nav nav{order:3;width:100%;justify-content:center;gap:20px}.marketing-brand{font-size:.95rem}.marketing-login{font-size:.85rem;padding:7px 10px}.marketing-hero{padding:38px 18px 58px}.hero-copy h1{font-size:2.55rem}.hero-copy>p{font-size:1rem}.hero-visual{min-height:360px;padding:18px;border-radius:22px}.building-card{padding:16px}.feature-grid,.workflow-steps{grid-template-columns:1fr}.marketing-section{padding:58px 18px}.workflow-section{padding:58px 18px}.marketing-cta{margin:0 18px 50px;padding:30px 24px;align-items:flex-start;flex-direction:column}.marketing-footer{padding:22px 18px}}
+@media(max-width:640px){.marketing-nav{padding:16px 18px;flex-wrap:wrap}.marketing-nav nav{order:3;width:100%;justify-content:center;gap:12px 18px}.marketing-brand{font-size:.95rem}.marketing-login{font-size:.85rem;padding:7px 10px}.marketing-hero{padding:38px 18px 58px}.hero-copy h1{font-size:2.55rem}.hero-copy>p{font-size:1rem}.hero-visual{min-height:360px;padding:18px;border-radius:22px}.building-card{padding:16px}.feature-grid,.workflow-steps{grid-template-columns:1fr}.marketing-section{padding:58px 18px}.workflow-section{padding:58px 18px}.marketing-cta{margin:0 18px 50px;padding:30px 24px;align-items:flex-start;flex-direction:column}.marketing-footer{padding:22px 18px}}
+
+/* Conversion-focused FAQ and navigation call to action */
+.marketing-nav nav .btn{color:#fff;background:var(--mk-brand);border-color:var(--mk-brand);border-radius:9px;font-weight:700;padding:8px 13px}
+.marketing-nav nav .btn:hover{color:#fff;background:var(--mk-brand-dark)}
+.faq-section{padding-top:42px}
+.faq-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.faq-item{padding:24px;border:1px solid #e7eeeb;border-radius:15px;background:#fff}
+.faq-item h3{font-size:1rem;font-weight:800;line-height:1.55;margin:0 0 10px}
+.faq-item p{color:var(--mk-muted);font-size:.92rem;line-height:1.85;margin:0}
+.faq-privacy{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-top:24px;color:var(--mk-muted);font-size:.88rem}
+.faq-privacy i{color:var(--mk-brand)}
+.faq-privacy a{color:var(--mk-brand);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:900px){.faq-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.faq-grid{grid-template-columns:1fr}.marketing-nav nav .btn{padding:7px 10px}}

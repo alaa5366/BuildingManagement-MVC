@@ -1,8 +1,11 @@
 @using Microsoft.AspNetCore.Localization
 @{
-    var uiLanguage = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.UICulture?.TwoLetterISOLanguageName ?? "en";
+    var uiLanguage = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.UICulture?.TwoLetterISOLanguageName ?? "ar";
     var isArabic = string.Equals(uiLanguage, "ar", StringComparison.OrdinalIgnoreCase);
-    ViewData["Title"] = isArabic ? "إدارة المباني باحترافية" : "Building Management, Made Clear";
+    ViewData["Title"] = isArabic ? "إدارة المباني باحترافية | BuildingManagement" : "Building Management Software | BuildingManagement";
+    ViewData["MetaDescription"] = isArabic
+        ? "نظّم إدارة المباني والشقق والتحصيل والمصروفات والصيانة والتواصل مع السكان في مساحة عمل واحدة، مع صلاحيات واضحة لكل دور."
+        : "Manage buildings, apartments, collections, expenses, maintenance, and resident communication in one organized workspace with role-based access.";
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/marketing.css" asp-append-version="true" />
@@ -17,6 +20,8 @@
             <a href="#features">@(isArabic ? "المميزات" : "Features")</a>
             <a href="#how-it-works">@(isArabic ? "كيف يعمل" : "How it works")</a>
             <a href="#plans">@(isArabic ? "الاشتراكات" : "Plans")</a>
+            <a href="#faq">@(isArabic ? "الأسئلة" : "FAQ")</a>
+            <a class="btn btn-primary btn-sm" asp-controller="DemoRequest" asp-action="Index">@(isArabic ? "اطلب عرضًا" : "Request a demo")</a>
         </nav>
         <a class="btn btn-outline-primary marketing-login" asp-controller="Account" asp-action="UnifiedLogin">
             @(isArabic ? "تسجيل الدخول" : "Sign in") <i class="bi bi-arrow-up-right"></i>
@@ -41,15 +46,15 @@
                     ? "نظّم بيانات العمارات والشقق، وتابع التحصيل والمصروفات والصيانة والتواصل مع السكان من مكان واحد."
                     : "Bring building and apartment records, collections, expenses, maintenance, and resident communication together in one organized workspace.")</p>
                 <div class="hero-actions">
-                    <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="UnifiedLogin">
-                        @(isArabic ? "الدخول إلى المنصة" : "Access the platform") <i class="bi bi-arrow-up-right"></i>
+                    <a class="btn btn-primary btn-lg" asp-controller="DemoRequest" asp-action="Index">
+                        @(isArabic ? "اطلب عرضًا توضيحيًا" : "Request a demo") <i class="bi bi-arrow-up-right"></i>
                     </a>
                     <a class="btn btn-link" href="#features">@(isArabic ? "اكتشف المميزات" : "Explore features") <i class="bi bi-arrow-down"></i></a>
-                    <a class="btn btn-link" asp-controller="DemoRequest" asp-action="Index">@(isArabic ? "اطلب عرضًا توضيحيًا" : "Request a demo") <i class="bi bi-arrow-up-right"></i></a>
+                    <a class="btn btn-link" asp-controller="Account" asp-action="UnifiedLogin">@(isArabic ? "تسجيل الدخول" : "Sign in") <i class="bi bi-arrow-up-right"></i></a>
                 </div>
                 <div class="hero-note"><i class="bi bi-shield-check"></i> @(isArabic ? "مساحات عمل منفصلة وصلاحيات حسب الدور" : "Workspace-aware access and role-based permissions")</div>
             </div>
-            <div class="hero-visual" aria-label="@(isArabic ? "لوحة توضيحية لإدارة المبنى" : "Illustration of a building management dashboard")">
+            <div class="hero-visual" role="img" aria-label="@(isArabic ? "لوحة توضيحية لإدارة المبنى" : "Illustration of a building management dashboard")">
                 <div class="visual-glow"></div>
                 <div class="building-card">
                     <div class="building-card-top"><span><i class="bi bi-grid-1x2-fill"></i> @(isArabic ? "نظرة عامة" : "OVERVIEW")</span><i class="bi bi-three-dots"></i></div>
@@ -109,6 +114,28 @@
             <div class="plans-note"><i class="bi bi-info-circle"></i><span>@(isArabic ? "لا نعرض أسعارًا أو وعودًا بتجربة مجانية قبل تأكيد تفاصيل الباقات." : "Pricing and trial availability are not advertised until plan details are confirmed.")</span></div>
         </section>
 
+
+        <section class="marketing-section faq-section" id="faq">
+            <div class="section-heading">
+                <span class="eyebrow">@(isArabic ? "إجابات سريعة" : "GOOD TO KNOW")</span>
+                <h2>@(isArabic ? "قبل أن تطلب العرض" : "A few things worth knowing")</h2>
+            </div>
+            <div class="faq-grid">
+                <article class="faq-item">
+                    <h3>@(isArabic ? "ماذا يحدث بعد إرسال الطلب؟" : "What happens after I submit a request?")</h3>
+                    <p>@(isArabic ? "يراجع مسؤول المنصة بيانات التواصل وطلبك، ثم يتواصل معك لمناقشة احتياجك والخطوة التالية." : "A platform administrator reviews your details and follows up to understand your needs and discuss next steps.")</p>
+                </article>
+                <article class="faq-item">
+                    <h3>@(isArabic ? "هل ينشئ الطلب حسابًا أو اشتراكًا؟" : "Does the request create an account or subscription?")</h3>
+                    <p>@(isArabic ? "لا. إرسال الطلب لا ينشئ حسابًا ولا يفعّل اشتراكًا أو تجربة مجانية تلقائيًا." : "No. A demo request does not create an account or automatically activate a subscription or free trial.")</p>
+                </article>
+                <article class="faq-item">
+                    <h3>@(isArabic ? "هل يمكن إدارة أكثر من عمارة؟" : "Can I manage more than one building?")</h3>
+                    <p>@(isArabic ? "تختلف مساحة العمل والصلاحيات حسب إعدادات العميل والاشتراك. اذكر عدد المباني التقريبي لنناقش الإعداد المناسب." : "Workspace scope and permissions depend on the customer and subscription setup. Share your approximate building count so we can discuss a suitable configuration.")</p>
+                </article>
+            </div>
+            <div class="faq-privacy"><i class="bi bi-shield-lock"></i> @(isArabic ? "تُستخدم بياناتك لمراجعة الطلب والرد عليه وفقًا لسياسة الخصوصية." : "Your details are used to review and respond to your request, as described in the privacy notice.") <a asp-controller="Home" asp-action="Privacy">@(isArabic ? "اقرأ سياسة الخصوصية" : "Read the privacy notice")</a></div>
+        </section>
         <section class="marketing-cta">
             <div><span class="eyebrow">@(isArabic ? "ابدأ من هنا" : "READY WHEN YOU ARE")</span><h2>@(isArabic ? "إدارة المبنى تبدأ بصورة أوضح." : "Make building management feel more manageable.")</h2></div>
             <div class="d-flex flex-wrap gap-2">

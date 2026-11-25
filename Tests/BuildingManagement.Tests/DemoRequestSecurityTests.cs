@@ -67,4 +67,23 @@ public sealed class DemoRequestSecurityTests
         Assert.Equal((byte)4, (byte)DemoRequestStatus.Spam);
         Assert.All(Enum.GetValues<DemoRequestStatus>(), status => Assert.InRange((byte)status, (byte)0, (byte)4));
     }
+
+    [Fact]
+    public void Demo_request_administration_is_restricted_to_platform_superadmins()
+    {
+        var authorization = typeof(SaasPlatformController).GetCustomAttribute<AuthorizeAttribute>();
+
+        Assert.NotNull(authorization);
+        Assert.Equal("superadmin", authorization!.Roles);
+    }
+
+    [Fact]
+    public void Demo_request_status_updates_require_post_and_antiforgery_validation()
+    {
+        var method = typeof(SaasPlatformController).GetMethod(nameof(SaasPlatformController.UpdateDemoRequestStatus));
+
+        Assert.NotNull(method);
+        Assert.NotNull(method!.GetCustomAttribute<HttpPostAttribute>());
+        Assert.NotNull(method.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
+    }
 }

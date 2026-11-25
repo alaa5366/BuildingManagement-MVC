@@ -1,4 +1,4 @@
-﻿@* =============================================================================
+@* =============================================================================
    View:        Shared/_Layout
    Rendered by: every page (master layout)
    Model:       none
@@ -31,6 +31,20 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] — @Loc.T("App_Name")</title>
+    @if (ViewData["MetaDescription"] is string metaDescription)
+    {
+        <meta name="description" content="@metaDescription" />
+        <meta property="og:title" content="@ViewData["Title"]" />
+        <meta property="og:description" content="@metaDescription" />
+        <meta property="og:type" content="website" />
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content="@ViewData["Title"]" />
+        <meta name="twitter:description" content="@metaDescription" />
+    }
+    @if (ViewData["Robots"] is string robotsDirective)
+    {
+        <meta name="robots" content="@robotsDirective" />
+    }
 
     @* ===== Fonts ===== *@
     <link rel="preconnect" href="https://fonts.googleapis.com">

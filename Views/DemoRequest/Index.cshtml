@@ -1,9 +1,12 @@
 @model BuildingManagementMvc.Models.DemoRequestCreateVm
 @using Microsoft.AspNetCore.Localization
 @{
-    var language = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.UICulture?.TwoLetterISOLanguageName ?? "en";
+    var language = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.UICulture?.TwoLetterISOLanguageName ?? "ar";
     var ar = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
     ViewData["Title"] = ar ? "طلب عرض توضيحي" : "Request a demo";
+    ViewData["MetaDescription"] = ar
+        ? "اطلب عرضًا توضيحيًا لمنصة إدارة المباني. شارك بيانات التواصل الأساسية ليتواصل معك مسؤول المنصة."
+        : "Request a walkthrough of the BuildingManagement platform. Share a few details and a platform administrator will follow up.";
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/marketing.css" asp-append-version="true" />
@@ -38,6 +41,3 @@
     </main>
     <footer class="marketing-footer"><span>© @DateTime.UtcNow.Year BuildingManagement</span><a asp-controller="Home" asp-action="Privacy">@(ar ? "الخصوصية" : "Privacy")</a></footer>
 </div>
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}

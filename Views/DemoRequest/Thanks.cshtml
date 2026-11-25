@@ -1,8 +1,9 @@
 @using Microsoft.AspNetCore.Localization
 @{
-    var language = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.UICulture?.TwoLetterISOLanguageName ?? "en";
+    var language = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.UICulture?.TwoLetterISOLanguageName ?? "ar";
     var ar = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
     ViewData["Title"] = ar ? "تم استلام الطلب" : "Request received";
+    ViewData["Robots"] = "noindex, nofollow";
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/marketing.css" asp-append-version="true" />
