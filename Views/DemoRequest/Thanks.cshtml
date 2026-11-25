@@ -15,6 +15,9 @@
         <span class="thanks-icon"><i class="bi bi-check2-circle"></i></span>
         <h1>@(ar ? "تم استلام طلبك" : "Your request has been received")</h1>
         <p>@(ar ? "شكرًا لاهتمامك. تم تسجيل طلب العرض لمراجعته من مسؤول المنصة. لا يعني ذلك إنشاء حساب أو تفعيل اشتراك." : "Thank you for your interest. Your request has been recorded for review by the platform administrator. No account or subscription has been created.")</p>
-        <a class="btn btn-primary" asp-controller="Home" asp-action="Index">@(ar ? "العودة إلى الرئيسية" : "Back to home")</a>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a class="btn btn-primary" asp-controller="Home" asp-action="Index">@(ar ? "العودة إلى الرئيسية" : "Back to home")</a>
+            <a class="btn btn-outline-primary" asp-controller="Home" asp-action="Index" asp-fragment="video-tour">@(ar ? "شاهد جولة المنصة" : "Watch the product tour") <i class="bi bi-play-circle"></i></a>
+        </div>
     </main>
 </div>
