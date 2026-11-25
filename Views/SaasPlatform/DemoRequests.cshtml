@@ -1,34 +1,69 @@
 @model BuildingManagementMvc.Models.DemoRequestAdminIndexVm
 @{
-    ViewData["Title"] = "Demo requests";
+    ViewData["Title"] = "Demo requests | Sales follow-up";
+    var statusGuidance = new Dictionary<BuildingManagementMvc.Data.Entities.DemoRequestStatus, string>
+    {
+        [BuildingManagementMvc.Data.Entities.DemoRequestStatus.New] = "New lead — review the request and make the first contact.",
+        [BuildingManagementMvc.Data.Entities.DemoRequestStatus.Contacted] = "Contact made — record this after an email or phone conversation.",
+        [BuildingManagementMvc.Data.Entities.DemoRequestStatus.Qualified] = "Qualified — the need and potential fit have been discussed.",
+        [BuildingManagementMvc.Data.Entities.DemoRequestStatus.Closed] = "Closed — the conversation is complete, regardless of outcome.",
+        [BuildingManagementMvc.Data.Entities.DemoRequestStatus.Spam] = "Spam — keep out of the active sales follow-up."
+    };
+    var statusNextStep = new Dictionary<BuildingManagementMvc.Data.Entities.DemoRequestStatus, string>
+    {
+        [BuildingManagementMvc.Data.Entities.DemoRequestStatus.New] = "Next: make the first contact and understand the operating scope.",
+        [BuildingManagementMvc.Data.Entities.DemoRequestStatus.Contacted] = "Next: capture requirements and agree on a suitable follow-up.",
+        [BuildingManagementMvc.Data.Entities.DemoRequestStatus.Qualified] = "Next: prepare a scope-based proposal using approved plan terms.",
+        [BuildingManagementMvc.Data.Entities.DemoRequestStatus.Closed] = "No further follow-up is currently planned.",
+        [BuildingManagementMvc.Data.Entities.DemoRequestStatus.Spam] = "No sales follow-up."
+    };
 }
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <div><h2 class="mb-1">Customer demo requests</h2><p class="text-muted mb-0">Review and track requests submitted from the public website. Contact details are visible only to platform SuperAdmins.</p></div>
+    <div><h2 class="mb-1">Demo requests</h2><p class="text-muted mb-0">A focused queue for reviewing prospective customers and following up on their requests.</p></div>
     <a asp-action="Index" class="btn btn-outline-secondary">Back to SaaS platform</a>
 </div>
 @if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
 @if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
+<div class="card card-body mb-3">
+    <h5 class="mb-2">Sales follow-up stages</h5>
+    <div class="row g-3">
+        @foreach (var status in Enum.GetValues<BuildingManagementMvc.Data.Entities.DemoRequestStatus>())
+        {
+            <div class="col-md-6 col-xl">
+                <div class="border rounded-3 p-3 h-100">
+                    <div class="fw-semibold mb-1">@status</div>
+                    <div class="small text-muted">@statusGuidance[status]</div>
+                </div>
+            </div>
+        }
+    </div>
+    <p class="small text-muted mt-3 mb-0">Use the status to show where each conversation stands. Contacting a lead does not create an account, activate a subscription, or promise a free trial.</p>
+</div>
 <form method="get" asp-action="DemoRequests" class="card card-body mb-3">
     <div class="d-flex flex-wrap align-items-end gap-2">
         <div><label class="form-label" for="status">Filter by status</label><select class="form-select" id="status" name="status"><option value="">All statuses</option>@foreach (var status in Enum.GetValues<BuildingManagementMvc.Data.Entities.DemoRequestStatus>()) { <option value="@((byte)status)" selected="@(Model.StatusFilter == status ? "selected" : null)">@status</option> }</select></div>
         <button type="submit" class="btn btn-outline-primary">Filter</button>
-        <span class="text-muted small ms-auto">@Model.Requests.Count request(s) shown (maximum 250)</span>
+        <span class="text-muted small ms-auto">@Model.Requests.Count request(s) shown (maximum 250) · @Model.StatusCounts.Values.Sum() total across all stages</span>
     </div>
 </form>
 <div class="card shadow-sm"><div class="table-responsive">
 <table class="table table-hover align-middle mb-0">
-    <thead><tr><th>Submitted (UTC)</th><th>Contact</th><th>Organization</th><th>Buildings</th><th>Message</th><th>Status</th><th>Update</th></tr></thead>
+    <thead><tr><th>Received (UTC)</th><th>Contact</th><th>Organization</th><th>Buildings</th><th>Requirement</th><th>Status</th><th>Update stage</th></tr></thead>
     <tbody>
     @if (Model.Requests.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">No demo requests found.</td></tr> }
     @foreach (var request in Model.Requests)
     {
+        var emailSubject = Uri.EscapeDataString("BuildingManagement — your demo request");
+        var emailBody = Uri.EscapeDataString($"Hello {request.Name},\r\n\r\nThank you for your interest in BuildingManagement. I am following up on your request for {request.Organization}.\r\n\r\nI would be glad to understand your requirements and discuss the next steps.\r\n\r\nRegards,");
         <tr>
             <td class="text-nowrap">@request.SubmittedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
-            <td><strong>@request.Name</strong><div><a href="mailto:@request.Email">@request.Email</a></div>@if (!string.IsNullOrWhiteSpace(request.Phone)) { <div class="small text-muted">@request.Phone</div> }</td>
+            <td class="sales-contact-cell"><strong>@request.Name</strong><div><a href="mailto:@request.Email">@request.Email</a></div>@if (!string.IsNullOrWhiteSpace(request.Phone)) { <div class="small text-muted">@request.Phone</div> }
+                <div class="d-flex flex-wrap gap-1 mt-2"><a class="btn btn-sm btn-outline-primary" href="mailto:@request.Email?subject=@emailSubject&amp;body=@emailBody"><i class="bi bi-envelope"></i> Email follow-up</a>@if (!string.IsNullOrWhiteSpace(request.Phone)) { <a class="btn btn-sm btn-outline-secondary" href="tel:@Uri.EscapeDataString(request.Phone)"><i class="bi bi-telephone"></i> Call</a> }</div>
+            </td>
             <td>@request.Organization</td>
             <td>@(request.BuildingCountRange ?? "—")</td>
-            <td style="min-width:180px;max-width:280px;white-space:normal">@(!string.IsNullOrWhiteSpace(request.Message) ? request.Message : "—")</td>
-            <td><span class="badge bg-secondary">@request.Status</span></td>
+            <td class="sales-requirement-cell">@(!string.IsNullOrWhiteSpace(request.Message) ? request.Message : "No additional details provided")</td>
+            <td><span class="badge bg-secondary">@request.Status</span><div class="small text-muted mt-1">@statusNextStep[request.Status]</div></td>
             <td>
                 <form asp-action="UpdateDemoRequestStatus" method="post" class="d-flex gap-1">
                     @Html.AntiForgeryToken()

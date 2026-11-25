@@ -24,9 +24,25 @@ public sealed class DemoRequestController : Controller
         _logger = logger;
     }
 
-    /// <summary>Displays the public demonstration request form.</summary>
+    /// <summary>Displays the public demonstration request or free-trial form.</summary>
     [HttpGet]
-    public IActionResult Index() => View(new DemoRequestCreateVm());
+    public IActionResult Index([FromQuery] string? intent)
+    {
+        var model = new DemoRequestCreateVm();
+        var isArabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+        var requestLabel = intent?.Trim().ToLowerInvariant() switch
+        {
+            "trial" => isArabic ? "طلب تفعيل التجربة المجانية. " : "Free trial activation request. ",
+            "starter" => isArabic ? "استفسار عن باقة البداية. " : "Starter plan inquiry. ",
+            "growth" => isArabic ? "استفسار عن باقة النمو. " : "Growth plan inquiry. ",
+            "pro" => isArabic ? "استفسار عن الباقة الاحترافية. " : "Pro plan inquiry. ",
+            "enterprise" => isArabic ? "استفسار عن باقة المؤسسات. " : "Enterprise plan inquiry. ",
+            _ => null
+        };
+        if (requestLabel is not null)
+            model.Message = requestLabel;
+        return View(model);
+    }
 
     /// <summary>Validates and stores a prospective customer's demonstration request.</summary>
     [HttpPost]

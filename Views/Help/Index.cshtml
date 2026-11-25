@@ -218,6 +218,7 @@
         <a href="#finance-reports" class="sub">@Loc.T("UserGuide_FinanceAndReports")</a>
         <a href="#maintenance-communication" class="sub">@Loc.T("UserGuide_MaintenanceAndCommunication")</a>
         <a href="#qr-presence-dvr" class="sub">@Loc.T("UserGuide_QrPresenceAndDvr")</a>
+        <a href="#camera-surveillance" class="sub">@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "مراقبة الكاميرات" : "Camera surveillance")</a>
         <a href="#platform-administration" class="sub">@Loc.T("UserGuide_PlatformAdministration")</a>
         <a href="#subscriptions-payments" class="sub">@Loc.T("UserGuide_SubscriptionsAndPayments")</a>
         <a href="#security-backup-languages" class="sub">@Loc.T("UserGuide_SecurityBackupAndLanguages")</a>
@@ -268,6 +269,29 @@
         <p>@Loc.T("UserGuide_MaintenanceAndCommunicationDetails")</p>
         <h3 id="qr-presence-dvr">@Loc.T("UserGuide_QrPresenceAndDvr")</h3>
         <p>@Loc.T("UserGuide_QrPresenceAndDvrDetails")</p>
+        <h3 id="camera-surveillance">@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إدارة أجهزة DVR ومشاهدة الكاميرات مباشرة" : "DVR management and live camera viewing")</h3>
+        @if (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar")
+        {
+            <p>يمكن لمسؤول المبنى، وفق الصلاحيات الممنوحة له، تسجيل جهاز DVR للمبنى وإضافة قنوات الكاميرات بأسمائها وأرقامها، ثم فتح صفحة الكاميرات لمشاهدة البث المباشر داخل النظام.</p>
+            <ol>
+                <li>افتح إدارة أجهزة DVR من قائمة المبنى واختر إضافة جهاز.</li>
+                <li>أدخل اسم الجهاز والشركة المصنّعة وعنوان الشبكة والمنفذ وبيانات الاتصال المطلوبة.</li>
+                <li>أضف قنوات الكاميرات من تفاصيل جهاز DVR، ثم افتح عرض الكاميرات المباشر.</li>
+                <li>تأكد من توافر اتصال الشبكة ومصدر بث متوافق وإعداد MediaMTX قبل اختبار المشاهدة.</li>
+            </ol>
+            <div class="alert-help">تحتاج الميزة إلى جهاز DVR/NVR أو مصدر بث متوافق وإعداد شبكة وصلاحيات صحيحة. النظام يعرض البث المباشر المتاح؛ ولا يعني ذلك أن التسجيل أو التحليلات الذكية أو اكتشاف الحركة متاحة تلقائيًا.</div>
+        }
+        else
+        {
+            <p>Building administrators with the appropriate permissions can register a building DVR, add named camera channels, and open the live camera page to view configured streams inside the platform.</p>
+            <ol>
+                <li>Open DVR management from the building menu and choose Add DVR.</li>
+                <li>Enter the device name, manufacturer, network address, port and required connection details.</li>
+                <li>Add camera channels from the DVR details page, then open Live Cameras.</li>
+                <li>Verify network reachability, a compatible stream source and MediaMTX configuration before testing playback.</li>
+            </ol>
+            <div class="alert-help">This feature requires a compatible DVR/NVR or stream source, network configuration and the relevant permissions. The platform displays an available live stream; recording, intelligent analytics and motion detection are not implied.</div>
+        }
         <h3 id="platform-administration">@Loc.T("UserGuide_PlatformAdministration")</h3>
         <p>@Loc.T("UserGuide_PlatformAdministrationDetails")</p>
         <h3 id="subscriptions-payments">@Loc.T("UserGuide_SubscriptionsAndPayments")</h3>

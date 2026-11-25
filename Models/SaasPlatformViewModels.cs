@@ -1,4 +1,4 @@
-﻿using BuildingManagementMvc.Data.Entities;
+using BuildingManagementMvc.Data.Entities;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -54,7 +54,7 @@ public sealed class SaasTenantProvisionVm
     /// <summary>Gets or sets whether the new tenant receives a free trial.</summary>
     public bool StartTrial { get; set; } = false;
     /// <summary>Gets or sets the trial duration when no explicit end date is supplied.</summary>
-    [Range(1, 90)]
+    [Range(1, 3650)]
     public int TrialDays { get; set; } = 14;
     /// <summary>Gets or sets an optional UTC calendar date on which the trial expires.</summary>
     [DataType(DataType.Date)]

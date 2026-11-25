@@ -1,0 +1,38 @@
+@model bool
+@using BuildingManagementMvc.Data
+@using BuildingManagementMvc.Data.Entities
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<AppDbContext> DbFactory
+@{
+    var ar = Model;
+    List<SubscriptionPlanEntity> publicPlans;
+    await using (var db = await DbFactory.CreateDbContextAsync())
+    {
+        publicPlans = await db.SubscriptionPlans.AsNoTracking()
+            .Where(plan => plan.IsActive && plan.Code.StartsWith("PUBLIC-"))
+            .OrderBy(plan => plan.SortOrder)
+            .ToListAsync();
+    }
+    var starter = publicPlans.SingleOrDefault(plan => plan.Code == "PUBLIC-STARTER");
+    var growth = publicPlans.SingleOrDefault(plan => plan.Code == "PUBLIC-GROWTH");
+    var pro = publicPlans.SingleOrDefault(plan => plan.Code == "PUBLIC-PRO");
+}
+<section class="marketing-section pricing-section" id="plans" aria-labelledby="pricing-title">
+    <div class="section-heading">
+        <span class="eyebrow">@(ar ? "باقات تناسب حجم عملك" : "PLANS THAT SCALE WITH YOU")</span>
+        <h2 id="pricing-title">@(ar ? "ابدأ صغيرًا، وتوسّع عندما تحتاج" : "Start small. Scale when you need to.")</h2>
+        <p>@(ar ? "أسعار شهرية واضحة وحدود استخدام محددة، تُقرأ مباشرة من كتالوج الاشتراكات النشط." : "Clear monthly prices and building limits, read directly from the active subscription catalog.")</p>
+    </div>
+    <div class="trial-banner">
+        <div class="trial-icon"><i class="bi bi-gift"></i></div>
+        <div><strong>@(ar ? "جرّب المنصة مجانًا قبل الاشتراك" : "Try the platform free before subscribing")</strong><p>@(ar ? "تجربة مجانية فعلية بمدة مرنة يحددها مسؤول المنصة، تبدأ من يوم واحد ويمكن تمديدها حسب احتياجك. يتم تفعيلها بعد مراجعة الطلب وتجهيز مساحة العمل. إرسال الطلب وحده لا يبدأ الفترة تلقائيًا." : "A real free trial is available. Its duration is flexible, starting from one day and extendable by the platform administrator to suit your needs. It begins after request review and workspace provisioning; submitting the form alone does not start it.")</p></div>
+        <a class="btn btn-primary" asp-controller="DemoRequest" asp-action="Index" asp-route-intent="trial">@(ar ? "اطلب تجربة مجانية" : "Request a free trial") <i class="bi bi-arrow-up-right"></i></a>
+    </div>
+    <div class="pricing-grid">
+        <article class="pricing-card"><div class="pricing-card-head"><span class="pricing-tier">@(ar ? "بداية" : "STARTER")</span><h3>@(ar ? "لعمارة واحدة" : "One building")</h3><p>@(ar ? "لإدارة منظمة بدون تعقيد." : "Organized day-to-day management without complexity.")</p></div><div class="pricing-price"><strong>@(starter?.MonthlyPrice.ToString("0.##") ?? "—")</strong><span>@(ar ? "جنيه / شهر" : "EGP / month")</span></div><ul><li>@(ar ? "مبنى واحد" : $"{starter?.MaxBuildings ?? 1} building")</li><li>@(ar ? "إدارة بيانات الوحدات والسكان" : "Building, apartment and resident records")</li><li>@(ar ? "متابعة التحصيل والمصروفات" : "Collections and expense tracking")</li><li>@(ar ? "طلبات الصيانة والتواصل" : "Maintenance requests and communication")</li></ul><a class="btn btn-outline-primary" asp-controller="DemoRequest" asp-action="Index" asp-route-intent="starter">@(ar ? "ناقش باقة البداية" : "Discuss Starter")</a></article>
+        <article class="pricing-card pricing-featured"><span class="pricing-popular">@(ar ? "اختيار متوازن" : "POPULAR CHOICE")</span><div class="pricing-card-head"><span class="pricing-tier">@(ar ? "نمو" : "GROWTH")</span><h3>@(ar ? "لإدارة عدة مبانٍ" : "For growing portfolios")</h3><p>@(ar ? "لمن يدير أكثر من مبنى ويحتاج رؤية موحدة." : "For teams managing multiple buildings in one workspace.")</p></div><div class="pricing-price"><strong>@(growth?.MonthlyPrice.ToString("0.##") ?? "—")</strong><span>@(ar ? "جنيه / شهر" : "EGP / month")</span></div><ul><li>@(ar ? "حتى 5 مبانٍ" : $"Up to {growth?.MaxBuildings ?? 5} buildings")</li><li>@(ar ? "كل ما تحتاجه باقة البداية" : "Everything in Starter")</li><li>@(ar ? "إدارة المستخدمين والصلاحيات حسب الأدوار" : "Role-based user access")</li><li>@(ar ? "متابعة تشغيلية ومالية عبر المباني" : "Operational and financial oversight across buildings")</li></ul><a class="btn btn-primary" asp-controller="DemoRequest" asp-action="Index" asp-route-intent="growth">@(ar ? "ناقش باقة النمو" : "Discuss Growth")</a></article>
+        <article class="pricing-card"><div class="pricing-card-head"><span class="pricing-tier">@(ar ? "احترافي" : "PRO")</span><h3>@(ar ? "للمحافظ الأكبر" : "For larger portfolios")</h3><p>@(ar ? "لإدارة تشغيل متعدد المواقع بصلاحيات ومتابعة أوسع." : "For multi-site operations that need broader oversight.")</p></div><div class="pricing-price"><strong>@(pro?.MonthlyPrice.ToString("0.##") ?? "—")</strong><span>@(ar ? "جنيه / شهر" : "EGP / month")</span></div><ul><li>@(ar ? "حتى 20 مبنى" : $"Up to {pro?.MaxBuildings ?? 20} buildings")</li><li>@(ar ? "كل ما تحتاجه باقة النمو" : "Everything in Growth")</li><li>@(ar ? "تقارير ومراجعة تشغيلية أوسع" : "Broader reporting and operational review")</li><li>@(ar ? "تكوين المزايا حسب احتياج المؤسسة" : "Feature configuration around your operation")</li></ul><a class="btn btn-outline-primary" asp-controller="DemoRequest" asp-action="Index" asp-route-intent="pro">@(ar ? "ناقش الباقة الاحترافية" : "Discuss Pro")</a></article>
+        <article class="pricing-card pricing-enterprise"><div class="pricing-card-head"><span class="pricing-tier">@(ar ? "مؤسسات" : "ENTERPRISE")</span><h3>@(ar ? "حلول حسب حجم التشغيل" : "A tailored operating scope")</h3><p>@(ar ? "للمجموعات الكبيرة ومتطلبات التكوين الخاصة." : "For large groups and specialized operating requirements.")</p></div><div class="pricing-price pricing-custom"><strong>@(ar ? "حسب الاتفاق" : "Custom")</strong></div><ul><li>@(ar ? "عدد مبانٍ حسب الاتفاق" : "Building scope by agreement")</li><li>@(ar ? "مراجعة المزايا وحدود الاستخدام" : "Feature and usage-limit review")</li><li>@(ar ? "مناقشة التهيئة والتشغيل" : "Provisioning and rollout discussion")</li><li>@(ar ? "عرض تجاري موثق قبل التعاقد" : "A documented proposal before commitment")</li></ul><a class="btn btn-outline-primary" asp-controller="DemoRequest" asp-action="Index" asp-route-intent="enterprise">@(ar ? "تواصل مع المبيعات" : "Contact sales")</a></article>
+    </div>
+    <p class="pricing-disclaimer"><i class="bi bi-info-circle"></i> @(ar ? "الأسعار وحدود المباني المعروضة تُقرأ مباشرة من كتالوج الاشتراكات النشط الذي يستخدمه النظام. تتوفر أسعار شهرية وربع سنوية ونصف سنوية وسنوية، وباقة المؤسسات تُحدد بعرض مخصص." : "Published prices and building limits are read from the active subscription catalog used by the platform. Monthly, quarterly, semi-annual and annual terms are configured there; Enterprise is a tailored quote.")</p>
+</section>

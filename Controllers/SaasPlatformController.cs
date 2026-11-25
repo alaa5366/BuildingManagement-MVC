@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Models;
@@ -604,6 +604,11 @@ public sealed class SaasPlatformController : Controller
         if (status.HasValue && Enum.IsDefined(status.Value))
             query = query.Where(item => item.Status == status.Value);
 
+        var statusCounts = await db.DemoRequests.AsNoTracking()
+            .GroupBy(item => item.Status)
+            .Select(group => new { Status = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(item => item.Status, item => item.Count, cancellationToken);
+
         var requests = await query
             .OrderBy(item => item.Status)
             .ThenByDescending(item => item.SubmittedAtUtc)
@@ -622,7 +627,7 @@ public sealed class SaasPlatformController : Controller
                 RowVersion = item.RowVersion
             }).ToListAsync(cancellationToken);
 
-        return View(new DemoRequestAdminIndexVm { StatusFilter = status, Requests = requests });
+        return View(new DemoRequestAdminIndexVm { StatusFilter = status, StatusCounts = statusCounts, Requests = requests });
     }
 
     /// <summary>Updates the review state of one demo request without deleting its original submission.</summary>

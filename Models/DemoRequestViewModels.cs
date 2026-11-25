@@ -35,6 +35,7 @@ public sealed class DemoRequestCreateVm
 public sealed class DemoRequestAdminIndexVm
 {
     public DemoRequestStatus? StatusFilter { get; set; }
+    public Dictionary<DemoRequestStatus, int> StatusCounts { get; set; } = new();
     public List<DemoRequestAdminItemVm> Requests { get; set; } = new();
 }
 

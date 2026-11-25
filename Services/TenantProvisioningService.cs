@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using BuildingManagementMvc.Data;
@@ -52,7 +52,7 @@ public sealed class TenantProvisioningService
     {
         _dbFactory = dbFactory;
         _logger = logger;
-        _trialDays = Math.Clamp(configuration?.GetValue("Saas:TrialDays", 14) ?? 14, 1, 90);
+        _trialDays = Math.Clamp(configuration?.GetValue("Saas:TrialDays", 14) ?? 14, 1, 3650);
     }
 
     /// <summary>
@@ -78,7 +78,7 @@ public sealed class TenantProvisioningService
         if (!TenantKeyPattern.IsMatch(tenantKey) || name.Length is < 2 or > 160 ||
             request.OwnerAccountId == Guid.Empty || request.PlanId == Guid.Empty ||
             buildingIds.Length != request.BuildingIds.Count ||
-            (request.StartTrial && !request.TrialEndDateUtc.HasValue && (request.TrialDays < 0 || request.TrialDays > 90)) ||
+            (request.StartTrial && !request.TrialEndDateUtc.HasValue && (request.TrialDays < 1 || request.TrialDays > 3650)) ||
             buildingIds.Any(value => value.Length > 64) ||
             correlationId.Length > 128)
             return new TenantProvisioningResult(false, null, null, null, "InvalidRequest");
@@ -190,7 +190,7 @@ public sealed class TenantProvisioningService
             DateTime? trialEndsAt = null;
             if (request.StartTrial) {
                 trialEndsAt = request.TrialEndDateUtc.HasValue ? new DateTime(request.TrialEndDateUtc.Value.Year, request.TrialEndDateUtc.Value.Month, request.TrialEndDateUtc.Value.Day, 23, 59, 59, DateTimeKind.Utc) : now.AddDays(request.TrialDays > 0 ? request.TrialDays : _trialDays);
-                if (trialEndsAt <= now || trialEndsAt > now.AddDays(366)) return new TenantProvisioningResult(false, null, null, null, "InvalidTrialEndDate");
+                if (trialEndsAt <= now || trialEndsAt > now.AddDays(3650)) return new TenantProvisioningResult(false, null, null, null, "InvalidTrialEndDate");
             }
             var initialPeriodEnd = trialEndsAt ?? now.AddMinutes(1);
 
@@ -302,7 +302,7 @@ public sealed class TenantProvisioningService
 
             _logger.LogInformation(
                 "Provisioned tenant {TenantId} with {BuildingCount} explicitly selected buildings, {MembershipCount} memberships and a {TrialDays}-day trial",
-                tenantId, buildings.Count, autoMembershipAccountIds.Count + 1, _trialDays);
+                tenantId, buildings.Count, autoMembershipAccountIds.Count + 1, trialEndsAt.HasValue ? (int)Math.Ceiling((trialEndsAt.Value - now).TotalDays) : 0);
             return new TenantProvisioningResult(true, tenantId, subscriptionId, licenseId, null);
         }
         catch (DbUpdateException ex)
