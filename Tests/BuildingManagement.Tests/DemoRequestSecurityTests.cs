@@ -91,6 +91,29 @@ public sealed class DemoRequestSecurityTests
     }
 
     [Fact]
+    public async Task Demo_request_submission_keeps_campaign_source_with_customer_message()
+    {
+        var controller = new DemoRequestController(null!, NullLogger<DemoRequestController>.Instance);
+        var model = new DemoRequestCreateVm
+        {
+            Name = "Test User",
+            Organization = "Example Building",
+            Email = "person@example.com",
+            Message = "Please contact me.",
+            UtmSource = "facebook",
+            UtmMedium = "social",
+            UtmCampaign = "november_2026_launch",
+            PrivacyConsent = false
+        };
+
+        var result = await controller.Index(model, CancellationToken.None);
+
+        Assert.IsType<ViewResult>(result);
+        Assert.Contains("Please contact me.", model.Message);
+        Assert.Contains("Campaign attribution: source=facebook | medium=social | campaign=november_2026_launch", model.Message);
+    }
+
+    [Fact]
     public void Organization_is_optional_for_individual_demo_requesters()
     {
         var property = typeof(DemoRequestCreateVm).GetProperty(nameof(DemoRequestCreateVm.Organization));
