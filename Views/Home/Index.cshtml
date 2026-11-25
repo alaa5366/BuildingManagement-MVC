@@ -1,4 +1,5 @@
 @using Microsoft.AspNetCore.Localization
+@inject IConfiguration Configuration
 @{
     var uiLanguage = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.UICulture?.TwoLetterISOLanguageName ?? "ar";
     var isArabic = string.Equals(uiLanguage, "ar", StringComparison.OrdinalIgnoreCase);
@@ -189,3 +190,69 @@
     </main>
     <footer class="marketing-footer"><span>© @DateTime.UtcNow.Year BuildingManagement</span><span>@(isArabic ? "إدارة منظمة. رؤية أوضح." : "Organized operations. Clearer oversight.")</span><a asp-controller="Home" asp-action="Privacy">@(isArabic ? "الخصوصية" : "Privacy")</a></footer>
 </div>
+
+@{
+    var publicSiteUrl = (Configuration["PublicSite:BaseUrl"]?.TrimEnd('/') ?? "https://building-management.runasp.net") + "/";
+    var organizationSchema = new Dictionary<string, object?>
+    {
+        ["@type"] = "Organization",
+        ["@id"] = publicSiteUrl + "#organization",
+        ["name"] = "BuildingManagement",
+        ["url"] = publicSiteUrl,
+        ["description"] = isArabic
+            ? "منصة لتنظيم إدارة المباني والشقق والتحصيل والمصروفات والصيانة والتواصل مع السكان."
+            : "A platform for organizing building and apartment management, collections, expenses, maintenance, and resident communication."
+    };
+    var softwareSchema = new Dictionary<string, object?>
+    {
+        ["@type"] = "SoftwareApplication",
+        ["@id"] = publicSiteUrl + "#software",
+        ["name"] = "BuildingManagement",
+        ["applicationCategory"] = "BusinessApplication",
+        ["operatingSystem"] = "Web",
+        ["url"] = publicSiteUrl,
+        ["description"] = isArabic
+            ? "منصة لإدارة المباني والشقق والتحصيل والمصروفات والصيانة وحسابات السكان والصلاحيات."
+            : "Web-based software for managing buildings, apartments, collections, expenses, maintenance, resident accounts, and permissions.",
+        ["featureList"] = isArabic
+            ? new[] { "إدارة المباني والشقق", "المالية والتحصيل", "الصيانة والخدمات", "التواصل مع السكان", "الحسابات والصلاحيات", "مراقبة الكاميرات بعد إعداد جهاز متوافق ومصدر البث" }
+            : new[] { "Buildings and apartments", "Finance and collections", "Maintenance and services", "Resident communication", "Accounts and permissions", "CCTV monitoring after compatible recorder and stream configuration" },
+        ["publisher"] = new Dictionary<string, object?> { ["@id"] = publicSiteUrl + "#organization" }
+    };
+    var faqQuestions = isArabic
+        ? new[]
+        {
+            new { Question = "ماذا يحدث بعد إرسال الطلب؟", Answer = "يراجع مسؤول المنصة بيانات التواصل وطلبك، ثم يتواصل معك لمناقشة احتياجك والخطوة التالية." },
+            new { Question = "هل ينشئ الطلب حسابًا أو اشتراكًا؟", Answer = "لا. إرسال الطلب لا ينشئ حسابًا ولا يفعّل اشتراكًا أو تجربة مجانية تلقائيًا." },
+            new { Question = "هل يمكن إدارة أكثر من عمارة؟", Answer = "تختلف مساحة العمل والصلاحيات حسب إعدادات العميل والاشتراك. اذكر عدد المباني التقريبي لنناقش الإعداد المناسب." }
+        }
+        : new[]
+        {
+            new { Question = "What happens after I submit a request?", Answer = "A platform administrator reviews your details and follows up to understand your needs and discuss next steps." },
+            new { Question = "Does the request create an account or subscription?", Answer = "No. A demo request does not create an account or automatically activate a subscription or free trial." },
+            new { Question = "Can I manage more than one building?", Answer = "Workspace scope and permissions depend on the customer and subscription setup. Share your approximate building count so we can discuss a suitable configuration." }
+        };
+    var faqSchema = new Dictionary<string, object?>
+    {
+        ["@type"] = "FAQPage",
+        ["@id"] = publicSiteUrl + "#faq",
+        ["mainEntity"] = faqQuestions.Select(item => new Dictionary<string, object?>
+        {
+            ["@type"] = "Question",
+            ["name"] = item.Question,
+            ["acceptedAnswer"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "Answer",
+                ["text"] = item.Answer
+            }
+        }).ToArray()
+    };
+    var structuredData = new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org",
+        ["@graph"] = new object[] { organizationSchema, softwareSchema, faqSchema }
+    };
+}
+<script type="application/ld+json">
+@Html.Raw(System.Text.Json.JsonSerializer.Serialize(structuredData))
+</script>
