@@ -24,6 +24,11 @@ public sealed class DemoRequestCreateVm
     [StringLength(1000)]
     public string? Message { get; set; }
 
+    // Non-persisted campaign tags are copied into the internal request note on submit.
+    public string? UtmSource { get; set; }
+    public string? UtmMedium { get; set; }
+    public string? UtmCampaign { get; set; }
+
     public bool PrivacyConsent { get; set; }
 
     // Deliberately hidden from real visitors; bots that fill it are silently discarded.
