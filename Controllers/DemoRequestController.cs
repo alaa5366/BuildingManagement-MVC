@@ -26,9 +26,14 @@ public sealed class DemoRequestController : Controller
 
     /// <summary>Displays the public demonstration request or free-trial form.</summary>
     [HttpGet]
-    public IActionResult Index([FromQuery] string? intent)
+    public IActionResult Index([FromQuery] string? intent, [FromQuery(Name = "utm_source")] string? utmSource, [FromQuery(Name = "utm_medium")] string? utmMedium, [FromQuery(Name = "utm_campaign")] string? utmCampaign)
     {
-        var model = new DemoRequestCreateVm();
+        var model = new DemoRequestCreateVm
+        {
+            UtmSource = NormalizeTrackingValue(utmSource),
+            UtmMedium = NormalizeTrackingValue(utmMedium),
+            UtmCampaign = NormalizeTrackingValue(utmCampaign)
+        };
         var isArabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
         var requestLabel = intent?.Trim().ToLowerInvariant() switch
         {
@@ -64,6 +69,21 @@ public sealed class DemoRequestController : Controller
         model.Phone = string.IsNullOrWhiteSpace(model.Phone) ? null : model.Phone.Trim();
         model.BuildingCountRange = string.IsNullOrWhiteSpace(model.BuildingCountRange) ? null : model.BuildingCountRange.Trim();
         model.Message = string.IsNullOrWhiteSpace(model.Message) ? null : model.Message.Trim();
+
+        // Campaign tags are captured in the existing request message field to avoid
+        // a database migration or third-party tracking scripts. Only safe URL tokens
+        // are accepted, and customer text is preserved when there is not enough room.
+        var attributionNote = BuildCampaignAttributionNote(model);
+        if (attributionNote is not null)
+        {
+            var separator = string.IsNullOrWhiteSpace(model.Message) ? "" : Environment.NewLine;
+            var availableMessageLength = 1000 - separator.Length - attributionNote.Length;
+            if (availableMessageLength >= 0 &&
+                (model.Message?.Length ?? 0) <= availableMessageLength)
+            {
+                model.Message = (model.Message ?? "") + separator + attributionNote;
+            }
+        }
 
         if (!model.PrivacyConsent)
             ModelState.AddModelError(nameof(model.PrivacyConsent), "Please confirm the privacy notice before submitting.");
@@ -103,6 +123,37 @@ public sealed class DemoRequestController : Controller
         }
 
         return RedirectToAction(nameof(Thanks));
+    }
+
+    private static string? NormalizeTrackingValue(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        value = value.Trim().ToLowerInvariant();
+        if (value.Length is < 1 or > 48 ||
+            value.Any(character =>
+                !((character >= 'a' && character <= 'z') ||
+                  (character >= '0' && character <= '9') ||
+                  character is '-' or '_')))
+            return null;
+
+        return value;
+    }
+
+    private static string? BuildCampaignAttributionNote(DemoRequestCreateVm model)
+    {
+        var values = new List<string>();
+        if (model.UtmSource is not null)
+            values.Add($"source={model.UtmSource}");
+        if (model.UtmMedium is not null)
+            values.Add($"medium={model.UtmMedium}");
+        if (model.UtmCampaign is not null)
+            values.Add($"campaign={model.UtmCampaign}");
+
+        return values.Count == 0
+            ? null
+            : $"Campaign attribution: {string.Join(" | ", values)}";
     }
 
     /// <summary>Confirms that a demonstration request was received for review.</summary>
