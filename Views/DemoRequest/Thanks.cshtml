@@ -1,0 +1,18 @@
+@using Microsoft.AspNetCore.Localization
+@{
+    var language = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.UICulture?.TwoLetterISOLanguageName ?? "en";
+    var ar = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
+    ViewData["Title"] = ar ? "تم استلام الطلب" : "Request received";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/marketing.css" asp-append-version="true" />
+}
+<div class="marketing-page demo-page" dir="@(ar ? "rtl" : "ltr")">
+    <header class="marketing-nav"><a class="marketing-brand" asp-controller="Home" asp-action="Index"><span class="brand-mark"><i class="bi bi-buildings"></i></span><span>Building<span class="brand-accent">Management</span></span></a></header>
+    <main class="demo-thanks">
+        <span class="thanks-icon"><i class="bi bi-check2-circle"></i></span>
+        <h1>@(ar ? "تم استلام طلبك" : "Your request has been received")</h1>
+        <p>@(ar ? "شكرًا لاهتمامك. تم تسجيل طلب العرض لمراجعته من مسؤول المنصة. لا يعني ذلك إنشاء حساب أو تفعيل اشتراك." : "Thank you for your interest. Your request has been recorded for review by the platform administrator. No account or subscription has been created.")</p>
+        <a class="btn btn-primary" asp-controller="Home" asp-action="Index">@(ar ? "العودة إلى الرئيسية" : "Back to home")</a>
+    </main>
+</div>

@@ -45,6 +45,7 @@
                         @(isArabic ? "الدخول إلى المنصة" : "Access the platform") <i class="bi bi-arrow-up-right"></i>
                     </a>
                     <a class="btn btn-link" href="#features">@(isArabic ? "اكتشف المميزات" : "Explore features") <i class="bi bi-arrow-down"></i></a>
+                    <a class="btn btn-link" asp-controller="DemoRequest" asp-action="Index">@(isArabic ? "اطلب عرضًا توضيحيًا" : "Request a demo") <i class="bi bi-arrow-up-right"></i></a>
                 </div>
                 <div class="hero-note"><i class="bi bi-shield-check"></i> @(isArabic ? "مساحات عمل منفصلة وصلاحيات حسب الدور" : "Workspace-aware access and role-based permissions")</div>
             </div>
@@ -110,7 +111,10 @@
 
         <section class="marketing-cta">
             <div><span class="eyebrow">@(isArabic ? "ابدأ من هنا" : "READY WHEN YOU ARE")</span><h2>@(isArabic ? "إدارة المبنى تبدأ بصورة أوضح." : "Make building management feel more manageable.")</h2></div>
-            <a class="btn btn-light btn-lg" asp-controller="Account" asp-action="UnifiedLogin">@(isArabic ? "تسجيل الدخول" : "Sign in") <i class="bi bi-arrow-up-right"></i></a>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-light btn-lg" asp-controller="DemoRequest" asp-action="Index">@(isArabic ? "اطلب عرضًا توضيحيًا" : "Request a demo") <i class="bi bi-arrow-up-right"></i></a>
+                <a class="btn btn-outline-light btn-lg" asp-controller="Account" asp-action="UnifiedLogin">@(isArabic ? "تسجيل الدخول" : "Sign in")</a>
+            </div>
         </section>
     </main>
     <footer class="marketing-footer"><span>© @DateTime.UtcNow.Year BuildingManagement</span><span>@(isArabic ? "إدارة منظمة. رؤية أوضح." : "Organized operations. Clearer oversight.")</span><a asp-controller="Home" asp-action="Privacy">@(isArabic ? "الخصوصية" : "Privacy")</a></footer>

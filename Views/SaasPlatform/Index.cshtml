@@ -5,6 +5,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div><h2 class="mb-1">@Loc.T("SaaS_Platform")</h2><p class="text-muted mb-0">@Loc.T("Tenant_Portfolio_Subscriptions_Trials")</p></div>
     <div class="d-flex gap-2">
+        <a asp-action="DemoRequests" class="btn btn-outline-secondary">Demo requests</a>
         <a asp-action="Payments" class="btn btn-outline-secondary">@Loc.T("Platform_Payment_Review")</a>
         <a asp-action="Plans" class="btn btn-outline-secondary">@Loc.T("Platform_Subscription_Plans")</a>
         <a asp-action="CreateTenant" class="btn btn-brand">@Loc.T("Platform_Provision_Tenant")</a>

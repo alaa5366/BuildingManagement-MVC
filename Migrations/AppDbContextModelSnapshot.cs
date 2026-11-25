@@ -846,6 +846,70 @@ namespace BuildingManagementMvc.Migrations
                     b.ToTable("BuildingSettings", (string)null);
                 });
 
+            modelBuilder.Entity("BuildingManagementMvc.Data.Entities.DemoRequestEntity", b =>
+                {
+                    b.Property<Guid>("DemoRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BuildingCountRange")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Organization")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("PrivacyConsentAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTime>("SubmittedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("DemoRequestId");
+
+                    b.HasIndex("Email")
+                        .HasDatabaseName("IX_DemoRequests_Email");
+
+                    b.HasIndex("Status", "SubmittedAtUtc")
+                        .HasDatabaseName("IX_DemoRequests_Status_Submitted");
+
+                    b.ToTable("DemoRequests", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DemoRequests_RequiredText", "LEN(LTRIM(RTRIM([Name]))) > 0 AND LEN(LTRIM(RTRIM([Organization]))) > 0 AND LEN(LTRIM(RTRIM([Email]))) > 0 AND [Status] IN (0,1,2,3,4)");
+                        });
+                });
+
             modelBuilder.Entity("BuildingManagementMvc.Data.Entities.FinancialAllocationBatchEntity", b =>
                 {
                     b.Property<Guid>("AllocationBatchId")

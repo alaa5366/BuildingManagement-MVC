@@ -1,0 +1,46 @@
+@model BuildingManagementMvc.Models.DemoRequestAdminIndexVm
+@{
+    ViewData["Title"] = "Demo requests";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div><h2 class="mb-1">Customer demo requests</h2><p class="text-muted mb-0">Review and track requests submitted from the public website. Contact details are visible only to platform SuperAdmins.</p></div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to SaaS platform</a>
+</div>
+@if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
+@if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
+<form method="get" asp-action="DemoRequests" class="card card-body mb-3">
+    <div class="d-flex flex-wrap align-items-end gap-2">
+        <div><label class="form-label" for="status">Filter by status</label><select class="form-select" id="status" name="status"><option value="">All statuses</option>@foreach (var status in Enum.GetValues<BuildingManagementMvc.Data.Entities.DemoRequestStatus>()) { <option value="@((byte)status)" selected="@(Model.StatusFilter == status ? "selected" : null)">@status</option> }</select></div>
+        <button type="submit" class="btn btn-outline-primary">Filter</button>
+        <span class="text-muted small ms-auto">@Model.Requests.Count request(s) shown (maximum 250)</span>
+    </div>
+</form>
+<div class="card shadow-sm"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Submitted (UTC)</th><th>Contact</th><th>Organization</th><th>Buildings</th><th>Message</th><th>Status</th><th>Update</th></tr></thead>
+    <tbody>
+    @if (Model.Requests.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">No demo requests found.</td></tr> }
+    @foreach (var request in Model.Requests)
+    {
+        <tr>
+            <td class="text-nowrap">@request.SubmittedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+            <td><strong>@request.Name</strong><div><a href="mailto:@request.Email">@request.Email</a></div>@if (!string.IsNullOrWhiteSpace(request.Phone)) { <div class="small text-muted">@request.Phone</div> }</td>
+            <td>@request.Organization</td>
+            <td>@(request.BuildingCountRange ?? "—")</td>
+            <td style="min-width:180px;max-width:280px;white-space:normal">@(!string.IsNullOrWhiteSpace(request.Message) ? request.Message : "—")</td>
+            <td><span class="badge bg-secondary">@request.Status</span></td>
+            <td>
+                <form asp-action="UpdateDemoRequestStatus" method="post" class="d-flex gap-1">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@request.DemoRequestId" />
+                    <select name="status" class="form-select form-select-sm" aria-label="New status for @request.Name">
+                        @foreach (var status in Enum.GetValues<BuildingManagementMvc.Data.Entities.DemoRequestStatus>()) { <option value="@((byte)status)" selected="@(request.Status == status ? "selected" : null)">@status</option> }
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div></div>

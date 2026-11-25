@@ -1,0 +1,43 @@
+@model BuildingManagementMvc.Models.DemoRequestCreateVm
+@using Microsoft.AspNetCore.Localization
+@{
+    var language = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.UICulture?.TwoLetterISOLanguageName ?? "en";
+    var ar = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
+    ViewData["Title"] = ar ? "طلب عرض توضيحي" : "Request a demo";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/marketing.css" asp-append-version="true" />
+}
+<div class="marketing-page demo-page" dir="@(ar ? "rtl" : "ltr")">
+    <header class="marketing-nav">
+        <a class="marketing-brand" asp-controller="Home" asp-action="Index"><span class="brand-mark"><i class="bi bi-buildings"></i></span><span>Building<span class="brand-accent">Management</span></span></a>
+        <a class="btn btn-outline-primary marketing-login" asp-controller="Home" asp-action="Index">@(ar ? "العودة للرئيسية" : "Back to home")</a>
+    </header>
+    <main class="demo-shell">
+        <div class="demo-intro">
+            <span class="eyebrow">@(ar ? "تواصل مع فريق المنصة" : "LET'S TALK")</span>
+            <h1>@(ar ? "اطلب عرضًا توضيحيًا" : "See how it can work for your building.")</h1>
+            <p>@(ar ? "أرسل بيانات التواصل الأساسية وسيراجع مسؤول المنصة طلبك للتواصل بشأن عرض مناسب. إرسال الطلب لا ينشئ اشتراكًا ولا يفعّل تجربة مجانية تلقائيًا." : "Share a few details and a platform administrator can follow up about a walkthrough. Submitting this request does not create a subscription or automatically start a free trial.")</p>
+            <div class="demo-assurance"><i class="bi bi-shield-lock"></i> @(ar ? "لن تُستخدم بياناتك لإنشاء حساب أو اشتراك تلقائيًا." : "Your details are used only to review and follow up on this request.")</div>
+        </div>
+        <form asp-action="Index" method="post" class="demo-form">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="demo-honeypot" aria-hidden="true"><label asp-for="Website">Website</label><input asp-for="Website" tabindex="-1" autocomplete="off" /></div>
+            <div class="row g-3">
+                <div class="col-md-6"><label asp-for="Name" class="form-label">@(ar ? "الاسم" : "Your name")</label><input asp-for="Name" class="form-control" autocomplete="name" maxlength="120" required /><span asp-validation-for="Name" class="text-danger small"></span></div>
+                <div class="col-md-6"><label asp-for="Organization" class="form-label">@(ar ? "اسم الشركة أو الجهة" : "Company / organization")</label><input asp-for="Organization" class="form-control" autocomplete="organization" maxlength="160" required /><span asp-validation-for="Organization" class="text-danger small"></span></div>
+                <div class="col-md-6"><label asp-for="Email" class="form-label">@(ar ? "البريد الإلكتروني" : "Work email")</label><input asp-for="Email" type="email" class="form-control" autocomplete="email" maxlength="254" required /><span asp-validation-for="Email" class="text-danger small"></span></div>
+                <div class="col-md-6"><label asp-for="Phone" class="form-label">@(ar ? "رقم الهاتف (اختياري)" : "Phone (optional)")</label><input asp-for="Phone" type="tel" class="form-control" autocomplete="tel" maxlength="32" /></div>
+                <div class="col-12"><label asp-for="BuildingCountRange" class="form-label">@(ar ? "عدد المباني التقريبي" : "Approximate number of buildings")</label><select asp-for="BuildingCountRange" class="form-select"><option value="">@(ar ? "اختر (اختياري)" : "Select (optional)")</option><option value="1">1</option><option value="2-5">2–5</option><option value="6-20">6–20</option><option value="21+">21+</option></select></div>
+                <div class="col-12"><label asp-for="Message" class="form-label">@(ar ? "كيف يمكننا مساعدتك؟ (اختياري)" : "What would you like to manage? (optional)")</label><textarea asp-for="Message" class="form-control" rows="4" maxlength="1000"></textarea></div>
+                <div class="col-12"><div class="form-check"><input asp-for="PrivacyConsent" class="form-check-input" required /><label asp-for="PrivacyConsent" class="form-check-label">@(ar ? "أوافق على استخدام بيانات التواصل التي أرسلتها لمراجعة هذا الطلب والرد عليه." : "I agree that the contact details I submit may be used to review and respond to this request.")</label></div><span asp-validation-for="PrivacyConsent" class="text-danger small"></span><div class="small text-muted mt-1"><a asp-controller="Home" asp-action="Privacy">@(ar ? "سياسة الخصوصية" : "Privacy notice")</a></div></div>
+                <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-3"><button type="submit" class="btn btn-primary btn-lg">@(ar ? "إرسال طلب العرض" : "Submit demo request") <i class="bi bi-arrow-up-right"></i></button><span class="small text-muted">@(ar ? "الحقول الأساسية مطلوبة فقط." : "Only the essential fields are required.")</span></div>
+            </div>
+        </form>
+    </main>
+    <footer class="marketing-footer"><span>© @DateTime.UtcNow.Year BuildingManagement</span><a asp-controller="Home" asp-action="Privacy">@(ar ? "الخصوصية" : "Privacy")</a></footer>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,23 +1,33 @@
+@using Microsoft.AspNetCore.Localization
 @{
-    ViewData["Title"] = "الخصوصية وحماية البيانات";
+    var language = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.UICulture?.TwoLetterISOLanguageName ?? "en";
+    var ar = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
+    ViewData["Title"] = ar ? "الخصوصية وحماية البيانات" : "Privacy and data protection";
 }
-
 <div class="container py-5" style="max-width: 860px">
     <div class="card border-0 shadow-sm">
         <div class="card-body p-4 p-md-5">
-            <h1 class="h3 mb-3">الخصوصية وحماية البيانات</h1>
-            <p class="text-muted mb-4">معلومات عامة لمستخدمي نظام إدارة المباني.</p>
-            <p>
-                تُستخدم البيانات التي تدخلها في النظام لتشغيل خدمات إدارة المبنى، وإدارة الحسابات،
-                ومتابعة الطلبات والمعاملات المرتبطة بالمبنى وفقًا للصلاحيات الممنوحة لكل دور.
-            </p>
-            <p>
-                لا تشارك بيانات الدخول أو رموز التحقق مع أي شخص. إذا احتجت إلى معرفة تفاصيل
-                الاحتفاظ بالبيانات أو طلب تصحيحها، يُرجى التواصل مع مسؤول النظام أو إدارة المبنى.
-            </p>
-            <a asp-controller="Account" asp-action="UnifiedLogin" class="btn btn-outline-primary mt-3">
-                العودة إلى تسجيل الدخول
-            </a>
+            <h1 class="h3 mb-3">@(ar ? "الخصوصية وحماية البيانات" : "Privacy and data protection")</h1>
+            <p class="text-muted mb-4">@(ar ? "معلومات عن البيانات المستخدمة داخل منصة إدارة المباني." : "Information about data used by the BuildingManagement platform.")</p>
+            @if (ar)
+            {
+                <p>تُستخدم البيانات التي تدخلها في النظام لتشغيل خدمات إدارة المبنى والحسابات والطلبات والمعاملات المرتبطة به، وفقًا للصلاحيات الممنوحة لكل دور.</p>
+                <h2 class="h5 mt-4">طلبات العرض التوضيحي</h2>
+                <p>عند إرسال طلب عرض توضيحي، نجمع الاسم واسم الشركة أو الجهة والبريد الإلكتروني، وقد تجمع رقم الهاتف وعدد المباني والرسالة الاختيارية إذا أدخلتها. نستخدم هذه البيانات لمراجعة الطلب والتواصل بشأن المنصة فقط.</p>
+                <p>تُتاح طلبات العرض لمسؤولي المنصة المخوّلين لمراجعتها. إرسال الطلب لا ينشئ حسابًا ولا يفعّل اشتراكًا أو تجربة مجانية تلقائيًا. يُحتفظ بالطلب للمدة اللازمة لمراجعته ومتابعته وفق متطلبات تشغيل المنصة والالتزامات المعمول بها.</p>
+                <h2 class="h5 mt-4">حماية الحساب</h2>
+                <p>لا تشارك بيانات الدخول أو رموز التحقق مع أي شخص. للاستفسار عن بيانات حسابك أو طلب تصحيحها، تواصل مع مسؤول النظام أو إدارة المبنى.</p>
+            }
+            else
+            {
+                <p>Information entered into the application is used to operate building management services, accounts, requests, and related transactions according to each user's assigned permissions.</p>
+                <h2 class="h5 mt-4">Product demonstration requests</h2>
+                <p>When you submit a demo request, we collect your name, organization name, and email address. Phone number, approximate building count, and message are optional. These details are used to review the request and follow up about the platform.</p>
+                <p>Demo requests are available to authorized platform administrators for review. Submitting a request does not create an account or automatically activate a subscription or free trial. Requests are retained for the time needed to review and follow up, subject to platform operational requirements and applicable obligations.</p>
+                <h2 class="h5 mt-4">Account security</h2>
+                <p>Do not share your sign-in details or verification codes. For questions about account data or correction requests, contact your system administrator or building management.</p>
+            }
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary mt-3">@(ar ? "العودة إلى الرئيسية" : "Back to home")</a>
         </div>
     </div>
 </div>

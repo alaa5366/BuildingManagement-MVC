@@ -164,6 +164,8 @@ public class AppDbContext : DbContext
     public DbSet<ManualPaymentEntity> ManualPayments => Set<ManualPaymentEntity>();
     public DbSet<PaymentProofEntity> PaymentProofs => Set<PaymentProofEntity>();
     public DbSet<TenantAuditEventEntity> TenantAuditEvents => Set<TenantAuditEventEntity>();
+    /// <summary>Gets public product demonstration requests.</summary>
+    public DbSet<DemoRequestEntity> DemoRequests => Set<DemoRequestEntity>();
     protected override void ConfigureConventions(ModelConfigurationBuilder cb)
     {
         cb.Properties<decimal>().HavePrecision(18, 2);

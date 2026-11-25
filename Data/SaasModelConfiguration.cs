@@ -187,5 +187,26 @@ internal static class SaasModelConfiguration
             e.HasOne<UserAccountEntity>().WithMany().HasForeignKey(x => x.ActorAccountId).OnDelete(DeleteBehavior.NoAction);
             e.HasIndex(x => new { x.TenantId, x.OccurredAtUtc }).HasDatabaseName("IX_TenantAuditEvents_Tenant_Occurred");
         });
+
+        mb.Entity<DemoRequestEntity>(e =>
+        {
+            e.ToTable("DemoRequests", t => t.HasCheckConstraint("CK_DemoRequests_RequiredText",
+                "LEN(LTRIM(RTRIM([Name]))) > 0 AND LEN(LTRIM(RTRIM([Organization]))) > 0 AND LEN(LTRIM(RTRIM([Email]))) > 0 AND [Status] IN (0,1,2,3,4)"));
+            e.HasKey(x => x.DemoRequestId);
+            e.Property(x => x.DemoRequestId).ValueGeneratedNever();
+            e.Property(x => x.Name).HasMaxLength(120).IsRequired();
+            e.Property(x => x.Organization).HasMaxLength(160).IsRequired();
+            e.Property(x => x.Email).HasMaxLength(254).IsRequired();
+            e.Property(x => x.Phone).HasMaxLength(32);
+            e.Property(x => x.BuildingCountRange).HasMaxLength(32);
+            e.Property(x => x.Message).HasMaxLength(1000);
+            e.Property(x => x.Status).HasConversion<byte>();
+            e.Property(x => x.SubmittedAtUtc).HasColumnType("datetime2(3)");
+            e.Property(x => x.PrivacyConsentAtUtc).HasColumnType("datetime2(3)");
+            e.Property(x => x.UpdatedAtUtc).HasColumnType("datetime2(3)");
+            e.Property(x => x.RowVersion).IsRowVersion();
+            e.HasIndex(x => new { x.Status, x.SubmittedAtUtc }).HasDatabaseName("IX_DemoRequests_Status_Submitted");
+            e.HasIndex(x => x.Email).HasDatabaseName("IX_DemoRequests_Email");
+        });
     }
 }
