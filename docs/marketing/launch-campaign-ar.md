@@ -12,6 +12,19 @@
 
 طلب عرض توضيحي: https://building-management.runasp.net/DemoRequest
 
+## روابط الحملة مع تمييز المصدر
+
+استخدم رابط القناة المناسب بدل الرابط العام حتى يظهر مصدر الطلب داخل سجل طلب العرض في لوحة إدارة المنصة:
+
+| القناة | رابط طلب العرض |
+|---|---|
+| Facebook | https://building-management.runasp.net/DemoRequest?utm_source=facebook&utm_medium=social&utm_campaign=november_2026_launch |
+| LinkedIn | https://building-management.runasp.net/DemoRequest?utm_source=linkedin&utm_medium=social&utm_campaign=november_2026_launch |
+| WhatsApp | https://building-management.runasp.net/DemoRequest?utm_source=whatsapp&utm_medium=messaging&utm_campaign=november_2026_launch |
+| Google / بحث عضوي | https://building-management.runasp.net/DemoRequest?utm_source=google&utm_medium=organic_search&utm_campaign=november_2026_launch |
+
+**طريقة القياس:** عند فتح أحد الروابط، تنتقل وسوم UTM المخفية مع نموذج الطلب، ثم تُضاف إلى حقل الرسالة في سجل الطلب بصيغة Campaign attribution: source=... | medium=... | campaign=.... لا تُضاف ملفات تعريف ارتباط أو أكواد تتبع خارجية، ولا توجد حاجة إلى Migration. إذا لم يُرسل الزائر الطلب، فلن يُنشأ سجل عميل محتمل.
+
 ## المنشور 1 — ملاك العمارات واتحادات الشاغلين
 
 **العنوان:** هل متابعة العمارة بقت أصعب من إدارتها؟
