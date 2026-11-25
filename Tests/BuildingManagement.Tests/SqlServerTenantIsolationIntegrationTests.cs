@@ -29,6 +29,7 @@ namespace BuildingManagement.SqlServerIntegration;
 
 /// <summary>SQL Server-only tenant ownership and cross-context concurrency checks.</summary>
 [Trait("Category", "SqlServerIntegration")]
+[Collection(SqlServerIntegrationCollection.Name)]
 public sealed class SqlServerTenantIsolationIntegrationTests
 {
     private sealed class SqlServerContextFactory : IDbContextFactory<AppDbContext>

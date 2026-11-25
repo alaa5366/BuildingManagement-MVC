@@ -16,6 +16,7 @@ namespace BuildingManagement.SqlServerIntegration;
 /// migration-updated test database; otherwise xUnit reports these tests as skipped.
 /// </summary>
 [Trait("Category", "SqlServerIntegration")]
+[Collection(SqlServerIntegrationCollection.Name)]
 public sealed class SqlServerBackupRestoreIntegrationTests
 {
     private sealed class SqlServerContextFactory : IDbContextFactory<AppDbContext>
