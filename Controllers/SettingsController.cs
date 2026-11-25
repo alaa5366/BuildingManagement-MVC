@@ -23,6 +23,7 @@ public class SettingsController : Controller
 {
     private readonly SettingsService _settings;
     private readonly BuildingsService _buildings;
+    private readonly TwoFactorService _twoFactor;
     private readonly ILogger<SettingsController> _logger;
 
     /// <summary>
@@ -31,10 +32,12 @@ public class SettingsController : Controller
     public SettingsController(
         SettingsService settings,
         BuildingsService buildings,
+        TwoFactorService twoFactor,
         ILogger<SettingsController> logger)
     {
         _settings = settings;
         _buildings = buildings;
+        _twoFactor = twoFactor;
         _logger = logger;
     }
 
@@ -207,8 +210,12 @@ public class SettingsController : Controller
                 string.Equals(item.CultureCode, settings.Language, StringComparison.OrdinalIgnoreCase)))
                 settings.Language = LanguageAdministrationService.GetDefaultCulture();
             ViewBag.IsResident = CurrentRole == "resident";
-            ViewBag.CanManageTwoFactor = (User.IsInRole("admin") || User.IsInRole("building-admin") || User.IsInRole("superadmin"))
-                && !User.HasClaim("impersonated", "true");
+            ViewBag.CanManageTwoFactor = !User.HasClaim("impersonated", "true")
+                && (CurrentRole is "admin" or "building-admin" or "superadmin")
+                && await _twoFactor.CanManageMfaSettingsAsync(CurrentUserId, HttpContext.RequestAborted);
+            ViewBag.CanDisableTwoFactor = !User.HasClaim("impersonated", "true")
+                && (CurrentRole is "admin" or "building-admin")
+                && await _twoFactor.CanDisableOptionalMfaAsync(CurrentUserId, HttpContext.RequestAborted);
             return View(settings);
         }
         catch (Exception ex)

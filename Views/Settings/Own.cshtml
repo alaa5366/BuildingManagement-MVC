@@ -6,7 +6,7 @@
     var enabledLanguages = ViewBag.EnabledLanguages as IReadOnlyList<BuildingManagementMvc.Services.LanguageOptionRow>
         ?? Array.Empty<BuildingManagementMvc.Services.LanguageOptionRow>();
     var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "";
-    var canDisableTwoFactor = (User.IsInRole("admin") || User.IsInRole("building-admin")) && !User.IsInRole("superadmin");
+    var canDisableTwoFactor = ViewBag.CanDisableTwoFactor as bool? ?? false;
     var roleLabel = role switch
     {
         "superadmin" => Loc.T("Super_Admin"),

@@ -820,7 +820,8 @@ public class AccountController : Controller
         result.TenantId = tenantContext.TenantId;
 
         var mfaEnabledForAccount = await _twoFactor.IsEnabledAsync(result.Uid!);
-        if (AdministratorMfaPolicy.RequiresMfa(result.Role) || mfaEnabledForAccount)
+        if (AdministratorMfaPolicy.RequiresMfa(result.Role) ||
+            ((result.Role is "admin" or "building-admin") && mfaEnabledForAccount))
         {
             if (!result.UsesTargetIdentity || !Guid.TryParse(result.Uid, out _))
             {
@@ -1133,13 +1134,15 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DisableTwoFactor(TwoFactorVerifyVm vm)
     {
-        var access = EnsureAdministratorTwoFactorAccess();
-        if (access != null) return access;
-        if (User.IsInRole("superadmin") || (!User.IsInRole("admin") && !User.IsInRole("building-admin")))
+        // The cookie stores only the selected sign-in role; active database assignments are authoritative.
+        if (User.Identity?.IsAuthenticated != true || User.HasClaim("impersonated", "true") ||
+            (!User.IsInRole("admin") && !User.IsInRole("building-admin")))
             return Forbid();
 
         var uid = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrWhiteSpace(uid) || string.IsNullOrWhiteSpace(vm.Code))
+        if (string.IsNullOrWhiteSpace(uid) || !await _twoFactor.CanDisableOptionalMfaAsync(uid, HttpContext.RequestAborted))
+            return Forbid();
+        if (string.IsNullOrWhiteSpace(vm.Code))
         {
             TempData["Error"] = Loc.T("Mfa_Invalid_Code_Try_Again");
             return RedirectToAction("Own", "Settings");

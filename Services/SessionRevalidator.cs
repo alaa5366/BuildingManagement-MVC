@@ -397,7 +397,8 @@ public class SessionRevalidator
 
             var hasSuperAdminAssignment = await db.UserRoleAssignments.AsNoTracking()
                 .AnyAsync(assignment => assignment.AccountId == accountId
-                    && assignment.RoleKey == "superadmin" && assignment.RevokedAtUtc == null);
+                    && (assignment.RoleKey == "superadmin" || assignment.RoleKey == "tenantbilling")
+                    && assignment.RevokedAtUtc == null);
             if (hasSuperAdminAssignment) return new Result(false, null);
 
             var activeResidentRole = await (

@@ -74,6 +74,48 @@ public sealed class TwoFactorService
         return await VerifyAndConsumeTargetAsync(accountId, code, cancellationToken);
     }
 
+    /// <summary>Checks whether the account has an active administrator role eligible to manage MFA settings.</summary>
+    public async Task<bool> CanManageMfaSettingsAsync(string uid, CancellationToken cancellationToken = default)
+    {
+        if (!Guid.TryParse(uid, out var accountId)) return false;
+        await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+        var now = DateTime.UtcNow;
+        return await (
+            from account in db.UserAccounts.AsNoTracking()
+            join person in db.Persons.AsNoTracking() on account.PersonId equals person.PersonId
+            join assignment in db.UserRoleAssignments.AsNoTracking() on account.AccountId equals assignment.AccountId
+            join role in db.RoleDefinitions.AsNoTracking() on assignment.RoleKey equals role.RoleKey
+            where account.AccountId == accountId && account.AccountStatus == 1 && !person.IsArchived
+                && (assignment.RoleKey == "admin" || assignment.RoleKey == "building-admin" || assignment.RoleKey == "superadmin")
+                && role.IsActive && assignment.RevokedAtUtc == null && assignment.ValidFromUtc <= now
+                && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
+            select assignment.RoleAssignmentId).AnyAsync(cancellationToken);
+    }
+    /// <summary>Checks persisted active role assignments for optional-MFA disable eligibility.</summary>
+    public async Task<bool> CanDisableOptionalMfaAsync(string uid, CancellationToken cancellationToken = default)
+    {
+        if (!Guid.TryParse(uid, out var accountId)) return false;
+        await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+        var now = DateTime.UtcNow;
+        var eligibleAdministrator = await (
+            from account in db.UserAccounts.AsNoTracking()
+            join person in db.Persons.AsNoTracking() on account.PersonId equals person.PersonId
+            join assignment in db.UserRoleAssignments.AsNoTracking() on account.AccountId equals assignment.AccountId
+            join role in db.RoleDefinitions.AsNoTracking() on assignment.RoleKey equals role.RoleKey
+            where account.AccountId == accountId && account.AccountStatus == 1 && !person.IsArchived
+                && (assignment.RoleKey == "admin" || assignment.RoleKey == "building-admin")
+                && role.IsActive && assignment.RevokedAtUtc == null && assignment.ValidFromUtc <= now
+                && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
+            select account.AccountId).AnyAsync(cancellationToken);
+        if (!eligibleAdministrator) return false;
+        return !await (
+            from assignment in db.UserRoleAssignments.AsNoTracking()
+            join role in db.RoleDefinitions.AsNoTracking() on assignment.RoleKey equals role.RoleKey
+            where assignment.AccountId == accountId && (assignment.RoleKey == "superadmin" || assignment.RoleKey == "tenantbilling")
+                && role.IsActive && assignment.RevokedAtUtc == null && assignment.ValidFromUtc <= now
+                && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
+            select assignment.RoleAssignmentId).AnyAsync(cancellationToken);
+    }
     /// <summary>Disables optional MFA after atomically validating and consuming a current TOTP or recovery code.</summary>
     /// <param name="uid">The administrator account identifier.</param>
     /// <param name="code">A current authenticator or unused recovery code.</param>
@@ -105,7 +147,7 @@ public sealed class TwoFactorService
         var hasActiveSuperAdmin = await (
             from assignment in db.UserRoleAssignments
             join role in db.RoleDefinitions on assignment.RoleKey equals role.RoleKey
-            where assignment.AccountId == accountId && assignment.RoleKey == "superadmin"
+            where assignment.AccountId == accountId && (assignment.RoleKey == "superadmin" || assignment.RoleKey == "tenantbilling")
                 && role.IsActive && assignment.RevokedAtUtc == null && assignment.ValidFromUtc <= now
                 && (assignment.ValidToUtc == null || assignment.ValidToUtc > now)
             select assignment.RoleAssignmentId).AnyAsync(cancellationToken);

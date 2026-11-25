@@ -60,12 +60,6 @@ public sealed class SessionRevalidatorRoleRoutingTests
                 ValidFromUtc = DateTime.UtcNow.AddMinutes(-1),
                 GrantedAtUtc = DateTime.UtcNow.AddMinutes(-1)
             });
-            db.UserTwoFactorSettings.Add(new UserTwoFactorSettingEntity
-            {
-                AccountId = accountId, IsEnabled = true,
-                SecretCiphertext = new byte[] { 1, 2, 3 }, KeyVersion = "aes-gcm-v1",
-                EnrolledAtUtc = DateTime.UtcNow.AddDays(-1)
-            });
             await db.SaveChangesAsync();
         }
 
@@ -118,6 +112,12 @@ public sealed class SessionRevalidatorRoleRoutingTests
             db.RoleDefinitions.AddRange(
                 new RoleDefinitionEntity { RoleKey = "resident", DisplayName = "Resident", IsActive = true },
                 new RoleDefinitionEntity { RoleKey = "admin", DisplayName = "Administrator", IsActive = true });
+            db.UserTwoFactorSettings.Add(new UserTwoFactorSettingEntity
+            {
+                AccountId = accountId, IsEnabled = true,
+                SecretCiphertext = new byte[] { 1, 2, 3 }, KeyVersion = "aes-gcm-v1",
+                EnrolledAtUtc = now.AddDays(-1)
+            });
             db.UserRoleAssignments.AddRange(
                 new UserRoleAssignmentEntity
                 {
