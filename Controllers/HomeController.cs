@@ -3,24 +3,26 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace BuildingManagementMvc.Controllers;
 // ============================================================
-//  HomeController	الصفحة الرئيسية (Redirect → LoginChoice)
+//  HomeController	الصفحة الرئيسية العامة
 // ============================================================
 /// <summary>
-/// Public landing endpoints: home redirect, privacy page and the error page.
+/// Public landing endpoints: marketing home, privacy page and error pages.
 /// </summary>
 public class HomeController : Controller
 {
     /// <summary>
-    /// Shows the main page of the home screen.
+    /// Shows the public BuildingManagement marketing page.
     /// </summary>
+    [Microsoft.AspNetCore.Authorization.AllowAnonymous]
     public IActionResult Index()
     {
-        return RedirectToAction("LoginChoice", "Account");
+        return View();
     }
 
     /// <summary>
     /// Shows the privacy page.
     /// </summary>
+    [Microsoft.AspNetCore.Authorization.AllowAnonymous]
     public IActionResult Privacy()
     {
         return View();
