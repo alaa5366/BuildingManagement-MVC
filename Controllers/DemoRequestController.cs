@@ -69,6 +69,9 @@ public sealed class DemoRequestController : Controller
         model.Phone = string.IsNullOrWhiteSpace(model.Phone) ? null : model.Phone.Trim();
         model.BuildingCountRange = string.IsNullOrWhiteSpace(model.BuildingCountRange) ? null : model.BuildingCountRange.Trim();
         model.Message = string.IsNullOrWhiteSpace(model.Message) ? null : model.Message.Trim();
+        model.UtmSource = NormalizeTrackingValue(model.UtmSource);
+        model.UtmMedium = NormalizeTrackingValue(model.UtmMedium);
+        model.UtmCampaign = NormalizeTrackingValue(model.UtmCampaign);
 
         // Campaign tags are captured in the existing request message field to avoid
         // a database migration or third-party tracking scripts. Only safe URL tokens
