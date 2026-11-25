@@ -1,0 +1,190 @@
+@{
+    ViewData["Title"] = "Residential Building Management";
+}
+
+<div class="marketing-page">
+    <header class="marketing-nav">
+        <a class="marketing-brand" href="#top" aria-label="BuildingManagement home">
+            <span class="brand-mark"><i class="bi bi-buildings-fill"></i></span>
+            <span>Building<span class="brand-accent">Management</span></span>
+        </a>
+        <nav class="marketing-links" aria-label="Main navigation">
+            <a href="#features">Features</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#pricing">Plans</a>
+            <a href="#faq">FAQ</a>
+        </nav>
+        <a class="marketing-nav-cta" asp-controller="Account" asp-action="UnifiedLogin">Sign in <i class="bi bi-arrow-up-right"></i></a>
+    </header>
+
+    <main id="top">
+        <section class="marketing-hero">
+            <div class="hero-copy">
+                <span class="eyebrow"><span class="eyebrow-dot"></span> A clearer way to manage residential buildings</span>
+                <h1>Bring every part of your building <span>together.</span></h1>
+                <p class="hero-lead">One organized workspace for property managers, building owners and residents — from apartment records and building finances to maintenance and communication.</p>
+                <div class="hero-actions">
+                    <a class="btn-marketing-primary" asp-controller="Account" asp-action="UnifiedLogin">Access your workspace <i class="bi bi-arrow-right"></i></a>
+                    <a class="btn-marketing-secondary" href="#features">Explore the platform</a>
+                </div>
+                <div class="hero-trust">
+                    <span><i class="bi bi-check-circle-fill"></i> Building-focused workflows</span>
+                    <span><i class="bi bi-check-circle-fill"></i> Role-based access</span>
+                    <span><i class="bi bi-check-circle-fill"></i> Multi-language application</span>
+                </div>
+            </div>
+            <div class="hero-visual" aria-label="Illustration of a building management workspace">
+                <div class="visual-orbit orbit-one"></div>
+                <div class="visual-orbit orbit-two"></div>
+                <div class="workspace-card">
+                    <div class="workspace-top">
+                        <div><span class="workspace-kicker">BUILDING WORKSPACE</span><strong>Everything in one place</strong></div>
+                        <span class="workspace-status"><i class="bi bi-circle-fill"></i> Organized</span>
+                    </div>
+                    <div class="workspace-building">
+                        <div class="building-icon"><i class="bi bi-buildings-fill"></i></div>
+                        <div><strong>Residential building</strong><span>People · Apartments · Services</span></div>
+                        <i class="bi bi-three-dots"></i>
+                    </div>
+                    <div class="workspace-grid">
+                        <div class="workspace-tile"><span class="tile-icon tile-green"><i class="bi bi-house-door"></i></span><strong>Apartments</strong><small>Resident records</small></div>
+                        <div class="workspace-tile"><span class="tile-icon tile-gold"><i class="bi bi-wallet2"></i></span><strong>Finance</strong><small>Income & expenses</small></div>
+                        <div class="workspace-tile"><span class="tile-icon tile-blue"><i class="bi bi-tools"></i></span><strong>Maintenance</strong><small>Requests & follow-up</small></div>
+                        <div class="workspace-tile"><span class="tile-icon tile-purple"><i class="bi bi-chat-square-text"></i></span><strong>Communication</strong><small>Updates & notices</small></div>
+                    </div>
+                    <div class="workspace-footer"><i class="bi bi-shield-check"></i><span>Access is organized around user roles and building context.</span></div>
+                </div>
+                <div class="floating-chip chip-top"><i class="bi bi-people-fill"></i> Residents & managers</div>
+                <div class="floating-chip chip-bottom"><i class="bi bi-graph-up-arrow"></i> Clearer operations</div>
+            </div>
+        </section>
+
+        <section class="marketing-proof" aria-label="Platform highlights">
+            <div><strong>One workspace</strong><span>for building operations</span></div>
+            <div><strong>Role-based</strong><span>accounts and permissions</span></div>
+            <div><strong>Connected</strong><span>administration and finance</span></div>
+            <div><strong>Multilingual</strong><span>application experience</span></div>
+        </section>
+
+        <section class="marketing-section" id="features">
+            <div class="section-heading">
+                <span class="eyebrow">THE PLATFORM</span>
+                <h2>Less scattered work.<br /><span>More control over the details.</span></h2>
+                <p>Bring day-to-day building administration into a single, structured system.</p>
+            </div>
+            <div class="feature-grid">
+                <article class="feature-card"><span class="feature-icon icon-green"><i class="bi bi-buildings"></i></span><h3>Buildings & apartments</h3><p>Organize building information, apartment records, residents and their access in one place.</p></article>
+                <article class="feature-card"><span class="feature-icon icon-gold"><i class="bi bi-cash-stack"></i></span><h3>Financial management</h3><p>Manage wallets, income, expenses, categories and financial reports with clearer records.</p></article>
+                <article class="feature-card"><span class="feature-icon icon-blue"><i class="bi bi-wrench-adjustable"></i></span><h3>Maintenance & services</h3><p>Keep maintenance requests, polls and building service activity organized for the right people.</p></article>
+                <article class="feature-card"><span class="feature-icon icon-purple"><i class="bi bi-megaphone"></i></span><h3>Resident communication</h3><p>Keep residents informed with notifications and the communication tools enabled for your workspace.</p></article>
+                <article class="feature-card"><span class="feature-icon icon-teal"><i class="bi bi-camera-video"></i></span><h3>Building equipment</h3><p>Bring supported camera and recording-device information into the building administration workflow.</p></article>
+                <article class="feature-card"><span class="feature-icon icon-slate"><i class="bi bi-shield-lock"></i></span><h3>Accounts & accountability</h3><p>Use role-aware access, activity records and administrative tools to support accountable operations.</p></article>
+            </div>
+            <p class="feature-note"><i class="bi bi-info-circle"></i> Feature access can depend on the workspace configuration and subscription plan.</p>
+        </section>
+
+        <section class="workflow-section" id="how-it-works">
+            <div class="workflow-inner">
+                <div class="section-heading section-heading-light">
+                    <span class="eyebrow">A PRACTICAL WORKFLOW</span>
+                    <h2>From building setup<br /><span>to everyday operations.</span></h2>
+                    <p>Give each person a workspace that matches their responsibilities.</p>
+                </div>
+                <div class="workflow-steps">
+                    <div class="workflow-step"><span>01</span><div><h3>Set up the workspace</h3><p>Organize the building and its apartments under the appropriate customer workspace.</p></div></div>
+                    <div class="workflow-step"><span>02</span><div><h3>Connect the right people</h3><p>Provide accounts and assign the relevant building or apartment context.</p></div></div>
+                    <div class="workflow-step"><span>03</span><div><h3>Manage daily activity</h3><p>Use the available finance, maintenance, communication and reporting tools.</p></div></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="marketing-section pricing-section" id="pricing">
+            <div class="section-heading">
+                <span class="eyebrow">PLANS & SUBSCRIPTIONS</span>
+                <h2>A plan that fits <span>your portfolio.</span></h2>
+                <p>Subscription plans are configured for the customer workspace. Ask the platform team about current availability, limits and pricing.</p>
+            </div>
+            <div class="pricing-card">
+                <div class="pricing-copy"><span class="pricing-label">FLEXIBLE SAAS PLANS</span><h3>Choose based on your buildings and needs.</h3><p>Plan details can cover building and user limits, subscription duration and enabled features. The available terms are confirmed when your workspace is provisioned.</p></div>
+                <div class="pricing-action"><span><i class="bi bi-calendar-check"></i> Monthly and longer billing cycles</span><span><i class="bi bi-sliders"></i> Configured subscription options</span><a class="btn-marketing-primary" asp-controller="Account" asp-action="UnifiedLogin">Continue to the platform <i class="bi bi-arrow-right"></i></a></div>
+            </div>
+        </section>
+
+        <section class="faq-section" id="faq">
+            <div class="section-heading">
+                <span class="eyebrow">QUESTIONS & ANSWERS</span>
+                <h2>Good to <span>know.</span></h2>
+            </div>
+            <div class="faq-list">
+                <details><summary>Who is BuildingManagement for?</summary><p>It is designed for property managers, building owners and residents who need organized building-related workflows.</p></details>
+                <details><summary>Can one person have more than one role?</summary><p>The application supports role-based contexts. A person may have more than one role, with access scoped to the relevant building or apartment.</p></details>
+                <details><summary>Can I manage more than one building?</summary><p>Multi-building customer workspaces are supported. The buildings and limits available to an account depend on its workspace assignment and subscription.</p></details>
+                <details><summary>Are all features included in every plan?</summary><p>Not necessarily. Feature availability and limits can depend on the subscription plan and workspace configuration.</p></details>
+                <details><summary>How do I get an account?</summary><p>Accounts are provisioned for the relevant workspace. If you are an existing user, sign in with your supplied credentials. For a new workspace, contact the platform administrator.</p></details>
+                <details><summary>Which languages are supported?</summary><p>The application currently includes Arabic, English, French and German language resources.</p></details>
+            </div>
+        </section>
+
+        <section class="final-cta">
+            <div><span class="eyebrow">BUILDING MANAGEMENT, CONNECTED</span><h2>Make building operations<br />easier to follow.</h2><p>Sign in to your workspace and manage the work that keeps your building running.</p></div>
+            <a class="btn-marketing-light" asp-controller="Account" asp-action="UnifiedLogin">Sign in to BuildingManagement <i class="bi bi-arrow-up-right"></i></a>
+        </section>
+    </main>
+
+    <footer class="marketing-footer">
+        <a class="marketing-brand" href="#top"><span class="brand-mark"><i class="bi bi-buildings-fill"></i></span><span>Building<span class="brand-accent">Management</span></span></a>
+        <span>Residential building operations, organized.</span>
+        <a asp-controller="Home" asp-action="Privacy">Privacy</a>
+    </footer>
+</div>
+
+@section Styles {
+<style>
+    .marketing-page{--m-green:#12433c;--m-deep:#0d302a;--m-gold:#d9b34a;--m-ink:#182b28;--m-muted:#667571;--m-paper:#f7f8f5;color:var(--m-ink);background:#fff;font-family:inherit;margin:-24px;min-height:100vh}
+    .marketing-page *{box-sizing:border-box}
+    .marketing-nav{height:78px;max-width:1240px;margin:auto;padding:0 28px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+    .marketing-brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--m-green);font-weight:800;font-size:19px;white-space:nowrap}
+    .brand-mark{width:38px;height:38px;border-radius:12px;background:var(--m-green);color:var(--m-gold);display:grid;place-items:center;font-size:19px}
+    .brand-accent{color:#b48a28}
+    .marketing-links{display:flex;align-items:center;gap:28px}
+    .marketing-links a,.marketing-footer>a:last-child{color:#52615d;text-decoration:none;font-size:13px;font-weight:600}
+    .marketing-links a:hover,.marketing-footer>a:last-child:hover{color:var(--m-green)}
+    .marketing-nav-cta{padding:11px 17px;border-radius:10px;background:var(--m-green);color:#fff;text-decoration:none;font-weight:700;font-size:13px}
+    .marketing-nav-cta:hover,.btn-marketing-primary:hover{background:#0b3029;color:#fff;transform:translateY(-1px)}
+    .marketing-hero{max-width:1240px;margin:auto;padding:78px 28px 84px;display:grid;grid-template-columns:1.02fr .98fr;align-items:center;gap:52px}
+    .eyebrow{display:inline-flex;align-items:center;gap:9px;color:#9b7622;font-size:11px;font-weight:800;letter-spacing:1.5px}
+    .eyebrow-dot{width:7px;height:7px;border-radius:50%;background:var(--m-gold)}
+    .hero-copy h1{font-size:clamp(40px,5.2vw,65px);line-height:1.08;letter-spacing:-2px;font-weight:800;color:var(--m-deep);margin:22px 0}
+    .hero-copy h1 span,.section-heading h2 span{color:#b38a2c}
+    .hero-lead{max-width:570px;color:#61716c;font-size:17px;line-height:1.85}
+    .hero-actions{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin:30px 0 24px}
+    .btn-marketing-primary,.btn-marketing-secondary,.btn-marketing-light{display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:14px 19px;border-radius:10px;text-decoration:none;font-weight:750;font-size:13px;transition:.2s}
+    .btn-marketing-primary{background:var(--m-green);color:#fff}
+    .btn-marketing-secondary{border:1px solid #dce4df;color:var(--m-green);background:#fff}
+    .btn-marketing-secondary:hover{border-color:var(--m-green);background:#f5f8f5}
+    .hero-trust{display:flex;gap:17px;flex-wrap:wrap;color:#687872;font-size:11px}
+    .hero-trust i{color:#2c8a64;margin-right:5px}
+    .hero-visual{min-height:430px;position:relative;display:grid;place-items:center;background:radial-gradient(ellipse at center,#e8efe9 0%,#f5f7f3 58%,#fff 74%)}
+    .visual-orbit{position:absolute;border:1px solid rgba(18,67,60,.12);border-radius:50%;width:390px;height:390px}
+    .orbit-two{width:470px;height:470px;border-style:dashed;opacity:.6}
+    .workspace-card{position:relative;z-index:1;width:min(100%,420px);background:#fff;border:1px solid #e4eae5;border-radius:19px;padding:23px;box-shadow:0 25px 70px rgba(20,55,43,.13)}
+    .workspace-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:21px;gap:12px}
+    .workspace-top>div{display:grid;gap:5px}.workspace-kicker{font-size:9px;letter-spacing:1.2px;color:#8a9690;font-weight:800}.workspace-top strong{font-size:17px;color:var(--m-deep)}
+    .workspace-status{font-size:10px;color:#2c8a64;background:#edf7f0;padding:7px 9px;border-radius:20px;white-space:nowrap}.workspace-status i{font-size:7px;margin-right:4px}
+    .workspace-building{display:flex;align-items:center;gap:12px;background:#f6f8f5;border:1px solid #edf0ec;padding:13px;border-radius:12px}.building-icon{width:42px;height:42px;border-radius:11px;background:var(--m-green);color:var(--m-gold);display:grid;place-items:center;font-size:20px}.workspace-building>div:nth-child(2){display:grid;gap:3px;flex:1}.workspace-building strong{font-size:12px}.workspace-building span{font-size:10px;color:#7b8982}.workspace-building>.bi{color:#88948e}
+    .workspace-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:13px 0}.workspace-tile{border:1px solid #edf0ec;border-radius:11px;padding:13px;display:grid;gap:6px}.workspace-tile strong{font-size:11px}.workspace-tile small{font-size:9px;color:#87928c}.tile-icon{width:31px;height:31px;border-radius:9px;display:grid;place-items:center;font-size:15px}.tile-green{background:#e8f3eb;color:#27764f}.tile-gold{background:#fbf2dc;color:#a77d22}.tile-blue{background:#e8f1f8;color:#3c7098}.tile-purple{background:#f0ebf7;color:#8062a2}
+    .workspace-footer{display:flex;gap:8px;align-items:center;border-top:1px solid #edf0ec;padding-top:14px;color:#718079;font-size:10px}.workspace-footer i{color:#2b8964;font-size:14px}
+    .floating-chip{position:absolute;z-index:2;background:#fff;border:1px solid #e8ede8;border-radius:30px;padding:11px 15px;box-shadow:0 9px 30px rgba(20,55,43,.1);font-size:11px;font-weight:700;color:#42554c}.floating-chip i{color:#b38a2c;margin-right:6px}.chip-top{top:52px;right:0}.chip-bottom{bottom:46px;left:-5px}
+    .marketing-proof{background:var(--m-green);color:#fff;display:grid;grid-template-columns:repeat(4,1fr);padding:25px max(28px,calc((100% - 1184px)/2));gap:20px}.marketing-proof div{display:grid;gap:4px;border-right:1px solid rgba(255,255,255,.14);padding-left:20px}.marketing-proof div:last-child{border:0}.marketing-proof strong{font-size:15px}.marketing-proof span{font-size:11px;color:rgba(255,255,255,.65)}
+    .marketing-section,.faq-section{max-width:1184px;margin:auto;padding:100px 28px}.section-heading{text-align:center;max-width:700px;margin:0 auto 44px}.section-heading h2{font-size:clamp(31px,4vw,45px);line-height:1.2;letter-spacing:-1.2px;font-weight:800;color:var(--m-deep);margin:15px 0}.section-heading p{color:#718079;line-height:1.8;font-size:14px}
+    .feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}.feature-card{border:1px solid #e9eeea;border-radius:15px;padding:25px;background:#fff;transition:.2s}.feature-card:hover{transform:translateY(-4px);box-shadow:0 15px 35px rgba(18,67,60,.08);border-color:#d5e1d8}.feature-icon{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:21px;margin-bottom:19px}.icon-green{background:#e8f3eb;color:#27764f}.icon-gold{background:#fbf2dc;color:#a77d22}.icon-blue{background:#e8f1f8;color:#3c7098}.icon-purple{background:#f0ebf7;color:#8062a2}.icon-teal{background:#e5f3f1;color:#287c75}.icon-slate{background:#edf0f2;color:#586c79}.feature-card h3{font-size:16px;font-weight:800;color:var(--m-deep);margin-bottom:9px}.feature-card p{font-size:12px;line-height:1.85;color:#718079;margin:0}.feature-note{margin:22px 0 0;text-align:center;color:#8a9690;font-size:11px}.feature-note i{margin-right:5px}
+    .workflow-section{background:var(--m-deep);color:#fff;padding:82px 28px}.workflow-inner{max-width:1184px;margin:auto;display:grid;grid-template-columns:.85fr 1.15fr;gap:70px;align-items:center}.section-heading-light{text-align:left;margin:0}.section-heading-light h2{color:#fff}.section-heading-light h2 span{color:var(--m-gold)}.section-heading-light p{color:rgba(255,255,255,.63)}.section-heading-light .eyebrow{color:var(--m-gold)}
+    .workflow-steps{display:grid;gap:0}.workflow-step{display:flex;gap:20px;padding:22px 0;border-bottom:1px solid rgba(255,255,255,.13)}.workflow-step:last-child{border:0}.workflow-step>span{font-size:13px;color:var(--m-gold);font-weight:800;padding-top:3px}.workflow-step h3{font-size:16px;color:#fff;font-weight:750;margin:0 0 6px}.workflow-step p{font-size:12px;color:rgba(255,255,255,.62);line-height:1.8;margin:0}
+    .pricing-section{padding-bottom:90px}.pricing-card{max-width:900px;margin:auto;border:1px solid #e5ebe6;border-radius:18px;padding:35px;display:grid;grid-template-columns:1.2fr .8fr;gap:35px;box-shadow:0 14px 45px rgba(18,67,60,.06)}.pricing-label{font-size:10px;letter-spacing:1.3px;color:#a17b28;font-weight:800}.pricing-copy h3{font-size:23px;color:var(--m-deep);font-weight:800;margin:13px 0}.pricing-copy p{font-size:13px;line-height:1.9;color:#718079;margin:0}.pricing-action{display:grid;align-content:center;gap:15px}.pricing-action>span{font-size:11px;color:#596b62}.pricing-action>span i{color:#2b8964;margin-right:7px}.pricing-action .btn-marketing-primary{margin-top:6px}
+    .faq-section{padding-top:70px;padding-bottom:100px}.faq-list{max-width:850px;margin:auto}.faq-list details{border-bottom:1px solid #e7ece8;padding:19px 3px}.faq-list summary{cursor:pointer;font-size:14px;font-weight:750;color:var(--m-deep);list-style:none;display:flex;justify-content:space-between;gap:18px}.faq-list summary:after{content:'+';font-size:19px;color:#a17b28}.faq-list details[open] summary:after{content:'−'}.faq-list details p{font-size:12px;color:#718079;line-height:1.8;margin:12px 0 0;max-width:760px}
+    .final-cta{background:linear-gradient(120deg,#12433c,#1b5a48);padding:55px max(28px,calc((100% - 1128px)/2));display:flex;align-items:center;justify-content:space-between;gap:30px;color:#fff}.final-cta .eyebrow{color:var(--m-gold)}.final-cta h2{font-size:clamp(28px,3.5vw,39px);line-height:1.2;font-weight:800;margin:13px 0}.final-cta p{font-size:12px;color:rgba(255,255,255,.7);margin:0}.btn-marketing-light{background:#fff;color:var(--m-green);white-space:nowrap}.btn-marketing-light:hover{background:#f4e8c8;color:var(--m-green);transform:translateY(-2px)}
+    .marketing-footer{max-width:1240px;margin:auto;padding:25px 28px;display:flex;align-items:center;justify-content:space-between;gap:20px}.marketing-footer>span{font-size:11px;color:#85918b}
+    @@media(max-width:900px){.marketing-hero{grid-template-columns:1fr;gap:25px;padding-top:55px}.hero-copy{max-width:700px}.hero-visual{min-height:450px}.feature-grid{grid-template-columns:repeat(2,1fr)}.workflow-inner{grid-template-columns:1fr;gap:30px}.marketing-proof{grid-template-columns:repeat(2,1fr)}.marketing-proof div:nth-child(2){border:0}}
+    @@media(max-width:640px){.marketing-page{margin:-16px}.marketing-nav{height:auto;min-height:70px;padding:13px 17px;flex-wrap:wrap}.marketing-brand{font-size:16px}.brand-mark{width:34px;height:34px}.marketing-links{order:3;width:100%;justify-content:space-between;gap:9px;overflow:auto;padding:6px 0}.marketing-links a{font-size:11px;white-space:nowrap}.marketing-nav-cta{font-size:11px;padding:9px 12px}.marketing-hero{padding:45px 20px 55px}.hero-copy h1{font-size:42px;letter-spacing:-1.5px}.hero-lead{font-size:14px}.hero-trust{display:grid;gap:8px}.hero-visual{min-height:390px}.workspace-card{padding:17px}.visual-orbit{width:300px;height:300px}.orbit-two{width:350px;height:350px}.floating-chip{font-size:9px;padding:9px 11px}.chip-top{right:-4px;top:26px}.chip-bottom{left:-4px;bottom:25px}.marketing-proof{padding:22px 20px;gap:16px}.marketing-proof div{padding-left:10px}.marketing-proof strong{font-size:12px}.marketing-proof span{font-size:9px}.marketing-section,.faq-section{padding:70px 20px}.section-heading h2{font-size:32px}.feature-grid{grid-template-columns:1fr}.feature-card{padding:21px}.workflow-section{padding:65px 20px}.pricing-card{grid-template-columns:1fr;padding:23px;gap:20px}.final-cta{padding:45px 22px;display:grid}.btn-marketing-light{white-space:normal}.marketing-footer{padding:22px 18px;flex-wrap:wrap}.marketing-footer>span{order:3;width:100%}}
+</style>
+}
