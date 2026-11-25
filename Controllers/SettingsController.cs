@@ -207,7 +207,7 @@ public class SettingsController : Controller
                 string.Equals(item.CultureCode, settings.Language, StringComparison.OrdinalIgnoreCase)))
                 settings.Language = LanguageAdministrationService.GetDefaultCulture();
             ViewBag.IsResident = CurrentRole == "resident";
-            ViewBag.CanManageTwoFactor = (CurrentRole is "admin" or "superadmin")
+            ViewBag.CanManageTwoFactor = (User.IsInRole("admin") || User.IsInRole("building-admin") || User.IsInRole("superadmin"))
                 && !User.HasClaim("impersonated", "true");
             return View(settings);
         }
