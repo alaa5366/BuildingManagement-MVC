@@ -171,3 +171,9 @@
 [dir="rtl"] .product-tour-step > span { align-self: flex-start; }
 @media (max-width: 900px) { .product-tour-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .product-tour-grid { grid-template-columns: 1fr; } .product-tour-footer { align-items: stretch; flex-direction: column; } }
+
+/* Embedded product walkthrough */
+.product-demo-video-section { padding-top: 3rem; padding-bottom: 3.5rem; }
+.product-demo-video-frame { width: min(100%, 1100px); margin: 1.75rem auto 0; overflow: hidden; border: 1px solid rgba(18,67,60,.16); border-radius: 20px; background: #071d19; box-shadow: 0 20px 55px rgba(15,42,36,.16); }
+.product-demo-video-frame video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #071d19; }
+.product-demo-video-note { width: min(100%, 1100px); margin: 1rem auto 0; color: #65736f; font-size: .92rem; line-height: 1.8; text-align: center; }

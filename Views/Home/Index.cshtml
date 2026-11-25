@@ -115,6 +115,21 @@
             </div>
         </section>
 
+        <section class="marketing-section product-demo-video-section" id="video-tour" aria-labelledby="product-video-title">
+            <div class="section-heading">
+                <span class="eyebrow">@(isArabic ? "شاهد جولة النظام" : "WATCH THE PRODUCT TOUR")</span>
+                <h2 id="product-video-title">@(isArabic ? "جولة مصوّرة داخل المنصة" : "A visual tour of the platform")</h2>
+                <p>@(isArabic ? "فيديو قصير من النسخة المحلية الفعلية يمر على المميزات والباقات ودليل الكاميرات وطلب التجربة." : "A short recording from the running local application, covering features, plans, the camera guide and the free-trial request.")</p>
+            </div>
+            <div class="product-demo-video-frame">
+                <video controls playsinline preload="metadata" poster="/videos/product-tour-ar-poster.jpg" aria-label="@(isArabic ? "جولة مصورة باللغة العربية داخل نظام إدارة المباني" : "Arabic visual walkthrough of the BuildingManagement platform")">
+                    <source src="/videos/product-tour-ar.mp4" type="video/mp4" />
+                    @(isArabic ? "متصفحك لا يدعم تشغيل الفيديو." : "Your browser does not support HTML video.")
+                </video>
+            </div>
+            <p class="product-demo-video-note">@(isArabic ? "الفيديو باللغة العربية مع عناوين توضيحية على الشاشة وبدون تعليق صوتي. عرض الكاميرات المباشر يتطلب جهاز DVR/NVR ومصدر بث متوافقًا وإعداد MediaMTX؛ الفيديو يشرح الميزة ولا يدّعي وجود بث كاميرا متصل." : "Arabic on-screen captions; no voice-over. Live CCTV requires a compatible DVR/NVR stream and MediaMTX configuration; this tour explains the feature and does not imply a camera is connected.")</p>
+        </section>
+
         <section class="workflow-section" id="how-it-works">
             <div class="workflow-inner">
                 <div class="section-heading">
