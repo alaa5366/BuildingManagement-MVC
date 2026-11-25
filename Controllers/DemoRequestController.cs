@@ -55,7 +55,11 @@ public sealed class DemoRequestController : Controller
             return RedirectToAction(nameof(Thanks));
 
         model.Name = (model.Name ?? "").Trim();
-        model.Organization = (model.Organization ?? "").Trim();
+        model.Organization = string.IsNullOrWhiteSpace(model.Organization)
+            ? (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar"
+                ? "فرد / غير محدد"
+                : "Individual / not specified")
+            : model.Organization.Trim();
         model.Email = (model.Email ?? "").Trim().ToLowerInvariant();
         model.Phone = string.IsNullOrWhiteSpace(model.Phone) ? null : model.Phone.Trim();
         model.BuildingCountRange = string.IsNullOrWhiteSpace(model.BuildingCountRange) ? null : model.BuildingCountRange.Trim();

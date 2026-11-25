@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.ComponentModel.DataAnnotations;
 using BuildingManagementMvc.Controllers;
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Models;
@@ -58,6 +59,16 @@ public sealed class DemoRequestSecurityTests
         Assert.IsType<ViewResult>(result);
         Assert.False(controller.ModelState.IsValid);
         Assert.Contains(nameof(model.BuildingCountRange), controller.ModelState.Keys);
+    }
+
+    [Fact]
+    public void Organization_is_optional_for_individual_demo_requesters()
+    {
+        var property = typeof(DemoRequestCreateVm).GetProperty(nameof(DemoRequestCreateVm.Organization));
+
+        Assert.NotNull(property);
+        Assert.Null(Attribute.GetCustomAttribute(property!, typeof(RequiredAttribute)));
+        Assert.NotNull(Attribute.GetCustomAttribute(property!, typeof(StringLengthAttribute)));
     }
 
     [Fact]

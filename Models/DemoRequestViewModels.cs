@@ -9,7 +9,7 @@ public sealed class DemoRequestCreateVm
     [Required, StringLength(120, MinimumLength = 2)]
     public string Name { get; set; } = "";
 
-    [Required, StringLength(160, MinimumLength = 2)]
+    [StringLength(160, MinimumLength = 2)]
     public string Organization { get; set; } = "";
 
     [Required, EmailAddress, StringLength(254)]
