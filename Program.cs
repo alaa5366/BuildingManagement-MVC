@@ -223,6 +223,7 @@ builder.Services.AddHostedService<TenantSubscriptionLifecycleService>();
     builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
     builder.Services.AddScoped<IdentityAccountAuthenticationService>();
     builder.Services.AddScoped<TenantProvisioningService>();
+    builder.Services.AddScoped<TenantSubscriptionAdministrationService>();
     builder.Services.AddScoped<TenantBillingService>();
     builder.Services.AddScoped<TenantMembershipManagementService>();
 builder.Services.AddScoped<TenantFeatureEntitlementService>();

@@ -18,6 +18,12 @@ public sealed class TenantProvisioningRequest
     public Guid OwnerAccountId { get; set; }
     /// <summary>Gets or sets the active subscription plan selected for the trial.</summary>
     public Guid PlanId { get; set; }
+    /// <summary>Gets or sets whether the tenant receives a free trial.</summary>
+    public bool StartTrial { get; set; } = false;
+    /// <summary>Gets or sets the requested trial duration in days.</summary>
+    public int TrialDays { get; set; } = 14;
+    /// <summary>Gets or sets an optional UTC calendar expiry date for the trial.</summary>
+    public DateTime? TrialEndDateUtc { get; set; }
     /// <summary>Gets or sets the explicitly reviewed existing buildings to assign to this tenant.</summary>
     public List<string> BuildingIds { get; set; } = new();
     /// <summary>Gets or sets the request correlation identifier.</summary>
@@ -28,7 +34,7 @@ public sealed class TenantProvisioningRequest
 public sealed record TenantProvisioningResult(bool Success, Guid? TenantId, Guid? SubscriptionId, Guid? LicenseId, string? Error);
 
 /// <summary>
-/// Atomically provisions a tenant, owner membership, 14-day trial subscription, license and optional explicitly selected buildings.
+/// Atomically provisions a tenant, owner membership, optional trial subscription, license and optional explicitly selected buildings.
 /// Only a current platform SuperAdmin may perform this operation.
 /// </summary>
 public sealed class TenantProvisioningService
@@ -72,6 +78,7 @@ public sealed class TenantProvisioningService
         if (!TenantKeyPattern.IsMatch(tenantKey) || name.Length is < 2 or > 160 ||
             request.OwnerAccountId == Guid.Empty || request.PlanId == Guid.Empty ||
             buildingIds.Length != request.BuildingIds.Count ||
+            (request.StartTrial && !request.TrialEndDateUtc.HasValue && (request.TrialDays < 0 || request.TrialDays > 90)) ||
             buildingIds.Any(value => value.Length > 64) ||
             correlationId.Length > 128)
             return new TenantProvisioningResult(false, null, null, null, "InvalidRequest");
@@ -180,7 +187,12 @@ public sealed class TenantProvisioningService
             var tenantId = Guid.NewGuid();
             var subscriptionId = Guid.NewGuid();
             var licenseId = Guid.NewGuid();
-            var trialEndsAt = now.AddDays(_trialDays);
+            DateTime? trialEndsAt = null;
+            if (request.StartTrial) {
+                trialEndsAt = request.TrialEndDateUtc.HasValue ? new DateTime(request.TrialEndDateUtc.Value.Year, request.TrialEndDateUtc.Value.Month, request.TrialEndDateUtc.Value.Day, 23, 59, 59, DateTimeKind.Utc) : now.AddDays(request.TrialDays > 0 ? request.TrialDays : _trialDays);
+                if (trialEndsAt <= now || trialEndsAt > now.AddDays(366)) return new TenantProvisioningResult(false, null, null, null, "InvalidTrialEndDate");
+            }
+            var initialPeriodEnd = trialEndsAt ?? now.AddMinutes(1);
 
             db.Tenants.Add(new TenantEntity
             {
@@ -244,14 +256,14 @@ public sealed class TenantProvisioningService
                 SubscriptionId = subscriptionId,
                 TenantId = tenantId,
                 PlanId = plan.PlanId,
-                BillingCycle = SubscriptionBillingCycle.Trial,
-                Status = SubscriptionStatus.Trial,
+                BillingCycle = request.StartTrial ? SubscriptionBillingCycle.Trial : SubscriptionBillingCycle.Monthly,
+                Status = request.StartTrial ? SubscriptionStatus.Trial : SubscriptionStatus.PastDue,
                 PriceAmount = 0m,
                 CurrencyCode = plan.CurrencyCode,
                 StartedAtUtc = now,
                 CurrentPeriodStartUtc = now,
-                CurrentPeriodEndUtc = trialEndsAt,
-                TrialStartedAtUtc = now,
+                CurrentPeriodEndUtc = initialPeriodEnd,
+                TrialStartedAtUtc = request.StartTrial ? now : null,
                 TrialEndsAtUtc = trialEndsAt,
                 CreatedAtUtc = now
             });
@@ -262,10 +274,10 @@ public sealed class TenantProvisioningService
                 TenantId = tenantId,
                 SubscriptionId = subscriptionId,
                 LicenseCode = Convert.ToHexString(RandomNumberGenerator.GetBytes(24)),
-                Status = LicenseStatus.Active,
+                Status = request.StartTrial ? LicenseStatus.Active : LicenseStatus.Expired,
                 IssuedAtUtc = now,
                 ValidFromUtc = now,
-                ValidUntilUtc = trialEndsAt
+                ValidUntilUtc = initialPeriodEnd
             });
 
             foreach (var building in buildings)
@@ -281,7 +293,7 @@ public sealed class TenantProvisioningService
             db.TenantAuditEvents.Add(CreateAuditEvent(
                 tenantId, actorAccountId, now, "Tenant.OwnerMembershipCreated", "Account", request.OwnerAccountId.ToString("D"), correlationId));
             db.TenantAuditEvents.Add(CreateAuditEvent(
-                tenantId, actorAccountId, now, "Subscription.TrialStarted", "Subscription", subscriptionId.ToString("D"), correlationId));
+                tenantId, actorAccountId, now, request.StartTrial ? "Subscription.TrialStarted" : "Subscription.CreatedWithoutTrial", "Subscription", subscriptionId.ToString("D"), correlationId));
             db.TenantAuditEvents.Add(CreateAuditEvent(
                 tenantId, actorAccountId, now, "License.Issued", "License", licenseId.ToString("D"), correlationId));
 

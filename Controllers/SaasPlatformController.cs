@@ -19,6 +19,7 @@ public sealed class SaasPlatformController : Controller
     private readonly TenantBillingService _billing;
     private readonly TenantMembershipManagementService _memberships;
     private readonly TenantPlatformStatusService _tenantStatus;
+    private readonly TenantSubscriptionAdministrationService _subscriptionAdministration;
     private readonly IAuditLogger _audit;
     private readonly ILogger<SaasPlatformController> _logger;
 
@@ -29,6 +30,7 @@ public sealed class SaasPlatformController : Controller
         TenantBillingService billing,
         TenantMembershipManagementService memberships,
         TenantPlatformStatusService tenantStatus,
+        TenantSubscriptionAdministrationService subscriptionAdministration,
         IAuditLogger audit,
         ILogger<SaasPlatformController> logger)
     {
@@ -37,6 +39,7 @@ public sealed class SaasPlatformController : Controller
         _billing = billing;
         _memberships = memberships;
         _tenantStatus = tenantStatus;
+        _subscriptionAdministration = subscriptionAdministration;
         _audit = audit;
         _logger = logger;
     }
@@ -299,6 +302,9 @@ public sealed class SaasPlatformController : Controller
             Name = model.Name,
             OwnerAccountId = model.OwnerAccountId!.Value,
             PlanId = model.PlanId!.Value,
+            StartTrial = model.StartTrial,
+            TrialDays = model.TrialDays,
+            TrialEndDateUtc = model.TrialEndDateUtc,
             BuildingIds = model.BuildingIds,
             CorrelationId = HttpContext.TraceIdentifier
         }, cancellationToken);
@@ -311,7 +317,8 @@ public sealed class SaasPlatformController : Controller
         }
 
         _logger.LogInformation("Platform actor {ActorId} provisioned tenant {TenantId}", actorId, result.TenantId);
-        TempData["Success"] = $"Tenant {model.TenantKey.ToUpperInvariant()} created with a 14-day trial.";
+        TempData["Success"] = model.StartTrial ? "Tenant created with the selected free trial." : "Tenant created without a trial. Payment approval is required before access is activated.";
+
         return RedirectToAction(nameof(Details), new { id = result.TenantId.Value });
     }
 
@@ -384,6 +391,29 @@ public sealed class SaasPlatformController : Controller
             Subscriptions = subscriptions,
             AuditEvents = auditEvents
         });
+    }
+
+    /// <summary>Extends one or more tenant subscriptions and synchronizes their server-side licenses.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ExtendSubscriptions(List<Guid> tenantIds, int days, string? reason, Guid? returnTenantId, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(CurrentActorId, out var actorId)) return Forbid();
+        var result = await _subscriptionAdministration.ExtendAsync(
+            actorId, tenantIds, days, reason, HttpContext.TraceIdentifier, cancellationToken);
+        TempData[result.Success ? "Success" : "Error"] = result.Success
+            ? $"Subscription term extended for {result.ExtendedCount} tenant(s) by {days} day(s)."
+            : result.Error switch
+            {
+                "PlatformSuperAdminRequired" => "Only a platform SuperAdmin can extend subscription terms.",
+                "TenantUnavailable" => "One or more selected tenants are unavailable.",
+                "SubscriptionUnavailable" => "One or more tenants do not have an extendable subscription.",
+                "LicenseRevoked" => "A revoked license cannot be reactivated by extending a subscription.",
+                "InvalidRequest" => "Select 1-100 tenants, choose 1-3650 days, and provide a reason of 10-500 characters.",
+                "ConcurrencyConflict" => "A subscription changed concurrently. Reload and retry after reviewing it.",
+                _ => "The subscription extension could not be saved."
+            };
+        return returnTenantId.HasValue ? RedirectToAction(nameof(Details), new { id = returnTenantId.Value }) : RedirectToAction(nameof(Index));
     }
 
     /// <summary>Suspends or reactivates a tenant without deleting customer data or memberships.</summary>
@@ -594,6 +624,7 @@ public sealed class SaasPlatformController : Controller
         "BuildingNotFound" => "One or more selected buildings no longer exist.",
         "BuildingAlreadyAssigned" => "One or more selected buildings are already assigned to another tenant.",
         "InvalidRequest" => "The submitted tenant details are invalid.",
+        "InvalidTrialEndDate" => "Choose a future trial end date no more than one year away.",
         _ => "Tenant provisioning failed because of a data conflict. Review the selected records and try again."
     };
 }

@@ -51,6 +51,14 @@ public sealed class SaasTenantProvisionVm
     /// <summary>Gets or sets the selected subscription plan identifier.</summary>
     [Required]
     public Guid? PlanId { get; set; }
+    /// <summary>Gets or sets whether the new tenant receives a free trial.</summary>
+    public bool StartTrial { get; set; } = false;
+    /// <summary>Gets or sets the trial duration when no explicit end date is supplied.</summary>
+    [Range(1, 90)]
+    public int TrialDays { get; set; } = 14;
+    /// <summary>Gets or sets an optional UTC calendar date on which the trial expires.</summary>
+    [DataType(DataType.Date)]
+    public DateTime? TrialEndDateUtc { get; set; }
     /// <summary>Gets or sets the explicitly selected unassigned building identifiers.</summary>
     public List<string> BuildingIds { get; set; } = new();
     /// <summary>Gets or sets active plan options populated by the server.</summary>

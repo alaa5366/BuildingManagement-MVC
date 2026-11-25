@@ -317,3 +317,12 @@ Feature visibility note: the shared sidebar now loads the tenant's enabled featu
 - Apartment detail AJAX uses the same feature set to avoid querying financial ledger or presence data when those modules are not licensed. Invoice, WhatsApp welcome message, QR, resident detail/management, and wallet shortcuts are shown only when their respective entitlements are enabled.
 - The resident dashboard avoids wallet, polls, notifications, and maintenance reads when the matching feature is disabled, and hides the corresponding sections. Its all-module quick-action strip is shown only when every linked feature is included.
 - These dashboard checks complement endpoint authorization; they do not replace action-level [PlanFeature] checks. Legacy unassigned buildings and platform SuperAdmin behavior follow the documented entitlement resolver rules.
+
+### Subscription trial and term administration (2026-11-25)
+
+- Tenant provisioning now defaults to **no free trial**. A platform SuperAdmin may explicitly enable a trial and choose 1-90 days or a specific future UTC calendar end date (up to one year ahead).
+- Provisioning without a trial creates a payment-required subscription state and an inactive license. It does not silently grant tenant access; the existing manual-payment approval workflow remains the activation path.
+- The platform tenant portfolio supports a bulk extension for up to 100 active tenants, and each tenant detail page supports a single-tenant extension. Extensions accept 1-3650 days and require an operator reason (10-500 characters).
+- Extension dates are appended to a future subscription end date, or start from the current UTC time for an already-ended term. Existing in-progress period start dates and license validity starts are preserved so an extension does not interrupt current access.
+- The operation updates subscription and license terms in one serializable transaction and writes one tenant-scoped Subscription.TermExtended audit event per tenant. It does not create, approve, alter or delete payment records. Revoked licenses are never reactivated by this operation.
+- No database schema change is required; existing subscription, license and audit columns are reused. No database migration or production database update is needed for this milestone.

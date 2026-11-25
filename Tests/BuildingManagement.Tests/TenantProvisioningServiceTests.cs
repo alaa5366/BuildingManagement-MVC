@@ -185,6 +185,7 @@ public sealed class TenantProvisioningServiceTests
             Name = "Mapped Building Tenant",
             OwnerAccountId = seed.OwnerId,
             PlanId = seed.PlanId,
+            StartTrial = true,
             BuildingIds = new List<string> { "building-a" }
         });
 
@@ -220,6 +221,7 @@ public sealed class TenantProvisioningServiceTests
             Name = "Acme Property Management",
             OwnerAccountId = seed.OwnerId,
             PlanId = seed.PlanId,
+            StartTrial = true,
             BuildingIds = new List<string> { "building-a", "building-b" },
             CorrelationId = "provision-test-001"
         });
@@ -315,6 +317,7 @@ public sealed class TenantProvisioningServiceTests
             Name = "New Tenant",
             OwnerAccountId = seed.OwnerId,
             PlanId = seed.PlanId,
+            StartTrial = true,
             BuildingIds = new List<string> { "building-a" }
         });
 
@@ -344,6 +347,7 @@ public sealed class TenantProvisioningServiceTests
             Name = "Limited Tenant",
             OwnerAccountId = seed.OwnerId,
             PlanId = seed.PlanId,
+            StartTrial = true,
             BuildingIds = new List<string> { "building-a", "building-b" }
         });
 
@@ -352,5 +356,147 @@ public sealed class TenantProvisioningServiceTests
         await using var verify = factory.CreateDbContext();
         Assert.Empty(await verify.Tenants.ToListAsync());
         Assert.All(await verify.Buildings.ToListAsync(), building => Assert.Null(building.TenantId));
+    }
+
+    [Fact]
+    public async Task Provisioning_without_trial_creates_payment_required_subscription_and_inactive_license()
+    {
+        var factory = new Factory();
+        var seed = await SeedAsync(factory);
+        var result = await CreateService(factory).ProvisionAsync(seed.ActorId, new TenantProvisioningRequest
+        {
+            TenantKey = "NO-TRIAL",
+            Name = "No Trial Tenant",
+            OwnerAccountId = seed.OwnerId,
+            PlanId = seed.PlanId,
+            StartTrial = false
+        });
+
+        Assert.True(result.Success);
+        await using var db = factory.CreateDbContext();
+        var subscription = await db.Subscriptions.SingleAsync(item => item.TenantId == result.TenantId);
+        Assert.Equal(SubscriptionStatus.PastDue, subscription.Status);
+        Assert.Equal(SubscriptionBillingCycle.Monthly, subscription.BillingCycle);
+        Assert.Null(subscription.TrialStartedAtUtc);
+        Assert.Null(subscription.TrialEndsAtUtc);
+        var license = await db.Licenses.SingleAsync(item => item.TenantId == result.TenantId);
+        Assert.Equal(LicenseStatus.Expired, license.Status);
+        Assert.Contains(await db.TenantAuditEvents.ToListAsync(), item => item.EventType == "Subscription.CreatedWithoutTrial");
+        Assert.DoesNotContain(await db.TenantAuditEvents.ToListAsync(), item => item.EventType == "Subscription.TrialStarted");
+    }
+
+    [Fact]
+    public async Task Provisioning_uses_explicit_trial_end_date_and_rejects_expired_trial_date()
+    {
+        var factory = new Factory();
+        var seed = await SeedAsync(factory);
+        var trialEnd = DateTime.UtcNow.Date.AddDays(21);
+        var result = await CreateService(factory).ProvisionAsync(seed.ActorId, new TenantProvisioningRequest
+        {
+            TenantKey = "CUSTOM-TRIAL",
+            Name = "Custom Trial Tenant",
+            OwnerAccountId = seed.OwnerId,
+            PlanId = seed.PlanId,
+            StartTrial = true,
+            TrialEndDateUtc = trialEnd
+        });
+
+        Assert.True(result.Success);
+        await using (var db = factory.CreateDbContext())
+        {
+            var subscription = await db.Subscriptions.SingleAsync(item => item.TenantId == result.TenantId);
+            Assert.Equal(SubscriptionStatus.Trial, subscription.Status);
+            Assert.Equal(23, subscription.TrialEndsAtUtc!.Value.Hour);
+            Assert.Equal(trialEnd.Date, subscription.TrialEndsAtUtc.Value.Date);
+        }
+
+        var invalid = await CreateService(factory).ProvisionAsync(seed.ActorId, new TenantProvisioningRequest
+        {
+            TenantKey = "INVALID-TRIAL",
+            Name = "Invalid Trial Tenant",
+            OwnerAccountId = seed.OwnerId,
+            PlanId = seed.PlanId,
+            StartTrial = true,
+            TrialEndDateUtc = DateTime.UtcNow.Date.AddDays(-1)
+        });
+        Assert.False(invalid.Success);
+        Assert.Equal("InvalidTrialEndDate", invalid.Error);
+    }
+
+    [Fact]
+    public async Task Platform_can_extend_multiple_subscription_terms_and_audit_each_tenant()
+    {
+        var factory = new Factory();
+        var seed = await SeedAsync(factory);
+        var provisioning = CreateService(factory);
+        var first = await provisioning.ProvisionAsync(seed.ActorId, new TenantProvisioningRequest
+        {
+            TenantKey = "EXTEND-A", Name = "Extend A", OwnerAccountId = seed.OwnerId,
+            PlanId = seed.PlanId, StartTrial = true
+        });
+        var second = await provisioning.ProvisionAsync(seed.ActorId, new TenantProvisioningRequest
+        {
+            TenantKey = "EXTEND-B", Name = "Extend B", OwnerAccountId = seed.OwnerId,
+            PlanId = seed.PlanId, StartTrial = true
+        });
+        Assert.True(first.Success);
+        Assert.True(second.Success);
+
+        var service = new TenantSubscriptionAdministrationService(factory);
+        var result = await service.ExtendAsync(seed.ActorId,
+            new[] { first.TenantId!.Value, second.TenantId!.Value }, 30,
+            "Approved customer service extension", "bulk-extension-test");
+
+        Assert.True(result.Success);
+        Assert.Equal(2, result.ExtendedCount);
+        await using var db = factory.CreateDbContext();
+        var subscriptions = await db.Subscriptions.Where(item =>
+            item.TenantId == first.TenantId || item.TenantId == second.TenantId).ToListAsync();
+        Assert.Equal(2, subscriptions.Count);
+        Assert.All(subscriptions, item => Assert.Equal(SubscriptionStatus.Trial, item.Status));
+        var licenses = await db.Licenses.Where(item =>
+            item.TenantId == first.TenantId || item.TenantId == second.TenantId).ToListAsync();
+        Assert.Equal(2, licenses.Count);
+        Assert.All(licenses, item => Assert.Equal(LicenseStatus.Active, item.Status));
+        Assert.All(licenses, item => Assert.True(item.ValidFromUtc <= DateTime.UtcNow));
+        Assert.All(licenses, item => Assert.Equal(subscriptions.Single(subscription => subscription.SubscriptionId == item.SubscriptionId).CurrentPeriodStartUtc, item.ValidFromUtc));
+        Assert.Equal(2, await db.TenantAuditEvents.CountAsync(item => item.EventType == "Subscription.TermExtended"));
+    }
+
+    [Fact]
+    public async Task Subscription_extension_does_not_reactivate_a_revoked_license()
+    {
+        var factory = new Factory();
+        var seed = await SeedAsync(factory);
+        var provisioned = await CreateService(factory).ProvisionAsync(seed.ActorId, new TenantProvisioningRequest
+        {
+            TenantKey = "REVOKED-LICENSE",
+            Name = "Revoked License Tenant",
+            OwnerAccountId = seed.OwnerId,
+            PlanId = seed.PlanId,
+            StartTrial = true
+        });
+        Assert.True(provisioned.Success);
+
+        await using (var db = factory.CreateDbContext())
+        {
+            var license = await db.Licenses.SingleAsync(item => item.TenantId == provisioned.TenantId);
+            license.Status = LicenseStatus.Revoked;
+            license.RevokedAtUtc = DateTime.UtcNow;
+            license.RevocationReason = "Security revocation";
+            await db.SaveChangesAsync();
+        }
+
+        var service = new TenantSubscriptionAdministrationService(factory);
+        var result = await service.ExtendAsync(seed.ActorId, new[] { provisioned.TenantId!.Value },
+            30, "Approved support extension");
+        Assert.False(result.Success);
+        Assert.Equal("LicenseRevoked", result.Error);
+
+        await using var verify = factory.CreateDbContext();
+        Assert.Equal(SubscriptionStatus.Trial,
+            (await verify.Subscriptions.SingleAsync(item => item.TenantId == provisioned.TenantId)).Status);
+        Assert.Equal(LicenseStatus.Revoked,
+            (await verify.Licenses.SingleAsync(item => item.TenantId == provisioned.TenantId)).Status);
     }
 }
