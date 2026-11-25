@@ -4,6 +4,7 @@
     var language = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.UICulture?.TwoLetterISOLanguageName ?? "ar";
     var ar = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
     ViewData["Title"] = ar ? "طلب عرض توضيحي" : "Request a demo";
+    ViewData["CanonicalPath"] = "/DemoRequest";
     ViewData["MetaDescription"] = ar
         ? "اطلب عرضًا توضيحيًا لمنصة إدارة المباني. شارك بيانات التواصل الأساسية ليتواصل معك مسؤول المنصة."
         : "Request a walkthrough of the BuildingManagement platform. Share a few details and a platform administrator will follow up.";

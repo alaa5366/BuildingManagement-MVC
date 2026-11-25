@@ -3,6 +3,7 @@
     var uiLanguage = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.UICulture?.TwoLetterISOLanguageName ?? "ar";
     var isArabic = string.Equals(uiLanguage, "ar", StringComparison.OrdinalIgnoreCase);
     ViewData["Title"] = isArabic ? "إدارة المباني باحترافية | BuildingManagement" : "Building Management Software | BuildingManagement";
+    ViewData["CanonicalPath"] = "/";
     ViewData["MetaDescription"] = isArabic
         ? "نظّم إدارة المباني والشقق والتحصيل والمصروفات والصيانة والتواصل مع السكان في مساحة عمل واحدة، مع صلاحيات واضحة لكل دور."
         : "Manage buildings, apartments, collections, expenses, maintenance, and resident communication in one organized workspace with role-based access.";

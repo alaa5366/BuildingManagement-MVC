@@ -2,6 +2,8 @@
 @{
     var language = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.UICulture?.TwoLetterISOLanguageName ?? "en";
     var ar = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
+    ViewData["CanonicalPath"] = "/Home/Privacy";
+    ViewData["MetaDescription"] = "Learn how BuildingManagement handles account and demo-request information.";
     ViewData["Title"] = ar ? "الخصوصية وحماية البيانات" : "Privacy and data protection";
 }
 <div class="container py-5" style="max-width: 860px">
