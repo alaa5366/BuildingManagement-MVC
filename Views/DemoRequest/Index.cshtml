@@ -15,6 +15,11 @@
     <header class="marketing-nav">
         <a class="marketing-brand" asp-controller="Home" asp-action="Index"><span class="brand-mark"><i class="bi bi-buildings"></i></span><span>Building<span class="brand-accent">Management</span></span></a>
         <a class="btn btn-outline-primary marketing-login" asp-controller="Home" asp-action="Index">@(ar ? "العودة للرئيسية" : "Back to home")</a>
+        <span class="marketing-language-switch" aria-label="Choose language">
+            <a asp-controller="Language" asp-action="Set" asp-route-lang="ar" asp-route-returnUrl="/DemoRequest" lang="ar" hreflang="ar" aria-current="@(ar ? "true" : "false")">العربية</a>
+            <span aria-hidden="true">·</span>
+            <a asp-controller="Language" asp-action="Set" asp-route-lang="en" asp-route-returnUrl="/DemoRequest" lang="en" hreflang="en" aria-current="@(!ar ? "true" : "false")">English</a>
+        </span>
     </header>
     <main class="demo-shell">
         <div class="demo-intro">

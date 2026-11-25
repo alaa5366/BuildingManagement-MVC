@@ -21,6 +21,11 @@
             <a href="#how-it-works">@(isArabic ? "كيف يعمل" : "How it works")</a>
             <a href="#plans">@(isArabic ? "الاشتراكات" : "Plans")</a>
             <a href="#faq">@(isArabic ? "الأسئلة" : "FAQ")</a>
+            <span class="marketing-language-switch" aria-label="Choose language">
+                <a asp-controller="Language" asp-action="Set" asp-route-lang="ar" asp-route-returnUrl="/" lang="ar" hreflang="ar" aria-current="@(isArabic ? "true" : "false")">العربية</a>
+                <span aria-hidden="true">·</span>
+                <a asp-controller="Language" asp-action="Set" asp-route-lang="en" asp-route-returnUrl="/" lang="en" hreflang="en" aria-current="@(!isArabic ? "true" : "false")">English</a>
+            </span>
             <a class="btn btn-primary btn-sm" asp-controller="DemoRequest" asp-action="Index">@(isArabic ? "اطلب عرضًا" : "Request a demo")</a>
         </nav>
         <a class="btn btn-outline-primary marketing-login" asp-controller="Account" asp-action="UnifiedLogin">
