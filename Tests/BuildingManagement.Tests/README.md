@@ -11,7 +11,7 @@ Set `BM_SQLSERVER_TEST_CONNECTION` to the connection string for one of those dat
 PowerShell:
 
     $env:BM_SQLSERVER_TEST_CONNECTION = '<connection string for one approved local QA database>'
-    dotnet test .\Tests\BuildingManagement.SqlServerIntegration\BuildingManagement.SqlServerIntegration.csproj --configuration Release
+    dotnet test .\Tests\BuildingManagement.Tests\BuildingManagement.SqlServerIntegration.csproj --configuration Release
     Remove-Item Env:BM_SQLSERVER_TEST_CONNECTION
 
 The suite currently covers:

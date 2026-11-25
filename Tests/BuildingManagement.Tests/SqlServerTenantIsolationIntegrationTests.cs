@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Caching.Memory;
@@ -13,6 +14,8 @@ using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
@@ -762,10 +765,12 @@ public sealed class SqlServerTenantIsolationIntegrationTests
             var http = new DefaultHttpContext();
             http.Request.Method = "POST";
             http.RequestServices = new ServiceCollection()
+                .AddControllersWithViews().Services
                 .AddSingleton<IAuthenticationService>(authCapture)
                 .BuildServiceProvider();
             http.Features.Set<ISessionFeature>(new TestSessionFeature());
-            controller.ControllerContext = new ControllerContext { HttpContext = http };
+            controller.ControllerContext = new ControllerContext(
+                new ActionContext(http, new RouteData(), new ControllerActionDescriptor()));
 
             var action = await controller.Confirm(generated.Token);
             Assert.IsType<RedirectToActionResult>(action);
@@ -789,6 +794,8 @@ public sealed class SqlServerTenantIsolationIntegrationTests
             {
                 var assignment = await revoke.UserRoleAssignments.SingleAsync(item => item.RoleAssignmentId == assignmentId);
                 assignment.RevokedAtUtc = DateTime.UtcNow;
+                assignment.RevokedByAccountId = accountId;
+                assignment.RevocationReason = "SQL Server integration test revocation";
                 await revoke.SaveChangesAsync();
             }
             Assert.False((await revalidator.ValidateAsync(principal)).Valid);
@@ -796,6 +803,7 @@ public sealed class SqlServerTenantIsolationIntegrationTests
             var secondHttp = new DefaultHttpContext();
             secondHttp.Request.Method = "POST";
             secondHttp.RequestServices = new ServiceCollection()
+                .AddControllersWithViews().Services
                 .AddSingleton<IAuthenticationService>(new CapturingAuthenticationService())
                 .BuildServiceProvider();
             secondHttp.Features.Set<ISessionFeature>(new TestSessionFeature());
@@ -856,7 +864,7 @@ public sealed class SqlServerTenantIsolationIntegrationTests
         public Task CommitAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public void Remove(string key) => _values.Remove(key);
         public void Set(string key, byte[] value) => _values[key] = value;
-        public bool TryGetValue(string key, out byte[]? value) => _values.TryGetValue(key, out value);
+        public bool TryGetValue(string key, [NotNullWhen(true)] out byte[]? value) => _values.TryGetValue(key, out value);
     }
 
     private sealed class CapturingAuthenticationService : IAuthenticationService
