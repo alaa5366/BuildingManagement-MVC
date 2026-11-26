@@ -12,15 +12,19 @@ permissions:
 jobs:
   build-and-test:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Install .NET 8 SDK
+      - name: Install .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
       - name: Build application
         run: dotnet build BuildingManagementMVC.csproj --configuration Release
       - name: Run unit tests
         run: dotnet test Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj --configuration Release
+      - name: Run SQL Server integration tests
+        run: dotnet test Tests/BuildingManagement.Tests/BuildingManagement.SqlServerIntegration.csproj --configuration Release
+      - name: Run mobile application tests
+        run: dotnet test Tests/BuildingManagement.Mobile.Tests/BuildingManagement.Mobile.Tests.csproj --configuration Release
