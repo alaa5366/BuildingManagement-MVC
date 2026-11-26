@@ -75,6 +75,7 @@ public partial class HomePage : ContentPage
                 NotificationsTitle.Text = MobileLocalization.Get("platformOverview");
                 UnreadLabel.IsVisible = false;
                 MaintenanceTitle.IsVisible = false;
+                WalletPanel.IsVisible = false;
                 MaintenanceView.IsVisible = false;
                 var platformAccess = await MobileSessionStorage.GetAccessTokenAsync();
                 if (string.IsNullOrWhiteSpace(platformAccess)) return;
@@ -90,6 +91,7 @@ public partial class HomePage : ContentPage
             }
 
             SuperAdminPanel.IsVisible = false;
+            WalletPanel.IsVisible = true;
             ResidentRequestPanel.IsVisible = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
             NotificationsView.IsVisible = true;
             NotificationsTitle.Text = MobileLocalization.Get("notifications");
@@ -103,6 +105,28 @@ public partial class HomePage : ContentPage
                 _notifications.Clear();
                 foreach (var item in notificationsPage.Items) _notifications.Add(item);
                 UnreadLabel.Text = $"{MobileLocalization.Get("unread")}: {notificationsPage.UnreadCount}  •  {MobileLocalization.Get("total")}: {notificationsPage.TotalItems}";
+            }
+
+            currentAccess = await MobileSessionStorage.GetAccessTokenAsync();
+            if (string.IsNullOrWhiteSpace(currentAccess)) return;
+            try
+            {
+                if (string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase))
+                {
+                    var wallet = await _api.GetResidentWalletAsync(currentAccess);
+                    WalletSummaryLabel.Text = wallet is null ? MobileLocalization.Get("walletUnavailable") :
+                        $"{MobileLocalization.Get("balance")}: {wallet.Balance:N2}  •  {MobileLocalization.Get("pendingDeposits")}: {wallet.PendingDeposits.Count}  •  {MobileLocalization.Get("transactions")}: {wallet.Transactions.Count}";
+                }
+                else if (string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase))
+                {
+                    var wallet = await _api.GetAdminWalletAsync(currentAccess);
+                    WalletSummaryLabel.Text = wallet is null ? MobileLocalization.Get("walletUnavailable") :
+                        $"{wallet.Period}  •  {MobileLocalization.Get("totalWallet")}: {wallet.TotalWallet:N2}  •  {MobileLocalization.Get("collected")}: {wallet.Collected:N2}  •  {MobileLocalization.Get("expenses")}: {wallet.Expenses:N2}  •  {MobileLocalization.Get("pendingDeposits")}: {wallet.PendingDeposits}";
+                }
+            }
+            catch (HttpRequestException)
+            {
+                WalletSummaryLabel.Text = MobileLocalization.Get("walletUnavailable");
             }
 
             currentAccess = await MobileSessionStorage.GetAccessTokenAsync();

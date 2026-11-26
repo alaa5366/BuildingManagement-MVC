@@ -31,7 +31,10 @@ public static class MobileLocalization
                 ["unread"] = "غير مقروء", ["total"] = "الإجمالي", ["markRead"] = "تحديد كمقروء",
                 ["sessionExpired"] = "انتهت الجلسة. سجّل الدخول مرة أخرى.", ["connectionUnavailable"] = "تعذر الاتصال بالخادم.",
                 ["loadError"] = "تعذر تحميل البيانات. حاول مرة أخرى.", ["readError"] = "تعذر تحديث حالة الإشعار.",
-                ["logoutError"] = "تعذر إكمال تسجيل الخروج."
+                ["logoutError"] = "تعذر إكمال تسجيل الخروج.",
+                ["walletUnavailable"] = "بيانات المحفظة غير متاحة.", ["balance"] = "الرصيد",
+                ["pendingDeposits"] = "إيداعات معلقة", ["transactions"] = "المعاملات",
+                ["totalWallet"] = "إجمالي أرصدة المحافظ", ["collected"] = "المتحصلات", ["expenses"] = "المصروفات"
             },
             ["en"] = new Dictionary<string, string>
             {
@@ -53,7 +56,10 @@ public static class MobileLocalization
                 ["unread"] = "Unread", ["total"] = "Total", ["markRead"] = "Mark as read",
                 ["sessionExpired"] = "Your session expired. Please sign in again.", ["connectionUnavailable"] = "Unable to connect to the server.",
                 ["loadError"] = "Could not load data. Please try again.", ["readError"] = "Could not update the notification.",
-                ["logoutError"] = "Could not complete sign out."
+                ["logoutError"] = "Could not complete sign out.",
+                ["walletUnavailable"] = "Wallet information is unavailable.", ["balance"] = "Balance",
+                ["pendingDeposits"] = "Pending deposits", ["transactions"] = "Transactions",
+                ["totalWallet"] = "Total wallet", ["collected"] = "Collected", ["expenses"] = "Expenses"
             },
             ["fr"] = new Dictionary<string, string>
             {

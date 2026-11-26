@@ -167,6 +167,36 @@ public sealed class MobileApiClient(HttpClient http)
         return response.IsSuccessStatusCode;
     }
 
+    public async Task<MobileResidentWalletResponse?> GetResidentWalletAsync(string accessToken, CancellationToken ct = default)
+    {
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/wallet", accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/wallet", refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobileResidentWalletResponse>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileResidentWalletResponse>(cancellationToken: ct);
+    }
+
+    public async Task<MobileAdminWalletResponse?> GetAdminWalletAsync(string accessToken, CancellationToken ct = default)
+    {
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/wallet", accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/wallet", refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobileAdminWalletResponse>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileAdminWalletResponse>(cancellationToken: ct);
+    }
+
     public async Task LogoutAsync(string refreshToken, CancellationToken ct = default)
     {
         using var response = await http.PostAsJsonAsync("api/v1/mobile/auth/logout", new MobileLogoutRequest(refreshToken), ct);

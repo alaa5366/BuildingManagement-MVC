@@ -24,6 +24,7 @@ This directory contains the new mobile product and its independently hosted API.
 - Resident and building-admin notification inbox with paging, unread counts, and mark-as-read actions; each request revalidates the current tenant/role context and checks the existing permission evaluator.
 - Resident apartment-scoped maintenance requests plus building-wide notices; residents can submit requests, and building administrators can update status with a recorded audit trail. All operations validate the current context, subscription feature and maintenance.manage permission.
 - Permission-checked SuperAdmin platform overview with tenant and subscription counts.
+- Resident wallet balance, posted ledger transaction history and pending deposits; building administrators receive a permission-checked wallet summary. Mobile wallet endpoints are read-only and never trust a client-supplied apartment/building scope.
 - MAUI sign-in, multi-context selection, role-aware home page, notification inbox, API URL configuration, and secure token storage.
 - Arabic-first RTL layout; culture contract supports Arabic, English, French and German.
 
@@ -89,3 +90,4 @@ dotnet test ..\Tests\BuildingManagement.Mobile.Tests\BuildingManagement.Mobile.T
 - POST /api/v1/mobile/maintenance (resident request creation; apartment scope is token-derived)
 - PATCH /api/v1/mobile/maintenance/{id}/status (admin permission checked; posted-ledger protection)
 - `GET /api/v1/mobile/superadmin/overview` (Bearer JWT; current SuperAdmin identity and system permission checked)
+- `GET /api/v1/mobile/wallet` (Bearer JWT; resident apartment wallet or admin summary, wallet feature and permission checked)

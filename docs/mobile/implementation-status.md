@@ -22,6 +22,9 @@ Last updated: 2026-11-26
 - [x] Resident maintenance request submission with active-apartment/building validation
 - [x] Building-admin maintenance status updates with permission checks and immutable status history
 - [x] Permission-checked SuperAdmin platform overview for tenant and subscription totals
+- [x] Resident wallet balance, posted transaction history and pending deposits through the canonical ledger projection
+- [x] Building-admin wallet summary with current financial period totals and pending/resolved deposit counts
+- [x] Mobile wallet read endpoints enforce the wallet subscription feature and role-specific permissions; no financial writes are exposed
 - [x] SuperAdmin MFA verification timestamp included in access tokens and preserved during refresh rotation
 - [x] Arabic, English, French and German UI strings; RTL for Arabic
 - [x] Secure token storage using MAUI SecureStorage
@@ -34,7 +37,7 @@ Last updated: 2026-11-26
 ## Remaining before a customer-ready release
 
 1. Implement resident announcements and their read/acknowledgement flow.
-2. Add finance, wallet, invoice and payment-history read flows with server-side permission evaluation.
+2. Extend finance with invoice presentation, deposit submission/receipt upload and admin deposit review; the resident wallet and admin wallet summary read slices are now implemented.
 3. Add polls/voting with server-side eligibility, closing-time and duplicate-vote enforcement.
 4. Add broader building administrator operations and SuperAdmin tenant/subscription management beyond the protected overview.
 5. Add push notifications with FCM/APNs, device registration, opt-out and token rotation.
@@ -48,7 +51,7 @@ Last updated: 2026-11-26
 
 - Mobile solution restore succeeds.
 - Mobile solution build succeeds on Windows using SDK 10.0.404 and the installed Android SDK/JDK: 0 warnings, 0 errors.
-- Mobile tests: 7 passing after SuperAdmin MFA regression tests were added.
+- Mobile tests: 7 passing after wallet read-flow integration.
 - Existing MVC test suite (last run without rebuilding while Visual Studio held the shared MVC output): 929 passed, 9 skipped, 0 failed. The skipped cases require the approved SQL Server QA test connection.
 - Mobile test project has 5 passing tests: 3 token/context unit tests plus 2 SQL integration tests against the isolated local mobile-session database. Set `BM_MOBILE_SESSIONS_TEST_CONNECTION` to run the SQL integration tests.
 - API liveness/info/readiness endpoints return success locally; protected profile/notification endpoints return 401 without a bearer token.

@@ -41,6 +41,7 @@ builder.Services.AddScoped<MobileRequestAuthorizer>();
 builder.Services.AddScoped<TenantFeatureEntitlementService>();
 builder.Services.AddScoped<TargetNotificationsService>();
 builder.Services.AddScoped<TargetMaintenanceService>();
+builder.Services.AddScoped<TargetWalletReadService>();
 builder.Services.AddSingleton<IEncryptionService, AesEncryptionService>();
 builder.Services.AddSingleton<TwoFactorService>();
 builder.Services.AddSingleton(new MobileMfaChallengeStore(sessionsDb));
@@ -420,6 +421,42 @@ app.MapPatch("/api/v1/mobile/maintenance/{id}/status", async (
         return Results.Conflict(new { error = ex.Message });
     }
 }).RequireAuthorization();
+app.MapGet("/api/v1/mobile/wallet", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, TargetWalletReadService wallet,
+    CancellationToken ct) =>
+{
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "wallet", ct))
+        return Results.Forbid();
+
+    if (string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase))
+    {
+        var apartmentId = user.FindFirstValue("apartment_id");
+        if (string.IsNullOrWhiteSpace(apartmentId)) return Results.Forbid();
+        var snapshot = await wallet.GetApartmentAsync(buildingId, apartmentId, cancellationToken: ct);
+        return Results.Ok(new MobileResidentWalletResponse(snapshot.Balance,
+            snapshot.Transactions.Select(x => new MobileWalletTransactionDto(
+                x.Id, x.Type, x.Status, x.Amount, x.Note, x.CreatedAt)).ToArray(),
+            snapshot.PendingDeposits.Select(x => new MobileWalletPendingDepositDto(
+                x.Id, x.Number, x.Amount, x.Note, x.Status, x.CreatedAt)).ToArray()));
+    }
+
+    if (string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase))
+    {
+        if (!await access.CanAccessAsync(user, "wallet.read", ct)) return Results.Forbid();
+        var months = await wallet.GetFinancialPeriodKeysAsync(buildingId, ct);
+        var month = months.LastOrDefault() ?? DateTime.UtcNow.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        var snapshot = await wallet.GetAdminSnapshotAsync(buildingId, month, ct);
+        var totals = snapshot.Totals;
+        return Results.Ok(new MobileAdminWalletResponse(month, totals.TotalWallet,
+            totals.Collected, totals.Expenses, totals.Revenues, totals.OpenCount,
+            totals.ClosedCount, snapshot.Balances.Count));
+    }
+
+    return Results.Forbid();
+}).RequireAuthorization();
+
 app.Run();
 
 static MobileContextDto ToContext(AuthResult result, string? building = null, string? apartment = null) =>

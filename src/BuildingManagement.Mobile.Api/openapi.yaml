@@ -123,6 +123,15 @@ paths:
         "401": { description: Missing or invalid access token }
         "403": { description: Current role/context does not have the required permission }
         "404": { description: Notification not found in the selected context }
+  /api/v1/mobile/wallet:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Read the authenticated resident apartment wallet or building administrator wallet summary
+      description: Resident results are restricted to the apartment in the validated token. Administrator results require wallet.read. This endpoint is read-only and uses the canonical financial ledger.
+      responses:
+        "200": { description: Apartment balance and statement, or building wallet summary }
+        "401": { description: Missing or invalid access token }
+        "403": { description: Current role, context or wallet feature permission denied }
   /api/v1/mobile/maintenance:
     get:
       security: [{ bearerAuth: [] }]
