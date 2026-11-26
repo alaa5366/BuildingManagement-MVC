@@ -15,7 +15,7 @@ public partial class MainPage : ContentPage
         InitializeComponent();
         _api = api;
         _offlineCache = offlineCache;
-        ApiBaseUrlEntry.Text = Preferences.Default.Get("mobile_api_base_url", "");
+        _api.ConfigureBaseAddress();
 
         LanguagePicker.ItemsSource = MobileLocalization.Languages.ToList();
         LanguagePicker.ItemDisplayBinding = new Binding(nameof(MobileLanguageOption.Label));
@@ -48,7 +48,6 @@ public partial class MainPage : ContentPage
         SignInTitleLabel.Text = MobileLocalization.Get("signIn");
         LanguageLabel.Text = MobileLocalization.Get("language");
         LanguagePicker.Title = MobileLocalization.Get("language");
-        ApiBaseUrlEntry.Placeholder = MobileLocalization.Get("apiUrl");
         RolePicker.Title = MobileLocalization.Get("role");
         IdentifierEntry.Placeholder = MobileLocalization.Get("identifier");
         CredentialEntry.Placeholder = MobileLocalization.Get("credential");
@@ -74,9 +73,7 @@ public partial class MainPage : ContentPage
             var building = selected?.Context.BuildingId ?? (string.IsNullOrWhiteSpace(BuildingEntry.Text) ? null : BuildingEntry.Text.Trim());
             var apartment = selected?.Context.ApartmentId ?? (string.IsNullOrWhiteSpace(ApartmentEntry.Text) ? null : ApartmentEntry.Text.Trim());
 
-            var apiAddress = ApiBaseUrlEntry.Text?.Trim() ?? "";
-            _api.ConfigureBaseAddress(apiAddress);
-            Preferences.Default.Set("mobile_api_base_url", apiAddress);
+            _api.ConfigureBaseAddress();
 
             var request = new MobileLoginRequest(
                 IdentifierEntry.Text?.Trim() ?? "",
@@ -188,7 +185,7 @@ public partial class MainPage : ContentPage
             var refresh = await MobileSessionStorage.GetRefreshTokenAsync();
             if (!string.IsNullOrWhiteSpace(refresh))
             {
-                _api.ConfigureBaseAddress(ApiBaseUrlEntry.Text?.Trim() ?? "");
+                _api.ConfigureBaseAddress();
                 await _api.LogoutAsync(refresh);
             }
             await MobileSessionStorage.ClearAsync();

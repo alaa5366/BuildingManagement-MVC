@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>BuildingManagementMvc</RootNamespace>
@@ -15,7 +15,7 @@
     <NoWarn>$(NoWarn);1591</NoWarn>
   </PropertyGroup>
 
-  <!-- Mobile projects are independent hosts and must never be compiled into the MVC web app. -->
+  <!-- Mobile client projects stay separate; shared server-side mobile API code is included explicitly below. -->
   <ItemGroup>
     <Compile Remove="src\\**\\*.cs" />
     <Content Remove="src\\**\\*" />
@@ -40,16 +40,17 @@
 
   <ItemGroup>
     <None Include=".github\workflows\BuildingManagementMVC20260930173859.yml" />
+    <InternalsVisibleTo Include="BuildingManagement.SqlServerIntegration" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="BootstrapIcons.AspNetCore" Version="1.13.0" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.10">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.0">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.10" />
-    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="8.0.10" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.0" />
     <PackageReference Include="QRCoder" Version="1.6.0" />
     <PackageReference Include="QuestPDF" Version="2024.12.3" />
     <PackageReference Include="Serilog.AspNetCore" Version="8.0.3" />
@@ -60,6 +61,8 @@
     <PackageReference Include="CloudinaryDotNet" Version="1.26.2" />
     <PackageReference Include="ClosedXML" Version="0.104.1" />
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
+    <PackageReference Include="System.IO.Packaging" Version="8.0.1" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="9.0.21" />
   </ItemGroup>
 
   <ItemGroup>
@@ -140,5 +143,11 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\BuildingManagement.Mobile.Application\**\*.cs" Exclude="src\BuildingManagement.Mobile.Contracts\obj\**\*.cs;src\BuildingManagement.Mobile.Contracts\bin\**\*.cs;src\BuildingManagement.Mobile.Application\obj\**\*.cs;src\BuildingManagement.Mobile.Application\bin\**\*.cs" />
+    <Compile Include="src\BuildingManagement.Mobile.Api\MobileMfaChallengeStore.cs" />
+    <ProjectReference Include="src\BuildingManagement.Mobile.Contracts\BuildingManagement.Mobile.Contracts.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
   </ItemGroup>
 </Project>

@@ -5,14 +5,20 @@ using BuildingManagement.Mobile.Contracts;
 
 namespace BuildingManagement.Mobile.Services;
 
+public static class MobileApiSettings
+{
+    // Production API shares the existing BuildingManagement website origin.
+    public const string BaseUrl = "https://building-management.runasp.net/";
+}
+
 public sealed class MobileApiClient(HttpClient http)
 {
-    public void ConfigureBaseAddress(string address)
+    public void ConfigureBaseAddress()
     {
-        if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) ||
-            (uri.Scheme != Uri.UriSchemeHttps && !(uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)))
-            throw new InvalidOperationException("أدخل رابط HTTPS صحيح لخادم التطبيق.");
-        http.BaseAddress = uri.AbsoluteUri.EndsWith('/') ? uri : new Uri(uri.AbsoluteUri + "/");
+        var uri = new Uri(MobileApiSettings.BaseUrl, UriKind.Absolute);
+        if (uri.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidOperationException("The mobile API must use HTTPS.");
+        http.BaseAddress = uri;
     }
 
     public async Task<MobileLoginResponse?> LoginAsync(MobileLoginRequest request, CancellationToken ct = default)

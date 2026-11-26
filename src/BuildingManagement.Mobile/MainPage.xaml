@@ -17,7 +17,6 @@
             <Label x:Name="SignInTitleLabel" Text="تسجيل الدخول" FontSize="22" FontAttributes="Bold" TextColor="#173B67" />
             <Label x:Name="LanguageLabel" Text="اللغة" FontSize="12" TextColor="#667085" />
             <Picker x:Name="LanguagePicker" Title="اللغة" BackgroundColor="White" SelectedIndexChanged="OnLanguageChanged" />
-            <Entry x:Name="ApiBaseUrlEntry" Placeholder="رابط خادم التطبيق (API URL)" Keyboard="Url" BackgroundColor="White" />
             <Picker x:Name="RolePicker" Title="نوع الحساب" BackgroundColor="White" />
             <Entry x:Name="IdentifierEntry" Placeholder="رقم الهاتف أو البريد الإلكتروني" Keyboard="Default" BackgroundColor="White" />
             <Entry x:Name="CredentialEntry" Placeholder="الرقم السري / PIN" IsPassword="True" BackgroundColor="White" />
@@ -29,7 +28,7 @@
             <Button x:Name="LoginButton" Text="تسجيل الدخول" Clicked="OnLoginClicked" BackgroundColor="#1769AA" TextColor="White" CornerRadius="12" HeightRequest="52" />
             <Button x:Name="LogoutButton" Text="تسجيل الخروج" Clicked="OnLogoutClicked" IsVisible="False" BackgroundColor="#B42318" TextColor="White" CornerRadius="12" HeightRequest="48" />
             <Label x:Name="StatusLabel" TextColor="#B42318" HorizontalTextAlignment="Center" />
-            <Label x:Name="FooterLabel" Text="نسخة تجريبية قيد التطوير — لا تستخدم بيانات الإنتاج قبل اعتماد الخادم." FontSize="11" TextColor="#667085" HorizontalTextAlignment="Center" />
+            <Label x:Name="FooterLabel" Text="اتصال آمن بمنصة BuildingManagement" FontSize="11" TextColor="#667085" HorizontalTextAlignment="Center" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

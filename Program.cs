@@ -401,7 +401,7 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
 
     builder.Services.Configure<ForwardedHeadersOptions>(options =>
     {
-        options.KnownNetworks.Clear();
+        options.KnownIPNetworks.Clear();
         options.KnownProxies.Clear();
 
         if (knownProxies.Length > 0)
@@ -439,6 +439,7 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
         var dpKeyHolder = new DataProtectionKeyHolder(encryptionSecret);
         builder.Services.AddSingleton(dpKeyHolder);
         builder.Services.Configure<KeyManagementOptions>(o => o.XmlEncryptor = new AesGcmXmlEncryptor(dpKeyHolder.Key));
+        builder.Services.AddMobileApi(builder.Configuration, builder.Environment);
     }
 
     var app = builder.Build();
@@ -665,6 +666,8 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
     app.MapHealthChecks("/health/ready", readinessHealthOptions);
     // Backward-compatible endpoint: /health continues to mean readiness.
     app.MapHealthChecks("/health", readinessHealthOptions);
+
+    app.MapMobileApi(builder.Configuration, builder.Environment);
 
     app.MapControllerRoute(
         name: "default",

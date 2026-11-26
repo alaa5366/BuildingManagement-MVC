@@ -1,7 +1,7 @@
 /*
-  Additive API-owned storage.
-  Run against the dedicated MobileSessions database before enabling login/refresh/MFA.
-  This script has only been applied to the local BuildingManagement_MobileSessions_Dev database.
+  Additive mobile authentication storage in the existing BuildingManagement application database.
+  Run against a QA database first, after backup, before enabling mobile login/refresh/MFA.
+  Do not run against production until QA validation and an approved deployment.
 */
 IF OBJECT_ID(N'dbo.MobileRefreshSessions', N'U') IS NULL
 BEGIN

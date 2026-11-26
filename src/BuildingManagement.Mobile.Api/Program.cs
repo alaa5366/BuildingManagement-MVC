@@ -22,12 +22,13 @@ using QuestPDF.Drawing;
 using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
-var appDb = builder.Configuration.GetConnectionString("BuildingManagement");
-var sessionsDb = builder.Configuration.GetConnectionString("MobileSessions");
+var appDb = builder.Configuration.GetConnectionString("Default")
+    ?? builder.Configuration.GetConnectionString("BuildingManagement");
+// Mobile refresh sessions and MFA challenges live in the same application database.
+var sessionsDb = appDb;
 var signingKey = builder.Configuration["Jwt:SigningKey"];
 var encryptionSecret = builder.Configuration["Encryption:SecretKey"];
 if (string.IsNullOrWhiteSpace(appDb)) throw new InvalidOperationException("ConnectionStrings:BuildingManagement must be configured outside source control.");
-if (string.IsNullOrWhiteSpace(sessionsDb)) throw new InvalidOperationException("ConnectionStrings:MobileSessions must be configured outside source control.");
 if (string.IsNullOrWhiteSpace(signingKey) || Encoding.UTF8.GetByteCount(signingKey) < 32) throw new InvalidOperationException("Jwt:SigningKey must contain at least 32 UTF-8 bytes and must be stored as a secret.");
 if (string.IsNullOrWhiteSpace(encryptionSecret)) throw new InvalidOperationException("Encryption:SecretKey must match the existing BuildingManagement encryption key and must be stored as a secret.");
 
