@@ -158,7 +158,7 @@ public static class MobileLocalization
 
     public static string Get(string key)
     {
-        if (key is "closePoll" or "reopenPoll" or "closePollPrompt" or "reopenPollPrompt" or "pollClosed" or "pollReopened" or "pollStatusFailed" or "cancelDeposit" or "cancelDepositReasonPrompt" or "cancelDepositReason" or "depositCancelled" or "depositCancelFailed" or "reverseDeposit" or "reverseDepositReasonPrompt" or "reverseDepositReason" or "depositReversed" or "depositReverseFailed" or "depositHistory" or "offlineReadOnly")
+        if (key is "closePoll" or "reopenPoll" or "closePollPrompt" or "reopenPollPrompt" or "pollClosed" or "pollReopened" or "pollStatusFailed" or "cancelDeposit" or "cancelDepositReasonPrompt" or "cancelDepositReason" or "depositCancelled" or "depositCancelFailed" or "reverseDeposit" or "reverseDepositReasonPrompt" or "reverseDepositReason" or "depositReversed" or "depositReverseFailed" or "depositHistory" or "offlineReadOnly" or "openFile" or "shareFile" or "fileActionTitle")
         {
             var arabic = CurrentLanguage == "ar";
             return key switch
@@ -181,6 +181,9 @@ public static class MobileLocalization
                 "depositReverseFailed" => arabic ? "تعذر عكس الإيداع. تحقق من الصلاحية والفترة المالية وحالة الدفعة." : "Could not reverse the deposit. Check permission, financial period and deposit status.",
                 "depositHistory" => arabic ? "سجل الإيداعات" : "Deposit history",
                 "offlineReadOnly" => "Offline • Read-only",
+                "openFile" => CurrentLanguage switch { "ar" => "فتح الملف", "fr" => "Ouvrir le fichier", "de" => "Datei öffnen", _ => "Open file" },
+                "shareFile" => CurrentLanguage switch { "ar" => "مشاركة الملف", "fr" => "Partager le fichier", "de" => "Datei teilen", _ => "Share file" },
+                "fileActionTitle" => CurrentLanguage switch { "ar" => "ماذا تريد أن تفعل بالملف؟", "fr" => "Que souhaitez-vous faire du fichier ?", "de" => "Was möchten Sie mit der Datei tun?", _ => "What would you like to do with this file?" },
                 _ => arabic ? "تعذر تحديث حالة الاستطلاع." : "Could not update poll status."
             };
         }

@@ -470,7 +470,7 @@ public partial class HomePage : ContentPage
             if (pdfBytes is null || pdfBytes.Length == 0) throw new InvalidOperationException();
             var pdfPath = Path.Combine(FileSystem.CacheDirectory, $"invoice-{invoice.InvoiceNumber}.pdf");
             await File.WriteAllBytesAsync(pdfPath, pdfBytes);
-            await Launcher.Default.OpenAsync(new OpenFileRequest(MobileLocalization.Get("invoiceIssued"), new ReadOnlyFile(pdfPath)));
+            await PresentDownloadedFileAsync(pdfPath, MobileLocalization.Get("invoiceIssued"), "application/pdf");
         }
         catch (Exception)
         {
@@ -515,7 +515,7 @@ public partial class HomePage : ContentPage
             };
             var path = Path.Combine(FileSystem.CacheDirectory, $"receipt-{id}{extension}");
             await File.WriteAllBytesAsync(path, receipt.Bytes);
-            await Launcher.Default.OpenAsync(new OpenFileRequest(MobileLocalization.Get("receipt"), new ReadOnlyFile(path)));
+            await PresentDownloadedFileAsync(path, MobileLocalization.Get("receipt"), receipt.ContentType);
         }
         catch (Exception)
         {
@@ -523,6 +523,24 @@ public partial class HomePage : ContentPage
         }
     }
 
+    private async Task PresentDownloadedFileAsync(string path, string title, string contentType)
+    {
+        var openLabel = MobileLocalization.Get("openFile");
+        var shareLabel = MobileLocalization.Get("shareFile");
+        var choice = await DisplayActionSheetAsync(MobileLocalization.Get("fileActionTitle"),
+            MobileLocalization.Get("no"), null, openLabel, shareLabel);
+
+        if (choice == openLabel)
+        {
+            await Launcher.Default.OpenAsync(new OpenFileRequest(title, new ReadOnlyFile(path)));
+            return;
+        }
+
+        if (choice == shareLabel)
+        {
+            await Share.Default.RequestAsync(new ShareFileRequest(title, new ShareFile(path, contentType)));
+        }
+    }
     private async void OnVoteClicked(object sender, EventArgs e)
     {
         if (sender is not Button { CommandParameter: MobilePollOptionItem option }) return;
