@@ -91,3 +91,7 @@ dotnet test ..\Tests\BuildingManagement.Mobile.Tests\BuildingManagement.Mobile.T
 - PATCH /api/v1/mobile/maintenance/{id}/status (admin permission checked; posted-ledger protection)
 - `GET /api/v1/mobile/superadmin/overview` (Bearer JWT; current SuperAdmin identity and system permission checked)
 - `GET /api/v1/mobile/wallet` (Bearer JWT; resident apartment wallet or admin summary, wallet feature and permission checked)
+- `POST /api/v1/mobile/deposits` (Bearer JWT; creates an idempotent pending resident deposit; does not post funds)
+- `GET /api/v1/mobile/deposits/pending` (Bearer JWT; administrator pending queue scoped to the current building)
+- `POST /api/v1/mobile/deposits/{id}/confirm` (Bearer JWT; requires `deposit.confirm`, MFA policy and the canonical ledger posting workflow)
+- `POST /api/v1/mobile/invoices/issue` (Bearer JWT; issues/reuses an immutable invoice snapshot for the authenticated resident apartment)

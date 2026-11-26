@@ -10,6 +10,7 @@ public partial class HomePage : ContentPage
     private readonly MobileApiClient _api;
     private readonly ObservableCollection<MobileNotificationDto> _notifications = [];
     private readonly ObservableCollection<MobileMaintenanceItem> _maintenance = [];
+    private readonly ObservableCollection<MobilePendingDepositItem> _pendingDeposits = [];
 
     public HomePage(MobileApiClient api)
     {
@@ -17,6 +18,7 @@ public partial class HomePage : ContentPage
         _api = api;
         NotificationsView.ItemsSource = _notifications;
         MaintenanceView.ItemsSource = _maintenance;
+        PendingDepositsView.ItemsSource = _pendingDeposits;
         ApplyLocalization();
     }
 
@@ -34,6 +36,10 @@ public partial class HomePage : ContentPage
         NotificationsTitle.Text = MobileLocalization.Get("notifications");
         PlatformOverviewTitle.Text = MobileLocalization.Get("platformOverview");
         MaintenanceTitle.Text = MobileLocalization.Get("maintenance");
+        WalletTitle.Text = MobileLocalization.Get("walletTitle");
+        SubmitDepositButton.Text = MobileLocalization.Get("submitDeposit");
+        IssueInvoiceButton.Text = MobileLocalization.Get("issueInvoice");
+        PendingDepositsTitle.Text = MobileLocalization.Get("pendingDeposits");
         RequestPanelTitle.Text = MobileLocalization.Get("newMaintenanceRequest");
         MaintenanceRequestTitleEntry.Placeholder = MobileLocalization.Get("requestTitle");
         MaintenanceRequestDescriptionEditor.Placeholder = MobileLocalization.Get("requestDescription");
@@ -92,6 +98,8 @@ public partial class HomePage : ContentPage
 
             SuperAdminPanel.IsVisible = false;
             WalletPanel.IsVisible = true;
+            ResidentDepositPanel.IsVisible = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
+            AdminDepositPanel.IsVisible = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase);
             ResidentRequestPanel.IsVisible = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
             NotificationsView.IsVisible = true;
             NotificationsTitle.Text = MobileLocalization.Get("notifications");
@@ -122,6 +130,18 @@ public partial class HomePage : ContentPage
                     var wallet = await _api.GetAdminWalletAsync(currentAccess);
                     WalletSummaryLabel.Text = wallet is null ? MobileLocalization.Get("walletUnavailable") :
                         $"{wallet.Period}  •  {MobileLocalization.Get("totalWallet")}: {wallet.TotalWallet:N2}  •  {MobileLocalization.Get("collected")}: {wallet.Collected:N2}  •  {MobileLocalization.Get("expenses")}: {wallet.Expenses:N2}  •  {MobileLocalization.Get("pendingDeposits")}: {wallet.PendingDeposits}";
+                    try
+                    {
+                        var pending = await _api.GetPendingDepositsAsync(currentAccess);
+                        _pendingDeposits.Clear();
+                        if (pending is not null)
+                            foreach (var item in pending.Items)
+                                _pendingDeposits.Add(new MobilePendingDepositItem(item));
+                    }
+                    catch (HttpRequestException)
+                    {
+                        _pendingDeposits.Clear(); // wallet summary remains available when deposit.read is not granted
+                    }
                 }
             }
             catch (HttpRequestException)
@@ -196,6 +216,73 @@ public partial class HomePage : ContentPage
             await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("loadError"), "OK");
         }
     }
+    private async void OnSubmitDepositClicked(object sender, EventArgs e)
+    {
+        var rawAmount = DepositAmountEntry.Text?.Trim() ?? "";
+        if (!decimal.TryParse(rawAmount, NumberStyles.Number, CultureInfo.CurrentCulture, out var amount) &&
+            !decimal.TryParse(rawAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out amount))
+        {
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("invalidDepositAmount"), "OK");
+            return;
+        }
+        try
+        {
+            var access = await MobileSessionStorage.GetAccessTokenAsync();
+            if (string.IsNullOrWhiteSpace(access)) return;
+            var result = await _api.CreateDepositAsync(access,
+                new MobileDepositCreateRequest(amount, DepositNoteEntry.Text?.Trim(), "",
+                    Guid.NewGuid().ToString("D")));
+            if (result is null) throw new InvalidOperationException();
+            DepositAmountEntry.Text = "";
+            DepositNoteEntry.Text = "";
+            await DisplayAlertAsync("BuildingManagement",
+                $"{MobileLocalization.Get("depositSubmitted")} {result.Amount:N2} {result.CurrencyCode}", "OK");
+            await LoadAsync();
+        }
+        catch (Exception)
+        {
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("depositFailed"), "OK");
+        }
+    }
+
+    private async void OnIssueInvoiceClicked(object sender, EventArgs e)
+    {
+        try
+        {
+            var access = await MobileSessionStorage.GetAccessTokenAsync();
+            if (string.IsNullOrWhiteSpace(access)) return;
+            var invoice = await _api.IssueInvoiceAsync(access, "");
+            if (invoice is null) throw new InvalidOperationException();
+            var message = $"{invoice.InvoiceNumber}\n{invoice.Month}\n{MobileLocalization.Get("balance")}: {invoice.CurrentBalance:N2} {invoice.CurrencyCode}";
+            await DisplayAlertAsync(MobileLocalization.Get("invoiceIssued"), message, "OK");
+        }
+        catch (Exception)
+        {
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("invoiceUnavailable"), "OK");
+        }
+    }
+
+    private async void OnConfirmDepositClicked(object sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: string id }) return;
+        var confirmed = await DisplayAlertAsync(MobileLocalization.Get("confirmDeposit"),
+            MobileLocalization.Get("confirmDepositPrompt"), MobileLocalization.Get("yes"), MobileLocalization.Get("no"));
+        if (!confirmed) return;
+        try
+        {
+            var access = await MobileSessionStorage.GetAccessTokenAsync();
+            if (string.IsNullOrWhiteSpace(access)) return;
+            var result = await _api.ConfirmDepositAsync(access, id);
+            if (result is null) throw new InvalidOperationException();
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("depositConfirmed"), "OK");
+            await LoadAsync();
+        }
+        catch (Exception)
+        {
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("depositConfirmFailed"), "OK");
+        }
+    }
+
     private async void OnRefreshClicked(object sender, EventArgs e) => await LoadAsync();
 
     private async void OnMarkReadClicked(object sender, EventArgs e)
@@ -228,6 +315,15 @@ public partial class HomePage : ContentPage
             await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("logoutError"), "OK");
         }
     }
+}
+
+public sealed class MobilePendingDepositItem
+{
+    private readonly MobilePendingDepositDto _item;
+    public MobilePendingDepositItem(MobilePendingDepositDto item) => _item = item;
+    public string Id => _item.Id;
+    public string Note => _item.Note;
+    public string Summary => $"Apt {_item.ApartmentNumber} • {_item.Amount:N2} {_item.CurrencyCode} • {_item.Month}";
 }
 
 public sealed class MobileMaintenanceItem

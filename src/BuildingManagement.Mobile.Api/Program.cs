@@ -42,6 +42,10 @@ builder.Services.AddScoped<TenantFeatureEntitlementService>();
 builder.Services.AddScoped<TargetNotificationsService>();
 builder.Services.AddScoped<TargetMaintenanceService>();
 builder.Services.AddScoped<TargetWalletReadService>();
+builder.Services.AddScoped<TargetDepositWorkflowService>();
+builder.Services.AddScoped<TargetAccountIdentityResolver>();
+builder.Services.AddScoped<InvoiceService>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IEncryptionService, AesEncryptionService>();
 builder.Services.AddSingleton<TwoFactorService>();
 builder.Services.AddSingleton(new MobileMfaChallengeStore(sessionsDb));
@@ -455,6 +459,128 @@ app.MapGet("/api/v1/mobile/wallet", async (
     }
 
     return Results.Forbid();
+}).RequireAuthorization();
+
+app.MapPost("/api/v1/mobile/invoices/issue", async (
+    MobileInvoiceIssueRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    InvoiceService invoices, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "resident", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    var apartmentId = user.FindFirstValue("apartment_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || string.IsNullOrWhiteSpace(apartmentId) ||
+        !await access.HasFeatureAsync(user, "wallet", ct))
+        return Results.Forbid();
+    var month = string.IsNullOrWhiteSpace(request.Month)
+        ? await invoices.GetCurrentPeriodKeyAsync(buildingId, cancellationToken: ct)
+        : request.Month;
+    if (month.Length != 7 || !DateOnly.TryParseExact(month + "-01", "yyyy-MM-dd",
+        CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["month"] = ["الفترة المالية يجب أن تكون بصيغة yyyy-MM."] });
+    try
+    {
+        var invoice = await invoices.BuildInvoiceDataAsync(buildingId, apartmentId, month, ct);
+        if (invoice is null) return Results.NotFound();
+        return Results.Ok(new MobileInvoiceResponse(
+            invoice.InvoiceNo, invoice.IssueDate, invoice.Building.Name, invoice.Building.BuildingNumber,
+            invoice.Apt.Number.ToString(CultureInfo.InvariantCulture), invoice.MonthKey, invoice.CurrencyCode, invoice.PreviousBalance,
+            invoice.MonthDeposits, invoice.MonthFee, invoice.MonthExpensesShare,
+            invoice.MonthRevenuesShare, invoice.Balance, invoice.QrPayload));
+    }
+    catch (InvoiceFinancialPeriodMissingException)
+    {
+        return Results.NotFound(new { error = "الفترة المالية غير متاحة." });
+    }
+}).RequireAuthorization();
+
+app.MapPost("/api/v1/mobile/deposits", async (
+    MobileDepositCreateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetWalletReadService wallet, TargetDepositWorkflowService deposits,
+    TargetAccountIdentityResolver identities, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "resident", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    var apartmentId = user.FindFirstValue("apartment_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || string.IsNullOrWhiteSpace(apartmentId) ||
+        !await access.HasFeatureAsync(user, "wallet", ct))
+        return Results.Forbid();
+    if (request.Amount <= 0 || request.Amount > 999999999999999m ||
+        decimal.Round(request.Amount, 4, MidpointRounding.AwayFromZero) != request.Amount ||
+        (request.Note?.Length ?? 0) > 1000 ||
+        !Guid.TryParse(request.CommandId, out var commandId) || commandId == Guid.Empty)
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["deposit"] = ["بيانات الإيداع غير صحيحة."] });
+    var actorId = await identities.ResolveAsync(user, ct);
+    if (actorId is null) return Results.Forbid();
+    var month = string.IsNullOrWhiteSpace(request.Month)
+        ? await wallet.GetCurrentPeriodKeyAsync(buildingId, cancellationToken: ct)
+        : request.Month;
+    if (month.Length != 7 || !DateOnly.TryParseExact(month + "-01", "yyyy-MM-dd",
+        CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["month"] = ["الفترة المالية غير صحيحة."] });
+    var submission = await wallet.GetSubmissionContextAsync(buildingId, month, ct);
+    if (submission is null) return Results.Conflict(new { error = "الفترة المالية مغلقة أو غير متاحة." });
+    try
+    {
+        var id = await deposits.CreatePendingAsync(buildingId, apartmentId, submission.PeriodId,
+            actorId.Value, request.Amount, submission.CurrencyCode, commandId.ToString("N"),
+            ct, request.Note);
+        return Results.Ok(new MobileDepositCreatedResponse(id.ToString("D"), "pending",
+            request.Amount, submission.CurrencyCode, month));
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["deposit"] = [ex.Message] });
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.Conflict(new { error = ex.Message });
+    }
+}).RequireAuthorization();
+
+app.MapGet("/api/v1/mobile/deposits/pending", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, TargetWalletReadService wallet,
+    CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "wallet", ct) ||
+        !await access.CanAccessAsync(user, "deposit.read", ct))
+        return Results.Forbid();
+    var items = await wallet.GetPendingForBuildingAsync(buildingId, ct);
+    return Results.Ok(new MobilePendingDepositsResponse(items.Select(item =>
+        new MobilePendingDepositDto(item.PaymentDepositId.ToString("D"), item.ApartmentId,
+            item.ApartmentNumber, item.ApartmentLabel, item.Amount, item.CurrencyCode,
+            item.Note, item.SubmittedAtUtc, item.PeriodKey, item.Receipt is not null)).ToArray(), items.Count));
+}).RequireAuthorization();
+
+app.MapPost("/api/v1/mobile/deposits/{id:guid}/confirm", async (
+    Guid id, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetDepositWorkflowService deposits, TargetAccountIdentityResolver identities,
+    TargetWalletReadService wallet, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "wallet", ct) ||
+        !await access.CanAccessAsync(user, "deposit.confirm", ct))
+        return Results.Forbid();
+    if (!await wallet.DepositBelongsToBuildingAsync(buildingId, id, ct)) return Results.NotFound();
+    var actorId = await identities.ResolveAsync(user, ct);
+    if (actorId is null) return Results.Forbid();
+    try
+    {
+        var ledgerId = await deposits.ConfirmAsync(id, actorId.Value,
+            user.FindFirstValue(ClaimTypes.NameIdentifier), ct);
+        return ledgerId is null ? Results.NotFound() :
+            Results.Ok(new MobileDepositConfirmResponse(id.ToString("D"), ledgerId.Value.ToString("D"), "confirmed"));
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.Conflict(new { error = ex.Message });
+    }
 }).RequireAuthorization();
 
 app.Run();

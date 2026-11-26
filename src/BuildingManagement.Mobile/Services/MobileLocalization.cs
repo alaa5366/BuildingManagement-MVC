@@ -34,7 +34,12 @@ public static class MobileLocalization
                 ["logoutError"] = "تعذر إكمال تسجيل الخروج.",
                 ["walletUnavailable"] = "بيانات المحفظة غير متاحة.", ["balance"] = "الرصيد",
                 ["pendingDeposits"] = "إيداعات معلقة", ["transactions"] = "المعاملات",
-                ["totalWallet"] = "إجمالي أرصدة المحافظ", ["collected"] = "المتحصلات", ["expenses"] = "المصروفات"
+                ["totalWallet"] = "إجمالي أرصدة المحافظ", ["collected"] = "المتحصلات", ["expenses"] = "المصروفات",
+                ["walletTitle"] = "المحفظة", ["submitDeposit"] = "إرسال إيداع للمراجعة", ["issueInvoice"] = "إصدار فاتورة الشهر الحالي",
+                ["invalidDepositAmount"] = "أدخل مبلغًا صحيحًا أكبر من صفر.", ["depositSubmitted"] = "تم إرسال الإيداع للمراجعة:",
+                ["depositFailed"] = "تعذر إرسال الإيداع. راجع الفترة المالية وحاول مرة أخرى.", ["invoiceIssued"] = "تم إصدار الفاتورة", ["invoiceUnavailable"] = "الفاتورة غير متاحة لهذه الفترة.",
+                ["confirmDeposit"] = "تأكيد الإيداع", ["confirmDepositPrompt"] = "هل راجعت الإيداع وتريد اعتماده وإضافته للرصيد؟", ["yes"] = "نعم", ["no"] = "لا",
+                ["depositConfirmed"] = "تم اعتماد الإيداع وترحيله إلى الدفتر المالي.", ["depositConfirmFailed"] = "تعذر اعتماد الإيداع. تحقق من الصلاحيات وحالة الفترة المالية."
             },
             ["en"] = new Dictionary<string, string>
             {
@@ -59,7 +64,12 @@ public static class MobileLocalization
                 ["logoutError"] = "Could not complete sign out.",
                 ["walletUnavailable"] = "Wallet information is unavailable.", ["balance"] = "Balance",
                 ["pendingDeposits"] = "Pending deposits", ["transactions"] = "Transactions",
-                ["totalWallet"] = "Total wallet", ["collected"] = "Collected", ["expenses"] = "Expenses"
+                ["totalWallet"] = "Total wallet", ["collected"] = "Collected", ["expenses"] = "Expenses",
+                ["walletTitle"] = "Wallet", ["submitDeposit"] = "Submit deposit", ["issueInvoice"] = "Issue current invoice",
+                ["invalidDepositAmount"] = "Enter a valid amount greater than zero.", ["depositSubmitted"] = "Deposit submitted for review:",
+                ["depositFailed"] = "Could not submit the deposit. Check the financial period and try again.", ["invoiceIssued"] = "Invoice issued", ["invoiceUnavailable"] = "The invoice is unavailable for this period.",
+                ["confirmDeposit"] = "Confirm deposit", ["confirmDepositPrompt"] = "Have you reviewed this deposit and want to post it to the ledger?", ["yes"] = "Yes", ["no"] = "No",
+                ["depositConfirmed"] = "Deposit confirmed and posted to the financial ledger.", ["depositConfirmFailed"] = "Could not confirm the deposit. Check permissions and period status."
             },
             ["fr"] = new Dictionary<string, string>
             {

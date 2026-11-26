@@ -123,6 +123,55 @@ paths:
         "401": { description: Missing or invalid access token }
         "403": { description: Current role/context does not have the required permission }
         "404": { description: Notification not found in the selected context }
+  /api/v1/mobile/invoices/issue:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Issue an immutable invoice snapshot for the authenticated resident apartment
+      description: The apartment and building are taken from the validated token. An empty month selects the building-local current financial period.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MobileInvoiceIssueRequest' }
+      responses:
+        "200": { description: Immutable invoice data and verification QR payload }
+        "403": { description: Resident context or wallet feature denied }
+        "404": { description: Financial period or apartment unavailable }
+  /api/v1/mobile/deposits:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Submit a resident deposit for administrator review
+      description: The authenticated apartment is authoritative. The command ID makes retries idempotent. Submission does not change the wallet balance.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MobileDepositCreateRequest' }
+      responses:
+        "200": { description: Pending deposit submission }
+        "403": { description: Resident context or wallet feature denied }
+        "409": { description: Financial period is closed or unavailable }
+  /api/v1/mobile/deposits/pending:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List pending deposits for the authenticated building administrator
+      responses:
+        "200": { description: Pending deposits scoped to the administrator building }
+        "403": { description: deposit.read permission or wallet feature denied }
+  /api/v1/mobile/deposits/{id}/confirm:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Confirm a pending deposit and post it to the canonical ledger
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Confirmed deposit and posted ledger transaction ID }
+        "403": { description: deposit.confirm permission, MFA policy or wallet feature denied }
+        "404": { description: Deposit not found }
+        "409": { description: Deposit cannot be confirmed in its current state }
   /api/v1/mobile/wallet:
     get:
       security: [{ bearerAuth: [] }]
@@ -191,6 +240,19 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    MobileDepositCreateRequest:
+      type: object
+      required: [amount, month, commandId]
+      properties:
+        amount: { type: number, exclusiveMinimum: 0 }
+        note: { type: [string, "null"], maxLength: 1000 }
+        month: { type: string, description: Empty selects the current building-local period }
+        commandId: { type: string, format: uuid }
+    MobileInvoiceIssueRequest:
+      type: object
+      required: [month]
+      properties:
+        month: { type: string, description: Empty selects the current building-local period }
     MobileMaintenanceCreateRequest:
       type: object
       required: [title]
@@ -203,7 +265,8 @@ components:
       required: [status]
       properties:
         status: { type: string, enum: [open, inprogress, done, cancelled] }
-        reason: { type: [string, "null"], maxLength: 500 }    MobileLoginRequest:
+        reason: { type: [string, "null"], maxLength: 500 }
+    MobileLoginRequest:
       type: object
       required: [identifier, credential, role, deviceId]
       properties:

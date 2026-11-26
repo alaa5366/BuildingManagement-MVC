@@ -24,20 +24,24 @@ Last updated: 2026-11-26
 - [x] Permission-checked SuperAdmin platform overview for tenant and subscription totals
 - [x] Resident wallet balance, posted transaction history and pending deposits through the canonical ledger projection
 - [x] Building-admin wallet summary with current financial period totals and pending/resolved deposit counts
-- [x] Mobile wallet read endpoints enforce the wallet subscription feature and role-specific permissions; no financial writes are exposed
+- [x] Mobile wallet read endpoints enforce the wallet subscription feature and role-specific permissions
+- [x] Resident deposit submission uses the canonical pending-deposit workflow, current apartment claim, active resident assignment, open financial period and idempotent command ID; pending submissions never change the ledger balance
+- [x] Building administrators can review pending deposits scoped to their building and confirm them only with `deposit.confirm` permission; confirmation posts through the canonical ledger workflow
+- [x] Resident invoice issuance uses the building-local financial period and stores/reuses an immutable invoice snapshot scoped to the authenticated apartment
+- [x] Mobile wallet UI exposes resident deposit submission and invoice issuance, plus administrator pending-deposit review/confirmation
 - [x] SuperAdmin MFA verification timestamp included in access tokens and preserved during refresh rotation
 - [x] Arabic, English, French and German UI strings; RTL for Arabic
 - [x] Secure token storage using MAUI SecureStorage
 - [x] API OpenAPI contract
 - [x] Separate local development database `BuildingManagement_MobileSessions_Dev` created and API-owned refresh/MFA tables applied
 - [x] Local API user-secrets configured; the existing local MVC encryption key was copied without printing it
-- [x] Five mobile tests pass, including local SQL integration coverage for refresh-token replay revocation and device-bound, five-attempt MFA challenges
+- [x] Seven mobile tests pass, including local SQL integration coverage for refresh-token replay revocation and device-bound, five-attempt MFA challenges
 - [x] Android target builds cleanly on Windows
 
 ## Remaining before a customer-ready release
 
 1. Implement resident announcements and their read/acknowledgement flow.
-2. Extend finance with invoice presentation, deposit submission/receipt upload and admin deposit review; the resident wallet and admin wallet summary read slices are now implemented.
+2. Complete finance with secure receipt image upload/viewing, invoice PDF delivery, deposit cancellation/edit/reversal and richer statement filters. Resident deposit submission, immutable invoice issuance and admin pending-deposit confirmation are implemented.
 3. Add polls/voting with server-side eligibility, closing-time and duplicate-vote enforcement.
 4. Add broader building administrator operations and SuperAdmin tenant/subscription management beyond the protected overview.
 5. Add push notifications with FCM/APNs, device registration, opt-out and token rotation.
@@ -51,8 +55,9 @@ Last updated: 2026-11-26
 
 - Mobile solution restore succeeds.
 - Mobile solution build succeeds on Windows using SDK 10.0.404 and the installed Android SDK/JDK: 0 warnings, 0 errors.
-- Mobile tests: 7 passing after wallet read-flow integration.
-- Existing MVC test suite (last run without rebuilding while Visual Studio held the shared MVC output): 929 passed, 9 skipped, 0 failed. The skipped cases require the approved SQL Server QA test connection.
-- Mobile test project has 5 passing tests: 3 token/context unit tests plus 2 SQL integration tests against the isolated local mobile-session database. Set `BM_MOBILE_SESSIONS_TEST_CONNECTION` to run the SQL integration tests.
+- Mobile tests: 7 passing.
+- Main MVC tests: 933 passed, 9 skipped (SQL Server integration tests requiring the approved QA connection), 0 failed.
+- Existing MVC test suite: 933 passed, 9 skipped, 0 failed. The skipped cases require the approved SQL Server QA test connection.
+- Mobile test project has 7 passing tests. SQL integration coverage uses the isolated local mobile-session database; set `BM_MOBILE_SESSIONS_TEST_CONNECTION` to run the SQL integration tests.
 - API liveness/info/readiness endpoints return success locally; protected profile/notification endpoints return 401 without a bearer token.
 - No production database, production web host, Firebase/APNs project, store account or production signing key was modified.

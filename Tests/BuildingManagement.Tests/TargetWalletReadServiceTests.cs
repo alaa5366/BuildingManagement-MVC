@@ -847,6 +847,8 @@ public sealed class TargetWalletReadServiceTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
             .Options;
         var now = DateTime.UtcNow;
+        var b1DepositId = Guid.NewGuid();
+        var b2DepositId = Guid.NewGuid();
         await using (var seed = new AppDbContext(options))
         {
             seed.Buildings.AddRange(
@@ -876,13 +878,13 @@ public sealed class TargetWalletReadServiceTests
             seed.PaymentDeposits.AddRange(
                 new PaymentDepositEntity
                 {
-                    PaymentDepositId = Guid.NewGuid(), PeriodId = periods.Single(p => p.BuildingId == "B1").PeriodId,
+                    PaymentDepositId = b1DepositId, PeriodId = periods.Single(p => p.BuildingId == "B1").PeriodId,
                     BuildingId = "B1", ApartmentId = "A1", Amount = 120m, CurrencyCode = "EGP",
                     Status = PaymentDepositStatus.Pending, SubmittedAtUtc = now, SourceSystem = "application"
                 },
                 new PaymentDepositEntity
                 {
-                    PaymentDepositId = Guid.NewGuid(), PeriodId = periods.Single(p => p.BuildingId == "B2").PeriodId,
+                    PaymentDepositId = b2DepositId, PeriodId = periods.Single(p => p.BuildingId == "B2").PeriodId,
                     BuildingId = "B2", ApartmentId = "A1", Amount = 220m, CurrencyCode = "EGP",
                     Status = PaymentDepositStatus.Pending, SubmittedAtUtc = now, SourceSystem = "application"
                 },
@@ -903,6 +905,9 @@ public sealed class TargetWalletReadServiceTests
         Assert.Equal(1, item.ApartmentNumber);
         Assert.Equal("Unit 1", item.ApartmentLabel);
         Assert.Equal(120m, item.Amount);
+        Assert.True(await service.DepositBelongsToBuildingAsync("B1", b1DepositId));
+        Assert.False(await service.DepositBelongsToBuildingAsync("B1", b2DepositId));
+        Assert.False(await service.DepositBelongsToBuildingAsync("B2", Guid.NewGuid()));
     }
 
     private sealed class TestContextFactory(DbContextOptions<AppDbContext> options)

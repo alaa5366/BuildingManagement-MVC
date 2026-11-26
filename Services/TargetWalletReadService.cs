@@ -47,6 +47,17 @@ public sealed class TargetWalletReadService
     }
 
 
+    /// <summary>Checks deposit ownership before a mobile administrator acts on a deposit identifier.</summary>
+    public async Task<bool> DepositBelongsToBuildingAsync(
+        string buildingId, Guid paymentDepositId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(buildingId) || paymentDepositId == Guid.Empty) return false;
+        await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+        return await db.PaymentDeposits.AsNoTracking().AnyAsync(
+            deposit => deposit.BuildingId == buildingId && deposit.PaymentDepositId == paymentDepositId,
+            cancellationToken);
+    }
+
     /// <summary>Gets pending wallet submissions for a building.</summary>
     public async Task<IReadOnlyList<TargetPendingDeposit>> GetPendingForBuildingAsync(
         string buildingId,

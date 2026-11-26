@@ -197,6 +197,75 @@ public sealed class MobileApiClient(HttpClient http)
         return await response.Content.ReadFromJsonAsync<MobileAdminWalletResponse>(cancellationToken: ct);
     }
 
+    public async Task<MobileDepositCreatedResponse?> CreateDepositAsync(string accessToken, MobileDepositCreateRequest request, CancellationToken ct = default)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/deposits") { Content = JsonContent.Create(request) };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var response = await http.SendAsync(message, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retryMessage = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/deposits") { Content = JsonContent.Create(request) };
+            retryMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", refreshed);
+            using var retry = await http.SendAsync(retryMessage, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobileDepositCreatedResponse>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileDepositCreatedResponse>(cancellationToken: ct);
+    }
+
+    public async Task<MobileInvoiceResponse?> IssueInvoiceAsync(string accessToken, string month, CancellationToken ct = default)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/invoices/issue") { Content = JsonContent.Create(new MobileInvoiceIssueRequest(month)) };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var response = await http.SendAsync(message, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retryMessage = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/invoices/issue") { Content = JsonContent.Create(new MobileInvoiceIssueRequest(month)) };
+            retryMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", refreshed);
+            using var retry = await http.SendAsync(retryMessage, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobileInvoiceResponse>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileInvoiceResponse>(cancellationToken: ct);
+    }
+
+    public async Task<MobilePendingDepositsResponse?> GetPendingDepositsAsync(string accessToken, CancellationToken ct = default)
+    {
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/deposits/pending", accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/deposits/pending", refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobilePendingDepositsResponse>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobilePendingDepositsResponse>(cancellationToken: ct);
+    }
+
+    public async Task<MobileDepositConfirmResponse?> ConfirmDepositAsync(string accessToken, string depositId, CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/deposits/{Uri.EscapeDataString(depositId)}/confirm";
+        using var response = await SendAuthorizedAsync(HttpMethod.Post, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Post, path, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobileDepositConfirmResponse>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileDepositConfirmResponse>(cancellationToken: ct);
+    }
+
     public async Task LogoutAsync(string refreshToken, CancellationToken ct = default)
     {
         using var response = await http.PostAsJsonAsync("api/v1/mobile/auth/logout", new MobileLogoutRequest(refreshToken), ct);
