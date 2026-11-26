@@ -193,6 +193,7 @@ public static class MobileLocalization
 
     public static string CancelDeposit => Get("cancelDeposit");
     public static string ReverseDeposit => Get("reverseDeposit");
+    public static string ClosePoll => Get("closePoll");
     public static string ReopenPoll => Get("reopenPoll");
     public static string StartWork => Get("startWork");
     public static string CompleteWork => Get("completeWork");

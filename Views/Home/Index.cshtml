@@ -1,8 +1,18 @@
 @using Microsoft.AspNetCore.Localization
 @inject IConfiguration Configuration
+@inject IWebHostEnvironment Environment
 @{
     var uiLanguage = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture?.UICulture?.TwoLetterISOLanguageName ?? "ar";
     var isArabic = string.Equals(uiLanguage, "ar", StringComparison.OrdinalIgnoreCase);
+    var mobileApkFile = Configuration["MobileDownloads:AndroidApkFile"] ?? "BuildingManagement-latest.apk";
+    var mobileApkAvailable = System.IO.File.Exists(System.IO.Path.Combine(Environment.WebRootPath, "downloads", "android", mobileApkFile));
+    var mobileCopy = uiLanguage switch
+    {
+        "ar" => new { Eyebrow = "تطبيق الهاتف الرسمي", Title = "إدارة مبناك معك أينما كنت", Body = "تابع الإشعارات والصيانة والمالية والإعلانات والتصويتات من تطبيق BuildingManagement، بنفس صلاحيات حسابك ومساحة العمل.", Android = "تحميل Android مباشرة", AndroidNote = "ملف تثبيت رسمي من موقع BuildingManagement. قد يطلب Android السماح بالتثبيت من هذا المصدر.", Ios = "نسخة iPhone التجريبية", IosNote = "سجّل اهتمامك للحصول على نسخة iOS التجريبية عند إتاحة قناة التوزيع المناسبة.", Ready = "تحميل التطبيق", Soon = "سجّل للحصول على النسخة التجريبية", Secure = "تنزيل مباشر وآمن من موقعنا الرسمي" },
+        "fr" => new { Eyebrow = "APPLICATION MOBILE OFFICIELLE", Title = "Votre immeuble, partout avec vous", Body = "Consultez les notifications, la maintenance, les finances, les annonces et les votes dans BuildingManagement, avec les autorisations de votre compte.", Android = "Télécharger directement pour Android", AndroidNote = "Installateur officiel hébergé sur notre site. Android peut demander l’autorisation d’installer depuis cette source.", Ios = "Version bêta iPhone", IosNote = "Inscrivez-vous pour recevoir l’accès bêta iOS lorsqu’un canal de distribution adapté sera disponible.", Ready = "Télécharger l’application", Soon = "Demander un accès anticipé", Secure = "Téléchargement direct depuis notre site officiel" },
+        "de" => new { Eyebrow = "OFFIZIELLE MOBILE APP", Title = "Ihre Gebäude. Überall im Blick.", Body = "Verfolgen Sie Benachrichtigungen, Wartung, Finanzen, Mitteilungen und Abstimmungen in BuildingManagement – mit den Berechtigungen Ihres Kontos.", Android = "Android direkt herunterladen", AndroidNote = "Offizielle Installationsdatei von unserer Website. Android kann die Freigabe für diese Installationsquelle verlangen.", Ios = "iPhone-Betaversion", IosNote = "Registrieren Sie Ihr Interesse an der iOS-Beta, sobald ein geeigneter Verteilungsweg verfügbar ist.", Ready = "App herunterladen", Soon = "Frühzugang anfragen", Secure = "Direkter Download von unserer offiziellen Website" },
+        _ => new { Eyebrow = "OFFICIAL MOBILE APP", Title = "Your building, wherever you are", Body = "Follow notifications, maintenance, finances, announcements and polls in BuildingManagement, with the permissions of your account and workspace.", Android = "Download Android directly", AndroidNote = "Official installer hosted on our website. Android may ask you to allow installation from this source.", Ios = "iPhone beta access", IosNote = "Register your interest for the iOS beta when an eligible distribution channel is available.", Ready = "Download the app", Soon = "Request early access", Secure = "Direct download from our official website" }
+    };
     ViewData["Title"] = isArabic ? "إدارة المباني باحترافية | BuildingManagement" : "Building Management Software | BuildingManagement";
     ViewData["CanonicalPath"] = "/";
     ViewData["MetaDescription"] = isArabic
@@ -11,6 +21,7 @@
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/marketing.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/mobile-app-download.css" asp-append-version="true" />
 }
 <div class="marketing-page" dir="@(isArabic ? "rtl" : "ltr")">
     <header class="marketing-nav">
@@ -20,6 +31,7 @@
         </a>
         <nav aria-label="@(isArabic ? "التنقل الرئيسي" : "Main navigation")">
             <a href="#features">@(isArabic ? "المميزات" : "Features")</a>
+            <a href="#mobile-app">@(isArabic ? "تطبيق الهاتف" : "Mobile app")</a>
             <a href="#how-it-works">@(isArabic ? "كيف يعمل" : "How it works")</a>
             <a href="#plans">@(isArabic ? "الاشتراكات" : "Plans")</a>
             <a href="#faq">@(isArabic ? "الأسئلة" : "FAQ")</a>
@@ -130,6 +142,53 @@
                 </video>
             </div>
             <p class="product-demo-video-note">@(isArabic ? "الفيديو باللغة العربية مع عناوين توضيحية على الشاشة وبدون تعليق صوتي. عرض الكاميرات المباشر يتطلب جهاز DVR/NVR ومصدر بث متوافقًا وإعداد MediaMTX؛ الفيديو يشرح الميزة ولا يدّعي وجود بث كاميرا متصل." : "Arabic on-screen captions; no voice-over. Live CCTV requires a compatible DVR/NVR stream and MediaMTX configuration; this tour explains the feature and does not imply a camera is connected.")</p>
+        </section>
+
+        <section class="marketing-section mobile-app-section" id="mobile-app" aria-labelledby="mobile-app-title">
+            <div class="mobile-app-copy">
+                <span class="eyebrow"><i class="bi bi-phone"></i> @mobileCopy.Eyebrow</span>
+                <h2 id="mobile-app-title">@mobileCopy.Title</h2>
+                <p>@mobileCopy.Body</p>
+                <div class="mobile-app-platforms">
+                    <article class="mobile-platform-card">
+                        <div class="mobile-platform-icon"><i class="bi bi-android2"></i></div>
+                        <div class="mobile-platform-content">
+                            <h3>@mobileCopy.Android</h3>
+                            <p>@mobileCopy.AndroidNote</p>
+                            @if (mobileApkAvailable)
+                            {
+                                <a class="btn btn-primary" href="/downloads/android/@Uri.EscapeDataString(mobileApkFile)" download>@mobileCopy.Ready <i class="bi bi-download"></i></a>
+                            }
+                            else
+                            {
+                                <a class="btn btn-outline-primary" asp-controller="DemoRequest" asp-action="Index" asp-route-intent="mobile-early-access">@mobileCopy.Soon <i class="bi bi-arrow-up-right"></i></a>
+                            }
+                        </div>
+                    </article>
+                    <article class="mobile-platform-card mobile-platform-muted">
+                        <div class="mobile-platform-icon"><i class="bi bi-apple"></i></div>
+                        <div class="mobile-platform-content">
+                            <h3>@mobileCopy.Ios</h3>
+                            <p>@mobileCopy.IosNote</p>
+                            <a class="btn btn-outline-primary" asp-controller="DemoRequest" asp-action="Index" asp-route-intent="ios-beta-access">@mobileCopy.Soon <i class="bi bi-arrow-up-right"></i></a>
+                        </div>
+                    </article>
+                </div>
+                <div class="mobile-app-trust"><i class="bi bi-shield-check"></i> @mobileCopy.Secure</div>
+            </div>
+            <div class="mobile-app-visual" aria-hidden="true">
+                <div class="mobile-device-frame">
+                    <div class="mobile-device-camera"></div>
+                    <div class="mobile-device-screen">
+                        <div class="mobile-screen-brand"><i class="bi bi-buildings"></i><strong>BuildingManagement</strong></div>
+                        <div class="mobile-screen-greeting">@(uiLanguage == "ar" ? "مرحبًا بك" : uiLanguage == "fr" ? "Bienvenue" : uiLanguage == "de" ? "Willkommen" : "Welcome")</div>
+                        <div class="mobile-screen-stat"><i class="bi bi-bell"></i><span>@(uiLanguage == "ar" ? "الإشعارات" : uiLanguage == "fr" ? "Notifications" : uiLanguage == "de" ? "Mitteilungen" : "Notifications")</span><b>•••</b></div>
+                        <div class="mobile-screen-stat"><i class="bi bi-tools"></i><span>@(uiLanguage == "ar" ? "طلبات الصيانة" : uiLanguage == "fr" ? "Maintenance" : uiLanguage == "de" ? "Wartung" : "Maintenance")</span><b>✓</b></div>
+                        <div class="mobile-screen-stat"><i class="bi bi-wallet2"></i><span>@(uiLanguage == "ar" ? "المحفظة" : uiLanguage == "fr" ? "Portefeuille" : uiLanguage == "de" ? "Finanzen" : "Wallet")</span><b>↗</b></div>
+                        <div class="mobile-screen-nav"><i class="bi bi-house-fill"></i><i class="bi bi-chat-square-text"></i><i class="bi bi-person-circle"></i></div>
+                    </div>
+                </div>
+            </div>
         </section>
 
         <section class="workflow-section" id="how-it-works">

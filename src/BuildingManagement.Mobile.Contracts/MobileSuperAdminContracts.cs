@@ -7,3 +7,19 @@ public sealed record MobileSuperAdminOverviewResponse(
     int TotalSubscriptions,
     int ActiveSubscriptions,
     int TrialSubscriptions);
+
+public sealed record MobileSuperAdminSubscriptionDto(
+    Guid TenantId,
+    string TenantName,
+    string TenantKey,
+    string TenantStatus,
+    bool IsDemo,
+    string PlanName,
+    string SubscriptionStatus,
+    string BillingCycle,
+    decimal PriceAmount,
+    string CurrencyCode,
+    DateTime CurrentPeriodEndUtc);
+
+public sealed record MobileSuperAdminSubscriptionsResponse(
+    IReadOnlyList<MobileSuperAdminSubscriptionDto> Items);

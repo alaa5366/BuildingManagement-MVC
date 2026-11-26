@@ -338,6 +338,33 @@ app.MapGet("/api/v1/mobile/superadmin/overview", async (
         await db.Subscriptions.CountAsync(x => x.Status == SubscriptionStatus.Trial, ct));
     return Results.Ok(overview);
 }).RequireAuthorization();
+app.MapGet("/api/v1/mobile/superadmin/subscriptions", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, IDbContextFactory<AppDbContext> factory,
+    CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct))
+        return Results.Forbid();
+
+    await using var db = await factory.CreateDbContextAsync(ct);
+    var rows = await (
+        from subscription in db.Subscriptions.AsNoTracking()
+        join tenant in db.Tenants.AsNoTracking() on subscription.TenantId equals tenant.TenantId
+        join plan in db.SubscriptionPlans.AsNoTracking() on subscription.PlanId equals plan.PlanId
+        orderby subscription.CreatedAtUtc descending, subscription.SubscriptionId
+        select new
+        {
+            tenant.TenantId, tenant.Name, tenant.TenantKey, TenantStatus = tenant.Status, tenant.IsDemo,
+            PlanName = plan.Name, SubscriptionStatus = subscription.Status, subscription.BillingCycle,
+            subscription.PriceAmount, subscription.CurrencyCode, subscription.CurrentPeriodEndUtc
+        }).Take(100).ToListAsync(ct);
+
+    var items = rows.Select(row => new MobileSuperAdminSubscriptionDto(
+        row.TenantId, row.Name, row.TenantKey, row.TenantStatus.ToString(), row.IsDemo,
+        row.PlanName, row.SubscriptionStatus.ToString(), row.BillingCycle.ToString(),
+        row.PriceAmount, row.CurrencyCode, row.CurrentPeriodEndUtc)).ToArray();
+    return Results.Ok(new MobileSuperAdminSubscriptionsResponse(items));
+}).RequireAuthorization();
 app.MapGet("/api/v1/mobile/notifications", async (
     ClaimsPrincipal user, int page, int pageSize, MobileRequestAuthorizer access,
     TargetNotificationsService notifications, CancellationToken ct) =>

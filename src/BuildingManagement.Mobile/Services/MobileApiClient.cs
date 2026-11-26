@@ -180,6 +180,22 @@ public sealed class MobileApiClient(HttpClient http)
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<MobileSuperAdminOverviewResponse>(cancellationToken: ct);
     }
+
+    public async Task<MobileSuperAdminSubscriptionsResponse?> GetSuperAdminSubscriptionsAsync(string accessToken, CancellationToken ct = default)
+    {
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/superadmin/subscriptions", accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/superadmin/subscriptions", refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobileSuperAdminSubscriptionsResponse>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileSuperAdminSubscriptionsResponse>(cancellationToken: ct);
+    }
+
     public async Task<bool> MarkNotificationReadAsync(string accessToken, string notificationId, CancellationToken ct = default)
     {
         var path = $"api/v1/mobile/notifications/{Uri.EscapeDataString(notificationId)}/read";

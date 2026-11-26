@@ -32,7 +32,30 @@
                 <Border Grid.Row="2" BackgroundColor="White" Stroke="#E4E7EC" Padding="14" StrokeShape="RoundRectangle 14"><VerticalStackLayout><Label Text="Active subscriptions" FontSize="12" TextColor="#667085"/><Label x:Name="ActiveSubscriptionsLabel" Text="—" FontSize="26" FontAttributes="Bold" TextColor="#067647"/></VerticalStackLayout></Border>
                 <Border Grid.Row="2" Grid.Column="1" BackgroundColor="White" Stroke="#E4E7EC" Padding="14" StrokeShape="RoundRectangle 14"><VerticalStackLayout><Label Text="Trial subscriptions" FontSize="12" TextColor="#667085"/><Label x:Name="TrialSubscriptionsLabel" Text="—" FontSize="26" FontAttributes="Bold" TextColor="#B54708"/></VerticalStackLayout></Border>
             </Grid>
-        </VerticalStackLayout>        <CollectionView x:Name="NotificationsView" Grid.Row="2" SelectionMode="None">
+            <Label Text="Customer subscriptions (latest 100)" FontSize="16" FontAttributes="Bold" TextColor="#173B67" />
+            <CollectionView x:Name="SuperAdminSubscriptionsView" HeightRequest="300" SelectionMode="None">
+                <CollectionView.EmptyView>
+                    <Label Text="No subscriptions found" Padding="16" TextColor="#667085" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border BackgroundColor="White" Stroke="#E4E7EC" Padding="12" Margin="0,0,0,8" StrokeShape="RoundRectangle 12">
+                            <VerticalStackLayout Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Text="{Binding TenantName}" FontAttributes="Bold" FontSize="15" TextColor="#101828" />
+                                    <Label Grid.Column="1" Text="{Binding SubscriptionStatus}" FontSize="12" TextColor="#175CD3" />
+                                </Grid>
+                                <Label Text="{Binding TenantKey}" FontSize="11" TextColor="#667085" />
+                                <Label Text="{Binding PlanName}" FontSize="13" TextColor="#344054" />
+                                <Label Text="{Binding BillingCycle}" FontSize="12" TextColor="#667085" />
+                                <Label Text="{Binding CurrentPeriodEndUtc, StringFormat='Ends: {0:dd MMM yyyy}'}" FontSize="12" TextColor="#667085" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </VerticalStackLayout>
+        <CollectionView x:Name="NotificationsView" Grid.Row="2" SelectionMode="None">
             <CollectionView.EmptyView>
                 <VerticalStackLayout Padding="20" Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
                     <Label x:Name="EmptyNotificationsLabel" Text="لا توجد إشعارات حاليًا" FontSize="16" TextColor="#667085" />

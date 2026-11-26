@@ -115,6 +115,12 @@ public partial class HomePage : ContentPage
                 TotalSubscriptionsLabel.Text = overview.TotalSubscriptions.ToString(CultureInfo.InvariantCulture);
                 ActiveSubscriptionsLabel.Text = overview.ActiveSubscriptions.ToString(CultureInfo.InvariantCulture);
                 TrialSubscriptionsLabel.Text = overview.TrialSubscriptions.ToString(CultureInfo.InvariantCulture);
+                var subscriptions = await _api.GetSuperAdminSubscriptionsAsync(platformAccess);
+                if (subscriptions is not null)
+                {
+                    await TrySaveCacheAsync("superadmin-subscriptions", GetCacheScope(profile), subscriptions);
+                    SuperAdminSubscriptionsView.ItemsSource = subscriptions.Items;
+                }
                 return;
             }
 
@@ -290,6 +296,9 @@ public partial class HomePage : ContentPage
                 ActiveSubscriptionsLabel.Text = overview.ActiveSubscriptions.ToString(CultureInfo.InvariantCulture);
                 TrialSubscriptionsLabel.Text = overview.TrialSubscriptions.ToString(CultureInfo.InvariantCulture);
             }
+            var cachedSubscriptions = await LoadCachedAsync<MobileSuperAdminSubscriptionsResponse>("superadmin-subscriptions", scope);
+            if (cachedSubscriptions is not null)
+                SuperAdminSubscriptionsView.ItemsSource = cachedSubscriptions.Items;
             return;
         }
         SuperAdminPanel.IsVisible = false;
