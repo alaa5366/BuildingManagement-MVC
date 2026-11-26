@@ -94,6 +94,20 @@ paths:
       responses:
         "200": { description: Current user profile and permissions }
         "401": { description: Missing or invalid access token }
+  /api/v1/mobile/announcements:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Publish an announcement to every active apartment in the authenticated building
+      description: Requires notification.dispatch. Closed and disabled apartments are excluded; each active apartment receives its own read-tracked inbox item.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MobileAnnouncementCreateRequest' }
+      responses:
+        "200": { description: Published announcement and recipient count }
+        "403": { description: Building context or notification.dispatch permission denied }
+        "409": { description: No active apartments are available }
   /api/v1/mobile/notifications:
     get:
       security: [{ bearerAuth: [] }]
@@ -240,6 +254,12 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    MobileAnnouncementCreateRequest:
+      type: object
+      required: [title, body]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 250 }
+        body: { type: string, minLength: 1, maxLength: 4000 }
     MobileDepositCreateRequest:
       type: object
       required: [amount, month, commandId]

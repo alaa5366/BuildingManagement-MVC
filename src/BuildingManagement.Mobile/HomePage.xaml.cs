@@ -40,6 +40,10 @@ public partial class HomePage : ContentPage
         SubmitDepositButton.Text = MobileLocalization.Get("submitDeposit");
         IssueInvoiceButton.Text = MobileLocalization.Get("issueInvoice");
         PendingDepositsTitle.Text = MobileLocalization.Get("pendingDeposits");
+        AnnouncementPanelTitle.Text = MobileLocalization.Get("announcementTitle");
+        AnnouncementTitleEntry.Placeholder = MobileLocalization.Get("announcementSubject");
+        AnnouncementBodyEditor.Placeholder = MobileLocalization.Get("announcementBody");
+        PublishAnnouncementButton.Text = MobileLocalization.Get("publishAnnouncement");
         RequestPanelTitle.Text = MobileLocalization.Get("newMaintenanceRequest");
         MaintenanceRequestTitleEntry.Placeholder = MobileLocalization.Get("requestTitle");
         MaintenanceRequestDescriptionEditor.Placeholder = MobileLocalization.Get("requestDescription");
@@ -77,6 +81,7 @@ public partial class HomePage : ContentPage
                 ContextLabel.Text = roleLabel;
                 SuperAdminPanel.IsVisible = true;
                 ResidentRequestPanel.IsVisible = false;
+                AdminAnnouncementPanel.IsVisible = false;
                 NotificationsView.IsVisible = false;
                 NotificationsTitle.Text = MobileLocalization.Get("platformOverview");
                 UnreadLabel.IsVisible = false;
@@ -101,6 +106,8 @@ public partial class HomePage : ContentPage
             ResidentDepositPanel.IsVisible = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
             AdminDepositPanel.IsVisible = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase);
             ResidentRequestPanel.IsVisible = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
+            AdminAnnouncementPanel.IsVisible = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) &&
+                profile.Permissions.Contains("notification.dispatch", StringComparer.OrdinalIgnoreCase);
             NotificationsView.IsVisible = true;
             NotificationsTitle.Text = MobileLocalization.Get("notifications");
             UnreadLabel.IsVisible = true;
@@ -171,6 +178,32 @@ public partial class HomePage : ContentPage
         catch (Exception)
         {
             UnreadLabel.Text = MobileLocalization.Get("loadError");
+        }
+    }
+
+    private async void OnPublishAnnouncementClicked(object sender, EventArgs e)
+    {
+        var title = AnnouncementTitleEntry.Text?.Trim() ?? "";
+        var body = AnnouncementBodyEditor.Text?.Trim() ?? "";
+        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(body))
+        {
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("announcementRequired"), "OK");
+            return;
+        }
+        try
+        {
+            var access = await MobileSessionStorage.GetAccessTokenAsync();
+            if (string.IsNullOrWhiteSpace(access)) return;
+            var result = await _api.CreateAnnouncementAsync(access, new MobileAnnouncementCreateRequest(title, body));
+            if (result is null) throw new InvalidOperationException();
+            AnnouncementTitleEntry.Text = "";
+            AnnouncementBodyEditor.Text = "";
+            await DisplayAlertAsync(MobileLocalization.Get("announcementPublished"),
+                string.Format(CultureInfo.CurrentCulture, MobileLocalization.Get("announcementRecipients"), result.RecipientCount), "OK");
+        }
+        catch (Exception)
+        {
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("announcementFailed"), "OK");
         }
     }
 

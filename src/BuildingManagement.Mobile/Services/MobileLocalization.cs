@@ -39,7 +39,10 @@ public static class MobileLocalization
                 ["invalidDepositAmount"] = "أدخل مبلغًا صحيحًا أكبر من صفر.", ["depositSubmitted"] = "تم إرسال الإيداع للمراجعة:",
                 ["depositFailed"] = "تعذر إرسال الإيداع. راجع الفترة المالية وحاول مرة أخرى.", ["invoiceIssued"] = "تم إصدار الفاتورة", ["invoiceUnavailable"] = "الفاتورة غير متاحة لهذه الفترة.",
                 ["confirmDeposit"] = "تأكيد الإيداع", ["confirmDepositPrompt"] = "هل راجعت الإيداع وتريد اعتماده وإضافته للرصيد؟", ["yes"] = "نعم", ["no"] = "لا",
-                ["depositConfirmed"] = "تم اعتماد الإيداع وترحيله إلى الدفتر المالي.", ["depositConfirmFailed"] = "تعذر اعتماد الإيداع. تحقق من الصلاحيات وحالة الفترة المالية."
+                ["depositConfirmed"] = "تم اعتماد الإيداع وترحيله إلى الدفتر المالي.", ["depositConfirmFailed"] = "تعذر اعتماد الإيداع. تحقق من الصلاحيات وحالة الفترة المالية.",
+                ["announcementTitle"] = "إعلان جديد للمبنى", ["announcementSubject"] = "عنوان الإعلان", ["announcementBody"] = "تفاصيل الإعلان",
+                ["publishAnnouncement"] = "نشر لجميع الشقق النشطة", ["announcementRequired"] = "اكتب عنوان الإعلان ومحتواه أولًا.",
+                ["announcementPublished"] = "تم نشر الإعلان", ["announcementRecipients"] = "تم إرسال الإعلان إلى {0} شقة نشطة.", ["announcementFailed"] = "تعذر نشر الإعلان. تحقق من صلاحية إرسال الإشعارات."
             },
             ["en"] = new Dictionary<string, string>
             {
@@ -69,7 +72,10 @@ public static class MobileLocalization
                 ["invalidDepositAmount"] = "Enter a valid amount greater than zero.", ["depositSubmitted"] = "Deposit submitted for review:",
                 ["depositFailed"] = "Could not submit the deposit. Check the financial period and try again.", ["invoiceIssued"] = "Invoice issued", ["invoiceUnavailable"] = "The invoice is unavailable for this period.",
                 ["confirmDeposit"] = "Confirm deposit", ["confirmDepositPrompt"] = "Have you reviewed this deposit and want to post it to the ledger?", ["yes"] = "Yes", ["no"] = "No",
-                ["depositConfirmed"] = "Deposit confirmed and posted to the financial ledger.", ["depositConfirmFailed"] = "Could not confirm the deposit. Check permissions and period status."
+                ["depositConfirmed"] = "Deposit confirmed and posted to the financial ledger.", ["depositConfirmFailed"] = "Could not confirm the deposit. Check permissions and period status.",
+                ["announcementTitle"] = "New building announcement", ["announcementSubject"] = "Announcement title", ["announcementBody"] = "Announcement details",
+                ["publishAnnouncement"] = "Publish to all active apartments", ["announcementRequired"] = "Enter an announcement title and message.",
+                ["announcementPublished"] = "Announcement published", ["announcementRecipients"] = "The announcement was sent to {0} active apartments.", ["announcementFailed"] = "Could not publish the announcement. Check notification permissions."
             },
             ["fr"] = new Dictionary<string, string>
             {

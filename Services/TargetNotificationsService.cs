@@ -142,6 +142,49 @@ public sealed class TargetNotificationsService
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>Publishes an in-app announcement to every active apartment in one building.</summary>
+    public async Task<(Guid MessageId, int RecipientCount)> CreateBuildingAnnouncementAsync(
+        string buildingId, string title, string body, CancellationToken cancellationToken = default)
+    {
+        ValidateScope(buildingId, null);
+        if (string.IsNullOrWhiteSpace(title) || title.Trim().Length > 250)
+            throw new ArgumentException("An announcement title of 1 to 250 characters is required.", nameof(title));
+        if (string.IsNullOrWhiteSpace(body) || body.Trim().Length > 4000)
+            throw new ArgumentException("An announcement body of 1 to 4000 characters is required.", nameof(body));
+
+        await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+        var apartmentIds = await db.Apartments.AsNoTracking()
+            .Where(apartment => apartment.BuildingId == buildingId && !apartment.IsClosed && !apartment.IsDisabled)
+            .OrderBy(apartment => apartment.Number)
+            .Select(apartment => apartment.Id)
+            .ToListAsync(cancellationToken);
+        if (apartmentIds.Count == 0)
+            throw new InvalidOperationException("There are no active apartments to receive this announcement.");
+
+        var now = DateTime.UtcNow;
+        var message = new NotificationMessageEntity
+        {
+            MessageId = Guid.NewGuid(),
+            BuildingId = buildingId,
+            Title = title.Trim(),
+            Body = body.Trim(),
+            Channel = 0,
+            Origin = "announcement",
+            CreatedAtUtc = now,
+            Recipients = apartmentIds.Select(apartmentId => new NotificationRecipientEntity
+            {
+                RecipientId = Guid.NewGuid(),
+                RecipientType = ResidentRecipient,
+                RecipientReference = apartmentId,
+                ApartmentId = apartmentId,
+                CreatedAtUtc = now
+            }).ToList()
+        };
+        db.NotificationMessages.Add(message);
+        await db.SaveChangesAsync(cancellationToken);
+        return (message.MessageId, apartmentIds.Count);
+    }
+
     /// <summary>Marks a notification as read after validating its building and recipient scope.</summary>
     public async Task<bool> MarkReadAsync(
         string buildingId, string id, string recipientType, string? apartmentId = null,

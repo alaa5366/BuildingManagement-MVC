@@ -70,6 +70,32 @@ public sealed class MobileApiClient(HttpClient http)
         return await response.Content.ReadFromJsonAsync<MobileNotificationsPageResponse>(cancellationToken: ct);
     }
 
+    public async Task<MobileAnnouncementCreatedResponse?> CreateAnnouncementAsync(
+        string accessToken, MobileAnnouncementCreateRequest request, CancellationToken ct = default)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/announcements")
+        {
+            Content = JsonContent.Create(request)
+        };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var response = await http.SendAsync(message, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retryMessage = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/announcements")
+            {
+                Content = JsonContent.Create(request)
+            };
+            retryMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", refreshed);
+            using var retry = await http.SendAsync(retryMessage, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobileAnnouncementCreatedResponse>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileAnnouncementCreatedResponse>(cancellationToken: ct);
+    }
+
     public async Task<MobileMaintenancePageResponse?> GetMaintenanceAsync(
         string accessToken, int page = 1, int pageSize = 20, CancellationToken ct = default)
     {

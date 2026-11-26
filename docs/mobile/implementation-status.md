@@ -18,6 +18,7 @@ Last updated: 2026-11-26
 - [x] Refresh replay detection, expiry and revocation
 - [x] Revalidation of current identity, security stamp, selected role/building/apartment and tenant on refresh
 - [x] Resident/admin notification inbox, unread count and mark-as-read using existing notification service and permission evaluator
+- [x] Building administrator can publish an announcement to all active apartments; closed/disabled apartments are excluded and each resident receives an independently read-tracked inbox item
 - [x] Resident apartment-scoped maintenance requests and building-wide notices
 - [x] Resident maintenance request submission with active-apartment/building validation
 - [x] Building-admin maintenance status updates with permission checks and immutable status history
@@ -40,7 +41,7 @@ Last updated: 2026-11-26
 
 ## Remaining before a customer-ready release
 
-1. Implement resident announcements and their read/acknowledgement flow.
+1. Extend announcements with scheduling, attachments and explicit acknowledgement tracking; immediate building-wide announcements and per-apartment read receipts are implemented.
 2. Complete finance with secure receipt image upload/viewing, invoice PDF delivery, deposit cancellation/edit/reversal and richer statement filters. Resident deposit submission, immutable invoice issuance and admin pending-deposit confirmation are implemented.
 3. Add polls/voting with server-side eligibility, closing-time and duplicate-vote enforcement.
 4. Add broader building administrator operations and SuperAdmin tenant/subscription management beyond the protected overview.

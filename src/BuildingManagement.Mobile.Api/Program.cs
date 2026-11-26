@@ -346,6 +346,32 @@ app.MapPost("/api/v1/mobile/notifications/{id}/read", async (
     return marked ? Results.NoContent() : Results.NotFound();
 }).RequireAuthorization();
 
+app.MapPost("/api/v1/mobile/announcements", async (
+    MobileAnnouncementCreateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetNotificationsService notifications, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) ||
+        !await access.CanAccessAsync(user, "notification.dispatch", ct))
+        return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Trim().Length > 250 ||
+        string.IsNullOrWhiteSpace(request.Body) || request.Body.Trim().Length > 4000)
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["announcement"] = ["عنوان الإعلان ومحتواه مطلوبان وبحدود الطول المسموح."] });
+    try
+    {
+        var result = await notifications.CreateBuildingAnnouncementAsync(buildingId,
+            request.Title, request.Body, ct);
+        return Results.Ok(new MobileAnnouncementCreatedResponse(result.MessageId.ToString("N"),
+            result.RecipientCount, DateTimeOffset.UtcNow));
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.Conflict(new { error = ex.Message });
+    }
+}).RequireAuthorization();
+
 app.MapGet("/api/v1/mobile/maintenance", async (
     ClaimsPrincipal user, int page, int pageSize, MobileRequestAuthorizer access,
     TargetMaintenanceService maintenance, CancellationToken ct) =>

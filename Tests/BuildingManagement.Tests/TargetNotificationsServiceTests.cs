@@ -77,6 +77,35 @@ public sealed class TargetNotificationsServiceTests
     }
 
     [Fact]
+    public async Task CreateBuildingAnnouncementAsync_OnlyTargetsActiveApartmentsInTheSelectedBuilding()
+    {
+        var options = CreateOptions();
+        await using (var seed = new AppDbContext(options))
+        {
+            seed.Buildings.AddRange(Building("B1"), Building("B2"));
+            seed.Apartments.AddRange(
+                new ApartmentEntity { BuildingId = "B1", Id = "A1", FloorId = "F1", Number = 1, Label = "Active" },
+                new ApartmentEntity { BuildingId = "B1", Id = "A2", FloorId = "F1", Number = 2, Label = "Disabled", IsDisabled = true },
+                new ApartmentEntity { BuildingId = "B1", Id = "A3", FloorId = "F1", Number = 3, Label = "Closed", IsClosed = true },
+                new ApartmentEntity { BuildingId = "B2", Id = "A1", FloorId = "F1", Number = 1, Label = "Other building" });
+            await seed.SaveChangesAsync();
+        }
+
+        var service = new TargetNotificationsService(new TestContextFactory(options));
+        var result = await service.CreateBuildingAnnouncementAsync("B1", "Water maintenance", "Water will be unavailable at 8 PM.");
+
+        Assert.Equal(1, result.RecipientCount);
+        await using var verify = new AppDbContext(options);
+        var message = await verify.NotificationMessages.Include(x => x.Recipients)
+            .SingleAsync(x => x.MessageId == result.MessageId);
+        Assert.Equal("announcement", message.Origin);
+        var recipient = Assert.Single(message.Recipients);
+        Assert.Equal("B1", message.BuildingId);
+        Assert.Equal("A1", recipient.ApartmentId);
+        Assert.Equal((byte)1, recipient.RecipientType);
+    }
+
+    [Fact]
     public async Task MarkReadAndMarkAllRead_ChangeOnlyTheExactRecipientScope()
     {
         var options = CreateOptions();
