@@ -247,6 +247,101 @@ paths:
         "403": { description: Current context or maintenance.manage permission denied }
         "404": { description: Request not found in the authenticated building }
         "409": { description: Request is protected by a posted financial transaction }
+  /api/v1/mobile/invoices/{month}/pdf:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Download the PDF for the authenticated resident's immutable invoice
+      parameters:
+        - in: path
+          name: month
+          required: true
+          schema: { type: string, pattern: '^[0-9]{4}-[0-9]{2}$' }
+      responses:
+        "200":
+          description: Private PDF invoice
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "403": { description: Resident context or wallet feature denied }
+        "404": { description: Invoice period or apartment unavailable }
+  /api/v1/mobile/deposits/{id}/receipt:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Attach an authenticated receipt image to the resident's pending deposit
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [receipt]
+              properties:
+                receipt: { type: string, format: binary }
+      responses:
+        "200": { description: Receipt stored and attached to the pending deposit }
+        "400": { description: Invalid image content }
+        "403": { description: Resident apartment or wallet feature denied }
+        "404": { description: Deposit not found in the authenticated apartment }
+        "409": { description: Deposit is no longer pending or already has a receipt }
+        "413": { description: Image exceeds the upload limit }
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Retrieve a receipt for its owning resident or authorized building administrator
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Private receipt image
+          content:
+            image/*:
+              schema: { type: string, format: binary }
+        "403": { description: Current context or deposit.read permission denied }
+        "404": { description: Receipt not found in the authenticated scope }
+  /api/v1/mobile/polls:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List polls for the current resident apartment or authorized building administrator
+      responses:
+        "200": { description: Polls with aggregate results and resident voting eligibility state }
+        "403": { description: Poll feature or polls.manage permission denied }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Create a poll for all active apartments in the authenticated building
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MobilePollCreateRequest' }
+      responses:
+        "200": { description: Created poll }
+        "400": { description: Invalid question, options or deadline }
+        "403": { description: Admin context or polls.manage permission denied }
+  /api/v1/mobile/polls/{id}/vote:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Cast the authenticated resident apartment's anonymous one-time ballot
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, maxLength: 64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MobilePollVoteRequest' }
+      responses:
+        "200": { description: Vote recorded }
+        "403": { description: Resident apartment or polls feature denied }
+        "409": { description: Poll closed, unavailable or apartment already voted }
 components:
   securitySchemes:
     bearerAuth:
@@ -260,6 +355,23 @@ components:
       properties:
         title: { type: string, minLength: 1, maxLength: 250 }
         body: { type: string, minLength: 1, maxLength: 4000 }
+    MobilePollCreateRequest:
+      type: object
+      required: [question, options]
+      properties:
+        question: { type: string, minLength: 1, maxLength: 300 }
+        description: { type: [string, "null"], maxLength: 2000 }
+        options:
+          type: array
+          minItems: 2
+          maxItems: 20
+          items: { type: string, minLength: 1, maxLength: 200 }
+        deadline: { type: [string, "null"], pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' }
+    MobilePollVoteRequest:
+      type: object
+      required: [optionId]
+      properties:
+        optionId: { type: string, minLength: 1, maxLength: 64 }
     MobileDepositCreateRequest:
       type: object
       required: [amount, month, commandId]

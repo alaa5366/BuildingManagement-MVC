@@ -11,6 +11,8 @@ public partial class HomePage : ContentPage
     private readonly ObservableCollection<MobileNotificationDto> _notifications = [];
     private readonly ObservableCollection<MobileMaintenanceItem> _maintenance = [];
     private readonly ObservableCollection<MobilePendingDepositItem> _pendingDeposits = [];
+    private readonly ObservableCollection<MobilePollItem> _polls = [];
+    private FileResult? _selectedReceipt;
 
     public HomePage(MobileApiClient api)
     {
@@ -19,6 +21,7 @@ public partial class HomePage : ContentPage
         NotificationsView.ItemsSource = _notifications;
         MaintenanceView.ItemsSource = _maintenance;
         PendingDepositsView.ItemsSource = _pendingDeposits;
+        PollsView.ItemsSource = _polls;
         ApplyLocalization();
     }
 
@@ -44,6 +47,12 @@ public partial class HomePage : ContentPage
         AnnouncementTitleEntry.Placeholder = MobileLocalization.Get("announcementSubject");
         AnnouncementBodyEditor.Placeholder = MobileLocalization.Get("announcementBody");
         PublishAnnouncementButton.Text = MobileLocalization.Get("publishAnnouncement");
+        ChooseReceiptButton.Text = MobileLocalization.Get("chooseReceipt");
+        PollsTitle.Text = MobileLocalization.Get("polls");
+        PollQuestionEntry.Placeholder = MobileLocalization.Get("pollQuestion");
+        PollOptionsEntry.Placeholder = MobileLocalization.Get("pollOptions");
+        PollDeadlineEntry.Placeholder = MobileLocalization.Get("pollDeadline");
+        CreatePollButton.Text = MobileLocalization.Get("createPoll");
         RequestPanelTitle.Text = MobileLocalization.Get("newMaintenanceRequest");
         MaintenanceRequestTitleEntry.Placeholder = MobileLocalization.Get("requestTitle");
         MaintenanceRequestDescriptionEditor.Placeholder = MobileLocalization.Get("requestDescription");
@@ -108,6 +117,11 @@ public partial class HomePage : ContentPage
             ResidentRequestPanel.IsVisible = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
             AdminAnnouncementPanel.IsVisible = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) &&
                 profile.Permissions.Contains("notification.dispatch", StringComparer.OrdinalIgnoreCase);
+            var isResident = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
+            var canManagePolls = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) &&
+                profile.Permissions.Contains("polls.manage", StringComparer.OrdinalIgnoreCase);
+            PollPanel.IsVisible = isResident || canManagePolls;
+            AdminPollPanel.IsVisible = canManagePolls;
             NotificationsView.IsVisible = true;
             NotificationsTitle.Text = MobileLocalization.Get("notifications");
             UnreadLabel.IsVisible = true;
@@ -169,6 +183,26 @@ public partial class HomePage : ContentPage
             {
                 // The API can deny maintenance details when the role has no maintenance permission.
                 _maintenance.Clear();
+            }
+
+            _polls.Clear();
+            if (PollPanel.IsVisible)
+            {
+                try
+                {
+                    var pollsAccess = await MobileSessionStorage.GetAccessTokenAsync();
+                    if (!string.IsNullOrWhiteSpace(pollsAccess))
+                    {
+                        var page = await _api.GetPollsAsync(pollsAccess);
+                        if (page is not null)
+                            foreach (var poll in page.Items)
+                                _polls.Add(new MobilePollItem(poll, isResident));
+                    }
+                }
+                catch (HttpRequestException)
+                {
+                    _polls.Clear();
+                }
             }
         }
         catch (HttpRequestException)
@@ -268,8 +302,25 @@ public partial class HomePage : ContentPage
             if (result is null) throw new InvalidOperationException();
             DepositAmountEntry.Text = "";
             DepositNoteEntry.Text = "";
-            await DisplayAlertAsync("BuildingManagement",
-                $"{MobileLocalization.Get("depositSubmitted")} {result.Amount:N2} {result.CurrencyCode}", "OK");
+            var receiptUploaded = true;
+            if (_selectedReceipt is not null)
+            {
+                try
+                {
+                    await using var receiptStream = await _selectedReceipt.OpenReadAsync();
+                    receiptUploaded = await _api.UploadDepositReceiptAsync(access, result.Id,
+                        receiptStream, _selectedReceipt.FileName);
+                }
+                catch (Exception)
+                {
+                    receiptUploaded = false;
+                }
+                _selectedReceipt = null;
+                SelectedReceiptLabel.Text = "";
+            }
+            var confirmation = $"{MobileLocalization.Get("depositSubmitted")} {result.Amount:N2} {result.CurrencyCode}";
+            if (!receiptUploaded) confirmation += $"\n{MobileLocalization.Get("receiptUploadFailed")}";
+            await DisplayAlertAsync("BuildingManagement", confirmation, "OK");
             await LoadAsync();
         }
         catch (Exception)
@@ -286,12 +337,105 @@ public partial class HomePage : ContentPage
             if (string.IsNullOrWhiteSpace(access)) return;
             var invoice = await _api.IssueInvoiceAsync(access, "");
             if (invoice is null) throw new InvalidOperationException();
-            var message = $"{invoice.InvoiceNumber}\n{invoice.Month}\n{MobileLocalization.Get("balance")}: {invoice.CurrentBalance:N2} {invoice.CurrencyCode}";
-            await DisplayAlertAsync(MobileLocalization.Get("invoiceIssued"), message, "OK");
+            var pdfBytes = await _api.DownloadInvoicePdfAsync(access, invoice.Month);
+            if (pdfBytes is null || pdfBytes.Length == 0) throw new InvalidOperationException();
+            var pdfPath = Path.Combine(FileSystem.CacheDirectory, $"invoice-{invoice.InvoiceNumber}.pdf");
+            await File.WriteAllBytesAsync(pdfPath, pdfBytes);
+            await Launcher.Default.OpenAsync(new OpenFileRequest(MobileLocalization.Get("invoiceIssued"), new ReadOnlyFile(pdfPath)));
         }
         catch (Exception)
         {
             await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("invoiceUnavailable"), "OK");
+        }
+    }
+
+    private async void OnChooseReceiptClicked(object sender, EventArgs e)
+    {
+        try
+        {
+            _selectedReceipt = await FilePicker.Default.PickAsync(new PickOptions
+            {
+                PickerTitle = MobileLocalization.Get("chooseReceipt"),
+                FileTypes = FilePickerFileType.Images
+            });
+            SelectedReceiptLabel.Text = _selectedReceipt?.FileName ?? "";
+        }
+        catch (Exception)
+        {
+            _selectedReceipt = null;
+            SelectedReceiptLabel.Text = "";
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("receiptPickFailed"), "OK");
+        }
+    }
+
+    private async void OnViewReceiptClicked(object sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: string id }) return;
+        try
+        {
+            var access = await MobileSessionStorage.GetAccessTokenAsync();
+            if (string.IsNullOrWhiteSpace(access)) return;
+            var receipt = await _api.DownloadDepositReceiptAsync(access, id);
+            if (receipt is null || receipt.Bytes.Length == 0) throw new InvalidOperationException();
+            var extension = receipt.ContentType switch
+            {
+                "image/png" => ".png",
+                "image/gif" => ".gif",
+                "image/webp" => ".webp",
+                _ => ".jpg"
+            };
+            var path = Path.Combine(FileSystem.CacheDirectory, $"receipt-{id}{extension}");
+            await File.WriteAllBytesAsync(path, receipt.Bytes);
+            await Launcher.Default.OpenAsync(new OpenFileRequest(MobileLocalization.Get("receipt"), new ReadOnlyFile(path)));
+        }
+        catch (Exception)
+        {
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("receiptUnavailable"), "OK");
+        }
+    }
+
+    private async void OnVoteClicked(object sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: MobilePollOptionItem option }) return;
+        try
+        {
+            var access = await MobileSessionStorage.GetAccessTokenAsync();
+            if (string.IsNullOrWhiteSpace(access)) return;
+            await _api.VoteAsync(access, option.PollId, option.Id);
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("voteRecorded"), "OK");
+            await LoadAsync();
+        }
+        catch (Exception)
+        {
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("voteFailed"), "OK");
+        }
+    }
+
+    private async void OnCreatePollClicked(object sender, EventArgs e)
+    {
+        var question = PollQuestionEntry.Text?.Trim() ?? "";
+        var options = (PollOptionsEntry.Text ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (string.IsNullOrWhiteSpace(question) || options.Length < 2)
+        {
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("pollRequired"), "OK");
+            return;
+        }
+        try
+        {
+            var access = await MobileSessionStorage.GetAccessTokenAsync();
+            if (string.IsNullOrWhiteSpace(access)) return;
+            var created = await _api.CreatePollAsync(access,
+                new MobilePollCreateRequest(question, null, options, PollDeadlineEntry.Text?.Trim()));
+            if (created is null) throw new InvalidOperationException();
+            PollQuestionEntry.Text = "";
+            PollOptionsEntry.Text = "";
+            PollDeadlineEntry.Text = "";
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("pollCreated"), "OK");
+            await LoadAsync();
+        }
+        catch (Exception)
+        {
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("pollCreateFailed"), "OK");
         }
     }
 
@@ -356,7 +500,41 @@ public sealed class MobilePendingDepositItem
     public MobilePendingDepositItem(MobilePendingDepositDto item) => _item = item;
     public string Id => _item.Id;
     public string Note => _item.Note;
+    public bool HasReceipt => _item.HasReceipt;
     public string Summary => $"Apt {_item.ApartmentNumber} • {_item.Amount:N2} {_item.CurrencyCode} • {_item.Month}";
+}
+
+public sealed class MobilePollItem
+{
+    public MobilePollItem(MobilePollDto poll, bool resident)
+    {
+        Id = poll.Id;
+        Question = poll.Question;
+        Description = poll.Description;
+        Summary = $"{poll.TotalVotes} votes • {(poll.Closed ? "Closed" : poll.HasVoted ? "Voted" : "Open")}";
+        Options = new ObservableCollection<MobilePollOptionItem>(poll.Options.Select(option =>
+            new MobilePollOptionItem(poll.Id, option, resident && !poll.HasVoted && !poll.Closed)));
+    }
+    public string Id { get; }
+    public string Question { get; }
+    public string Description { get; }
+    public string Summary { get; }
+    public ObservableCollection<MobilePollOptionItem> Options { get; }
+}
+
+public sealed class MobilePollOptionItem
+{
+    public MobilePollOptionItem(string pollId, MobilePollOptionDto option, bool canVote)
+    {
+        PollId = pollId;
+        Id = option.Id;
+        Summary = $"{option.Text} • {option.VoteCount}";
+        CanVote = canVote;
+    }
+    public string PollId { get; }
+    public string Id { get; }
+    public string Summary { get; }
+    public bool CanVote { get; }
 }
 
 public sealed class MobileMaintenanceItem

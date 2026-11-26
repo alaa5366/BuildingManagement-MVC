@@ -105,6 +105,25 @@ public sealed class TargetDepositWorkflowServiceTests
         Assert.Equal(2, await afterReversal.LedgerEntries.CountAsync());
         Assert.Equal(0m, await afterReversal.LedgerEntries.SumAsync(entry => entry.SignedAmount));
         Assert.Contains(await afterReversal.AuditEvents.ToListAsync(), item => item.EventType == "PaymentDepositReversed");
+
+        var receiptDepositId = await service.CreatePendingAsync(
+            "B1", "A1", periodId, actorId, 40m, sourceKey: "receipt-attach-test", note: "Transfer");
+        const string attachedReceipt = """{"Url":"","Path":"buildings/B1/receipts/receipt-A1-test","DeliveryType":"authenticated","FileSize":100,"FileType":"jpg","Success":true}""";
+        const string publicReceipt = """{"Url":"https://example.test/receipt.jpg","Path":"receipt.jpg","DeliveryType":"upload","FileSize":100,"FileType":"jpg","Success":true}""";
+        Assert.True(await service.CanAttachReceiptAsync(receiptDepositId, "B1", "A1", actorId));
+        Assert.False(await service.CanAttachReceiptAsync(receiptDepositId, "B1", "A2", actorId));
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            service.AttachReceiptAsync(receiptDepositId, "B1", "A1", actorId, publicReceipt));
+        Assert.False(await service.AttachReceiptAsync(receiptDepositId, "B1", "A2", actorId, attachedReceipt));
+        Assert.True(await service.AttachReceiptAsync(receiptDepositId, "B1", "A1", actorId, attachedReceipt));
+        Assert.False(await service.CanAttachReceiptAsync(receiptDepositId, "B1", "A1", actorId));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.AttachReceiptAsync(receiptDepositId, "B1", "A1", actorId, attachedReceipt));
+        await using var receiptVerify = new AppDbContext(options);
+        Assert.Equal(attachedReceipt,
+            (await receiptVerify.PaymentDeposits.SingleAsync(x => x.PaymentDepositId == receiptDepositId)).ReceiptMetadataJson);
+        Assert.Contains(await receiptVerify.AuditEvents.ToListAsync(),
+            item => item.EventType == "PaymentDepositReceiptAttached");
     }
 
     [Fact]

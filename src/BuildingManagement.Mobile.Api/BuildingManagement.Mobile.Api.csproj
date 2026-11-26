@@ -15,4 +15,8 @@
     <PackageReference Include="Azure.Identity" Version="1.21.0" />
     <PackageReference Include="Microsoft.Identity.Client" Version="4.92.0" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\..\wwwroot\fonts\*.ttf" Link="fonts\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

@@ -7,3 +7,8 @@ public sealed record MobilePendingDepositsResponse(IReadOnlyList<MobilePendingDe
 public sealed record MobileDepositConfirmResponse(string DepositId, string LedgerTransactionId, string Status);
 public sealed record MobileInvoiceIssueRequest(string Month);
 public sealed record MobileInvoiceResponse(string InvoiceNumber, string IssueDate, string BuildingName, string BuildingNumber, string ApartmentNumber, string Month, string CurrencyCode, decimal PreviousBalance, decimal Deposits, decimal MonthlyFee, decimal Expenses, decimal Revenues, decimal CurrentBalance, string QrPayload);
+public sealed record MobilePollOptionDto(string Id, string Text, int VoteCount);
+public sealed record MobilePollDto(string Id, string Question, string Description, IReadOnlyList<MobilePollOptionDto> Options, string CreatedAt, string? Deadline, bool Closed, int TotalVotes, bool HasVoted);
+public sealed record MobilePollsResponse(IReadOnlyList<MobilePollDto> Items, int TotalCount, int CurrentPage, int PageSize);
+public sealed record MobilePollVoteRequest(string OptionId);
+public sealed record MobilePollCreateRequest(string Question, string? Description, IReadOnlyList<string> Options, string? Deadline);

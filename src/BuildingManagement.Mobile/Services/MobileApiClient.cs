@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using BuildingManagement.Mobile.Contracts;
@@ -261,6 +262,126 @@ public sealed class MobileApiClient(HttpClient http)
         return await response.Content.ReadFromJsonAsync<MobileInvoiceResponse>(cancellationToken: ct);
     }
 
+    public async Task<byte[]?> DownloadInvoicePdfAsync(string accessToken, string month, CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/invoices/{Uri.EscapeDataString(month)}/pdf";
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, path, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadAsByteArrayAsync(ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadAsByteArrayAsync(ct);
+    }
+
+    public async Task<bool> UploadDepositReceiptAsync(
+        string accessToken, string depositId, Stream image, string fileName, CancellationToken ct = default)
+    {
+        using var buffer = new MemoryStream();
+        await image.CopyToAsync(buffer, ct);
+        if (buffer.Length <= 0 || buffer.Length > 12 * 1024 * 1024) return false;
+        var imageBytes = buffer.ToArray();
+        var path = $"api/v1/mobile/deposits/{Uri.EscapeDataString(depositId)}/receipt";
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            var content = new MultipartFormDataContent();
+            content.Add(new ByteArrayContent(imageBytes), "receipt", Path.GetFileName(fileName));
+            using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = content };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(request, ct);
+        }
+
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return false;
+            using var retry = await SendAsync(refreshed);
+            retry.EnsureSuccessStatusCode();
+            return true;
+        }
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
+    public async Task<MobileDownloadedFile?> DownloadDepositReceiptAsync(
+        string accessToken, string depositId, CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/deposits/{Uri.EscapeDataString(depositId)}/receipt";
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, path, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return new MobileDownloadedFile(await retry.Content.ReadAsByteArrayAsync(ct),
+                retry.Content.Headers.ContentType?.MediaType ?? "application/octet-stream");
+        }
+        response.EnsureSuccessStatusCode();
+        return new MobileDownloadedFile(await response.Content.ReadAsByteArrayAsync(ct),
+            response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream");
+    }
+
+    public async Task<MobilePollsResponse?> GetPollsAsync(string accessToken, CancellationToken ct = default)
+    {
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/polls", accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/polls", refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobilePollsResponse>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobilePollsResponse>(cancellationToken: ct);
+    }
+
+    public async Task<bool> VoteAsync(string accessToken, string pollId, string optionId, CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/polls/{Uri.EscapeDataString(pollId)}/vote";
+        using var message = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(new MobilePollVoteRequest(optionId)) };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var response = await http.SendAsync(message, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return false;
+            using var retryMessage = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(new MobilePollVoteRequest(optionId)) };
+            retryMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", refreshed);
+            using var retry = await http.SendAsync(retryMessage, ct);
+            retry.EnsureSuccessStatusCode();
+            return true;
+        }
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
+    public async Task<MobilePollDto?> CreatePollAsync(
+        string accessToken, MobilePollCreateRequest request, CancellationToken ct = default)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/polls") { Content = JsonContent.Create(request) };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var response = await http.SendAsync(message, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retryMessage = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/polls") { Content = JsonContent.Create(request) };
+            retryMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", refreshed);
+            using var retry = await http.SendAsync(retryMessage, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobilePollDto>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobilePollDto>(cancellationToken: ct);
+    }
+
     public async Task<MobilePendingDepositsResponse?> GetPendingDepositsAsync(string accessToken, CancellationToken ct = default)
     {
         using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/deposits/pending", accessToken, ct);
@@ -318,9 +439,14 @@ public sealed class MobileApiClient(HttpClient http)
     {
         using var request = new HttpRequestMessage(method, path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        var cultureName = CultureInfo.CurrentUICulture.Name;
+        if (!string.IsNullOrWhiteSpace(cultureName))
+            request.Headers.AcceptLanguage.Add(new StringWithQualityHeaderValue(cultureName));
         return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
     }
 }
+
+public sealed record MobileDownloadedFile(byte[] Bytes, string ContentType);
 
 public static class MobileSessionStorage
 {

@@ -16,6 +16,10 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using QuestPDF.Drawing;
+using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 var appDb = builder.Configuration.GetConnectionString("BuildingManagement");
@@ -45,7 +49,42 @@ builder.Services.AddScoped<TargetWalletReadService>();
 builder.Services.AddScoped<TargetDepositWorkflowService>();
 builder.Services.AddScoped<TargetAccountIdentityResolver>();
 builder.Services.AddScoped<InvoiceService>();
+builder.Services.AddSingleton<InvoicePdfService>();
+builder.Services.AddSingleton<QrSecurityService>();
+builder.Services.AddSingleton<CloudinaryService>();
+builder.Services.AddScoped<WalletReceiptAccessService>();
+builder.Services.AddScoped<TargetPollsService>();
+builder.Services.AddSingleton<IAuditLogger, AuditLogger>();
+builder.Services.AddSingleton<LanguageAdministrationService>();
 builder.Services.AddSingleton(TimeProvider.System);
+
+QuestPDF.Settings.License = LicenseType.Community;
+QuestPDF.Settings.UseEnvironmentFonts = false;
+var fontDirectory = Path.Combine(AppContext.BaseDirectory, "fonts");
+if (Directory.Exists(fontDirectory))
+{
+    foreach (var fontFile in Directory.GetFiles(fontDirectory, "*.ttf"))
+    {
+        using var fontStream = File.OpenRead(fontFile);
+        FontManager.RegisterFont(fontStream);
+    }
+}
+
+var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
+if (string.IsNullOrWhiteSpace(dataProtectionKeysPath))
+{
+    dataProtectionKeysPath = builder.Environment.IsDevelopment()
+        ? Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "..", "keys"))
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "BuildingManagement", "DataProtection-Keys");
+}
+Directory.CreateDirectory(dataProtectionKeysPath);
+var dataProtectionKeyHolder = new DataProtectionKeyHolder(encryptionSecret);
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath))
+    .SetApplicationName("BuildingManagement");
+builder.Services.Configure<KeyManagementOptions>(options =>
+    options.XmlEncryptor = new AesGcmXmlEncryptor(dataProtectionKeyHolder.Key));
 builder.Services.AddSingleton<IEncryptionService, AesEncryptionService>();
 builder.Services.AddSingleton<TwoFactorService>();
 builder.Services.AddSingleton(new MobileMfaChallengeStore(sessionsDb));
@@ -90,6 +129,7 @@ builder.Services.AddHealthChecks();
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
+await app.Services.GetRequiredService<LanguageAdministrationService>().RefreshRuntimeAsync();
 app.UseExceptionHandler();
 if (!app.Environment.IsDevelopment()) app.UseHttpsRedirection();
 app.UseCors();
@@ -496,7 +536,7 @@ app.MapPost("/api/v1/mobile/invoices/issue", async (
     var buildingId = user.FindFirstValue("building_id");
     var apartmentId = user.FindFirstValue("apartment_id");
     if (string.IsNullOrWhiteSpace(buildingId) || string.IsNullOrWhiteSpace(apartmentId) ||
-        !await access.HasFeatureAsync(user, "wallet", ct))
+        !await access.HasFeatureAsync(user, "invoices", ct))
         return Results.Forbid();
     var month = string.IsNullOrWhiteSpace(request.Month)
         ? await invoices.GetCurrentPeriodKeyAsync(buildingId, cancellationToken: ct)
@@ -517,6 +557,73 @@ app.MapPost("/api/v1/mobile/invoices/issue", async (
     catch (InvoiceFinancialPeriodMissingException)
     {
         return Results.NotFound(new { error = "الفترة المالية غير متاحة." });
+    }
+}).RequireAuthorization();
+
+app.MapGet("/api/v1/mobile/invoices/{month}/pdf", async (
+    string month, ClaimsPrincipal user, HttpRequest request, HttpResponse response, MobileRequestAuthorizer access,
+    InvoiceService invoices, InvoicePdfService pdf, QrSecurityService qrSecurity,
+    IAuditLogger audit, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "resident", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    var apartmentId = user.FindFirstValue("apartment_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || string.IsNullOrWhiteSpace(apartmentId) ||
+        !await access.HasFeatureAsync(user, "invoices", ct))
+        return Results.Forbid();
+    if (month.Length != 7 || !DateOnly.TryParseExact(month + "-01", "yyyy-MM-dd",
+        CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+        return Results.BadRequest();
+    try
+    {
+        var invoice = await invoices.BuildInvoiceDataAsync(buildingId, apartmentId, month, ct);
+        if (invoice is null) return Results.NotFound();
+        var webBaseUrl = builder.Configuration["MobileApi:WebBaseUrl"];
+        if (string.IsNullOrWhiteSpace(webBaseUrl) ||
+            !Uri.TryCreate(webBaseUrl, UriKind.Absolute, out var webBaseUri) ||
+            (webBaseUri.Scheme != Uri.UriSchemeHttps &&
+             !(builder.Environment.IsDevelopment() && webBaseUri.Scheme == Uri.UriSchemeHttp)))
+            return Results.Problem("A valid HTTPS public web base URL is required outside Development.", statusCode: 503);
+        var signature = qrSecurity.SignInvoiceVerification(invoice.InvoiceNo);
+        invoice.QrPayload = $"{webBaseUri.ToString().TrimEnd('/')}/Invoice/Verify?invoiceNo={Uri.EscapeDataString(invoice.InvoiceNo)}&signature={Uri.EscapeDataString(signature)}";
+        var requestedCulture = request.Headers.AcceptLanguage.ToString()
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(value => value.Split(';')[0].Trim())
+            .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+        CultureInfo? requestedCultureInfo = null;
+        if (!string.IsNullOrWhiteSpace(requestedCulture))
+        {
+            try { requestedCultureInfo = CultureInfo.GetCultureInfo(requestedCulture); }
+            catch (CultureNotFoundException) { }
+        }
+        var originalCulture = CultureInfo.CurrentCulture;
+        var originalUiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            if (requestedCultureInfo is not null)
+            {
+                CultureInfo.CurrentCulture = requestedCultureInfo;
+                CultureInfo.CurrentUICulture = requestedCultureInfo;
+            }
+            var bytes = pdf.Generate(invoice);
+            response.Headers.CacheControl = "private, no-store, no-cache, max-age=0";
+            response.Headers.Pragma = "no-cache";
+            response.Headers["X-Content-Type-Options"] = "nosniff";
+            await audit.LogAsync("mobile_invoice_pdf_download", buildingId, apartmentId,
+                user.FindFirstValue(ClaimTypes.NameIdentifier), "resident",
+                new { invoiceNo = invoice.InvoiceNo, month, culture = CultureInfo.CurrentUICulture.Name });
+            return Results.File(bytes, "application/pdf", $"invoice-{invoice.InvoiceNo}.pdf");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+            CultureInfo.CurrentUICulture = originalUiCulture;
+        }
+    }
+    catch (InvoiceFinancialPeriodMissingException)
+    {
+        return Results.NotFound();
     }
 }).RequireAuthorization();
 
@@ -580,6 +687,140 @@ app.MapGet("/api/v1/mobile/deposits/pending", async (
         new MobilePendingDepositDto(item.PaymentDepositId.ToString("D"), item.ApartmentId,
             item.ApartmentNumber, item.ApartmentLabel, item.Amount, item.CurrencyCode,
             item.Note, item.SubmittedAtUtc, item.PeriodKey, item.Receipt is not null)).ToArray(), items.Count));
+}).RequireAuthorization();
+
+app.MapPost("/api/v1/mobile/deposits/{id:guid}/receipt", async (
+    Guid id, HttpRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetDepositWorkflowService deposits, TargetAccountIdentityResolver identities,
+    CloudinaryService cloudinary, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "resident", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    var apartmentId = user.FindFirstValue("apartment_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || string.IsNullOrWhiteSpace(apartmentId) ||
+        !await access.HasFeatureAsync(user, "wallet", ct))
+        return Results.Forbid();
+    if (request.ContentLength is > 15 * 1024 * 1024)
+        return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+    if (!request.HasFormContentType) return Results.BadRequest();
+    var form = await request.ReadFormAsync(ct);
+    var file = form.Files.GetFile("receipt");
+    if (file is null || file.Length <= 0 || file.Length > 12 * 1024 * 1024)
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["receipt"] = ["A receipt image up to 12 MB is required."] });
+    var actorId = await identities.ResolveAsync(user, ct);
+    if (actorId is null) return Results.Forbid();
+    if (!await deposits.CanAttachReceiptAsync(id, buildingId, apartmentId, actorId.Value, ct))
+        return Results.NotFound();
+    await using var stream = file.OpenReadStream();
+    if (!ImageSniffer.IsAllowedImage(stream)) return Results.BadRequest(new { error = "Unsupported or invalid image content." });
+    var receipt = await cloudinary.UploadReceiptAsync(stream, Path.GetFileName(file.FileName),
+        buildingId, apartmentId, ct);
+    if (receipt is null || !receipt.Success || string.IsNullOrWhiteSpace(receipt.Path) ||
+        !string.Equals(receipt.DeliveryType, "authenticated", StringComparison.Ordinal))
+        return Results.Problem("The receipt could not be securely stored.", statusCode: 503);
+    var metadata = JsonSerializer.Serialize(receipt);
+    try
+    {
+        var attached = await deposits.AttachReceiptAsync(id, buildingId, apartmentId, actorId.Value, metadata, ct);
+        return attached ? Results.Ok(new { depositId = id, receiptAttached = true }) : Results.NotFound();
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.Conflict(new { error = ex.Message });
+    }
+}).RequireAuthorization().WithMetadata(
+    new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(15 * 1024 * 1024),
+    new Microsoft.AspNetCore.Mvc.RequestFormLimitsAttribute { MultipartBodyLengthLimit = 15 * 1024 * 1024 });
+
+app.MapGet("/api/v1/mobile/deposits/{id:guid}/receipt", async (
+    Guid id, ClaimsPrincipal user, HttpResponse response, MobileRequestAuthorizer access,
+    WalletReceiptAccessService receipts, CancellationToken ct) =>
+{
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "wallet", ct))
+        return Results.Forbid();
+    CloudinaryReceiptContent? content;
+    if (string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase))
+    {
+        var apartmentId = user.FindFirstValue("apartment_id");
+        if (string.IsNullOrWhiteSpace(apartmentId)) return Results.Forbid();
+        content = await receipts.GetForResidentAsync(buildingId, apartmentId, id, ct);
+    }
+    else if (string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase))
+    {
+        if (!await access.CanAccessAsync(user, "deposit.read", ct)) return Results.Forbid();
+        content = await receipts.GetForAdminAsync(buildingId, id, ct);
+    }
+    else return Results.Forbid();
+    if (content is null) return Results.NotFound();
+    response.Headers.CacheControl = "private, no-store, no-cache, max-age=0";
+    response.Headers.Pragma = "no-cache";
+    response.Headers["X-Content-Type-Options"] = "nosniff";
+    return Results.File(content.Bytes, content.ContentType, enableRangeProcessing: false);
+}).RequireAuthorization();
+
+app.MapGet("/api/v1/mobile/polls", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, TargetPollsService polls, CancellationToken ct) =>
+{
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "polls", ct))
+        return Results.Forbid();
+    var resident = string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase);
+    if (!resident && !string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase)) return Results.Forbid();
+    if (!resident && !await access.CanAccessAsync(user, "polls.manage", ct)) return Results.Forbid();
+    var apartmentId = resident ? user.FindFirstValue("apartment_id") : null;
+    if (resident && (string.IsNullOrWhiteSpace(apartmentId) ||
+        !await polls.IsActiveApartmentAsync(buildingId, apartmentId, ct))) return Results.Forbid();
+    var page = await polls.GetPageAsync(buildingId, 1, 100, activeOnly: resident,
+        cancellationToken: ct, subjectReference: apartmentId);
+    return Results.Ok(new MobilePollsResponse(page.Items.Select(p => new MobilePollDto(
+        p.Id, p.Question, p.Description, p.Options.Select(o => new MobilePollOptionDto(o.Id, o.Text, o.VoteCount)).ToArray(),
+        p.CreatedAt, p.Deadline, p.Closed, p.TotalVotes, p.HasVoted)).ToArray(),
+        page.TotalItems, page.CurrentPage, page.PageSize));
+}).RequireAuthorization();
+
+app.MapPost("/api/v1/mobile/polls/{id}/vote", async (
+    string id, MobilePollVoteRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, TargetPollsService polls, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "resident", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    var apartmentId = user.FindFirstValue("apartment_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || string.IsNullOrWhiteSpace(apartmentId) ||
+        !await access.HasFeatureAsync(user, "polls", ct) ||
+        !await polls.IsActiveApartmentAsync(buildingId, apartmentId, ct))
+        return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.OptionId) || request.OptionId.Length > 64)
+        return Results.BadRequest();
+    var voted = await polls.VoteAsync(buildingId, id, apartmentId, request.OptionId, ct);
+    return voted ? Results.Ok(new { pollId = id, hasVoted = true }) :
+        Results.Conflict(new { error = "The poll is closed, unavailable, or this apartment has already voted." });
+}).RequireAuthorization();
+
+app.MapPost("/api/v1/mobile/polls", async (
+    MobilePollCreateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetPollsService polls, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "polls", ct) ||
+        !await access.CanAccessAsync(user, "polls.manage", ct)) return Results.Forbid();
+    if (request.Options is null || request.Options.Count is < 2 or > 20)
+        return Results.BadRequest(new { error = "A poll requires between 2 and 20 options." });
+    try
+    {
+        var created = await polls.CreateAsync(buildingId, request.Question, request.Description,
+            request.Options, request.Deadline, user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "mobile-admin", ct);
+        return Results.Ok(new MobilePollDto(created.Id, created.Question, created.Description,
+            created.Options.Select(o => new MobilePollOptionDto(o.Id, o.Text, o.VoteCount)).ToArray(),
+            created.CreatedAt, created.Deadline, created.Closed, created.TotalVotes, created.HasVoted));
+    }
+    catch (ArgumentException ex) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["poll"] = [ex.Message] }); }
 }).RequireAuthorization();
 
 app.MapPost("/api/v1/mobile/deposits/{id:guid}/confirm", async (

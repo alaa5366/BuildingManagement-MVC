@@ -29,7 +29,12 @@ Last updated: 2026-11-26
 - [x] Resident deposit submission uses the canonical pending-deposit workflow, current apartment claim, active resident assignment, open financial period and idempotent command ID; pending submissions never change the ledger balance
 - [x] Building administrators can review pending deposits scoped to their building and confirm them only with `deposit.confirm` permission; confirmation posts through the canonical ledger workflow
 - [x] Resident invoice issuance uses the building-local financial period and stores/reuses an immutable invoice snapshot scoped to the authenticated apartment
-- [x] Mobile wallet UI exposes resident deposit submission and invoice issuance, plus administrator pending-deposit review/confirmation
+- [x] Resident invoice PDF download uses the existing QuestPDF renderer, Cairo fonts and authenticated apartment scope; PDF responses are private/no-store
+- [x] Resident receipt image upload uses the existing authenticated Cloudinary storage, content sniffing and 12 MB limit; metadata is attached only to the matching pending deposit/apartment
+- [x] Resident and authorized same-building administrators can retrieve receipt images through an ownership-checked endpoint; no Cloudinary URL is exposed
+- [x] Mobile polls reuse the canonical eligibility and anonymous ballot service; resident voting is one-time per active apartment and administrators can create polls for active apartments
+- [x] Mobile wallet UI exposes resident deposit submission, optional receipt upload, invoice PDF opening, and administrator pending-deposit review/receipt viewing/confirmation
+- [x] Mobile poll UI supports resident voting and authorized administrator poll creation
 - [x] SuperAdmin MFA verification timestamp included in access tokens and preserved during refresh rotation
 - [x] Arabic, English, French and German UI strings; RTL for Arabic
 - [x] Secure token storage using MAUI SecureStorage
@@ -42,8 +47,8 @@ Last updated: 2026-11-26
 ## Remaining before a customer-ready release
 
 1. Extend announcements with scheduling, attachments and explicit acknowledgement tracking; immediate building-wide announcements and per-apartment read receipts are implemented.
-2. Complete finance with secure receipt image upload/viewing, invoice PDF delivery, deposit cancellation/edit/reversal and richer statement filters. Resident deposit submission, immutable invoice issuance and admin pending-deposit confirmation are implemented.
-3. Add polls/voting with server-side eligibility, closing-time and duplicate-vote enforcement.
+2. Complete the remaining finance actions: deposit cancellation/edit/reversal and richer statement filters. Secure receipt upload/viewing and invoice PDF delivery are now implemented.
+3. Extend poll management with close/reopen controls and more detailed result/eligibility views. Resident voting, duplicate-vote prevention, active-apartment eligibility and administrator poll creation are implemented.
 4. Add broader building administrator operations and SuperAdmin tenant/subscription management beyond the protected overview.
 5. Add push notifications with FCM/APNs, device registration, opt-out and token rotation.
 6. Add offline read cache and conflict-safe synchronization; do not queue financial, voting or access-control writes blindly.
@@ -57,8 +62,8 @@ Last updated: 2026-11-26
 - Mobile solution restore succeeds.
 - Mobile solution build succeeds on Windows using SDK 10.0.404 and the installed Android SDK/JDK: 0 warnings, 0 errors.
 - Mobile tests: 7 passing.
-- Main MVC tests: 933 passed, 9 skipped (SQL Server integration tests requiring the approved QA connection), 0 failed.
-- Existing MVC test suite: 933 passed, 9 skipped, 0 failed. The skipped cases require the approved SQL Server QA test connection.
+- Main MVC tests: 934 passed, 9 skipped (SQL Server integration tests requiring the approved QA connection), 0 failed.
+- Existing MVC test suite: 934 passed, 9 skipped, 0 failed. The skipped cases require the approved SQL Server QA test connection.
 - Mobile test project has 7 passing tests. SQL integration coverage uses the isolated local mobile-session database; set `BM_MOBILE_SESSIONS_TEST_CONNECTION` to run the SQL integration tests.
 - API liveness/info/readiness endpoints return success locally; protected profile/notification endpoints return 401 without a bearer token.
 - No production database, production web host, Firebase/APNs project, store account or production signing key was modified.

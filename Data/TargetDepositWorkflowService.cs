@@ -1,6 +1,7 @@
 ﻿using System.Data;
 using System.Text.Json;
 using BuildingManagementMvc.Data.Entities;
+using BuildingManagementMvc.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace BuildingManagementMvc.Data;
@@ -128,6 +129,79 @@ public sealed class TargetDepositWorkflowService
         await db.SaveChangesAsync(cancellationToken);
         await tx.CommitAsync(cancellationToken);
         return id;
+    }
+
+    /// <summary>Checks the resident's current authority to attach a receipt before uploading the file.</summary>
+    public async Task<bool> CanAttachReceiptAsync(
+        Guid paymentDepositId, string buildingId, string apartmentId, Guid actorAccountId,
+        CancellationToken cancellationToken = default)
+    {
+        if (paymentDepositId == Guid.Empty || actorAccountId == Guid.Empty ||
+            string.IsNullOrWhiteSpace(buildingId) || string.IsNullOrWhiteSpace(apartmentId))
+            return false;
+        await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+        var pendingWithoutReceipt = await db.PaymentDeposits.AsNoTracking().AnyAsync(
+            item => item.PaymentDepositId == paymentDepositId &&
+                item.BuildingId == buildingId && item.ApartmentId == apartmentId &&
+                item.Status == PaymentDepositStatus.Pending &&
+                item.ReceiptMetadataJson == null,
+            cancellationToken);
+        if (!pendingWithoutReceipt) return false;
+        return await HasScopedRoleAsync(db, actorAccountId, "resident", buildingId, apartmentId,
+            _timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+    }
+
+    /// <summary>Attaches a validated receipt to a pending deposit owned by the authenticated resident context.</summary>
+    public async Task<bool> AttachReceiptAsync(
+        Guid paymentDepositId, string buildingId, string apartmentId, Guid actorAccountId,
+        string receiptMetadataJson, CancellationToken cancellationToken = default)
+    {
+        if (paymentDepositId == Guid.Empty || actorAccountId == Guid.Empty)
+            throw new ArgumentException("A valid deposit and authenticated actor are required.");
+        if (string.IsNullOrWhiteSpace(buildingId) || buildingId.Length > 64 ||
+            string.IsNullOrWhiteSpace(apartmentId) || apartmentId.Length > 64)
+            throw new ArgumentException("A valid resident building and apartment context is required.");
+        if (string.IsNullOrWhiteSpace(receiptMetadataJson) || receiptMetadataJson.Length > 8000)
+            throw new ArgumentException("Receipt metadata is invalid.", nameof(receiptMetadataJson));
+        ReceiptData? receipt;
+        try { receipt = JsonSerializer.Deserialize<ReceiptData>(receiptMetadataJson); }
+        catch (JsonException ex) { throw new ArgumentException("Receipt metadata must be valid JSON.", nameof(receiptMetadataJson), ex); }
+        var expectedReceiptPrefix = $"buildings/{buildingId}/receipts/";
+        if (receipt is null || !receipt.Success ||
+            !string.Equals(receipt.DeliveryType, "authenticated", StringComparison.Ordinal) ||
+            !string.IsNullOrWhiteSpace(receipt.Url) ||
+            string.IsNullOrWhiteSpace(receipt.Path) ||
+            !receipt.Path.StartsWith(expectedReceiptPrefix, StringComparison.Ordinal) ||
+            receipt.Path.Contains("..", StringComparison.Ordinal) ||
+            receipt.Path.Contains('\\') || receipt.Path.Contains('?') || receipt.Path.Contains('#') ||
+            receipt.FileSize is <= 0 or > 12 * 1024 * 1024 ||
+            string.IsNullOrWhiteSpace(receipt.FileType) ||
+            receipt.FileType.ToLowerInvariant() is not ("jpg" or "png" or "gif" or "webp" or "heic" or "heif"))
+            throw new ArgumentException("Only a valid authenticated receipt asset for this building can be attached.", nameof(receiptMetadataJson));
+
+        await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var deposit = await db.PaymentDeposits.SingleOrDefaultAsync(
+            item => item.PaymentDepositId == paymentDepositId &&
+                item.BuildingId == buildingId && item.ApartmentId == apartmentId,
+            cancellationToken);
+        if (deposit is null) return false;
+        if (deposit.Status != PaymentDepositStatus.Pending)
+            throw new InvalidOperationException("A receipt can only be attached to a pending deposit.");
+        if (!string.IsNullOrWhiteSpace(deposit.ReceiptMetadataJson))
+            throw new InvalidOperationException("This deposit already has a receipt attached.");
+
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        if (!await HasScopedRoleAsync(db, actorAccountId, "resident", buildingId, apartmentId, now, cancellationToken))
+            throw new InvalidOperationException("The actor has no active resident assignment for this apartment.");
+
+        deposit.ReceiptMetadataJson = receiptMetadataJson;
+        db.AuditEvents.Add(CreateAuditEvent(buildingId, actorAccountId,
+            "PaymentDepositReceiptAttached", apartmentId, now,
+            new { paymentDepositId, receiptAttached = true }));
+        await db.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return true;
     }
 
     /// <summary>Confirms a pending deposit and posts the corresponding financial records.</summary>

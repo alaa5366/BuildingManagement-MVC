@@ -25,7 +25,8 @@ This directory contains the new mobile product and its independently hosted API.
 - Building administrators can publish in-app announcements to all active apartments in their selected building; closed and disabled apartments are excluded, and each recipient has an independent read receipt.
 - Resident apartment-scoped maintenance requests plus building-wide notices; residents can submit requests, and building administrators can update status with a recorded audit trail. All operations validate the current context, subscription feature and maintenance.manage permission.
 - Permission-checked SuperAdmin platform overview with tenant and subscription counts.
-- Resident wallet balance and posted ledger transaction history; residents can submit idempotent pending deposits and issue immutable apartment-scoped invoices. Building administrators receive a permission-checked wallet summary and can review/confirm deposits through the canonical ledger workflow. Mobile financial endpoints derive apartment/building scope from the authenticated context.
+- Resident wallet balance and posted ledger transaction history; residents can submit idempotent pending deposits, attach validated receipt images to their own pending deposits, and download the immutable invoice as a PDF. Receipt files use authenticated Cloudinary delivery and are streamed only after apartment/building ownership checks. Building administrators receive a permission-checked wallet summary, can review/confirm deposits through the canonical ledger workflow, and can view receipts only in their authenticated building.
+- Mobile polls use the canonical voting policy, eligibility and anonymous ballot service. Residents can view eligible polls and cast one ballot per active apartment; administrators with `polls.manage` can create polls for all active apartments in their selected building.
 - MAUI sign-in, multi-context selection, role-aware home page, notification inbox, API URL configuration, and secure token storage.
 - Arabic-first RTL layout; culture contract supports Arabic, English, French and German.
 
@@ -36,7 +37,11 @@ Set these values through environment variables, user-secrets, or the hosting sec
 - `ConnectionStrings__BuildingManagement` — connection to the existing BuildingManagement data store.
 - `ConnectionStrings__MobileSessions` — connection to a dedicated mobile-auth database. Apply `mobile-refresh-sessions.sql` to this database before enabling login/refresh.
 - `Jwt__SigningKey` — random secret of at least 32 UTF-8 bytes; use a different key per environment.
-- `Encryption__SecretKey` — the same existing BuildingManagement encryption key, required to verify enrolled administrator TOTP secrets. Store it only in the hosting secret store; never generate a different production value.
+- `Encryption__SecretKey` — the same existing BuildingManagement encryption key, required to verify enrolled administrator TOTP secrets and encrypt the Data Protection key ring. Store it only in the hosting secret store; never generate a different production value.
+- `DataProtection__KeysPath` — durable shared directory containing the existing MVC Data Protection key ring. The mobile API must use the same path, application name (`BuildingManagement`) and encryption secret as MVC so anonymous poll ballots remain decryptable across both hosts. Do not point the API at a new empty key directory.
+- `Cloudinary__CloudName`, `Cloudinary__ApiKey`, `Cloudinary__ApiSecret` — the existing Cloudinary account credentials used by MVC for authenticated receipt image storage. Keep all three in the hosting secret store.
+- `Qr__SecretKey` (or the existing configured `Excel__SecretKey` fallback) — must match the MVC QR-signing key so the QR embedded in a mobile PDF invoice verifies on the website.
+- `MobileApi__WebBaseUrl` — the public HTTPS base URL of the MVC website, used to build the signed invoice-verification link embedded in the PDF.
 - `MobileApi__CorsOrigins__0` etc. only when browser-based clients need CORS.
 
 For local development, configure secrets with `dotnet user-secrets set ... --project BuildingManagement.Mobile.Api/BuildingManagement.Mobile.Api.csproj`. The `Encryption:SecretKey` value must be copied from the MVC application's existing local secret store; the mobile API must use the same value to decrypt existing MFA seeds. Never print or commit this value. A dedicated local `BuildingManagement_MobileSessions_Dev` database is already created on the paired workstation and contains the API-owned refresh/MFA tables.
@@ -72,7 +77,7 @@ dotnet test ..\Tests\BuildingManagement.Mobile.Tests\BuildingManagement.Mobile.T
 - SuperAdmin mobile login requires an enrolled authenticator and a successful MFA challenge. The current SuperAdmin surface is limited to the protected overview; tenant/subscription management operations remain future work.
 - The current adapter references the existing MVC application assembly to reuse canonical identity and authorization behavior. It is a transitional integration boundary; extracting shared domain/authentication code into a dedicated library is a prerequisite for long-term independent versioning.
 - The refresh/MFA SQL script is currently applied only to the isolated local development database. A separate QA deployment and integration tests for MFA/refresh replay, tenant isolation and permission denial are required before release.
-- Announcement scheduling/attachments/explicit acknowledgements, receipt image upload, invoice PDF delivery, polls, broader admin operations, push delivery, offline sync, context switching without re-authentication, and store signing remain. This is an incremental mobile release, not a production-complete mobile product.
+- Announcement scheduling/attachments/explicit acknowledgements, deposit cancellation/edit/reversal and richer statement filters, poll close/reopen controls, broader admin operations, push delivery, offline sync, context switching without re-authentication, and store signing remain. This is an incremental mobile release, not a production-complete mobile product.
 - No production database, production host, or store account was changed by this implementation.
 
 ## API endpoints in this slice
@@ -97,3 +102,9 @@ dotnet test ..\Tests\BuildingManagement.Mobile.Tests\BuildingManagement.Mobile.T
 - `GET /api/v1/mobile/deposits/pending` (Bearer JWT; administrator pending queue scoped to the current building)
 - `POST /api/v1/mobile/deposits/{id}/confirm` (Bearer JWT; requires `deposit.confirm`, MFA policy and the canonical ledger posting workflow)
 - `POST /api/v1/mobile/invoices/issue` (Bearer JWT; issues/reuses an immutable invoice snapshot for the authenticated resident apartment)
+- `GET /api/v1/mobile/invoices/{month}/pdf` (Bearer JWT; downloads the PDF for the authenticated resident apartment)
+- `POST /api/v1/mobile/deposits/{id}/receipt` (Bearer JWT; attaches a validated image to the resident's own pending deposit)
+- `GET /api/v1/mobile/deposits/{id}/receipt` (Bearer JWT; resident owner or administrator with `deposit.read`, building-scoped)
+- `GET /api/v1/mobile/polls` (Bearer JWT; resident eligibility or administrator `polls.manage` scope)
+- `POST /api/v1/mobile/polls` (Bearer JWT; administrator `polls.manage`; creates poll for active apartments)
+- `POST /api/v1/mobile/polls/{id}/vote` (Bearer JWT; one anonymous ballot per active resident apartment)

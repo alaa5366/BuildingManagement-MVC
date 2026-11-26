@@ -42,7 +42,9 @@ public static class MobileLocalization
                 ["depositConfirmed"] = "تم اعتماد الإيداع وترحيله إلى الدفتر المالي.", ["depositConfirmFailed"] = "تعذر اعتماد الإيداع. تحقق من الصلاحيات وحالة الفترة المالية.",
                 ["announcementTitle"] = "إعلان جديد للمبنى", ["announcementSubject"] = "عنوان الإعلان", ["announcementBody"] = "تفاصيل الإعلان",
                 ["publishAnnouncement"] = "نشر لجميع الشقق النشطة", ["announcementRequired"] = "اكتب عنوان الإعلان ومحتواه أولًا.",
-                ["announcementPublished"] = "تم نشر الإعلان", ["announcementRecipients"] = "تم إرسال الإعلان إلى {0} شقة نشطة.", ["announcementFailed"] = "تعذر نشر الإعلان. تحقق من صلاحية إرسال الإشعارات."
+                ["announcementPublished"] = "تم نشر الإعلان", ["announcementRecipients"] = "تم إرسال الإعلان إلى {0} شقة نشطة.", ["announcementFailed"] = "تعذر نشر الإعلان. تحقق من صلاحية إرسال الإشعارات.",
+                ["chooseReceipt"] = "اختيار صورة الإيصال", ["receiptUploadFailed"] = "تم إرسال الإيداع لكن تعذر رفع صورة الإيصال.", ["receiptPickFailed"] = "تعذر اختيار صورة الإيصال.", ["receipt"] = "إيصال الدفع", ["receiptUnavailable"] = "تعذر فتح صورة الإيصال.",
+                ["polls"] = "استطلاعات المبنى", ["pollQuestion"] = "سؤال الاستطلاع", ["pollOptions"] = "الاختيارات مفصولة بفواصل", ["pollDeadline"] = "الموعد النهائي YYYY-MM-DD (اختياري)", ["createPoll"] = "نشر الاستطلاع", ["pollRequired"] = "أدخل السؤال واختيارين على الأقل.", ["pollCreated"] = "تم نشر الاستطلاع.", ["pollCreateFailed"] = "تعذر نشر الاستطلاع.", ["voteRecorded"] = "تم تسجيل صوتك.", ["voteFailed"] = "تعذر تسجيل التصويت أو سبق التصويت في هذا الاستطلاع."
             },
             ["en"] = new Dictionary<string, string>
             {
@@ -75,7 +77,9 @@ public static class MobileLocalization
                 ["depositConfirmed"] = "Deposit confirmed and posted to the financial ledger.", ["depositConfirmFailed"] = "Could not confirm the deposit. Check permissions and period status.",
                 ["announcementTitle"] = "New building announcement", ["announcementSubject"] = "Announcement title", ["announcementBody"] = "Announcement details",
                 ["publishAnnouncement"] = "Publish to all active apartments", ["announcementRequired"] = "Enter an announcement title and message.",
-                ["announcementPublished"] = "Announcement published", ["announcementRecipients"] = "The announcement was sent to {0} active apartments.", ["announcementFailed"] = "Could not publish the announcement. Check notification permissions."
+                ["announcementPublished"] = "Announcement published", ["announcementRecipients"] = "The announcement was sent to {0} active apartments.", ["announcementFailed"] = "Could not publish the announcement. Check notification permissions.",
+                ["chooseReceipt"] = "Choose receipt image", ["receiptUploadFailed"] = "Deposit submitted, but the receipt image could not be uploaded.", ["receiptPickFailed"] = "Could not select the receipt image.", ["receipt"] = "Payment receipt", ["receiptUnavailable"] = "The receipt image is unavailable.",
+                ["polls"] = "Building polls", ["pollQuestion"] = "Poll question", ["pollOptions"] = "Options separated by commas", ["pollDeadline"] = "Deadline YYYY-MM-DD (optional)", ["createPoll"] = "Publish poll", ["pollRequired"] = "Enter a question and at least two options.", ["pollCreated"] = "Poll published.", ["pollCreateFailed"] = "Could not publish the poll.", ["voteRecorded"] = "Your vote has been recorded.", ["voteFailed"] = "Could not record your vote, or this apartment has already voted."
             },
             ["fr"] = new Dictionary<string, string>
             {
