@@ -15,6 +15,7 @@ public sealed class AuthorizationEvaluatorTests
     [InlineData("deposit.read")]
     [InlineData("deposit.confirm")]
     [InlineData("deposit.cancel")]
+    [InlineData("deposit.reverse")]
     [InlineData("deposit.update")]
     [InlineData("wallet.adjust")]
     [InlineData("expense.read")]
@@ -92,6 +93,17 @@ public sealed class AuthorizationEvaluatorTests
         Assert.Equal(new HashSet<AuthorizationScopeType> { AuthorizationScopeType.System }, definition.AllowedGrantScopes);
     }
 
+    [Fact]
+    public void PermissionCatalog_DepositReverseRequiresFreshMfaAtSystemOrBuildingScope()
+    {
+        var catalog = new DefaultAuthorizationPermissionCatalog();
+
+        Assert.True(catalog.TryGet("deposit.reverse", out var definition));
+        Assert.True(definition.RequiresFreshMfa);
+        Assert.Equal(TimeSpan.FromMinutes(10), definition.MfaFreshnessWindow);
+        Assert.Contains(AuthorizationScopeType.System, definition.AllowedGrantScopes);
+        Assert.Contains(AuthorizationScopeType.Building, definition.AllowedGrantScopes);
+    }
     [Fact]
     public void PermissionCatalog_DepositUpdateRequiresFreshMfaAtSystemOrBuildingScope()
     {

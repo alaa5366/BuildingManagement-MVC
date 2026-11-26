@@ -672,6 +672,24 @@ app.MapPost("/api/v1/mobile/deposits", async (
     }
 }).RequireAuthorization();
 
+app.MapGet("/api/v1/mobile/deposits/history", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, TargetWalletReadService wallet, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "wallet", ct) ||
+        !await access.CanAccessAsync(user, "deposit.read", ct))
+        return Results.Forbid();
+    var months = await wallet.GetFinancialPeriodKeysAsync(buildingId, ct);
+    var month = months.LastOrDefault() ?? DateTime.UtcNow.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+    var snapshot = await wallet.GetAdminSnapshotAsync(buildingId, month, ct);
+    var items = snapshot.DepositHistory.Select(item => new MobileDepositHistoryDto(
+        item.Deposit.Id, item.Deposit.Number, item.Deposit.Amount, item.Deposit.Note, item.Deposit.Status,
+        item.MonthKey, DateTimeOffset.TryParse(item.Deposit.CreatedAt, out var submitted) ? submitted : DateTimeOffset.MinValue,
+        item.Deposit.ConfirmedAt, item.Deposit.CancelledAt, item.Deposit.Receipt is not null)).ToArray();
+    return Results.Ok(new MobileDepositHistoryResponse(items, items.Length));
+}).RequireAuthorization();
 app.MapGet("/api/v1/mobile/deposits/pending", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access, TargetWalletReadService wallet,
     CancellationToken ct) =>
@@ -857,6 +875,31 @@ app.MapPost("/api/v1/mobile/deposits/{id:guid}/cancel", async (
     {
         var cancelled = await deposits.CancelAsync(id, actorId.Value, request.Reason, ct);
         return cancelled ? Results.Ok(new { depositId = id, status = "cancelled" }) : Results.NotFound();
+    }
+    catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
+    catch (InvalidOperationException ex) { return Results.Conflict(new { error = ex.Message }); }
+}).RequireAuthorization();
+app.MapPost("/api/v1/mobile/deposits/{id:guid}/reverse", async (
+    Guid id, MobileDepositReverseRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetDepositWorkflowService deposits, TargetAccountIdentityResolver identities,
+    TargetWalletReadService wallet, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "wallet", ct) ||
+        !await access.CanAccessAsync(user, "deposit.reverse", ct))
+        return Results.Forbid();
+    if (!await wallet.DepositBelongsToBuildingAsync(buildingId, id, ct)) return Results.NotFound();
+    if (string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Trim().Length > 500)
+        return Results.BadRequest(new { error = "A reversal reason of 1 to 500 characters is required." });
+    var actorId = await identities.ResolveAsync(user, ct);
+    if (actorId is null) return Results.Forbid();
+    try
+    {
+        var reversalId = await deposits.ReverseConfirmedAsync(id, actorId.Value, request.Reason, ct);
+        return reversalId is null ? Results.NotFound() :
+            Results.Ok(new MobileDepositReverseResponse(id.ToString("D"), reversalId.Value.ToString("D"), "reversed"));
     }
     catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
     catch (InvalidOperationException ex) { return Results.Conflict(new { error = ex.Message }); }

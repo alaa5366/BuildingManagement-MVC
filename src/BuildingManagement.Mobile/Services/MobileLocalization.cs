@@ -158,7 +158,7 @@ public static class MobileLocalization
 
     public static string Get(string key)
     {
-        if (key is "closePoll" or "reopenPoll" or "closePollPrompt" or "reopenPollPrompt" or "pollClosed" or "pollReopened" or "pollStatusFailed" or "cancelDeposit" or "cancelDepositReasonPrompt" or "cancelDepositReason" or "depositCancelled" or "depositCancelFailed")
+        if (key is "closePoll" or "reopenPoll" or "closePollPrompt" or "reopenPollPrompt" or "pollClosed" or "pollReopened" or "pollStatusFailed" or "cancelDeposit" or "cancelDepositReasonPrompt" or "cancelDepositReason" or "depositCancelled" or "depositCancelFailed" or "reverseDeposit" or "reverseDepositReasonPrompt" or "reverseDepositReason" or "depositReversed" or "depositReverseFailed" or "depositHistory")
         {
             var arabic = CurrentLanguage == "ar";
             return key switch
@@ -174,6 +174,12 @@ public static class MobileLocalization
                 "cancelDepositReason" => arabic ? "سبب الإلغاء" : "Cancellation reason",
                 "depositCancelled" => arabic ? "تم إلغاء الإيداع المعلّق." : "Pending deposit cancelled.",
                 "depositCancelFailed" => arabic ? "تعذر إلغاء الإيداع. قد تكون الدفعة لم تعد معلّقة أو الفترة المالية مغلقة أو لا تملك الصلاحية." : "Could not cancel the deposit. It may no longer be pending, the period may be closed, or permission may be missing.",
+                "reverseDeposit" => arabic ? "عكس الإيداع المؤكد" : "Reverse confirmed deposit",
+                "reverseDepositReasonPrompt" => arabic ? "اكتب سبب عكس الإيداع. سيتم إنشاء قيد عكسي ولن يُحذف القيد الأصلي." : "Enter a reason. A compensating ledger entry will be created; the original entry will remain.",
+                "reverseDepositReason" => arabic ? "سبب العكس" : "Reversal reason",
+                "depositReversed" => arabic ? "تم عكس الإيداع وإنشاء القيد المقابل." : "Deposit reversed with a compensating ledger entry.",
+                "depositReverseFailed" => arabic ? "تعذر عكس الإيداع. تحقق من الصلاحية والفترة المالية وحالة الدفعة." : "Could not reverse the deposit. Check permission, financial period and deposit status.",
+                "depositHistory" => arabic ? "سجل الإيداعات" : "Deposit history",
                 _ => arabic ? "تعذر تحديث حالة الاستطلاع." : "Could not update poll status."
             };
         }
@@ -182,6 +188,7 @@ public static class MobileLocalization
     }
 
     public static string CancelDeposit => Get("cancelDeposit");
+    public static string ReverseDeposit => Get("reverseDeposit");
     public static string ReopenPoll => Get("reopenPoll");
     public static string StartWork => Get("startWork");
     public static string CompleteWork => Get("completeWork");

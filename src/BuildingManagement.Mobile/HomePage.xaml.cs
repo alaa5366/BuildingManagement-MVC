@@ -11,6 +11,7 @@ public partial class HomePage : ContentPage
     private readonly ObservableCollection<MobileNotificationDto> _notifications = [];
     private readonly ObservableCollection<MobileMaintenanceItem> _maintenance = [];
     private readonly ObservableCollection<MobilePendingDepositItem> _pendingDeposits = [];
+    private readonly ObservableCollection<MobileDepositHistoryItem> _depositHistory = [];
     private readonly ObservableCollection<MobilePollItem> _polls = [];
     private FileResult? _selectedReceipt;
 
@@ -21,6 +22,7 @@ public partial class HomePage : ContentPage
         NotificationsView.ItemsSource = _notifications;
         MaintenanceView.ItemsSource = _maintenance;
         PendingDepositsView.ItemsSource = _pendingDeposits;
+        DepositHistoryView.ItemsSource = _depositHistory;
         PollsView.ItemsSource = _polls;
         ApplyLocalization();
     }
@@ -112,6 +114,7 @@ public partial class HomePage : ContentPage
 
             SuperAdminPanel.IsVisible = false;
             WalletPanel.IsVisible = true;
+            DepositHistoryTitle.Text = MobileLocalization.Get("depositHistory");
             ResidentDepositPanel.IsVisible = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
             AdminDepositPanel.IsVisible = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase);
             ResidentRequestPanel.IsVisible = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
@@ -120,6 +123,7 @@ public partial class HomePage : ContentPage
             var isResident = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
             var canConfirmDeposits = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) && profile.Permissions.Contains("deposit.confirm", StringComparer.OrdinalIgnoreCase);
             var canCancelDeposits = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) && profile.Permissions.Contains("deposit.cancel", StringComparer.OrdinalIgnoreCase);
+            var canReverseDeposits = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) && profile.Permissions.Contains("deposit.reverse", StringComparer.OrdinalIgnoreCase);
             var canManagePolls = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) && profile.Permissions.Contains("polls.manage", StringComparer.OrdinalIgnoreCase);
             PollPanel.IsVisible = isResident || canManagePolls;
             AdminPollPanel.IsVisible = canManagePolls;
@@ -159,10 +163,16 @@ public partial class HomePage : ContentPage
                         if (pending is not null)
                             foreach (var item in pending.Items)
                                 _pendingDeposits.Add(new MobilePendingDepositItem(item, canConfirmDeposits, canCancelDeposits));
+                        var history = await _api.GetDepositHistoryAsync(currentAccess);
+                        _depositHistory.Clear();
+                        if (history is not null)
+                            foreach (var item in history.Items)
+                                _depositHistory.Add(new MobileDepositHistoryItem(item, canReverseDeposits));
                     }
                     catch (HttpRequestException)
                     {
-                        _pendingDeposits.Clear(); // wallet summary remains available when deposit.read is not granted
+                        _pendingDeposits.Clear();
+                        _depositHistory.Clear(); // wallet summary remains available when deposit.read is not granted
                     }
                 }
             }
@@ -487,6 +497,27 @@ public partial class HomePage : ContentPage
             await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("depositCancelFailed"), "OK");
         }
     }
+    private async void OnReverseDepositClicked(object sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: string id }) return;
+        var reason = await DisplayPromptAsync(MobileLocalization.Get("reverseDeposit"),
+            MobileLocalization.Get("reverseDepositReasonPrompt"), MobileLocalization.Get("yes"),
+            MobileLocalization.Get("no"), maxLength: 500, placeholder: MobileLocalization.Get("reverseDepositReason"));
+        if (string.IsNullOrWhiteSpace(reason)) return;
+        try
+        {
+            var access = await MobileSessionStorage.GetAccessTokenAsync();
+            if (string.IsNullOrWhiteSpace(access)) return;
+            var result = await _api.ReverseDepositAsync(access, id, reason.Trim());
+            if (result is null) throw new InvalidOperationException();
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("depositReversed"), "OK");
+            await LoadAsync();
+        }
+        catch (Exception)
+        {
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("depositReverseFailed"), "OK");
+        }
+    }
     private async void OnConfirmDepositClicked(object sender, EventArgs e)
     {
         if (sender is not Button { CommandParameter: string id }) return;
@@ -554,6 +585,19 @@ public sealed class MobilePendingDepositItem
     public string Summary => $"Apt {_item.ApartmentNumber} • {_item.Amount:N2} {_item.CurrencyCode} • {_item.Month}";
 }
 
+public sealed class MobileDepositHistoryItem
+{
+    private readonly MobileDepositHistoryDto _item;
+    public MobileDepositHistoryItem(MobileDepositHistoryDto item, bool canReverse)
+    {
+        _item = item;
+        CanReverse = canReverse && string.Equals(item.Status, "confirmed", StringComparison.OrdinalIgnoreCase);
+    }
+    public string Id => _item.Id;
+    public string Note => string.IsNullOrWhiteSpace(_item.Note) ? _item.SubmittedAtUtc.ToLocalTime().ToString("g") : _item.Note;
+    public bool CanReverse { get; }
+    public string Summary => $"#{_item.Reference} • {_item.Amount:N2} • {_item.Status} • {_item.Month}";
+}
 public sealed class MobilePollItem
 {
     public MobilePollItem(MobilePollDto poll, bool resident, bool showAdminActions = false)

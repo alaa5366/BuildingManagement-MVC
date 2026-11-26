@@ -1,4 +1,4 @@
-﻿using BuildingManagementMvc.Data.Entities;
+using BuildingManagementMvc.Data.Entities;
 
 namespace BuildingManagementMvc.Services;
 
@@ -72,6 +72,7 @@ public sealed class DefaultAuthorizationPermissionCatalog : IAuthorizationPermis
             ["deposit.read"] = Define("deposit.read", AuthorizationScopeType.System, AuthorizationScopeType.Building, systemChildren: true),
             ["deposit.confirm"] = Define("deposit.confirm", AuthorizationScopeType.System, AuthorizationScopeType.Building, systemChildren: true, mfa: true),
             ["deposit.cancel"] = Define("deposit.cancel", AuthorizationScopeType.System, AuthorizationScopeType.Building, systemChildren: true, mfa: true),
+            ["deposit.reverse"] = Define("deposit.reverse", AuthorizationScopeType.System, AuthorizationScopeType.Building, systemChildren: true, mfa: true),
             ["deposit.update"] = Define("deposit.update", AuthorizationScopeType.System, AuthorizationScopeType.Building, systemChildren: true, mfa: true),
             ["wallet.adjust"] = Define("wallet.adjust", AuthorizationScopeType.System, AuthorizationScopeType.Building, systemChildren: true, mfa: true),
             ["expense.read"] = Define("expense.read", AuthorizationScopeType.System, AuthorizationScopeType.Building, systemChildren: true),
