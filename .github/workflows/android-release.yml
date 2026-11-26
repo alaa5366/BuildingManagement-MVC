@@ -1,0 +1,128 @@
+name: Android Release APK (signed)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  build-sign-verify:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install .NET MAUI Android workload
+        shell: pwsh
+        run: dotnet workload install maui-android
+
+      - name: Restore Android signing key
+        shell: pwsh
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $required = @('ANDROID_KEYSTORE_BASE64', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD')
+          foreach ($name in $required) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+              throw "Required GitHub Actions secret is missing: $name"
+            }
+          }
+          $keystorePath = Join-Path $env:RUNNER_TEMP 'buildingmanagement-release.keystore'
+          $bytes = [Convert]::FromBase64String($env:ANDROID_KEYSTORE_BASE64)
+          [IO.File]::WriteAllBytes($keystorePath, $bytes)
+          if ((Get-Item $keystorePath).Length -lt 1024) {
+            throw 'Decoded keystore is unexpectedly small; check the Base64 secret.'
+          }
+          "ANDROID_KEYSTORE_PATH=$keystorePath" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Publish signed Android APK
+        shell: pwsh
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:AndroidSigningStorePass = $env:ANDROID_KEYSTORE_PASSWORD
+          $env:AndroidSigningKeyPass = $env:ANDROID_KEY_PASSWORD
+          $env:AndroidSigningKeyAlias = $env:ANDROID_KEY_ALIAS
+          $env:AndroidSigningKeyStore = $env:ANDROID_KEYSTORE_PATH
+          dotnet publish src/BuildingManagement.Mobile/BuildingManagement.Mobile.csproj --configuration Release --framework net10.0-android -p:RuntimeIdentifier=android-arm64 -p:AndroidKeyStore=true -p:AndroidPackageFormat=apk -p:AndroidSigningKeyStore="$env:ANDROID_KEYSTORE_PATH"
+          if ($LASTEXITCODE -ne 0) { throw "Android publish failed with exit code $LASTEXITCODE" }
+
+      - name: Verify release signature and stage APK
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $apk = Get-ChildItem 'src/BuildingManagement.Mobile/bin/Release/net10.0-android' -Filter '*.apk' -Recurse |
+            Where-Object { $_.FullName -notmatch '[\\/]androidTest[\\/]' } |
+            Sort-Object LastWriteTimeUtc -Descending |
+            Select-Object -First 1
+          if (-not $apk) { throw 'No APK was produced by dotnet publish.' }
+
+          $buildTools = Get-ChildItem "$env:ANDROID_HOME/build-tools" -Directory |
+            Sort-Object { [version]($_.Name -replace '-.*$','') } -Descending |
+            Select-Object -First 1
+          if (-not $buildTools) { throw 'Android SDK build-tools were not found.' }
+          $apksigner = Join-Path $buildTools.FullName 'apksigner.bat'
+          if (-not (Test-Path $apksigner)) { throw "apksigner not found: $apksigner" }
+
+          $verification = & $apksigner verify --verbose --print-certs $apk.FullName 2>&1
+          $verifyExit = $LASTEXITCODE
+          $verification | ForEach-Object { Write-Output $_ }
+          if ($verifyExit -ne 0) { throw 'APK signature verification failed.' }
+          $verificationText = $verification -join [Environment]::NewLine
+          if ($verificationText -match 'CN=Android Debug') {
+            throw 'APK was signed with the Android Debug certificate, not the release key.'
+          }
+          if ($verificationText -notmatch 'Signer #1 certificate SHA-256 digest:') {
+            throw 'Could not confirm the signer certificate fingerprint.'
+          }
+
+          $outDir = Join-Path $env:GITHUB_WORKSPACE 'artifacts/mobile'
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          $outFile = Join-Path $outDir 'BuildingManagement-Android-arm64-Release.apk'
+          Copy-Item $apk.FullName $outFile -Force
+          $hash = (Get-FileHash $outFile -Algorithm SHA256).Hash
+          "APK SHA-256: $hash" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "APK size: $((Get-Item $outFile).Length) bytes" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Upload verified APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BuildingManagement-Android-Release
+          path: artifacts/mobile/BuildingManagement-Android-arm64-Release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove temporary signing key
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:ANDROID_KEYSTORE_PATH -and (Test-Path $env:ANDROID_KEYSTORE_PATH)) {
+            Remove-Item $env:ANDROID_KEYSTORE_PATH -Force
+          }

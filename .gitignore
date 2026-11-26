@@ -48,3 +48,12 @@ Thumbs.db
 UpgradeLog*.htm
 _UpgradeReport_Files/
 *.slnx.user
+
+# Android release signing material and generated packages must never be committed
+*.keystore
+*.jks
+*.p12
+*.pfx
+keystore-base64.txt
+*.apk
+*.aab
