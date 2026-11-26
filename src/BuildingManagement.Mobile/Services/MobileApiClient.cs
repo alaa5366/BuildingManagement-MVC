@@ -402,6 +402,26 @@ public sealed class MobileApiClient(HttpClient http)
         return true;
     }
 
+    public async Task<bool> CancelDepositAsync(string accessToken, string depositId, string reason, CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/deposits/{Uri.EscapeDataString(depositId)}/cancel";
+        using var message = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(new MobileDepositCancelRequest(reason)) };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var response = await http.SendAsync(message, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return false;
+            using var retryMessage = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(new MobileDepositCancelRequest(reason)) };
+            retryMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", refreshed);
+            using var retry = await http.SendAsync(retryMessage, ct);
+            retry.EnsureSuccessStatusCode();
+            return true;
+        }
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
     public async Task<MobilePendingDepositsResponse?> GetPendingDepositsAsync(string accessToken, CancellationToken ct = default)
     {
         using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/deposits/pending", accessToken, ct);

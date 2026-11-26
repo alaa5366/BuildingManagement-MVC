@@ -118,8 +118,9 @@ public partial class HomePage : ContentPage
             AdminAnnouncementPanel.IsVisible = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) &&
                 profile.Permissions.Contains("notification.dispatch", StringComparer.OrdinalIgnoreCase);
             var isResident = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
-            var canManagePolls = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) &&
-                profile.Permissions.Contains("polls.manage", StringComparer.OrdinalIgnoreCase);
+            var canConfirmDeposits = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) && profile.Permissions.Contains("deposit.confirm", StringComparer.OrdinalIgnoreCase);
+            var canCancelDeposits = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) && profile.Permissions.Contains("deposit.cancel", StringComparer.OrdinalIgnoreCase);
+            var canManagePolls = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) && profile.Permissions.Contains("polls.manage", StringComparer.OrdinalIgnoreCase);
             PollPanel.IsVisible = isResident || canManagePolls;
             AdminPollPanel.IsVisible = canManagePolls;
             NotificationsView.IsVisible = true;
@@ -157,7 +158,7 @@ public partial class HomePage : ContentPage
                         _pendingDeposits.Clear();
                         if (pending is not null)
                             foreach (var item in pending.Items)
-                                _pendingDeposits.Add(new MobilePendingDepositItem(item));
+                                _pendingDeposits.Add(new MobilePendingDepositItem(item, canConfirmDeposits, canCancelDeposits));
                     }
                     catch (HttpRequestException)
                     {
@@ -465,6 +466,27 @@ public partial class HomePage : ContentPage
         }
     }
 
+    private async void OnCancelDepositClicked(object sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: string id }) return;
+        var reason = await DisplayPromptAsync(MobileLocalization.Get("cancelDeposit"),
+            MobileLocalization.Get("cancelDepositReasonPrompt"), MobileLocalization.Get("yes"),
+            MobileLocalization.Get("no"), maxLength: 500, placeholder: MobileLocalization.Get("cancelDepositReason"));
+        if (string.IsNullOrWhiteSpace(reason)) return;
+        try
+        {
+            var access = await MobileSessionStorage.GetAccessTokenAsync();
+            if (string.IsNullOrWhiteSpace(access)) return;
+            var cancelled = await _api.CancelDepositAsync(access, id, reason.Trim());
+            if (!cancelled) throw new InvalidOperationException();
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("depositCancelled"), "OK");
+            await LoadAsync();
+        }
+        catch (Exception)
+        {
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("depositCancelFailed"), "OK");
+        }
+    }
     private async void OnConfirmDepositClicked(object sender, EventArgs e)
     {
         if (sender is not Button { CommandParameter: string id }) return;
@@ -523,10 +545,12 @@ public partial class HomePage : ContentPage
 public sealed class MobilePendingDepositItem
 {
     private readonly MobilePendingDepositDto _item;
-    public MobilePendingDepositItem(MobilePendingDepositDto item) => _item = item;
+    public MobilePendingDepositItem(MobilePendingDepositDto item, bool canConfirm, bool canCancel) { _item = item; CanConfirm = canConfirm; CanCancel = canCancel; }
     public string Id => _item.Id;
     public string Note => _item.Note;
     public bool HasReceipt => _item.HasReceipt;
+    public bool CanConfirm { get; }
+    public bool CanCancel { get; }
     public string Summary => $"Apt {_item.ApartmentNumber} • {_item.Amount:N2} {_item.CurrencyCode} • {_item.Month}";
 }
 

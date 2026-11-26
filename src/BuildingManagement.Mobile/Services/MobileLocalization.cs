@@ -158,7 +158,7 @@ public static class MobileLocalization
 
     public static string Get(string key)
     {
-        if (key is "closePoll" or "reopenPoll" or "closePollPrompt" or "reopenPollPrompt" or "pollClosed" or "pollReopened" or "pollStatusFailed")
+        if (key is "closePoll" or "reopenPoll" or "closePollPrompt" or "reopenPollPrompt" or "pollClosed" or "pollReopened" or "pollStatusFailed" or "cancelDeposit" or "cancelDepositReasonPrompt" or "cancelDepositReason" or "depositCancelled" or "depositCancelFailed")
         {
             var arabic = CurrentLanguage == "ar";
             return key switch
@@ -169,6 +169,11 @@ public static class MobileLocalization
                 "reopenPollPrompt" => arabic ? "هل تريد إعادة فتح التصويت؟" : "Reopen voting for this poll?",
                 "pollClosed" => arabic ? "تم إغلاق الاستطلاع." : "Poll closed.",
                 "pollReopened" => arabic ? "تم إعادة فتح الاستطلاع." : "Poll reopened.",
+                "cancelDeposit" => arabic ? "إلغاء الإيداع" : "Cancel deposit",
+                "cancelDepositReasonPrompt" => arabic ? "اكتب سبب إلغاء الإيداع المعلّق. سيتم حفظ السبب في سجل التدقيق." : "Enter a reason for cancelling this pending deposit. The reason is audited.",
+                "cancelDepositReason" => arabic ? "سبب الإلغاء" : "Cancellation reason",
+                "depositCancelled" => arabic ? "تم إلغاء الإيداع المعلّق." : "Pending deposit cancelled.",
+                "depositCancelFailed" => arabic ? "تعذر إلغاء الإيداع. قد تكون الدفعة لم تعد معلّقة أو الفترة المالية مغلقة أو لا تملك الصلاحية." : "Could not cancel the deposit. It may no longer be pending, the period may be closed, or permission may be missing.",
                 _ => arabic ? "تعذر تحديث حالة الاستطلاع." : "Could not update poll status."
             };
         }
@@ -176,7 +181,7 @@ public static class MobileLocalization
             Text["en"].TryGetValue(key, out value) ? value : key;
     }
 
-    public static string ClosePoll => Get("closePoll");
+    public static string CancelDeposit => Get("cancelDeposit");
     public static string ReopenPoll => Get("reopenPoll");
     public static string StartWork => Get("startWork");
     public static string CompleteWork => Get("completeWork");
