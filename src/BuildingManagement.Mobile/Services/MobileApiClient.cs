@@ -382,6 +382,26 @@ public sealed class MobileApiClient(HttpClient http)
         return await response.Content.ReadFromJsonAsync<MobilePollDto>(cancellationToken: ct);
     }
 
+    public async Task<bool> SetPollClosedAsync(string accessToken, string pollId, bool closed, CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/polls/{Uri.EscapeDataString(pollId)}/status";
+        using var message = new HttpRequestMessage(HttpMethod.Patch, path) { Content = JsonContent.Create(new MobilePollStatusRequest(closed)) };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var response = await http.SendAsync(message, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return false;
+            using var retryMessage = new HttpRequestMessage(HttpMethod.Patch, path) { Content = JsonContent.Create(new MobilePollStatusRequest(closed)) };
+            retryMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", refreshed);
+            using var retry = await http.SendAsync(retryMessage, ct);
+            retry.EnsureSuccessStatusCode();
+            return true;
+        }
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
     public async Task<MobilePendingDepositsResponse?> GetPendingDepositsAsync(string accessToken, CancellationToken ct = default)
     {
         using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/deposits/pending", accessToken, ct);

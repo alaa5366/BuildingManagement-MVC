@@ -12,3 +12,4 @@ public sealed record MobilePollDto(string Id, string Question, string Descriptio
 public sealed record MobilePollsResponse(IReadOnlyList<MobilePollDto> Items, int TotalCount, int CurrentPage, int PageSize);
 public sealed record MobilePollVoteRequest(string OptionId);
 public sealed record MobilePollCreateRequest(string Question, string? Description, IReadOnlyList<string> Options, string? Deadline);
+public sealed record MobilePollStatusRequest(bool Closed);

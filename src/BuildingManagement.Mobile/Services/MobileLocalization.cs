@@ -156,10 +156,28 @@ public static class MobileLocalization
         if (persist) Preferences.Default.Set("mobile_culture", cultureInfo.Name);
     }
 
-    public static string Get(string key) =>
-        Text[CurrentLanguage].TryGetValue(key, out var value) ? value :
-        Text["en"].TryGetValue(key, out value) ? value : key;
+    public static string Get(string key)
+    {
+        if (key is "closePoll" or "reopenPoll" or "closePollPrompt" or "reopenPollPrompt" or "pollClosed" or "pollReopened" or "pollStatusFailed")
+        {
+            var arabic = CurrentLanguage == "ar";
+            return key switch
+            {
+                "closePoll" => arabic ? "إغلاق الاستطلاع" : "Close poll",
+                "reopenPoll" => arabic ? "إعادة فتح الاستطلاع" : "Reopen poll",
+                "closePollPrompt" => arabic ? "هل تريد إغلاق التصويت ومنع استقبال أصوات جديدة؟" : "Close voting and stop accepting new votes?",
+                "reopenPollPrompt" => arabic ? "هل تريد إعادة فتح التصويت؟" : "Reopen voting for this poll?",
+                "pollClosed" => arabic ? "تم إغلاق الاستطلاع." : "Poll closed.",
+                "pollReopened" => arabic ? "تم إعادة فتح الاستطلاع." : "Poll reopened.",
+                _ => arabic ? "تعذر تحديث حالة الاستطلاع." : "Could not update poll status."
+            };
+        }
+        return Text[CurrentLanguage].TryGetValue(key, out var value) ? value :
+            Text["en"].TryGetValue(key, out value) ? value : key;
+    }
 
+    public static string ClosePoll => Get("closePoll");
+    public static string ReopenPoll => Get("reopenPoll");
     public static string StartWork => Get("startWork");
     public static string CompleteWork => Get("completeWork");
     public static string MarkRead => Get("markRead");

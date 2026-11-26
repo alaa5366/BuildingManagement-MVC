@@ -823,6 +823,20 @@ app.MapPost("/api/v1/mobile/polls", async (
     catch (ArgumentException ex) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["poll"] = [ex.Message] }); }
 }).RequireAuthorization();
 
+app.MapPatch("/api/v1/mobile/polls/{id}/status", async (
+    string id, MobilePollStatusRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, TargetPollsService polls, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "polls", ct) ||
+        !await access.CanAccessAsync(user, "polls.manage", ct))
+        return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(id) || id.Length > 80) return Results.BadRequest();
+    var updated = await polls.SetClosedAsync(buildingId, id, request.Closed, ct);
+    return updated ? Results.Ok(new { pollId = id, closed = request.Closed }) : Results.NotFound();
+}).RequireAuthorization();
 app.MapPost("/api/v1/mobile/deposits/{id:guid}/confirm", async (
     Guid id, ClaimsPrincipal user, MobileRequestAuthorizer access,
     TargetDepositWorkflowService deposits, TargetAccountIdentityResolver identities,

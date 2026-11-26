@@ -196,7 +196,7 @@ public partial class HomePage : ContentPage
                         var page = await _api.GetPollsAsync(pollsAccess);
                         if (page is not null)
                             foreach (var poll in page.Items)
-                                _polls.Add(new MobilePollItem(poll, isResident));
+                                _polls.Add(new MobilePollItem(poll, isResident, canManagePolls));
                     }
                 }
                 catch (HttpRequestException)
@@ -439,6 +439,32 @@ public partial class HomePage : ContentPage
         }
     }
 
+    private async void OnClosePollClicked(object sender, EventArgs e) => await SetPollClosedFromUiAsync(sender, true);
+
+    private async void OnReopenPollClicked(object sender, EventArgs e) => await SetPollClosedFromUiAsync(sender, false);
+
+    private async Task SetPollClosedFromUiAsync(object sender, bool closed)
+    {
+        if (sender is not Button { CommandParameter: string id }) return;
+        var action = MobileLocalization.Get(closed ? "closePoll" : "reopenPoll");
+        var confirmed = await DisplayAlertAsync(action, MobileLocalization.Get(closed ? "closePollPrompt" : "reopenPollPrompt"),
+            MobileLocalization.Get("yes"), MobileLocalization.Get("no"));
+        if (!confirmed) return;
+        try
+        {
+            var access = await MobileSessionStorage.GetAccessTokenAsync();
+            if (string.IsNullOrWhiteSpace(access)) return;
+            var updated = await _api.SetPollClosedAsync(access, id, closed);
+            if (!updated) throw new InvalidOperationException();
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get(closed ? "pollClosed" : "pollReopened"), "OK");
+            await LoadAsync();
+        }
+        catch (Exception)
+        {
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("pollStatusFailed"), "OK");
+        }
+    }
+
     private async void OnConfirmDepositClicked(object sender, EventArgs e)
     {
         if (sender is not Button { CommandParameter: string id }) return;
@@ -506,18 +532,24 @@ public sealed class MobilePendingDepositItem
 
 public sealed class MobilePollItem
 {
-    public MobilePollItem(MobilePollDto poll, bool resident)
+    public MobilePollItem(MobilePollDto poll, bool resident, bool showAdminActions = false)
     {
         Id = poll.Id;
         Question = poll.Question;
         Description = poll.Description;
         Summary = $"{poll.TotalVotes} votes • {(poll.Closed ? "Closed" : poll.HasVoted ? "Voted" : "Open")}";
+        Closed = poll.Closed;
+        ShowAdminActions = showAdminActions;
         Options = new ObservableCollection<MobilePollOptionItem>(poll.Options.Select(option =>
             new MobilePollOptionItem(poll.Id, option, resident && !poll.HasVoted && !poll.Closed)));
     }
     public string Id { get; }
     public string Question { get; }
     public string Description { get; }
+    public bool Closed { get; }
+    public bool ShowAdminActions { get; }
+    public bool ShowCloseAction => ShowAdminActions && !Closed;
+    public bool ShowReopenAction => ShowAdminActions && Closed;
     public string Summary { get; }
     public ObservableCollection<MobilePollOptionItem> Options { get; }
 }
