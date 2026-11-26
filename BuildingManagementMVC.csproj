@@ -15,6 +15,13 @@
     <NoWarn>$(NoWarn);1591</NoWarn>
   </PropertyGroup>
 
+  <!-- Mobile projects are independent hosts and must never be compiled into the MVC web app. -->
+  <ItemGroup>
+    <Compile Remove="src\\**\\*.cs" />
+    <Content Remove="src\\**\\*" />
+    <EmbeddedResource Remove="src\\**\\*" />
+  </ItemGroup>
+
   <!-- مشروع الاختبارات جوه فولدر Tests — لازم مايتجمّعش مع الموقع -->
   <ItemGroup>
     <Compile Remove="Tests\**" />

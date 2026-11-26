@@ -1,0 +1,590 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using System.Threading.RateLimiting;
+using BuildingManagement.Mobile.Application;
+using BuildingManagement.Mobile.Contracts;
+using BuildingManagementMvc.Data;
+using BuildingManagementMvc.Data.Entities;
+using BuildingManagementMvc.Models;
+using BuildingManagementMvc.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+
+var builder = WebApplication.CreateBuilder(args);
+var appDb = builder.Configuration.GetConnectionString("BuildingManagement");
+var sessionsDb = builder.Configuration.GetConnectionString("MobileSessions");
+var signingKey = builder.Configuration["Jwt:SigningKey"];
+var encryptionSecret = builder.Configuration["Encryption:SecretKey"];
+if (string.IsNullOrWhiteSpace(appDb)) throw new InvalidOperationException("ConnectionStrings:BuildingManagement must be configured outside source control.");
+if (string.IsNullOrWhiteSpace(sessionsDb)) throw new InvalidOperationException("ConnectionStrings:MobileSessions must be configured outside source control.");
+if (string.IsNullOrWhiteSpace(signingKey) || Encoding.UTF8.GetByteCount(signingKey) < 32) throw new InvalidOperationException("Jwt:SigningKey must contain at least 32 UTF-8 bytes and must be stored as a secret.");
+if (string.IsNullOrWhiteSpace(encryptionSecret)) throw new InvalidOperationException("Encryption:SecretKey must match the existing BuildingManagement encryption key and must be stored as a secret.");
+
+var issuer = builder.Configuration["MobileApi:Issuer"] ?? "BuildingManagement.Mobile.Api";
+var audience = builder.Configuration["MobileApi:Audience"] ?? "BuildingManagement.Mobile";
+var accessMinutes = Math.Clamp(builder.Configuration.GetValue("MobileApi:AccessTokenMinutes", 10), 5, 30);
+var refreshDays = Math.Clamp(builder.Configuration.GetValue("MobileApi:RefreshTokenDays", 30), 1, 90);
+var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
+
+builder.Services.AddDbContextFactory<AppDbContext>(o => o.UseSqlServer(appDb, sql => sql.EnableRetryOnFailure(3)));
+builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
+builder.Services.AddScoped<IdentityAccountAuthenticationService>();
+builder.Services.AddScoped<MobileAuthenticationService>();
+builder.Services.AddScoped<MobileRequestAuthorizer>();
+builder.Services.AddScoped<TenantFeatureEntitlementService>();
+builder.Services.AddScoped<TargetNotificationsService>();
+builder.Services.AddScoped<TargetMaintenanceService>();
+builder.Services.AddSingleton<IEncryptionService, AesEncryptionService>();
+builder.Services.AddSingleton<TwoFactorService>();
+builder.Services.AddSingleton(new MobileMfaChallengeStore(sessionsDb));
+builder.Services.AddSingleton(new MobileSessionStore(sessionsDb));
+builder.Services.AddSingleton(new MobileTokenIssuer(key, issuer, audience, accessMinutes));
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true, ValidIssuer = issuer,
+        ValidateAudience = true, ValidAudience = audience,
+        ValidateIssuerSigningKey = true, IssuerSigningKey = key,
+        ValidateLifetime = true, ClockSkew = TimeSpan.FromSeconds(30),
+        NameClaimType = ClaimTypes.NameIdentifier, RoleClaimType = ClaimTypes.Role
+    };
+});
+builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("mobile-login", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            AutoReplenishment = true, PermitLimit = 8, Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0, QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+        }));
+    options.AddPolicy("mobile-refresh", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            AutoReplenishment = true, PermitLimit = 20, Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0, QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+        }));
+});
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+{
+    var origins = builder.Configuration.GetSection("MobileApi:CorsOrigins").Get<string[]>() ?? [];
+    if (origins.Length > 0) policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod();
+}));
+builder.Services.AddHealthChecks();
+builder.Services.AddProblemDetails();
+
+var app = builder.Build();
+app.UseExceptionHandler();
+if (!app.Environment.IsDevelopment()) app.UseHttpsRedirection();
+app.UseCors();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapHealthChecks("/health/live");
+app.MapGet("/health/ready", async (MobileSessionStore store, CancellationToken ct) =>
+    await store.IsReadyAsync(ct)
+        ? Results.Ok(new { status = "ready" })
+        : Results.Json(new { status = "not_ready", reason = "mobile_session_schema_missing" }, statusCode: StatusCodes.Status503ServiceUnavailable));
+app.MapGet("/api/v1/mobile/info", () => Results.Ok(new
+{
+    name = "BuildingManagement Mobile API", version = "v1",
+    supportedCultures = new[] { "ar", "en", "fr", "de" },
+    roles = new[] { "resident", "admin", "superadmin" }
+}));
+
+app.MapPost("/api/v1/mobile/auth/login", async (
+    MobileLoginRequest request, MobileAuthenticationService auth, MobileTokenIssuer tokens,
+    MobileSessionStore sessions, MobileMfaChallengeStore mfaChallenges, TwoFactorService twoFactor,
+    CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(request.Identifier) || string.IsNullOrWhiteSpace(request.Credential) ||
+        request.Credential.Length > 256 || request.Identifier.Length > 256 ||
+        string.IsNullOrWhiteSpace(request.DeviceId) || request.DeviceId.Length is < 16 or > 200)
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["credentials"] = ["بيانات الدخول غير صحيحة."] });
+
+    if (string.IsNullOrWhiteSpace(request.Role))
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["role"] = ["اختر نوع الحساب."] });
+    var matches = await auth.AuthenticateAsync(request, ct);
+    if (matches.Count == 0) return Results.Problem(title: "Invalid credentials", statusCode: StatusCodes.Status401Unauthorized);
+
+    if (request.Role.Equals("superadmin", StringComparison.OrdinalIgnoreCase))
+    {
+        var superAdmin = matches.SingleOrDefault();
+        if (superAdmin is null || !superAdmin.UsesTargetIdentity ||
+            string.IsNullOrWhiteSpace(superAdmin.Uid) || string.IsNullOrWhiteSpace(superAdmin.SecurityStamp) ||
+            !await auth.IsContextStillAuthorizedAsync(superAdmin, ct))
+            return Results.Unauthorized();
+
+        // SuperAdmin MFA is mandatory. Never issue a platform token when MFA is not enrolled.
+        if (!await twoFactor.IsEnabledAsync(superAdmin.Uid, ct))
+            return Results.Problem(title: "MFA enrollment required",
+                detail: "A platform SuperAdmin must enroll an authenticator before mobile access is enabled.",
+                statusCode: StatusCodes.Status403Forbidden);
+
+        var platformContext = new MobileContextDto("superadmin", superAdmin.Name ?? "", null, null, null,
+            superAdmin.Permissions.ToArray());
+        var challengeToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+        await mfaChallenges.CreateAsync(superAdmin, platformContext, request.DeviceId, challengeToken,
+            DateTimeOffset.UtcNow.AddMinutes(5), ct);
+        return Results.Ok(new MobileLoginResponse("", "", DateTimeOffset.MinValue, platformContext,
+            [platformContext], RequiresContextSelection: false, RequiresMfa: true, MfaChallengeToken: challengeToken));
+    }
+
+    var candidates = matches.SelectMany(match => ToContexts(match).Select(context => (Auth: match, Context: context)));
+    if (!string.IsNullOrWhiteSpace(request.BuildingId))
+        candidates = candidates.Where(x => string.Equals(x.Context.BuildingId, request.BuildingId, StringComparison.OrdinalIgnoreCase));
+    if (!string.IsNullOrWhiteSpace(request.ApartmentId))
+        candidates = candidates.Where(x => string.Equals(x.Context.ApartmentId, request.ApartmentId, StringComparison.OrdinalIgnoreCase));
+    var available = candidates.ToArray();
+    if (available.Length == 0) return Results.Problem(title: "Context unavailable", statusCode: StatusCodes.Status403Forbidden);
+
+    if (available.Length != 1)
+    {
+        var contexts = available.Select(x => x.Context).Distinct().ToArray();
+        return Results.Ok(new MobileLoginResponse("", "", DateTimeOffset.MinValue, contexts[0], contexts, true));
+    }
+
+    var (identity, selected) = available[0];
+    if (string.IsNullOrWhiteSpace(selected.BuildingId) ||
+        (selected.Role == "resident" && string.IsNullOrWhiteSpace(selected.ApartmentId)))
+        return Results.Problem(title: "Context incomplete", statusCode: StatusCodes.Status403Forbidden);
+
+    identity.BuildingIds = selected.BuildingId is null ? [] : [selected.BuildingId];
+    identity.ApartmentId = selected.ApartmentId;
+    var tenant = await auth.ResolveTenantAsync(identity, ct);
+    if (!tenant.Valid) return Results.Problem(title: "Context unavailable", statusCode: StatusCodes.Status403Forbidden);
+    identity.TenantId = tenant.TenantId;
+    selected = selected with { TenantId = tenant.TenantId };
+
+    if (!identity.UsesTargetIdentity || string.IsNullOrWhiteSpace(identity.SecurityStamp) || string.IsNullOrWhiteSpace(identity.Uid))
+        return Results.Problem(title: "Identity validation failed", statusCode: StatusCodes.Status403Forbidden);
+
+    if ((identity.Role is "admin" or "building-admin") && await twoFactor.IsEnabledAsync(identity.Uid, ct))
+    {
+        var challengeToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+        await mfaChallenges.CreateAsync(identity, selected, request.DeviceId, challengeToken,
+            DateTimeOffset.UtcNow.AddMinutes(5), ct);
+        return Results.Ok(new MobileLoginResponse("", "", DateTimeOffset.MinValue, selected,
+            [selected], RequiresContextSelection: false, RequiresMfa: true, MfaChallengeToken: challengeToken));
+    }
+
+    var pair = tokens.Create(identity, selected);
+    await sessions.CreateAsync(identity, selected, request.DeviceId, pair.RefreshToken,
+        DateTimeOffset.UtcNow.AddDays(refreshDays), ct);
+    return Results.Ok(new MobileLoginResponse(pair.AccessToken, pair.RefreshToken, pair.ExpiresAtUtc, selected, [selected]));
+}).RequireRateLimiting("mobile-login");
+
+app.MapPost("/api/v1/mobile/auth/mfa/verify", async (
+    MobileMfaVerifyRequest request, MobileMfaChallengeStore challenges, TwoFactorService twoFactor,
+    MobileAuthenticationService auth, MobileTokenIssuer tokens, MobileSessionStore sessions,
+    CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(request.ChallengeToken) || request.ChallengeToken.Length > 512 ||
+        string.IsNullOrWhiteSpace(request.Code) || request.Code.Length > 32 ||
+        string.IsNullOrWhiteSpace(request.DeviceId) || request.DeviceId.Length is < 16 or > 200)
+        return Results.Unauthorized();
+
+    var challenge = await challenges.GetAndIncrementAttemptAsync(
+        request.ChallengeToken, request.DeviceId, DateTimeOffset.UtcNow, ct);
+    if (challenge is null || challenge.Role is not ("admin" or "building-admin" or "superadmin"))
+        return Results.Unauthorized();
+
+    var identity = challenge.ToAuthResult();
+    if (!await auth.IsContextStillAuthorizedAsync(identity, ct))
+    {
+        await challenges.ConsumeAsync(challenge.ChallengeId, ct);
+        return Results.Unauthorized();
+    }
+    var tenant = await auth.ResolveTenantAsync(identity, ct);
+    if (!tenant.Valid || tenant.TenantId != challenge.TenantId)
+    {
+        await challenges.ConsumeAsync(challenge.ChallengeId, ct);
+        return Results.Unauthorized();
+    }
+
+    if (!await twoFactor.VerifyAndConsumeAsync(identity.Uid!, request.Code.Trim(), ct))
+        return Results.Unauthorized();
+
+    if (!await auth.IsContextStillAuthorizedAsync(identity, ct) ||
+        !await challenges.ConsumeAsync(challenge.ChallengeId, ct))
+        return Results.Unauthorized();
+    var tenantAfterMfa = await auth.ResolveTenantAsync(identity, ct);
+    if (!tenantAfterMfa.Valid || tenantAfterMfa.TenantId != challenge.TenantId)
+        return Results.Unauthorized();
+
+    var context = challenge.ToContext();
+    var mfaVerifiedAt = DateTimeOffset.UtcNow;
+    var pair = tokens.Create(identity, context, mfaVerifiedAt);
+    await sessions.CreateAsync(identity, context, request.DeviceId, pair.RefreshToken,
+        DateTimeOffset.UtcNow.AddDays(refreshDays), ct, mfaVerifiedAt);
+    return Results.Ok(new MobileLoginResponse(pair.AccessToken, pair.RefreshToken,
+        pair.ExpiresAtUtc, context, [context]));
+}).RequireRateLimiting("mobile-login");
+
+app.MapPost("/api/v1/mobile/auth/refresh", async (
+    MobileRefreshRequest request, MobileSessionStore sessions, MobileTokenIssuer tokens,
+    MobileAuthenticationService auth, CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(request.RefreshToken) || request.RefreshToken.Length > 512 ||
+        string.IsNullOrWhiteSpace(request.DeviceId) || request.DeviceId.Length is < 16 or > 200)
+        return Results.Unauthorized();
+
+    var stored = await sessions.RotateAsync(request.RefreshToken, request.DeviceId, DateTimeOffset.UtcNow, ct);
+    if (stored is null) return Results.Unauthorized();
+    var principalData = stored.ToAuthResult();
+    if (!await auth.IsContextStillAuthorizedAsync(principalData, ct))
+    {
+        await sessions.RevokeAccountAsync(stored.AccountId, ct);
+        return Results.Unauthorized();
+    }
+    var tenant = await auth.ResolveTenantAsync(principalData, ct);
+    if (!tenant.Valid || tenant.TenantId != stored.TenantId)
+    {
+        await sessions.RevokeAccountAsync(stored.AccountId, ct);
+        return Results.Unauthorized();
+    }
+
+    var context = ToContext(principalData, stored.BuildingId, stored.ApartmentId);
+    var pair = tokens.Create(principalData, context, stored.MfaVerifiedAtUtc);
+    await sessions.CompleteRotationAsync(stored, pair.RefreshToken, DateTimeOffset.UtcNow.AddDays(refreshDays), ct);
+    return Results.Ok(new MobileRefreshResponse(pair.AccessToken, pair.RefreshToken, pair.ExpiresAtUtc));
+}).RequireRateLimiting("mobile-refresh");
+
+app.MapPost("/api/v1/mobile/auth/logout", async (MobileLogoutRequest request, MobileSessionStore sessions, CancellationToken ct) =>
+{
+    if (!string.IsNullOrWhiteSpace(request.RefreshToken)) await sessions.RevokeAsync(request.RefreshToken, ct);
+    return Results.NoContent();
+});
+
+app.MapGet("/api/v1/mobile/me", async (ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    return Results.Ok(new MobileMeResponse(
+        user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "", user.Identity?.Name ?? "",
+        user.FindFirstValue(ClaimTypes.Role) ?? "", user.FindFirstValue("building_id"),
+        user.FindFirstValue("apartment_id"),
+        Guid.TryParse(user.FindFirstValue("tenant_id"), out var tenantId) ? tenantId : null,
+        user.FindAll("perm").Select(x => x.Value).ToArray()));
+}).RequireAuthorization();
+
+app.MapGet("/api/v1/mobile/superadmin/overview", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, IDbContextFactory<AppDbContext> factory,
+    CancellationToken ct) =>
+{
+    if (!await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    await using var db = await factory.CreateDbContextAsync(ct);
+    var overview = new MobileSuperAdminOverviewResponse(
+        await db.Tenants.CountAsync(ct),
+        await db.Tenants.CountAsync(x => x.Status == TenantStatus.Active, ct),
+        await db.Tenants.CountAsync(x => x.IsDemo, ct),
+        await db.Subscriptions.CountAsync(ct),
+        await db.Subscriptions.CountAsync(x => x.Status == SubscriptionStatus.Active, ct),
+        await db.Subscriptions.CountAsync(x => x.Status == SubscriptionStatus.Trial, ct));
+    return Results.Ok(overview);
+}).RequireAuthorization();
+app.MapGet("/api/v1/mobile/notifications", async (
+    ClaimsPrincipal user, int page, int pageSize, MobileRequestAuthorizer access,
+    TargetNotificationsService notifications, CancellationToken ct) =>
+{
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+
+    if (string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase))
+    {
+        var apartmentId = user.FindFirstValue("apartment_id");
+        if (string.IsNullOrWhiteSpace(apartmentId) || !await access.CanAccessAsync(user, "notification.self.read", ct))
+            return Results.Forbid();
+        var result = await notifications.GetPageForResidentAsync(buildingId, apartmentId, page, pageSize, ct);
+        var unread = await notifications.GetUnreadCountForResidentAsync(buildingId, apartmentId, ct);
+        return Results.Ok(ToNotificationPage(result, unread));
+    }
+
+    if (string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase))
+    {
+        if (!await access.CanAccessAsync(user, "notification.dispatch", ct)) return Results.Forbid();
+        var result = await notifications.GetPageForAdminAsync(buildingId, page, pageSize, ct);
+        var unread = await notifications.GetUnreadCountForAdminAsync(buildingId, ct);
+        return Results.Ok(ToNotificationPage(result, unread));
+    }
+
+    return Results.Forbid();
+}).RequireAuthorization();
+
+app.MapPost("/api/v1/mobile/notifications/{id}/read", async (
+    string id, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetNotificationsService notifications, CancellationToken ct) =>
+{
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    var recipientType = string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase) ? "resident" :
+        string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase) ? "admin" : "";
+    var permission = recipientType == "resident" ? "notification.self.read" :
+        recipientType == "admin" ? "notification.dispatch" : "";
+    if (string.IsNullOrEmpty(permission) || !await access.CanAccessAsync(user, permission, ct))
+        return Results.Forbid();
+    var apartmentId = recipientType == "resident" ? user.FindFirstValue("apartment_id") : null;
+    if (recipientType == "resident" && string.IsNullOrWhiteSpace(apartmentId)) return Results.Forbid();
+    var marked = await notifications.MarkReadAsync(buildingId, id, recipientType, apartmentId, ct);
+    return marked ? Results.NoContent() : Results.NotFound();
+}).RequireAuthorization();
+
+app.MapGet("/api/v1/mobile/maintenance", async (
+    ClaimsPrincipal user, int page, int pageSize, MobileRequestAuthorizer access,
+    TargetMaintenanceService maintenance, CancellationToken ct) =>
+{
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+
+    if (string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase))
+    {
+        if (!await access.HasFeatureAsync(user, "maintenance", ct)) return Results.Forbid();
+        var records = await maintenance.GetResidentLogAsync(buildingId, ct);
+        var items = records.Select(ToMaintenanceDto).ToArray();
+        return Results.Ok(new MobileMaintenancePageResponse(items, 1, Math.Max(1, items.Length), items.Length, 1));
+    }
+
+    if (string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase))
+    {
+        if (!await access.CanAccessAsync(user, "maintenance.manage", ct) ||
+            !await access.HasFeatureAsync(user, "maintenance", ct)) return Results.Forbid();
+        var result = await maintenance.GetPageAsync(buildingId, page, pageSize, ct);
+        return Results.Ok(ToMaintenancePage(result));
+    }
+
+    return Results.Forbid();
+}).RequireAuthorization();
+
+app.Run();
+
+static MobileContextDto ToContext(AuthResult result, string? building = null, string? apartment = null) =>
+    new(result.Role ?? "", result.Name ?? "", building ?? result.BuildingIds.FirstOrDefault(),
+        apartment ?? result.ApartmentId, result.TenantId, result.Permissions.ToArray());
+
+static IEnumerable<MobileContextDto> ToContexts(AuthResult result)
+{
+    if (result.Role == "resident" && result.ResidentScopes.Count > 0)
+        return result.ResidentScopes.Select(s => new MobileContextDto(result.Role, result.Name ?? "",
+            s.BuildingId, s.ApartmentId, result.TenantId, result.Permissions.ToArray()));
+    return result.BuildingIds.Select(b => new MobileContextDto(result.Role ?? "", result.Name ?? "",
+        b, null, result.TenantId, result.Permissions.ToArray()));
+}
+
+static MobileNotificationsPageResponse ToNotificationPage(PagedResult<Notification> result, int unread) =>
+    new(result.Items.Select(item => new MobileNotificationDto(
+        item.Id,
+        DateTimeOffset.TryParse(item.Ts, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var created) ? created : DateTimeOffset.MinValue,
+        item.Type, item.Title, item.Body, item.Read,
+        DateTimeOffset.TryParse(item.ReadAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var readAt) ? readAt : null)).ToArray(),
+        result.CurrentPage, result.PageSize, result.TotalItems, result.TotalPages, unread);
+
+static MobileMaintenanceDto ToMaintenanceDto(MaintenanceRecord item) =>
+    new(item.Id, item.Title, item.Description, item.Date, item.Status, item.Vendor, item.Cost, item.AddedToExpense);
+
+static MobileMaintenancePageResponse ToMaintenancePage(PagedResult<MaintenanceRecord> result) =>
+    new(result.Items.Select(ToMaintenanceDto).ToArray(), result.CurrentPage, result.PageSize,
+        result.TotalItems, result.TotalPages);
+
+public sealed class MobileTokenIssuer(SymmetricSecurityKey key, string issuer, string audience, int accessMinutes)
+{
+    public (string AccessToken, string RefreshToken, DateTimeOffset ExpiresAtUtc) Create(AuthResult auth, MobileContextDto context, DateTimeOffset? mfaVerifiedAtUtc = null)
+    {
+        var now = DateTime.UtcNow;
+        var expires = now.AddMinutes(accessMinutes);
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, auth.Uid ?? ""), new(ClaimTypes.Name, auth.Name ?? ""),
+            new(ClaimTypes.Role, auth.Role ?? ""), new("security_stamp", auth.SecurityStamp ?? ""),
+            new("securityStamp", auth.SecurityStamp ?? ""), new("context_role", context.Role)
+        };
+        if (!string.IsNullOrWhiteSpace(auth.Email)) claims.Add(new(ClaimTypes.Email, auth.Email));
+        if (context.BuildingId is not null) claims.Add(new("building_id", context.BuildingId));
+        if (context.ApartmentId is not null) claims.Add(new("apartment_id", context.ApartmentId));
+        if (context.TenantId is not null) claims.Add(new("tenant_id", context.TenantId.Value.ToString("D")));
+        if (mfaVerifiedAtUtc.HasValue) claims.Add(new("mfaVerifiedAtUtc", mfaVerifiedAtUtc.Value.UtcDateTime.ToString("O", CultureInfo.InvariantCulture)));
+        claims.AddRange(context.Permissions.Select(p => new Claim("perm", p)));
+        var jwt = new JwtSecurityToken(issuer, audience, claims, now, expires,
+            new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
+        return (new JwtSecurityTokenHandler().WriteToken(jwt),
+            Convert.ToBase64String(RandomNumberGenerator.GetBytes(48)),
+            new DateTimeOffset(expires, TimeSpan.Zero));
+    }
+}
+
+public sealed class MobileSessionStore(string connectionString)
+{
+    private async Task<SqlConnection> OpenAsync(CancellationToken ct)
+    {
+        var c = new SqlConnection(connectionString);
+        await c.OpenAsync(ct);
+        return c;
+    }
+
+    public async Task<bool> IsReadyAsync(CancellationToken ct)
+    {
+        await using var c = await OpenAsync(ct);
+        await using var cmd = new SqlCommand("SELECT CASE WHEN OBJECT_ID(N'dbo.MobileRefreshSessions', N'U') IS NULL THEN 0 ELSE 1 END", c);
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct)) == 1;
+    }
+
+    public async Task CreateAsync(AuthResult auth, MobileContextDto context, string deviceId,
+        string refreshToken, DateTimeOffset expires, CancellationToken ct, DateTimeOffset? mfaVerifiedAtUtc = null)
+    {
+        const string sql = """
+            INSERT dbo.MobileRefreshSessions
+              (SessionId,AccountId,DeviceId,TokenHash,CreatedAtUtc,ExpiresAtUtc,BuildingId,ApartmentId,
+               Role,SecurityStamp,Email,DisplayName,TenantId,PermissionsJson,MfaVerifiedAtUtc)
+            VALUES (@id,@account,@device,@hash,SYSUTCDATETIME(),@expires,@building,@apartment,
+                    @role,@stamp,@email,@name,@tenant,@permissions,@mfaVerifiedAt)
+            """;
+        await using var c = await OpenAsync(ct);
+        await using var cmd = new SqlCommand(sql, c);
+        cmd.Parameters.AddWithValue("@id", Guid.NewGuid());
+        cmd.Parameters.AddWithValue("@account", auth.Uid!);
+        cmd.Parameters.AddWithValue("@device", deviceId);
+        cmd.Parameters.AddWithValue("@hash", Hash(refreshToken));
+        cmd.Parameters.AddWithValue("@expires", expires.UtcDateTime);
+        cmd.Parameters.AddWithValue("@building", context.BuildingId ?? string.Empty);
+        cmd.Parameters.AddWithValue("@apartment", (object?)context.ApartmentId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@role", context.Role);
+        cmd.Parameters.AddWithValue("@stamp", auth.SecurityStamp ?? "");
+        cmd.Parameters.AddWithValue("@email", auth.Email ?? "");
+        cmd.Parameters.AddWithValue("@name", auth.Name ?? "");
+        cmd.Parameters.AddWithValue("@tenant", (object?)context.TenantId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@permissions", JsonSerializer.Serialize(context.Permissions));
+        cmd.Parameters.AddWithValue("@mfaVerifiedAt", (object?)mfaVerifiedAtUtc?.UtcDateTime ?? DBNull.Value);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task<RefreshSession?> RotateAsync(string token, string device, DateTimeOffset now, CancellationToken ct)
+    {
+        await using var c = await OpenAsync(ct);
+        await using var tx = (SqlTransaction)await c.BeginTransactionAsync(ct);
+        const string sql = """
+            SELECT TOP(1) SessionId,AccountId,DeviceId,BuildingId,ApartmentId,Role,SecurityStamp,Email,DisplayName,TenantId,PermissionsJson,MfaVerifiedAtUtc
+            FROM dbo.MobileRefreshSessions WITH(UPDLOCK,HOLDLOCK)
+            WHERE TokenHash=@hash AND RevokedAtUtc IS NULL AND ExpiresAtUtc>@now
+            """;
+        await using var cmd = new SqlCommand(sql, c, tx);
+        cmd.Parameters.AddWithValue("@hash", Hash(token));
+        cmd.Parameters.AddWithValue("@now", now.UtcDateTime);
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        if (!await reader.ReadAsync(ct))
+        {
+            await reader.DisposeAsync();
+            await using var replayLookup = new SqlCommand(
+                "SELECT TOP(1) AccountId FROM dbo.MobileRefreshSessions WHERE TokenHash=@hash AND RevokedAtUtc IS NOT NULL", c, tx);
+            replayLookup.Parameters.AddWithValue("@hash", Hash(token));
+            var replayAccount = await replayLookup.ExecuteScalarAsync(ct) as string;
+            if (!string.IsNullOrWhiteSpace(replayAccount))
+            {
+                await using var revokeFamily = new SqlCommand(
+                    "UPDATE dbo.MobileRefreshSessions SET RevokedAtUtc=SYSUTCDATETIME() WHERE AccountId=@account AND RevokedAtUtc IS NULL", c, tx);
+                revokeFamily.Parameters.AddWithValue("@account", replayAccount);
+                await revokeFamily.ExecuteNonQueryAsync(ct);
+                await tx.CommitAsync(ct);
+            }
+            else await tx.RollbackAsync(ct);
+            return null;
+        }
+
+        var row = new RefreshSession(reader.GetGuid(0), reader.GetString(1), reader.GetString(2),
+            reader.IsDBNull(3) ? null : reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4),
+            reader.GetString(5), reader.GetString(6), reader.GetString(7), reader.GetString(8),
+            reader.IsDBNull(9) ? null : reader.GetGuid(9), reader.GetString(10),
+            reader.IsDBNull(11) ? null : new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime(11), DateTimeKind.Utc), TimeSpan.Zero));
+        await reader.DisposeAsync();
+        if (!string.Equals(row.DeviceId, device, StringComparison.Ordinal))
+        {
+            await using var revokeFamily = new SqlCommand(
+                "UPDATE dbo.MobileRefreshSessions SET RevokedAtUtc=SYSUTCDATETIME() WHERE AccountId=@account AND RevokedAtUtc IS NULL", c, tx);
+            revokeFamily.Parameters.AddWithValue("@account", row.AccountId);
+            await revokeFamily.ExecuteNonQueryAsync(ct);
+            await tx.CommitAsync(ct);
+            return null;
+        }
+
+        await using var update = new SqlCommand(
+            "UPDATE dbo.MobileRefreshSessions SET RevokedAtUtc=SYSUTCDATETIME() WHERE SessionId=@id", c, tx);
+        update.Parameters.AddWithValue("@id", row.SessionId);
+        await update.ExecuteNonQueryAsync(ct);
+        await tx.CommitAsync(ct);
+        return row;
+    }
+
+    public async Task CompleteRotationAsync(RefreshSession old, string newToken, DateTimeOffset expires, CancellationToken ct)
+    {
+        const string sql = """
+            INSERT dbo.MobileRefreshSessions
+              (SessionId,AccountId,DeviceId,TokenHash,CreatedAtUtc,ExpiresAtUtc,BuildingId,ApartmentId,
+               Role,SecurityStamp,Email,DisplayName,TenantId,PermissionsJson,MfaVerifiedAtUtc)
+            VALUES (@id,@account,@device,@hash,SYSUTCDATETIME(),@expires,@building,@apartment,
+                    @role,@stamp,@email,@name,@tenant,@permissions,@mfaVerifiedAt)
+            """;
+        await using var c = await OpenAsync(ct);
+        await using var cmd = new SqlCommand(sql, c);
+        cmd.Parameters.AddWithValue("@id", Guid.NewGuid());
+        cmd.Parameters.AddWithValue("@account", old.AccountId);
+        cmd.Parameters.AddWithValue("@device", old.DeviceId);
+        cmd.Parameters.AddWithValue("@hash", Hash(newToken));
+        cmd.Parameters.AddWithValue("@expires", expires.UtcDateTime);
+        cmd.Parameters.AddWithValue("@building", old.BuildingId ?? string.Empty);
+        cmd.Parameters.AddWithValue("@apartment", (object?)old.ApartmentId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@role", old.Role);
+        cmd.Parameters.AddWithValue("@stamp", old.SecurityStamp);
+        cmd.Parameters.AddWithValue("@email", old.Email);
+        cmd.Parameters.AddWithValue("@name", old.DisplayName);
+        cmd.Parameters.AddWithValue("@tenant", (object?)old.TenantId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@permissions", old.PermissionsJson);
+        cmd.Parameters.AddWithValue("@mfaVerifiedAt", (object?)old.MfaVerifiedAtUtc?.UtcDateTime ?? DBNull.Value);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task RevokeAsync(string token, CancellationToken ct)
+    {
+        await using var c = await OpenAsync(ct);
+        await using var cmd = new SqlCommand("UPDATE dbo.MobileRefreshSessions SET RevokedAtUtc=SYSUTCDATETIME() WHERE TokenHash=@hash AND RevokedAtUtc IS NULL", c);
+        cmd.Parameters.AddWithValue("@hash", Hash(token));
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task RevokeAccountAsync(string account, CancellationToken ct)
+    {
+        await using var c = await OpenAsync(ct);
+        await using var cmd = new SqlCommand("UPDATE dbo.MobileRefreshSessions SET RevokedAtUtc=SYSUTCDATETIME() WHERE AccountId=@account AND RevokedAtUtc IS NULL", c);
+        cmd.Parameters.AddWithValue("@account", account);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    private static byte[] Hash(string value) => SHA256.HashData(Encoding.UTF8.GetBytes(value));
+}
+
+public sealed record RefreshSession(Guid SessionId, string AccountId, string DeviceId, string? BuildingId,
+    string? ApartmentId, string Role, string SecurityStamp, string Email, string DisplayName,
+    Guid? TenantId, string PermissionsJson, DateTimeOffset? MfaVerifiedAtUtc)
+{
+    public AuthResult ToAuthResult()
+    {
+        var permissions = JsonSerializer.Deserialize<List<string>>(PermissionsJson) ?? [];
+        var result = AuthResult.Ok(AccountId, Role, Email, DisplayName,
+            BuildingId is null ? [] : [BuildingId], ApartmentId, permissions: permissions);
+        result.Success = true;
+        result.UsesTargetIdentity = true;
+        result.SecurityStamp = SecurityStamp;
+        result.TenantId = TenantId;
+        return result;
+    }
+}

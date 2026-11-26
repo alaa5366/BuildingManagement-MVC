@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="BuildingManagement.Mobile.MainPage"
+             Title="BuildingManagement"
+             FlowDirection="RightToLeft"
+             BackgroundColor="#F4F7FB">
+    <ScrollView>
+        <VerticalStackLayout Padding="26,40" Spacing="16" VerticalOptions="Center">
+            <Border BackgroundColor="#173B67" StrokeThickness="0" Padding="22" StrokeShape="RoundRectangle 22">
+                <VerticalStackLayout Spacing="8">
+                    <Label x:Name="AppTitleLabel" Text="BuildingManagement" FontSize="25" FontAttributes="Bold" TextColor="White" HorizontalOptions="Center" />
+                    <Label x:Name="TaglineLabel" Text="إدارة مبناك... من مكان واحد" FontSize="17" TextColor="#DCE9F7" HorizontalOptions="Center" />
+                    <Label x:Name="SubtitleLabel" Text="بوابتك للسكان وإدارة المبنى" FontSize="13" TextColor="#DCE9F7" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </Border>
+            <Label x:Name="SignInTitleLabel" Text="تسجيل الدخول" FontSize="22" FontAttributes="Bold" TextColor="#173B67" />
+            <Label x:Name="LanguageLabel" Text="اللغة" FontSize="12" TextColor="#667085" />
+            <Picker x:Name="LanguagePicker" Title="اللغة" BackgroundColor="White" SelectedIndexChanged="OnLanguageChanged" />
+            <Entry x:Name="ApiBaseUrlEntry" Placeholder="رابط خادم التطبيق (API URL)" Keyboard="Url" BackgroundColor="White" />
+            <Picker x:Name="RolePicker" Title="نوع الحساب" BackgroundColor="White" />
+            <Entry x:Name="IdentifierEntry" Placeholder="رقم الهاتف أو البريد الإلكتروني" Keyboard="Default" BackgroundColor="White" />
+            <Entry x:Name="CredentialEntry" Placeholder="الرقم السري / PIN" IsPassword="True" BackgroundColor="White" />
+            <Entry x:Name="MfaCodeEntry" Placeholder="رمز المصادقة الثنائية" Keyboard="Numeric" IsVisible="False" BackgroundColor="White" />
+            <Button x:Name="MfaVerifyButton" Text="تحقق" Clicked="OnVerifyMfaClicked" IsVisible="False" BackgroundColor="#1769AA" TextColor="White" CornerRadius="12" HeightRequest="48" />
+            <Entry x:Name="BuildingEntry" Placeholder="كود المبنى (عند الحاجة)" BackgroundColor="White" />
+            <Entry x:Name="ApartmentEntry" Placeholder="رقم الشقة (للساكن)" BackgroundColor="White" />
+            <Picker x:Name="ContextPicker" Title="اختر المبنى / الشقة" IsVisible="False" BackgroundColor="White" />
+            <Button x:Name="LoginButton" Text="تسجيل الدخول" Clicked="OnLoginClicked" BackgroundColor="#1769AA" TextColor="White" CornerRadius="12" HeightRequest="52" />
+            <Button x:Name="LogoutButton" Text="تسجيل الخروج" Clicked="OnLogoutClicked" IsVisible="False" BackgroundColor="#B42318" TextColor="White" CornerRadius="12" HeightRequest="48" />
+            <Label x:Name="StatusLabel" TextColor="#B42318" HorizontalTextAlignment="Center" />
+            <Label x:Name="FooterLabel" Text="نسخة تجريبية قيد التطوير — لا تستخدم بيانات الإنتاج قبل اعتماد الخادم." FontSize="11" TextColor="#667085" HorizontalTextAlignment="Center" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

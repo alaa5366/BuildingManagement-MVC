@@ -1,0 +1,53 @@
+# BuildingManagement Mobile — implementation status
+
+Last updated: 2026-11-26
+
+## Current working milestone
+
+- [x] Mobile-only solution and separate ASP.NET Core 10 API host
+- [x] Shared request/response contracts
+- [x] .NET MAUI single client for Android and iOS
+- [x] SDK 10.0.404 pinned under `src/global.json`; existing MVC remains .NET 8
+- [x] Android JDK 17 and Android SDK 36 installed on the paired Windows workstation
+- [x] Resident phone/PIN sign-in through canonical identity service
+- [x] Building administrator phone/PIN sign-in through canonical identity service
+- [x] Multi-building / multi-apartment context selection
+- [x] Optional admin MFA: if the existing account has MFA enabled, mobile login requires TOTP or a one-time recovery code; disabled admin MFA does not force enrollment
+- [x] SuperAdmin mobile sign-in with mandatory authenticator enrollment and device-bound MFA challenge (TOTP/recovery code)
+- [x] JWT access tokens and hashed, device-bound rotating refresh tokens
+- [x] Refresh replay detection, expiry and revocation
+- [x] Revalidation of current identity, security stamp, selected role/building/apartment and tenant on refresh
+- [x] Resident/admin notification inbox, unread count and mark-as-read using existing notification service and permission evaluator
+- [x] Resident building-wide maintenance log and permission-checked admin maintenance list (read-only)
+- [x] Permission-checked SuperAdmin platform overview for tenant and subscription totals
+- [x] SuperAdmin MFA verification timestamp included in access tokens and preserved during refresh rotation
+- [x] Arabic, English, French and German UI strings; RTL for Arabic
+- [x] Secure token storage using MAUI SecureStorage
+- [x] API OpenAPI contract
+- [x] Separate local development database `BuildingManagement_MobileSessions_Dev` created and API-owned refresh/MFA tables applied
+- [x] Local API user-secrets configured; the existing local MVC encryption key was copied without printing it
+- [x] Five mobile tests pass, including local SQL integration coverage for refresh-token replay revocation and device-bound, five-attempt MFA challenges
+- [x] Android target builds cleanly on Windows
+
+## Remaining before a customer-ready release
+
+1. Complete resident announcements and maintenance request submission/update flows.
+2. Add finance, wallet, invoice and payment-history read flows with server-side permission evaluation.
+3. Add polls/voting with server-side eligibility, closing-time and duplicate-vote enforcement.
+4. Add broader building administrator operations and SuperAdmin tenant/subscription management beyond the protected overview.
+5. Add push notifications with FCM/APNs, device registration, opt-out and token rotation.
+6. Add offline read cache and conflict-safe synchronization; do not queue financial, voting or access-control writes blindly.
+7. Extract the canonical identity/authentication boundary from the MVC executable into a dedicated shared library for clean independent backend versioning.
+8. Add API integration tests against isolated SQL Server databases, including MFA challenge replay, refresh replay, tenant isolation and permission denial.
+9. Build/sign iOS on a Mac with Xcode; configure Android release signing and store metadata.
+10. Run accessibility, localization, performance, security and end-to-end tests with representative resident/admin accounts.
+
+## Current local validation
+
+- Mobile solution restore succeeds.
+- Mobile solution build succeeds on Windows using SDK 10.0.404 and the installed Android SDK/JDK: 0 warnings, 0 errors.
+- Mobile tests: 7 passing after SuperAdmin MFA regression tests were added.
+- Existing MVC test suite (last run without rebuilding while Visual Studio held the shared MVC output): 929 passed, 9 skipped, 0 failed. The skipped cases require the approved SQL Server QA test connection.
+- Mobile test project has 5 passing tests: 3 token/context unit tests plus 2 SQL integration tests against the isolated local mobile-session database. Set `BM_MOBILE_SESSIONS_TEST_CONNECTION` to run the SQL integration tests.
+- API liveness/info/readiness endpoints return success locally; protected profile/notification endpoints return 401 without a bearer token.
+- No production database, production web host, Firebase/APNs project, store account or production signing key was modified.

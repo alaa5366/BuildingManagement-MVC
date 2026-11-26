@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><IsPackable>false</IsPackable></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.0" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BuildingManagement.Mobile.Api\BuildingManagement.Mobile.Api.csproj" />
+    <ProjectReference Include="..\..\src\BuildingManagement.Mobile.Contracts\BuildingManagement.Mobile.Contracts.csproj" />
+    <ProjectReference Include="..\..\BuildingManagementMVC.csproj"><PrivateAssets>all</PrivateAssets></ProjectReference>
+  </ItemGroup>
+</Project>

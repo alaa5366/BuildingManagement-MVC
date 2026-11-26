@@ -33,6 +33,7 @@ App_Data/logs/*
 # ============ Publish output ============
 publish/
 *.publishproj
+artifacts/mobile/
 
 # ============ IDE ============
 .idea/

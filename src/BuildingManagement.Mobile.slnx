@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="BuildingManagement.Mobile.Contracts/BuildingManagement.Mobile.Contracts.csproj" />
+  <Project Path="BuildingManagement.Mobile.Application/BuildingManagement.Mobile.Application.csproj" />
+  <Project Path="BuildingManagement.Mobile.Api/BuildingManagement.Mobile.Api.csproj" />
+  <Project Path="BuildingManagement.Mobile/BuildingManagement.Mobile.csproj" />
+  <Project Path="../Tests/BuildingManagement.Mobile.Tests/BuildingManagement.Mobile.Tests.csproj" />
+</Solution>

@@ -1,0 +1,141 @@
+using System.Globalization;
+
+namespace BuildingManagement.Mobile.Services;
+
+public sealed record MobileLanguageOption(string Culture, string Label);
+public sealed record MobileRoleOption(string Value, string Label);
+
+public static class MobileLocalization
+{
+    private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Text =
+        new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ar"] = new Dictionary<string, string>
+            {
+                ["appTitle"] = "BuildingManagement", ["tagline"] = "إدارة مبناك... من مكان واحد",
+                ["subtitle"] = "بوابتك للسكان وإدارة المبنى", ["signIn"] = "تسجيل الدخول",
+                ["language"] = "اللغة", ["apiUrl"] = "رابط خادم التطبيق (API URL)",
+                ["role"] = "نوع الحساب", ["resident"] = "ساكن", ["admin"] = "مسؤول مبنى",
+                ["superadmin"] = "مسؤول المنصة", ["identifier"] = "رقم الهاتف أو البريد الإلكتروني",
+                ["credential"] = "الرقم السري / PIN", ["building"] = "كود المبنى (عند الحاجة)",
+                ["apartment"] = "رقم الشقة (للساكن)", ["chooseContext"] = "اختر المبنى / الشقة",
+                ["login"] = "تسجيل الدخول", ["logout"] = "تسجيل الخروج",
+                ["checking"] = "جارٍ التحقق من بيانات الدخول...", ["invalidResponse"] = "لم يتم استلام استجابة صحيحة من الخادم.",
+                ["chooseContextHint"] = "لديك أكثر من سياق دخول. اختر المبنى والشقة ثم اضغط تسجيل الدخول مرة أخرى.",
+                ["loginSuccess"] = "تم تسجيل الدخول بنجاح. أهلاً ", ["connectionError"] = "تعذر الاتصال بالخادم. تحقق من عنوان API والاتصال.",
+                ["loginError"] = "تعذر إكمال تسجيل الدخول. راجع البيانات أو حاول مرة أخرى.",
+                ["mfaRequired"] = "تم تفعيل المصادقة الثنائية لهذا الحساب. أدخل رمز تطبيق المصادقة.", ["mfaCode"] = "رمز المصادقة الثنائية", ["verify"] = "تحقق", ["mfaInvalid"] = "الرمز غير صحيح أو انتهت مهلة التحقق.",
+                ["footer"] = "نسخة تجريبية قيد التطوير — لا تستخدم بيانات الإنتاج قبل اعتماد الخادم.",
+                ["home"] = "الرئيسية", ["welcome"] = "مرحبًا", ["notifications"] = "الإشعارات", ["maintenance"] = "الصيانة", ["noMaintenance"] = "لا توجد سجلات صيانة", ["status_open"] = "مفتوح", ["status_inprogress"] = "قيد التنفيذ", ["status_done"] = "مكتمل", ["status_cancelled"] = "ملغي",
+                ["refresh"] = "تحديث", ["signOut"] = "خروج", ["noNotifications"] = "لا توجد إشعارات حاليًا",
+                ["unread"] = "غير مقروء", ["total"] = "الإجمالي", ["markRead"] = "تحديد كمقروء",
+                ["sessionExpired"] = "انتهت الجلسة. سجّل الدخول مرة أخرى.", ["connectionUnavailable"] = "تعذر الاتصال بالخادم.",
+                ["loadError"] = "تعذر تحميل البيانات. حاول مرة أخرى.", ["readError"] = "تعذر تحديث حالة الإشعار.",
+                ["logoutError"] = "تعذر إكمال تسجيل الخروج."
+            },
+            ["en"] = new Dictionary<string, string>
+            {
+                ["appTitle"] = "BuildingManagement", ["tagline"] = "Your building, managed in one place",
+                ["subtitle"] = "Resident and building management portal", ["signIn"] = "Sign in",
+                ["language"] = "Language", ["apiUrl"] = "Mobile API base URL", ["role"] = "Account type",
+                ["resident"] = "Resident", ["admin"] = "Building administrator", ["superadmin"] = "Platform administrator",
+                ["identifier"] = "Phone number or email", ["credential"] = "Password / PIN", ["building"] = "Building code (if needed)",
+                ["apartment"] = "Apartment number (resident)", ["chooseContext"] = "Choose building / apartment",
+                ["login"] = "Sign in", ["logout"] = "Sign out", ["checking"] = "Checking your credentials...",
+                ["invalidResponse"] = "The server returned an invalid response.",
+                ["chooseContextHint"] = "You have more than one access context. Select the building and apartment, then sign in again.",
+                ["loginSuccess"] = "Signed in successfully. Welcome ", ["connectionError"] = "Could not connect. Check the API URL and your connection.",
+                ["loginError"] = "Sign-in failed. Check your details and try again.",
+                ["mfaRequired"] = "Two-factor authentication is enabled. Enter your authenticator code.", ["mfaCode"] = "Authenticator code", ["verify"] = "Verify", ["mfaInvalid"] = "The code is invalid or the challenge expired.",
+                ["footer"] = "Development preview — do not use production credentials before the server is approved.",
+                ["home"] = "Home", ["welcome"] = "Welcome", ["notifications"] = "Notifications", ["maintenance"] = "Maintenance", ["platformOverview"] = "Platform overview", ["totalTenants"] = "Total tenants", ["activeTenants"] = "Active tenants", ["demoTenants"] = "Demo tenants", ["totalSubscriptions"] = "Total subscriptions", ["activeSubscriptions"] = "Active subscriptions", ["trialSubscriptions"] = "Trial subscriptions", ["noMaintenance"] = "No maintenance records", ["status_open"] = "Open", ["status_inprogress"] = "In progress", ["status_done"] = "Completed", ["status_cancelled"] = "Cancelled",
+                ["refresh"] = "Refresh", ["signOut"] = "Sign out", ["noNotifications"] = "No notifications yet",
+                ["unread"] = "Unread", ["total"] = "Total", ["markRead"] = "Mark as read",
+                ["sessionExpired"] = "Your session expired. Please sign in again.", ["connectionUnavailable"] = "Unable to connect to the server.",
+                ["loadError"] = "Could not load data. Please try again.", ["readError"] = "Could not update the notification.",
+                ["logoutError"] = "Could not complete sign out."
+            },
+            ["fr"] = new Dictionary<string, string>
+            {
+                ["appTitle"] = "BuildingManagement", ["tagline"] = "Votre immeuble, géré en un seul endroit",
+                ["subtitle"] = "Portail des résidents et de gestion de l'immeuble", ["signIn"] = "Connexion",
+                ["language"] = "Langue", ["apiUrl"] = "Adresse de l'API mobile", ["role"] = "Type de compte",
+                ["resident"] = "Résident", ["admin"] = "Administrateur d'immeuble", ["superadmin"] = "Administrateur plateforme",
+                ["identifier"] = "Téléphone ou adresse e-mail", ["credential"] = "Mot de passe / PIN", ["building"] = "Code de l'immeuble (si nécessaire)",
+                ["apartment"] = "Numéro d'appartement (résident)", ["chooseContext"] = "Choisir l'immeuble / l'appartement",
+                ["login"] = "Connexion", ["logout"] = "Déconnexion", ["checking"] = "Vérification des identifiants...",
+                ["invalidResponse"] = "Réponse invalide du serveur.",
+                ["chooseContextHint"] = "Plusieurs contextes sont disponibles. Choisissez l'immeuble et l'appartement, puis reconnectez-vous.",
+                ["loginSuccess"] = "Connexion réussie. Bienvenue ", ["connectionError"] = "Connexion au serveur impossible. Vérifiez l'adresse API.",
+                ["loginError"] = "Échec de la connexion. Vérifiez vos informations.",
+                ["mfaRequired"] = "L'authentification à deux facteurs est activée. Saisissez le code de votre application.", ["mfaCode"] = "Code d'authentification", ["verify"] = "Vérifier", ["mfaInvalid"] = "Code invalide ou défi expiré.",
+                ["footer"] = "Aperçu en développement — n'utilisez pas les identifiants de production.",
+                ["home"] = "Accueil", ["welcome"] = "Bienvenue", ["notifications"] = "Notifications", ["maintenance"] = "Maintenance", ["noMaintenance"] = "Aucun dossier de maintenance", ["status_open"] = "Ouvert", ["status_inprogress"] = "En cours", ["status_done"] = "Terminé", ["status_cancelled"] = "Annulé",
+                ["refresh"] = "Actualiser", ["signOut"] = "Quitter", ["noNotifications"] = "Aucune notification",
+                ["unread"] = "Non lues", ["total"] = "Total", ["markRead"] = "Marquer comme lue",
+                ["sessionExpired"] = "Session expirée. Veuillez vous reconnecter.", ["connectionUnavailable"] = "Serveur inaccessible.",
+                ["loadError"] = "Impossible de charger les données.", ["readError"] = "Impossible de mettre à jour la notification.",
+                ["logoutError"] = "Déconnexion impossible."
+            },
+            ["de"] = new Dictionary<string, string>
+            {
+                ["appTitle"] = "BuildingManagement", ["tagline"] = "Ihr Gebäude – zentral verwaltet",
+                ["subtitle"] = "Portal für Bewohner und Gebäudeverwaltung", ["signIn"] = "Anmelden",
+                ["language"] = "Sprache", ["apiUrl"] = "Basisadresse der Mobile-API", ["role"] = "Kontotyp",
+                ["resident"] = "Bewohner", ["admin"] = "Gebäudeverwalter", ["superadmin"] = "Plattformadministrator",
+                ["identifier"] = "Telefonnummer oder E-Mail", ["credential"] = "Passwort / PIN", ["building"] = "Gebäudecode (falls nötig)",
+                ["apartment"] = "Wohnungsnummer (Bewohner)", ["chooseContext"] = "Gebäude / Wohnung auswählen",
+                ["login"] = "Anmelden", ["logout"] = "Abmelden", ["checking"] = "Anmeldedaten werden geprüft...",
+                ["invalidResponse"] = "Ungültige Serverantwort.",
+                ["chooseContextHint"] = "Mehrere Zugriffskontexte gefunden. Gebäude und Wohnung auswählen und erneut anmelden.",
+                ["loginSuccess"] = "Erfolgreich angemeldet. Willkommen ", ["connectionError"] = "Server nicht erreichbar. API-Adresse prüfen.",
+                ["loginError"] = "Anmeldung fehlgeschlagen. Bitte Angaben prüfen.",
+                ["mfaRequired"] = "Zwei-Faktor-Authentifizierung ist aktiviert. Authenticator-Code eingeben.", ["mfaCode"] = "Authenticator-Code", ["verify"] = "Bestätigen", ["mfaInvalid"] = "Code ungültig oder Anfrage abgelaufen.",
+                ["footer"] = "Entwicklungsvorschau — keine Produktionszugangsdaten verwenden.",
+                ["home"] = "Startseite", ["welcome"] = "Willkommen", ["notifications"] = "Benachrichtigungen", ["maintenance"] = "Wartung", ["noMaintenance"] = "Keine Wartungseinträge", ["status_open"] = "Offen", ["status_inprogress"] = "In Bearbeitung", ["status_done"] = "Abgeschlossen", ["status_cancelled"] = "Abgebrochen",
+                ["refresh"] = "Aktualisieren", ["signOut"] = "Abmelden", ["noNotifications"] = "Keine Benachrichtigungen",
+                ["unread"] = "Ungelesen", ["total"] = "Gesamt", ["markRead"] = "Als gelesen markieren",
+                ["sessionExpired"] = "Sitzung abgelaufen. Bitte erneut anmelden.", ["connectionUnavailable"] = "Server nicht erreichbar.",
+                ["loadError"] = "Daten konnten nicht geladen werden.", ["readError"] = "Benachrichtigung konnte nicht aktualisiert werden.",
+                ["logoutError"] = "Abmeldung fehlgeschlagen."
+            }
+        };
+
+    public static string CurrentLanguage { get; private set; } = "ar";
+
+    public static IReadOnlyList<MobileLanguageOption> Languages { get; } =
+    [
+        new("ar-EG", "العربية"), new("en", "English"), new("fr", "Français"), new("de", "Deutsch")
+    ];
+
+    public static IReadOnlyList<MobileRoleOption> Roles =>
+    [
+        new("resident", Get("resident")), new("admin", Get("admin")), new("superadmin", Get("superadmin"))
+    ];
+
+    public static void Initialize()
+    {
+        var saved = Preferences.Default.Get("mobile_culture", "ar-EG");
+        SetCulture(saved, persist: false);
+    }
+
+    public static void SetCulture(string culture, bool persist = true)
+    {
+        var language = (culture ?? "ar").Split('-', StringSplitOptions.RemoveEmptyEntries)[0].ToLowerInvariant();
+        if (!Text.ContainsKey(language)) language = "ar";
+        var cultureInfo = CultureInfo.GetCultureInfo(language == "ar" ? "ar-EG" : language);
+        CurrentLanguage = language;
+        CultureInfo.CurrentCulture = cultureInfo;
+        CultureInfo.CurrentUICulture = cultureInfo;
+        if (persist) Preferences.Default.Set("mobile_culture", cultureInfo.Name);
+    }
+
+    public static string Get(string key) =>
+        Text[CurrentLanguage].TryGetValue(key, out var value) ? value :
+        Text["en"].TryGetValue(key, out value) ? value : key;
+
+    public static string MarkRead => Get("markRead");
+
+    public static FlowDirection Direction =>
+        CurrentLanguage == "ar" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+}

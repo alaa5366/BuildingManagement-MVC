@@ -1,0 +1,185 @@
+openapi: 3.1.0
+info:
+  title: BuildingManagement Mobile API
+  version: 1.0.0
+  description: Versioned API for the BuildingManagement Android and iOS client.
+servers:
+  - url: https://{apiHost}
+    variables:
+      apiHost:
+        default: api.your-domain.example
+paths:
+  /health/live:
+    get:
+      summary: Liveness probe
+      responses:
+        "200": { description: Process is alive }
+  /health/ready:
+    get:
+      summary: Readiness probe
+      responses:
+        "200": { description: API database and mobile session schema are ready }
+        "503": { description: Mobile session schema is missing or database is unavailable }
+  /api/v1/mobile/info:
+    get:
+      summary: Mobile API capabilities
+      responses:
+        "200":
+          description: Supported roles and cultures
+  /api/v1/mobile/auth/login:
+    post:
+      summary: Authenticate a resident or building administrator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MobileLoginRequest"
+      responses:
+        "200":
+          description: Authenticated, or a context/MFA challenge is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MobileLoginResponse"
+        "401": { description: Invalid credentials }
+        "403": { description: Context denied or SuperAdmin mobile sign-in is not enabled }
+        "429": { description: Login rate limit exceeded }
+  /api/v1/mobile/auth/mfa/verify:
+    post:
+      summary: Verify an enabled building administrator's TOTP or recovery code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MobileMfaVerifyRequest"
+      responses:
+        "200":
+          description: MFA verified and tokens issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MobileLoginResponse"
+        "401": { description: Invalid, expired, exhausted, or device-mismatched challenge }
+        "429": { description: MFA rate limit exceeded }
+  /api/v1/mobile/auth/refresh:
+    post:
+      summary: Rotate a device-bound refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MobileRefreshRequest"
+      responses:
+        "200": { description: New access and refresh tokens }
+        "401": { description: Invalid, expired, reused, or revoked refresh token }
+        "429": { description: Refresh rate limit exceeded }
+  /api/v1/mobile/auth/logout:
+    post:
+      summary: Revoke the current refresh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MobileLogoutRequest"
+      responses:
+        "204": { description: Session revoked }
+  /api/v1/mobile/me:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Current authenticated identity and selected context
+      responses:
+        "200": { description: Current user profile and permissions }
+        "401": { description: Missing or invalid access token }
+  /api/v1/mobile/notifications:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Paged resident or building administrator notification inbox
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: pageSize
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200": { description: Notifications, unread count and paging information }
+        "401": { description: Missing or invalid access token }
+        "403": { description: Current role/context does not have the required permission }
+  /api/v1/mobile/notifications/{id}/read:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Mark one notification as read
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Notification marked as read }
+        "401": { description: Missing or invalid access token }
+        "403": { description: Current role/context does not have the required permission }
+        "404": { description: Notification not found in the selected context }
+  /api/v1/mobile/maintenance:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: Resident building-wide maintenance log or permission-checked administrator maintenance list
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: pageSize
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200": { description: Maintenance records for the selected building context }
+        "401": { description: Missing or invalid access token }
+        "403": { description: Current context or maintenance permission denied }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    MobileLoginRequest:
+      type: object
+      required: [identifier, credential, role, deviceId]
+      properties:
+        identifier: { type: string, maxLength: 256 }
+        credential: { type: string, maxLength: 256 }
+        role: { type: string, enum: [resident, admin, superadmin] }
+        buildingId: { type: [string, "null"] }
+        apartmentId: { type: [string, "null"] }
+        culture: { type: string, default: ar-EG }
+        deviceId: { type: string, maxLength: 200 }
+    MobileMfaVerifyRequest:
+      type: object
+      required: [challengeToken, code, deviceId]
+      properties:
+        challengeToken: { type: string }
+        code: { type: string, maxLength: 32 }
+        deviceId: { type: string, maxLength: 200 }
+    MobileRefreshRequest:
+      type: object
+      required: [refreshToken, deviceId]
+      properties:
+        refreshToken: { type: string }
+        deviceId: { type: string }
+    MobileLogoutRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string }
+    MobileLoginResponse:
+      type: object
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        expiresAtUtc: { type: string, format: date-time }
+        requiresContextSelection: { type: boolean }
+        requiresMfa: { type: boolean }
+        mfaChallengeToken: { type: [string, "null"] }
