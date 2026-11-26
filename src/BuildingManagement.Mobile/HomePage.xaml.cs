@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using BuildingManagement.Mobile.Contracts;
 using BuildingManagement.Mobile.Services;
 
@@ -8,17 +10,19 @@ namespace BuildingManagement.Mobile;
 public partial class HomePage : ContentPage
 {
     private readonly MobileApiClient _api;
-    private readonly ObservableCollection<MobileNotificationDto> _notifications = [];
+    private readonly MobileOfflineCache _offlineCache;
+    private readonly ObservableCollection<MobileNotificationItem> _notifications = [];
     private readonly ObservableCollection<MobileMaintenanceItem> _maintenance = [];
     private readonly ObservableCollection<MobilePendingDepositItem> _pendingDeposits = [];
     private readonly ObservableCollection<MobileDepositHistoryItem> _depositHistory = [];
     private readonly ObservableCollection<MobilePollItem> _polls = [];
     private FileResult? _selectedReceipt;
 
-    public HomePage(MobileApiClient api)
+    public HomePage(MobileApiClient api, MobileOfflineCache offlineCache)
     {
         InitializeComponent();
         _api = api;
+        _offlineCache = offlineCache;
         NotificationsView.ItemsSource = _notifications;
         MaintenanceView.ItemsSource = _maintenance;
         PendingDepositsView.ItemsSource = _pendingDeposits;
@@ -77,6 +81,7 @@ public partial class HomePage : ContentPage
             }
 
             var profile = await _api.GetMeAsync(access);
+            if (profile is not null) await TrySaveCacheAsync("profile", "active", profile);
             if (profile is null)
             {
                 WelcomeLabel.Text = MobileLocalization.Get("sessionExpired");
@@ -103,6 +108,7 @@ public partial class HomePage : ContentPage
                 if (string.IsNullOrWhiteSpace(platformAccess)) return;
                 var overview = await _api.GetSuperAdminOverviewAsync(platformAccess);
                 if (overview is null) throw new InvalidOperationException("The platform overview is unavailable.");
+                await TrySaveCacheAsync("superadmin-overview", GetCacheScope(profile), overview);
                 TotalTenantsLabel.Text = overview.TotalTenants.ToString(CultureInfo.InvariantCulture);
                 ActiveTenantsLabel.Text = overview.ActiveTenants.ToString(CultureInfo.InvariantCulture);
                 DemoTenantsLabel.Text = overview.DemoTenants.ToString(CultureInfo.InvariantCulture);
@@ -134,10 +140,11 @@ public partial class HomePage : ContentPage
             MaintenanceView.IsVisible = true;            var currentAccess = await MobileSessionStorage.GetAccessTokenAsync();
             if (string.IsNullOrWhiteSpace(currentAccess)) return;
             var notificationsPage = await _api.GetNotificationsAsync(currentAccess, 1, 30);
+            if (notificationsPage is not null) await TrySaveCacheAsync("notifications", GetCacheScope(profile), notificationsPage);
             if (notificationsPage is not null)
             {
                 _notifications.Clear();
-                foreach (var item in notificationsPage.Items) _notifications.Add(item);
+                foreach (var item in notificationsPage.Items) _notifications.Add(new MobileNotificationItem(item, true));
                 UnreadLabel.Text = $"{MobileLocalization.Get("unread")}: {notificationsPage.UnreadCount}  •  {MobileLocalization.Get("total")}: {notificationsPage.TotalItems}";
             }
 
@@ -148,12 +155,14 @@ public partial class HomePage : ContentPage
                 if (string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase))
                 {
                     var wallet = await _api.GetResidentWalletAsync(currentAccess);
+                    if (wallet is not null) await TrySaveCacheAsync("resident-wallet", GetCacheScope(profile), wallet);
                     WalletSummaryLabel.Text = wallet is null ? MobileLocalization.Get("walletUnavailable") :
                         $"{MobileLocalization.Get("balance")}: {wallet.Balance:N2}  •  {MobileLocalization.Get("pendingDeposits")}: {wallet.PendingDeposits.Count}  •  {MobileLocalization.Get("transactions")}: {wallet.Transactions.Count}";
                 }
                 else if (string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase))
                 {
                     var wallet = await _api.GetAdminWalletAsync(currentAccess);
+                    if (wallet is not null) await TrySaveCacheAsync("admin-wallet", GetCacheScope(profile), wallet);
                     WalletSummaryLabel.Text = wallet is null ? MobileLocalization.Get("walletUnavailable") :
                         $"{wallet.Period}  •  {MobileLocalization.Get("totalWallet")}: {wallet.TotalWallet:N2}  •  {MobileLocalization.Get("collected")}: {wallet.Collected:N2}  •  {MobileLocalization.Get("expenses")}: {wallet.Expenses:N2}  •  {MobileLocalization.Get("pendingDeposits")}: {wallet.PendingDeposits}";
                     try
@@ -164,19 +173,20 @@ public partial class HomePage : ContentPage
                             foreach (var item in pending.Items)
                                 _pendingDeposits.Add(new MobilePendingDepositItem(item, canConfirmDeposits, canCancelDeposits));
                         var history = await _api.GetDepositHistoryAsync(currentAccess);
+                        if (history is not null) await TrySaveCacheAsync("deposit-history", GetCacheScope(profile), history);
                         _depositHistory.Clear();
                         if (history is not null)
                             foreach (var item in history.Items)
                                 _depositHistory.Add(new MobileDepositHistoryItem(item, canReverseDeposits));
                     }
-                    catch (HttpRequestException)
+                    catch (HttpRequestException ex) when (ex.StatusCode is not null)
                     {
                         _pendingDeposits.Clear();
                         _depositHistory.Clear(); // wallet summary remains available when deposit.read is not granted
                     }
                 }
             }
-            catch (HttpRequestException)
+            catch (HttpRequestException ex) when (ex.StatusCode is not null)
             {
                 WalletSummaryLabel.Text = MobileLocalization.Get("walletUnavailable");
             }
@@ -186,11 +196,12 @@ public partial class HomePage : ContentPage
             try
             {
                 var maintenancePage = await _api.GetMaintenanceAsync(currentAccess, 1, 30);
+                if (maintenancePage is not null) await TrySaveCacheAsync("maintenance", GetCacheScope(profile), maintenancePage);
                 _maintenance.Clear();
                 if (maintenancePage is not null)
                     foreach (var item in maintenancePage.Items) _maintenance.Add(new MobileMaintenanceItem(item, string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase)));
             }
-            catch (HttpRequestException)
+            catch (HttpRequestException ex) when (ex.StatusCode is not null)
             {
                 // The API can deny maintenance details when the role has no maintenance permission.
                 _maintenance.Clear();
@@ -205,20 +216,27 @@ public partial class HomePage : ContentPage
                     if (!string.IsNullOrWhiteSpace(pollsAccess))
                     {
                         var page = await _api.GetPollsAsync(pollsAccess);
+                        if (page is not null) await TrySaveCacheAsync("polls", GetCacheScope(profile), page);
                         if (page is not null)
                             foreach (var poll in page.Items)
                                 _polls.Add(new MobilePollItem(poll, isResident, canManagePolls));
                     }
                 }
-                catch (HttpRequestException)
+                catch (HttpRequestException ex) when (ex.StatusCode is not null)
                 {
                     _polls.Clear();
                 }
             }
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex) when (ex.StatusCode is null)
         {
-            UnreadLabel.Text = MobileLocalization.Get("connectionUnavailable");
+            var cachedProfile = await LoadCachedAsync<MobileMeResponse>("profile", "active");
+            if (cachedProfile is not null) await LoadOfflineSnapshotAsync(cachedProfile);
+            else UnreadLabel.Text = MobileLocalization.Get("connectionUnavailable");
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is not null)
+        {
+            UnreadLabel.Text = MobileLocalization.Get("sessionExpired");
         }
         catch (Exception)
         {
@@ -226,6 +244,106 @@ public partial class HomePage : ContentPage
         }
     }
 
+    private static string GetCacheScope(MobileMeResponse profile)
+    {
+        var permissionHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            string.Join("|", profile.Permissions.OrderBy(permission => permission, StringComparer.OrdinalIgnoreCase)))));
+        return $"{profile.AccountId}|{profile.TenantId}|{profile.Role}|{profile.BuildingId}|{profile.ApartmentId}|{permissionHash}";
+    }
+
+    private async Task TrySaveCacheAsync<T>(string name, string scope, T value)
+    {
+        try { await _offlineCache.SaveAsync(name, scope, value); }
+        catch (Exception) { /* Offline cache failure must never block live app usage. */ }
+    }
+
+    private async Task<T?> LoadCachedAsync<T>(string name, string scope)
+    {
+        try { return await _offlineCache.LoadAsync<T>(name, scope); }
+        catch (Exception) { return default; }
+    }
+
+    private async Task LoadOfflineSnapshotAsync(MobileMeResponse profile)
+    {
+        var scope = GetCacheScope(profile);
+        var isResident = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
+        var isAdmin = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase);
+        var canManagePolls = isAdmin && profile.Permissions.Contains("polls.manage", StringComparer.OrdinalIgnoreCase);
+        WelcomeLabel.Text = $"{MobileLocalization.Get("welcome")} {profile.DisplayName}";
+        var roleLabel = MobileLocalization.Get(profile.Role);
+        ContextLabel.Text = $"{roleLabel} • {profile.BuildingId} • {profile.ApartmentId} • {MobileLocalization.Get("offlineReadOnly")}";
+        if (string.Equals(profile.Role, "superadmin", StringComparison.OrdinalIgnoreCase))
+        {
+            SuperAdminPanel.IsVisible = true;
+            NotificationsView.IsVisible = false;
+            UnreadLabel.IsVisible = false;
+            MaintenanceTitle.IsVisible = false;
+            MaintenanceView.IsVisible = false;
+            WalletPanel.IsVisible = false;
+            var overview = await LoadCachedAsync<MobileSuperAdminOverviewResponse>("superadmin-overview", scope);
+            if (overview is not null)
+            {
+                TotalTenantsLabel.Text = overview.TotalTenants.ToString(CultureInfo.InvariantCulture);
+                ActiveTenantsLabel.Text = overview.ActiveTenants.ToString(CultureInfo.InvariantCulture);
+                DemoTenantsLabel.Text = overview.DemoTenants.ToString(CultureInfo.InvariantCulture);
+                TotalSubscriptionsLabel.Text = overview.TotalSubscriptions.ToString(CultureInfo.InvariantCulture);
+                ActiveSubscriptionsLabel.Text = overview.ActiveSubscriptions.ToString(CultureInfo.InvariantCulture);
+                TrialSubscriptionsLabel.Text = overview.TrialSubscriptions.ToString(CultureInfo.InvariantCulture);
+            }
+            return;
+        }
+        SuperAdminPanel.IsVisible = false;
+        NotificationsView.IsVisible = true;
+        NotificationsTitle.Text = MobileLocalization.Get("notifications");
+        UnreadLabel.IsVisible = true;
+        UnreadLabel.Text = MobileLocalization.Get("offlineReadOnly");
+        MaintenanceTitle.IsVisible = !string.Equals(profile.Role, "superadmin", StringComparison.OrdinalIgnoreCase);
+        MaintenanceView.IsVisible = !string.Equals(profile.Role, "superadmin", StringComparison.OrdinalIgnoreCase);
+        WalletPanel.IsVisible = isResident || isAdmin;
+        ResidentDepositPanel.IsVisible = false;
+        AdminDepositPanel.IsVisible = isAdmin;
+        PendingDepositsView.IsVisible = false;
+        PendingDepositsTitle.IsVisible = false;
+        DepositHistoryView.IsVisible = isAdmin;
+        ResidentRequestPanel.IsVisible = false;
+        AdminAnnouncementPanel.IsVisible = false;
+        AdminPollPanel.IsVisible = false;
+        PollPanel.IsVisible = isResident || canManagePolls;
+        DepositHistoryTitle.Text = MobileLocalization.Get("depositHistory");
+
+        _notifications.Clear();
+        var notifications = await LoadCachedAsync<MobileNotificationsPageResponse>("notifications", scope);
+        if (notifications is not null)
+            foreach (var item in notifications.Items) _notifications.Add(new MobileNotificationItem(item, false));
+
+        _maintenance.Clear();
+        var maintenance = await LoadCachedAsync<MobileMaintenancePageResponse>("maintenance", scope);
+        if (maintenance is not null)
+            foreach (var item in maintenance.Items) _maintenance.Add(new MobileMaintenanceItem(item, false));
+
+        _polls.Clear();
+        var polls = await LoadCachedAsync<MobilePollsResponse>("polls", scope);
+        if (polls is not null && PollPanel.IsVisible)
+            foreach (var item in polls.Items) _polls.Add(new MobilePollItem(item, false, false));
+
+        _pendingDeposits.Clear();
+        _depositHistory.Clear();
+        if (isAdmin)
+        {
+            var history = await LoadCachedAsync<MobileDepositHistoryResponse>("deposit-history", scope);
+            if (history is not null)
+                foreach (var item in history.Items) _depositHistory.Add(new MobileDepositHistoryItem(item, false));
+            var adminWallet = await LoadCachedAsync<MobileAdminWalletResponse>("admin-wallet", scope);
+            WalletSummaryLabel.Text = adminWallet is null ? MobileLocalization.Get("walletUnavailable") :
+                $"{adminWallet.Period} • {MobileLocalization.Get("totalWallet")}: {adminWallet.TotalWallet:N2} • {MobileLocalization.Get("collected")}: {adminWallet.Collected:N2} • {MobileLocalization.Get("expenses")}: {adminWallet.Expenses:N2} • {MobileLocalization.Get("pendingDeposits")}: {adminWallet.PendingDeposits}";
+        }
+        else if (isResident)
+        {
+            var residentWallet = await LoadCachedAsync<MobileResidentWalletResponse>("resident-wallet", scope);
+            WalletSummaryLabel.Text = residentWallet is null ? MobileLocalization.Get("walletUnavailable") :
+                $"{MobileLocalization.Get("balance")}: {residentWallet.Balance:N2} • {MobileLocalization.Get("pendingDeposits")}: {residentWallet.PendingDeposits.Count} • {MobileLocalization.Get("transactions")}: {residentWallet.Transactions.Count}";
+        }
+    }
     private async void OnPublishAnnouncementClicked(object sender, EventArgs e)
     {
         var title = AnnouncementTitleEntry.Text?.Trim() ?? "";
@@ -562,7 +680,11 @@ public partial class HomePage : ContentPage
         try
         {
             var refresh = await MobileSessionStorage.GetRefreshTokenAsync();
-            if (!string.IsNullOrWhiteSpace(refresh)) await _api.LogoutAsync(refresh);
+            if (!string.IsNullOrWhiteSpace(refresh))
+            {
+                try { await _api.LogoutAsync(refresh); }
+                catch (HttpRequestException) { /* Offline sign-out still clears local credentials and encrypted cache. */ }
+            }
             await MobileSessionStorage.ClearAsync();
             await Navigation.PopToRootAsync();
         }
@@ -573,6 +695,17 @@ public partial class HomePage : ContentPage
     }
 }
 
+public sealed class MobileNotificationItem
+{
+    private readonly MobileNotificationDto _item;
+    public MobileNotificationItem(MobileNotificationDto item, bool canMarkRead) { _item = item; CanMarkRead = canMarkRead && !item.IsRead; }
+    public string Id => _item.Id;
+    public string Title => _item.Title;
+    public string Body => _item.Body;
+    public string Type => _item.Type;
+    public DateTimeOffset CreatedAtUtc => _item.CreatedAtUtc;
+    public bool CanMarkRead { get; }
+}
 public sealed class MobilePendingDepositItem
 {
     private readonly MobilePendingDepositDto _item;

@@ -7,12 +7,14 @@ namespace BuildingManagement.Mobile;
 public partial class MainPage : ContentPage
 {
     private readonly MobileApiClient _api;
+    private readonly MobileOfflineCache _offlineCache;
     private string? _mfaChallengeToken;
 
-    public MainPage(MobileApiClient api)
+    public MainPage(MobileApiClient api, MobileOfflineCache offlineCache)
     {
         InitializeComponent();
         _api = api;
+        _offlineCache = offlineCache;
         ApiBaseUrlEntry.Text = Preferences.Default.Get("mobile_api_base_url", "");
 
         LanguagePicker.ItemsSource = MobileLocalization.Languages.ToList();
@@ -124,7 +126,7 @@ public partial class MainPage : ContentPage
             StatusLabel.TextColor = Color.FromArgb("#067647");
             StatusLabel.Text = MobileLocalization.Get("loginSuccess") + profile.DisplayName;
             ContextPicker.IsVisible = false;
-            await Navigation.PushAsync(new HomePage(_api));
+            await Navigation.PushAsync(new HomePage(_api, _offlineCache));
         }
         catch (HttpRequestException)
         {
@@ -165,7 +167,7 @@ public partial class MainPage : ContentPage
             if (profile is null) throw new InvalidOperationException("The MFA session could not be validated.");
             StatusLabel.TextColor = Color.FromArgb("#067647");
             StatusLabel.Text = MobileLocalization.Get("loginSuccess") + profile.DisplayName;
-            await Navigation.PushAsync(new HomePage(_api));
+            await Navigation.PushAsync(new HomePage(_api, _offlineCache));
         }
         catch (Exception)
         {

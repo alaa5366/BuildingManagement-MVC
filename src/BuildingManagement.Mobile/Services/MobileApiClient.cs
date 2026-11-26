@@ -547,10 +547,10 @@ public static class MobileSessionStorage
         return id;
     }
 
-    public static Task ClearAsync()
+    public static async Task ClearAsync()
     {
         SecureStorage.Default.Remove(AccessKey);
         SecureStorage.Default.Remove(RefreshKey);
-        return Task.CompletedTask;
+        await MobileOfflineCache.ClearAllAsync();
     }
 }

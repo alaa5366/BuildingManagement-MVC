@@ -158,7 +158,7 @@ public static class MobileLocalization
 
     public static string Get(string key)
     {
-        if (key is "closePoll" or "reopenPoll" or "closePollPrompt" or "reopenPollPrompt" or "pollClosed" or "pollReopened" or "pollStatusFailed" or "cancelDeposit" or "cancelDepositReasonPrompt" or "cancelDepositReason" or "depositCancelled" or "depositCancelFailed" or "reverseDeposit" or "reverseDepositReasonPrompt" or "reverseDepositReason" or "depositReversed" or "depositReverseFailed" or "depositHistory")
+        if (key is "closePoll" or "reopenPoll" or "closePollPrompt" or "reopenPollPrompt" or "pollClosed" or "pollReopened" or "pollStatusFailed" or "cancelDeposit" or "cancelDepositReasonPrompt" or "cancelDepositReason" or "depositCancelled" or "depositCancelFailed" or "reverseDeposit" or "reverseDepositReasonPrompt" or "reverseDepositReason" or "depositReversed" or "depositReverseFailed" or "depositHistory" or "offlineReadOnly")
         {
             var arabic = CurrentLanguage == "ar";
             return key switch
@@ -180,6 +180,7 @@ public static class MobileLocalization
                 "depositReversed" => arabic ? "تم عكس الإيداع وإنشاء القيد المقابل." : "Deposit reversed with a compensating ledger entry.",
                 "depositReverseFailed" => arabic ? "تعذر عكس الإيداع. تحقق من الصلاحية والفترة المالية وحالة الدفعة." : "Could not reverse the deposit. Check permission, financial period and deposit status.",
                 "depositHistory" => arabic ? "سجل الإيداعات" : "Deposit history",
+                "offlineReadOnly" => "Offline • Read-only",
                 _ => arabic ? "تعذر تحديث حالة الاستطلاع." : "Could not update poll status."
             };
         }

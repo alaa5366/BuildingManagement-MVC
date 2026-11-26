@@ -12,6 +12,7 @@ public static class MauiProgram
         builder.UseMauiApp<App>();
         builder.Services.AddSingleton(new HttpClient { Timeout = TimeSpan.FromSeconds(30) });
         builder.Services.AddSingleton<MobileApiClient>();
+        builder.Services.AddSingleton<MobileOfflineCache>();
         builder.Services.AddSingleton<MainPage>();
 #if DEBUG
         builder.Logging.AddDebug();
