@@ -18,7 +18,9 @@ Last updated: 2026-11-26
 - [x] Refresh replay detection, expiry and revocation
 - [x] Revalidation of current identity, security stamp, selected role/building/apartment and tenant on refresh
 - [x] Resident/admin notification inbox, unread count and mark-as-read using existing notification service and permission evaluator
-- [x] Resident building-wide maintenance log and permission-checked admin maintenance list (read-only)
+- [x] Resident apartment-scoped maintenance requests and building-wide notices
+- [x] Resident maintenance request submission with active-apartment/building validation
+- [x] Building-admin maintenance status updates with permission checks and immutable status history
 - [x] Permission-checked SuperAdmin platform overview for tenant and subscription totals
 - [x] SuperAdmin MFA verification timestamp included in access tokens and preserved during refresh rotation
 - [x] Arabic, English, French and German UI strings; RTL for Arabic
@@ -31,7 +33,7 @@ Last updated: 2026-11-26
 
 ## Remaining before a customer-ready release
 
-1. Complete resident announcements and maintenance request submission/update flows.
+1. Implement resident announcements and their read/acknowledgement flow.
 2. Add finance, wallet, invoice and payment-history read flows with server-side permission evaluation.
 3. Add polls/voting with server-side eligibility, closing-time and duplicate-vote enforcement.
 4. Add broader building administrator operations and SuperAdmin tenant/subscription management beyond the protected overview.

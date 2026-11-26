@@ -87,6 +87,58 @@ public sealed class MobileApiClient(HttpClient http)
         return await response.Content.ReadFromJsonAsync<MobileMaintenancePageResponse>(cancellationToken: ct);
     }
 
+    public async Task<MobileMaintenanceDto?> CreateMaintenanceRequestAsync(
+        string accessToken, MobileMaintenanceCreateRequest request, CancellationToken ct = default)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/maintenance")
+        {
+            Content = JsonContent.Create(request)
+        };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var response = await http.SendAsync(message, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retryMessage = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/maintenance")
+            {
+                Content = JsonContent.Create(request)
+            };
+            retryMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", refreshed);
+            using var retry = await http.SendAsync(retryMessage, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobileMaintenanceDto>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileMaintenanceDto>(cancellationToken: ct);
+    }
+
+    public async Task<MobileMaintenanceDto?> UpdateMaintenanceStatusAsync(
+        string accessToken, string id, string status, string? reason = null, CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/maintenance/{Uri.EscapeDataString(id)}/status";
+        using var message = new HttpRequestMessage(HttpMethod.Patch, path)
+        {
+            Content = JsonContent.Create(new MobileMaintenanceStatusRequest(status, reason))
+        };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var response = await http.SendAsync(message, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retryMessage = new HttpRequestMessage(HttpMethod.Patch, path)
+            {
+                Content = JsonContent.Create(new MobileMaintenanceStatusRequest(status, reason))
+            };
+            retryMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", refreshed);
+            using var retry = await http.SendAsync(retryMessage, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobileMaintenanceDto>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileMaintenanceDto>(cancellationToken: ct);
+    }
     public async Task<MobileSuperAdminOverviewResponse?> GetSuperAdminOverviewAsync(string accessToken, CancellationToken ct = default)
     {
         using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/superadmin/overview", accessToken, ct);

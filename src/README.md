@@ -22,7 +22,7 @@ This directory contains the new mobile product and its independently hosted API.
 - Opaque refresh tokens stored only as SHA-256 hashes, bound to a device identifier, rotated on use, replay-detected, and revalidated against the existing account security stamp and role/scope authorization service.
 - Current-user profile endpoint.
 - Resident and building-admin notification inbox with paging, unread counts, and mark-as-read actions; each request revalidates the current tenant/role context and checks the existing permission evaluator.
-- Resident building-wide maintenance log and building-admin maintenance list (read-only); both are gated by the current tenant subscription feature, and the admin list also checks `maintenance.manage`.
+- Resident apartment-scoped maintenance requests plus building-wide notices; residents can submit requests, and building administrators can update status with a recorded audit trail. All operations validate the current context, subscription feature and maintenance.manage permission.
 - Permission-checked SuperAdmin platform overview with tenant and subscription counts.
 - MAUI sign-in, multi-context selection, role-aware home page, notification inbox, API URL configuration, and secure token storage.
 - Arabic-first RTL layout; culture contract supports Arabic, English, French and German.
@@ -70,7 +70,7 @@ dotnet test ..\Tests\BuildingManagement.Mobile.Tests\BuildingManagement.Mobile.T
 - SuperAdmin mobile login requires an enrolled authenticator and a successful MFA challenge. The current SuperAdmin surface is limited to the protected overview; tenant/subscription management operations remain future work.
 - The current adapter references the existing MVC application assembly to reuse canonical identity and authorization behavior. It is a transitional integration boundary; extracting shared domain/authentication code into a dedicated library is a prerequisite for long-term independent versioning.
 - The refresh/MFA SQL script is currently applied only to the isolated local development database. A separate QA deployment and integration tests for MFA/refresh replay, tenant isolation and permission denial are required before release.
-- Resident maintenance request submission, announcements, finance/wallet/invoices, polls, broader admin operations, push delivery, offline sync, context switching without re-authentication, and store signing are not yet implemented. This is an initial working foundation, not a production-complete mobile release.
+- Announcements, finance/wallet/invoices, polls, broader admin operations, push delivery, offline sync, context switching without re-authentication, and store signing are not yet implemented. This is an incremental mobile release, not a production-complete mobile product.
 - No production database, production host, or store account was changed by this implementation.
 
 ## API endpoints in this slice
@@ -85,6 +85,7 @@ dotnet test ..\Tests\BuildingManagement.Mobile.Tests\BuildingManagement.Mobile.T
 - `GET /api/v1/mobile/me` (Bearer JWT)
 - `GET /api/v1/mobile/notifications?page=1&pageSize=20` (Bearer JWT; permission checked)
 - `POST /api/v1/mobile/notifications/{id}/read` (Bearer JWT; permission checked)
-- `GET /api/v1/mobile/maintenance?page=1&pageSize=20` (Bearer JWT; resident context validation or admin permission checked)
-- `GET /api/v1/mobile/superadmin/overview` (Bearer JWT; active SuperAdmin system grant `buildings.manage` required)
+- GET /api/v1/mobile/maintenance?page=1&pageSize=20 (resident apartment scope and building notices; admin permission checked)
+- POST /api/v1/mobile/maintenance (resident request creation; apartment scope is token-derived)
+- PATCH /api/v1/mobile/maintenance/{id}/status (admin permission checked; posted-ledger protection)
 - `GET /api/v1/mobile/superadmin/overview` (Bearer JWT; current SuperAdmin identity and system permission checked)

@@ -34,6 +34,10 @@ public partial class HomePage : ContentPage
         NotificationsTitle.Text = MobileLocalization.Get("notifications");
         PlatformOverviewTitle.Text = MobileLocalization.Get("platformOverview");
         MaintenanceTitle.Text = MobileLocalization.Get("maintenance");
+        RequestPanelTitle.Text = MobileLocalization.Get("newMaintenanceRequest");
+        MaintenanceRequestTitleEntry.Placeholder = MobileLocalization.Get("requestTitle");
+        MaintenanceRequestDescriptionEditor.Placeholder = MobileLocalization.Get("requestDescription");
+        SubmitMaintenanceButton.Text = MobileLocalization.Get("submitRequest");
         RefreshButton.Text = MobileLocalization.Get("refresh");
         LogoutButton.Text = MobileLocalization.Get("signOut");
         EmptyNotificationsLabel.Text = MobileLocalization.Get("noNotifications");
@@ -66,6 +70,7 @@ public partial class HomePage : ContentPage
             {
                 ContextLabel.Text = roleLabel;
                 SuperAdminPanel.IsVisible = true;
+                ResidentRequestPanel.IsVisible = false;
                 NotificationsView.IsVisible = false;
                 NotificationsTitle.Text = MobileLocalization.Get("platformOverview");
                 UnreadLabel.IsVisible = false;
@@ -85,6 +90,7 @@ public partial class HomePage : ContentPage
             }
 
             SuperAdminPanel.IsVisible = false;
+            ResidentRequestPanel.IsVisible = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
             NotificationsView.IsVisible = true;
             NotificationsTitle.Text = MobileLocalization.Get("notifications");
             UnreadLabel.IsVisible = true;
@@ -106,7 +112,7 @@ public partial class HomePage : ContentPage
                 var maintenancePage = await _api.GetMaintenanceAsync(currentAccess, 1, 30);
                 _maintenance.Clear();
                 if (maintenancePage is not null)
-                    foreach (var item in maintenancePage.Items) _maintenance.Add(new MobileMaintenanceItem(item));
+                    foreach (var item in maintenancePage.Items) _maintenance.Add(new MobileMaintenanceItem(item, string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase)));
             }
             catch (HttpRequestException)
             {
@@ -124,6 +130,48 @@ public partial class HomePage : ContentPage
         }
     }
 
+    private async void OnSubmitMaintenanceClicked(object sender, EventArgs e)
+    {
+        var title = MaintenanceRequestTitleEntry.Text?.Trim() ?? "";
+        var description = MaintenanceRequestDescriptionEditor.Text?.Trim();
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("requestTitle"), "OK");
+            return;
+        }
+        try
+        {
+            var access = await MobileSessionStorage.GetAccessTokenAsync();
+            if (string.IsNullOrWhiteSpace(access)) return;
+            var created = await _api.CreateMaintenanceRequestAsync(
+                access, new MobileMaintenanceCreateRequest(title, description, null));
+            if (created is null) throw new InvalidOperationException();
+            MaintenanceRequestTitleEntry.Text = "";
+            MaintenanceRequestDescriptionEditor.Text = "";
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("requestSubmitted"), "OK");
+            await LoadAsync();
+        }
+        catch (Exception)
+        {
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("requestFailed"), "OK");
+        }
+    }
+
+    private async void OnMaintenanceStatusClicked(object sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: string status, BindingContext: MobileMaintenanceItem item }) return;
+        try
+        {
+            var access = await MobileSessionStorage.GetAccessTokenAsync();
+            if (string.IsNullOrWhiteSpace(access)) return;
+            await _api.UpdateMaintenanceStatusAsync(access, item.Id, status);
+            await LoadAsync();
+        }
+        catch (Exception)
+        {
+            await DisplayAlertAsync("BuildingManagement", MobileLocalization.Get("loadError"), "OK");
+        }
+    }
     private async void OnRefreshClicked(object sender, EventArgs e) => await LoadAsync();
 
     private async void OnMarkReadClicked(object sender, EventArgs e)
@@ -161,7 +209,9 @@ public partial class HomePage : ContentPage
 public sealed class MobileMaintenanceItem
 {
     private readonly MobileMaintenanceDto _item;
-    public MobileMaintenanceItem(MobileMaintenanceDto item) => _item = item;
+    public MobileMaintenanceItem(MobileMaintenanceDto item, bool showAdminActions = false) { _item = item; ShowAdminActions = showAdminActions; }
+    public string Id => _item.Id;
+    public bool ShowAdminActions { get; }
     public string Title => _item.Title;
     public string Description => _item.Description;
     public string Date => _item.Date;

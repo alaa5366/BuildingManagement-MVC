@@ -48,7 +48,7 @@ public static class MobileLocalization
                 ["loginError"] = "Sign-in failed. Check your details and try again.",
                 ["mfaRequired"] = "Two-factor authentication is enabled. Enter your authenticator code.", ["mfaCode"] = "Authenticator code", ["verify"] = "Verify", ["mfaInvalid"] = "The code is invalid or the challenge expired.",
                 ["footer"] = "Development preview — do not use production credentials before the server is approved.",
-                ["home"] = "Home", ["welcome"] = "Welcome", ["notifications"] = "Notifications", ["maintenance"] = "Maintenance", ["platformOverview"] = "Platform overview", ["totalTenants"] = "Total tenants", ["activeTenants"] = "Active tenants", ["demoTenants"] = "Demo tenants", ["totalSubscriptions"] = "Total subscriptions", ["activeSubscriptions"] = "Active subscriptions", ["trialSubscriptions"] = "Trial subscriptions", ["noMaintenance"] = "No maintenance records", ["status_open"] = "Open", ["status_inprogress"] = "In progress", ["status_done"] = "Completed", ["status_cancelled"] = "Cancelled",
+                ["home"] = "Home", ["welcome"] = "Welcome", ["notifications"] = "Notifications", ["maintenance"] = "Maintenance", ["platformOverview"] = "Platform overview", ["newMaintenanceRequest"] = "New maintenance request", ["requestTitle"] = "Request title", ["requestDescription"] = "Describe the issue", ["submitRequest"] = "Submit request", ["requestSubmitted"] = "Your maintenance request was submitted.", ["requestFailed"] = "Could not submit the maintenance request.", ["startWork"] = "Start work", ["completeWork"] = "Complete", ["totalTenants"] = "Total tenants", ["activeTenants"] = "Active tenants", ["demoTenants"] = "Demo tenants", ["totalSubscriptions"] = "Total subscriptions", ["activeSubscriptions"] = "Active subscriptions", ["trialSubscriptions"] = "Trial subscriptions", ["noMaintenance"] = "No maintenance records", ["status_open"] = "Open", ["status_inprogress"] = "In progress", ["status_done"] = "Completed", ["status_cancelled"] = "Cancelled",
                 ["refresh"] = "Refresh", ["signOut"] = "Sign out", ["noNotifications"] = "No notifications yet",
                 ["unread"] = "Unread", ["total"] = "Total", ["markRead"] = "Mark as read",
                 ["sessionExpired"] = "Your session expired. Please sign in again.", ["connectionUnavailable"] = "Unable to connect to the server.",
@@ -134,6 +134,8 @@ public static class MobileLocalization
         Text[CurrentLanguage].TryGetValue(key, out var value) ? value :
         Text["en"].TryGetValue(key, out value) ? value : key;
 
+    public static string StartWork => Get("startWork");
+    public static string CompleteWork => Get("completeWork");
     public static string MarkRead => Get("markRead");
 
     public static FlowDirection Direction =>

@@ -126,7 +126,7 @@ paths:
   /api/v1/mobile/maintenance:
     get:
       security: [{ bearerAuth: [] }]
-      summary: Resident building-wide maintenance log or permission-checked administrator maintenance list
+      summary: Resident apartment requests plus building notices, or permission-checked administrator queue
       parameters:
         - in: query
           name: page
@@ -135,9 +135,46 @@ paths:
           name: pageSize
           schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
       responses:
-        "200": { description: Maintenance records for the selected building context }
+        "200": { description: Maintenance records for the authenticated building/apartment context }
         "401": { description: Missing or invalid access token }
         "403": { description: Current context or maintenance permission denied }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Submit a maintenance request for the authenticated resident apartment
+      description: Building and apartment scope are taken from the validated access token and are never accepted from the request body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobileMaintenanceCreateRequest'
+      responses:
+        "200": { description: Created maintenance request }
+        "400": { description: Invalid request data }
+        "401": { description: Missing or invalid access token }
+        "403": { description: Resident context or subscription feature denied }
+        "404": { description: Apartment is inactive or unavailable in the authenticated building }
+  /api/v1/mobile/maintenance/{id}/status:
+    patch:
+      security: [{ bearerAuth: [] }]
+      summary: Update a maintenance request status as an authorized building administrator
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobileMaintenanceStatusRequest'
+      responses:
+        "200": { description: Updated maintenance request }
+        "401": { description: Missing or invalid access token }
+        "403": { description: Current context or maintenance.manage permission denied }
+        "404": { description: Request not found in the authenticated building }
+        "409": { description: Request is protected by a posted financial transaction }
 components:
   securitySchemes:
     bearerAuth:
@@ -145,7 +182,19 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
-    MobileLoginRequest:
+    MobileMaintenanceCreateRequest:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, maxLength: 200 }
+        description: { type: [string, "null"], maxLength: 4000 }
+        category: { type: [string, "null"], maxLength: 100 }
+    MobileMaintenanceStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [open, inprogress, done, cancelled] }
+        reason: { type: [string, "null"], maxLength: 500 }    MobileLoginRequest:
       type: object
       required: [identifier, credential, role, deviceId]
       properties:

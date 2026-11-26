@@ -6,7 +6,7 @@
              Title="الرئيسية"
              FlowDirection="RightToLeft"
              BackgroundColor="#F4F7FB">
-    <Grid Padding="18" RowDefinitions="Auto,Auto,2*,Auto,2*" RowSpacing="14">
+    <Grid Padding="18" RowDefinitions="Auto,Auto,2*,Auto,Auto,2*" RowSpacing="14">
         <Border Grid.Row="0" BackgroundColor="#173B67" StrokeThickness="0" Padding="18" StrokeShape="RoundRectangle 18">
             <VerticalStackLayout Spacing="5">
                 <Label Text="BuildingManagement" FontSize="22" FontAttributes="Bold" TextColor="White" />
@@ -56,8 +56,8 @@
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
-        <Label x:Name="MaintenanceTitle" Grid.Row="3" Text="الصيانة" FontSize="20" FontAttributes="Bold" TextColor="#173B67" />
-        <CollectionView x:Name="MaintenanceView" Grid.Row="4" SelectionMode="None">
+        <VerticalStackLayout x:Name="ResidentRequestPanel" Grid.Row="3" IsVisible="False" Spacing="8"><Label x:Name="RequestPanelTitle" Text="New maintenance request" FontSize="16" FontAttributes="Bold" TextColor="#173B67" /><Entry x:Name="MaintenanceRequestTitleEntry" Placeholder="Request title" BackgroundColor="White" /><Editor x:Name="MaintenanceRequestDescriptionEditor" Placeholder="Describe the issue" HeightRequest="76" AutoSize="TextChanges" BackgroundColor="White" /><Button x:Name="SubmitMaintenanceButton" Text="Submit request" Clicked="OnSubmitMaintenanceClicked" BackgroundColor="#1769AA" TextColor="White" CornerRadius="10" /></VerticalStackLayout><Label x:Name="MaintenanceTitle" Grid.Row="4" Text="الصيانة" FontSize="20" FontAttributes="Bold" TextColor="#173B67" />
+        <CollectionView x:Name="MaintenanceView" Grid.Row="5" SelectionMode="None">
             <CollectionView.EmptyView>
                 <VerticalStackLayout Padding="20" HorizontalOptions="Center" VerticalOptions="Center">
                     <Label x:Name="EmptyMaintenanceLabel" Text="لا توجد سجلات صيانة" FontSize="14" TextColor="#667085" />
@@ -72,7 +72,7 @@
                                 <Label Grid.Column="1" Text="{Binding Status}" FontSize="11" TextColor="#175CD3" />
                             </Grid>
                             <Label Text="{Binding Description}" FontSize="13" TextColor="#344054" />
-                            <Label Text="{Binding Date}" FontSize="11" TextColor="#667085" />
+                            <Label Text="{Binding Date}" FontSize="11" TextColor="#667085" /><HorizontalStackLayout IsVisible="{Binding ShowAdminActions}" Spacing="8"><Button Text="{x:Static services:MobileLocalization.StartWork}" CommandParameter="inprogress" Clicked="OnMaintenanceStatusClicked" FontSize="11" Padding="10,5" BackgroundColor="#EAF2FB" TextColor="#175CD3" /><Button Text="{x:Static services:MobileLocalization.CompleteWork}" CommandParameter="done" Clicked="OnMaintenanceStatusClicked" FontSize="11" Padding="10,5" BackgroundColor="#ECFDF3" TextColor="#067647" /></HorizontalStackLayout>
                         </VerticalStackLayout>
                     </Border>
                 </DataTemplate>

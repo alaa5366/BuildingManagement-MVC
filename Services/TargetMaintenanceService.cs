@@ -1,4 +1,4 @@
-﻿using BuildingManagementMvc.Data;
+using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Models;
 using Microsoft.EntityFrameworkCore;
@@ -70,6 +70,97 @@ public sealed class TargetMaintenanceService
         return row is null ? null : await MapAsync(db, row, cancellationToken);
     }
 
+    /// <summary>Gets resident-visible building notices and requests for the authenticated apartment.</summary>
+    public async Task<List<MaintenanceRecord>> GetResidentRequestsAsync(
+        string buildingId, string apartmentId, CancellationToken cancellationToken = default)
+    {
+        ValidateBuildingId(buildingId);
+        if (string.IsNullOrWhiteSpace(apartmentId) || apartmentId.Length > 64)
+            throw new ArgumentException("A valid apartment scope is required.", nameof(apartmentId));
+        await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+        var rows = await db.MaintenanceRequests.AsNoTracking()
+            .Where(x => x.BuildingId == buildingId &&
+                (x.ApartmentId == apartmentId || x.ApartmentId == null) && x.Status != Cancelled)
+            .OrderByDescending(x => x.CreatedAtUtc).ThenByDescending(x => x.RequestId)
+            .Take(200).Include(x => x.Assignments).Include(x => x.LedgerLinks)
+            .ToListAsync(cancellationToken);
+        var items = new List<MaintenanceRecord>(rows.Count);
+        foreach (var row in rows) items.Add(await MapAsync(db, row, cancellationToken));
+        return items;
+    }
+
+    /// <summary>Creates a resident maintenance request scoped to an active apartment in the authenticated building.</summary>
+    public async Task<MaintenanceRecord?> CreateResidentRequestAsync(
+        string buildingId, string apartmentId, Guid accountId, string title,
+        string? description, string? category, CancellationToken cancellationToken = default)
+    {
+        ValidateBuildingId(buildingId);
+        if (string.IsNullOrWhiteSpace(apartmentId) || apartmentId.Length > 64 || accountId == Guid.Empty)
+            throw new ArgumentException("A valid resident context is required.");
+        ValidateText(title, 200, nameof(title), required: true);
+        ValidateText(description, 4000, nameof(description));
+        ValidateText(category, 100, nameof(category));
+        await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+        var apartmentIsActive = await db.Apartments.AsNoTracking().AnyAsync(x =>
+            x.BuildingId == buildingId && x.Id == apartmentId && !x.IsClosed && !x.IsDisabled,
+            cancellationToken);
+        if (!apartmentIsActive) return null;
+        var now = DateTime.UtcNow;
+        var requestId = Guid.NewGuid();
+        var row = new MaintenanceRequestEntity
+        {
+            RequestId = requestId, BuildingId = buildingId, ApartmentId = apartmentId,
+            Title = title.Trim(), Description = description?.Trim(),
+            Category = string.IsNullOrWhiteSpace(category) ? null : category.Trim(),
+            Status = Open, Priority = 2, RequestedByReference = accountId.ToString("D"),
+            CreatedAtUtc = now, UpdatedAtUtc = now
+        };
+        row.StatusEvents.Add(new MaintenanceStatusEventEntity
+        {
+            StatusEventId = Guid.NewGuid(), RequestId = requestId, FromStatus = null,
+            ToStatus = Open, ActorReference = accountId.ToString("D"),
+            Reason = "Resident request submitted", OccurredAtUtc = now
+        });
+        db.MaintenanceRequests.Add(row);
+        await db.SaveChangesAsync(cancellationToken);
+        return await MapAsync(db, row, cancellationToken);
+    }
+
+    /// <summary>Changes a maintenance request status within one building and records the actor and reason.</summary>
+    public async Task<MaintenanceRecord?> UpdateStatusAsync(
+        string buildingId, string id, string status, string actorReference,
+        string? reason, CancellationToken cancellationToken = default)
+    {
+        ValidateBuildingId(buildingId);
+        ValidateText(actorReference, 160, nameof(actorReference), required: true);
+        ValidateText(reason, 500, nameof(reason));
+        var newStatus = ParseStatus(NormalizeStatus(status, allowEmpty: false));
+        var requestId = ParseId(id);
+        if (requestId is null) return null;
+        await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+        var row = await db.MaintenanceRequests.Include(x => x.Assignments).Include(x => x.LedgerLinks)
+            .Include(x => x.StatusEvents)
+            .FirstOrDefaultAsync(x => x.BuildingId == buildingId && x.RequestId == requestId, cancellationToken);
+        if (row is null) return null;
+        if (await HasPostedLedgerLinkAsync(db, row, cancellationToken))
+            throw new InvalidOperationException("A maintenance request linked to a posted ledger transaction cannot be changed.");
+        var previousStatus = row.Status;
+        if (previousStatus != newStatus)
+        {
+            var now = DateTime.UtcNow;
+            row.Status = newStatus;
+            row.UpdatedAtUtc = now;
+            row.ClosedAtUtc = newStatus == Done || newStatus == Cancelled ? now : null;
+            row.StatusEvents.Add(new MaintenanceStatusEventEntity
+            {
+                StatusEventId = Guid.NewGuid(), RequestId = row.RequestId,
+                FromStatus = previousStatus, ToStatus = newStatus,
+                ActorReference = actorReference.Trim(), Reason = reason?.Trim(), OccurredAtUtc = now
+            });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        return await MapAsync(db, row, cancellationToken);
+    }
     /// <summary>Creates a maintenance request and records its initial status and vendor assignment.</summary>
     public async Task<MaintenanceRecord> AddAsync(
         string buildingId, string title, string? description, string date, decimal cost,

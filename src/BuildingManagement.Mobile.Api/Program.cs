@@ -352,7 +352,9 @@ app.MapGet("/api/v1/mobile/maintenance", async (
     if (string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase))
     {
         if (!await access.HasFeatureAsync(user, "maintenance", ct)) return Results.Forbid();
-        var records = await maintenance.GetResidentLogAsync(buildingId, ct);
+        var apartmentId = user.FindFirstValue("apartment_id");
+        if (string.IsNullOrWhiteSpace(apartmentId)) return Results.Forbid();
+        var records = await maintenance.GetResidentRequestsAsync(buildingId, apartmentId, ct);
         var items = records.Select(ToMaintenanceDto).ToArray();
         return Results.Ok(new MobileMaintenancePageResponse(items, 1, Math.Max(1, items.Length), items.Length, 1));
     }
@@ -368,6 +370,56 @@ app.MapGet("/api/v1/mobile/maintenance", async (
     return Results.Forbid();
 }).RequireAuthorization();
 
+app.MapPost("/api/v1/mobile/maintenance", async (
+    MobileMaintenanceCreateRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, TargetMaintenanceService maintenance, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "resident", StringComparison.OrdinalIgnoreCase) ||
+        !Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    var apartmentId = user.FindFirstValue("apartment_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || string.IsNullOrWhiteSpace(apartmentId) ||
+        !await access.HasFeatureAsync(user, "maintenance", ct))
+        return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Length > 200 ||
+        (request.Description?.Length ?? 0) > 4000 || (request.Category?.Length ?? 0) > 100)
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["request"] = ["بيانات طلب الصيانة غير صحيحة."] });
+    var created = await maintenance.CreateResidentRequestAsync(
+        buildingId, apartmentId, accountId, request.Title, request.Description, request.Category, ct);
+    return created is null ? Results.NotFound() : Results.Ok(ToMaintenanceDto(created));
+}).RequireAuthorization();
+
+app.MapPatch("/api/v1/mobile/maintenance/{id}/status", async (
+    string id, MobileMaintenanceStatusRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, TargetMaintenanceService maintenance, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) ||
+        !await access.CanAccessAsync(user, "maintenance.manage", ct) ||
+        !await access.HasFeatureAsync(user, "maintenance", ct))
+        return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.Status) || request.Status.Length > 32 ||
+        (request.Reason?.Length ?? 0) > 500)
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["status"] = ["بيانات الحالة غير صحيحة."] });
+    try
+    {
+        var updated = await maintenance.UpdateStatusAsync(
+            buildingId, id, request.Status, user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "admin",
+            request.Reason, ct);
+        return updated is null ? Results.NotFound() : Results.Ok(ToMaintenanceDto(updated));
+    }
+    catch (ArgumentException)
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["status"] = ["حالة الصيانة غير مدعومة."] });
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.Conflict(new { error = ex.Message });
+    }
+}).RequireAuthorization();
 app.Run();
 
 static MobileContextDto ToContext(AuthResult result, string? building = null, string? apartment = null) =>

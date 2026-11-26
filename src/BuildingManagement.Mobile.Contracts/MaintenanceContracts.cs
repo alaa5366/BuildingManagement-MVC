@@ -16,3 +16,6 @@ public sealed record MobileMaintenancePageResponse(
     int PageSize,
     int TotalItems,
     int TotalPages);
+
+public sealed record MobileMaintenanceCreateRequest(string Title, string? Description, string? Category);
+public sealed record MobileMaintenanceStatusRequest(string Status, string? Reason);
