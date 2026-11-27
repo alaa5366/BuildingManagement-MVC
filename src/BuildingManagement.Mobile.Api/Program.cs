@@ -192,6 +192,8 @@ app.MapPost("/api/v1/mobile/auth/login", async (
         candidates = candidates.Where(x => string.Equals(x.Context.BuildingId, request.BuildingId, StringComparison.OrdinalIgnoreCase));
     if (!string.IsNullOrWhiteSpace(request.ApartmentId))
         candidates = candidates.Where(x => string.Equals(x.Context.ApartmentId, request.ApartmentId, StringComparison.OrdinalIgnoreCase));
+    if (!string.IsNullOrWhiteSpace(request.AccountContextId))
+        candidates = candidates.Where(x => string.Equals(x.Auth.Uid, request.AccountContextId, StringComparison.OrdinalIgnoreCase));
     var available = candidates.ToArray();
     if (available.Length == 0) return Results.Problem(title: "Context unavailable", statusCode: StatusCodes.Status403Forbidden);
 
@@ -963,15 +965,15 @@ app.Run();
 
 static MobileContextDto ToContext(AuthResult result, string? building = null, string? apartment = null) =>
     new(result.Role ?? "", result.Name ?? "", building ?? result.BuildingIds.FirstOrDefault(),
-        apartment ?? result.ApartmentId, result.TenantId, result.Permissions.ToArray());
+        apartment ?? result.ApartmentId, result.TenantId, result.Permissions.ToArray(), AccountContextId: result.Uid);
 
 static IEnumerable<MobileContextDto> ToContexts(AuthResult result)
 {
     if (result.Role == "resident" && result.ResidentScopes.Count > 0)
         return result.ResidentScopes.Select(s => new MobileContextDto(result.Role, result.Name ?? "",
-            s.BuildingId, s.ApartmentId, result.TenantId, result.Permissions.ToArray()));
+            s.BuildingId, s.ApartmentId, result.TenantId, result.Permissions.ToArray(), AccountContextId: result.Uid));
     return result.BuildingIds.Select(b => new MobileContextDto(result.Role ?? "", result.Name ?? "",
-        b, null, result.TenantId, result.Permissions.ToArray()));
+        b, null, result.TenantId, result.Permissions.ToArray(), AccountContextId: result.Uid));
 }
 
 static MobileNotificationsPageResponse ToNotificationPage(PagedResult<Notification> result, int unread) =>

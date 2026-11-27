@@ -27,6 +27,8 @@
         <Border x:Name="DashboardNavigation" IsVisible="False" BackgroundColor="#FFFFFF" Stroke="#E3EBE7" StrokeThickness="1" Padding="8" StrokeShape="RoundRectangle 14">
             <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
                 <HorizontalStackLayout Spacing="7">
+                    <Button x:Name="PlatformOverviewNavButton" Text="Overview" CommandParameter="platform-overview" Clicked="OnDashboardNavigateClicked" FontSize="12" Padding="12,8" CornerRadius="10" HeightRequest="40" IsVisible="False" />
+                    <Button x:Name="PlatformSubscriptionsNavButton" Text="Subscriptions" CommandParameter="platform-subscriptions" Clicked="OnDashboardNavigateClicked" FontSize="12" Padding="12,8" CornerRadius="10" HeightRequest="40" IsVisible="False" />
                     <Button x:Name="NotificationsNavButton" Text="Notifications" CommandParameter="notifications" Clicked="OnDashboardNavigateClicked" FontSize="12" Padding="12,8" CornerRadius="10" HeightRequest="40" />
                     <Button x:Name="WalletNavButton" Text="Wallet" CommandParameter="wallet" Clicked="OnDashboardNavigateClicked" FontSize="12" Padding="12,8" CornerRadius="10" HeightRequest="40" BackgroundColor="#E8F4F0" TextColor="#176B5B" />
                     <Button x:Name="MaintenanceNavButton" Text="Maintenance" CommandParameter="maintenance" Clicked="OnDashboardNavigateClicked" FontSize="12" Padding="12,8" CornerRadius="10" HeightRequest="40" BackgroundColor="#E8F4F0" TextColor="#176B5B" />

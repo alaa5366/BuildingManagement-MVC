@@ -79,6 +79,7 @@ public partial class MainPage : ContentPage
         LoginButton.IsEnabled = false;
         StatusLabel.TextColor = Color.FromArgb("#475467");
         StatusLabel.Text = MobileLocalization.Get("checking");
+        var stage = "التحقق من بيانات الدخول";
         try
         {
             var role = (RolePicker.SelectedItem as MobileRoleOption)?.Value ?? "resident";
@@ -95,8 +96,10 @@ public partial class MainPage : ContentPage
                 building,
                 apartment,
                 CultureInfo.CurrentUICulture.Name,
-                await MobileSessionStorage.GetDeviceIdAsync());
+                await MobileSessionStorage.GetDeviceIdAsync(),
+                selected?.Context.AccountContextId);
 
+            stage = "الاتصال بخدمة تسجيل الدخول";
             var response = await _api.LoginAsync(request);
             if (response is null)
             {
@@ -107,6 +110,13 @@ public partial class MainPage : ContentPage
 
             if (response.RequiresContextSelection)
             {
+                stage = "تحميل سياقات الحساب";
+                if (response.AvailableContexts.Count == 0)
+                {
+                    StatusLabel.TextColor = Color.FromArgb("#B42318");
+                    StatusLabel.Text = "لم يتم العثور على سياق دخول صالح لهذا الحساب.";
+                    return;
+                }
                 ContextPicker.ItemsSource = response.AvailableContexts.Select(x => new MobileContextOption(x)).ToList();
                 ContextPicker.ItemDisplayBinding = new Binding(nameof(MobileContextOption.Label));
                 ContextPicker.SelectedIndex = -1;
@@ -129,10 +139,12 @@ public partial class MainPage : ContentPage
                 return;
             }
 
+            stage = "التحقق من إصدار جلسة الدخول";
             if (string.IsNullOrWhiteSpace(response.AccessToken) || string.IsNullOrWhiteSpace(response.RefreshToken))
-                throw new InvalidOperationException("No session token was issued.");
+                throw new InvalidOperationException("The server returned neither a context choice nor a session.");
 
             await MobileSessionStorage.SaveAsync(response);
+            stage = "التحقق من صلاحية الجلسة";
             var profile = await _api.GetMeAsync(response.AccessToken);
             if (profile is null) throw new InvalidOperationException("The new session could not be validated.");
             StatusLabel.TextColor = Color.FromArgb("#067647");
@@ -153,8 +165,9 @@ public partial class MainPage : ContentPage
         }
         catch (Exception ex)
         {
+            System.Diagnostics.Debug.WriteLine($"Mobile login failed at stage: {stage}. Exception: {ex}");
             StatusLabel.TextColor = Color.FromArgb("#B42318");
-            StatusLabel.Text = MobileLocalization.Get("loginError") + " [" + ex.GetType().Name + "]";
+            StatusLabel.Text = MobileLocalization.Get("loginError") + " [" + ex.GetType().Name + "] - " + stage;
         }
         finally
         {
@@ -235,7 +248,7 @@ public sealed class MobileContextOption
     {
         get
         {
-            var parts = new List<string> { MobileLocalization.Get(Context.Role) };
+            var parts = new List<string> { MobileLocalization.Get(Context.Role), Context.DisplayName };
             if (!string.IsNullOrWhiteSpace(Context.BuildingId))
             {
                 var building = !string.IsNullOrWhiteSpace(Context.BuildingName)

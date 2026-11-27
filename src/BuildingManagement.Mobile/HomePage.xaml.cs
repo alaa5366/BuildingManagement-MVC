@@ -79,6 +79,8 @@ public partial class HomePage : ContentPage
         WalletNavButton.Text = MobileLocalization.Get("walletTitle");
         MaintenanceNavButton.Text = MobileLocalization.Get("maintenance");
         PollsNavButton.Text = MobileLocalization.Get("polls");
+        PlatformOverviewNavButton.Text = MobileLocalization.Get("platformOverview");
+        PlatformSubscriptionsNavButton.Text = MobileLocalization.Get("customerSubscriptions");
     }
 
     private async void OnDashboardNavigateClicked(object sender, EventArgs e)
@@ -90,6 +92,8 @@ public partial class HomePage : ContentPage
             "wallet" => WalletPanel,
             "maintenance" => MaintenanceTitle,
             "polls" => PollPanel,
+            "platform-overview" => PlatformOverviewTitle,
+            "platform-subscriptions" => SubscriptionsListTitle,
             _ => null
         };
         if (target is not null)
@@ -121,7 +125,13 @@ public partial class HomePage : ContentPage
             if (string.Equals(profile.Role, "superadmin", StringComparison.OrdinalIgnoreCase))
             {
                 ContextLabel.Text = roleLabel;
-                DashboardNavigation.IsVisible = false;
+                DashboardNavigation.IsVisible = true;
+                PlatformOverviewNavButton.IsVisible = true;
+                PlatformSubscriptionsNavButton.IsVisible = true;
+                NotificationsNavButton.IsVisible = false;
+                WalletNavButton.IsVisible = false;
+                MaintenanceNavButton.IsVisible = false;
+                PollsNavButton.IsVisible = false;
                 SuperAdminPanel.IsVisible = true;
                 ResidentRequestPanel.IsVisible = false;
                 AdminAnnouncementPanel.IsVisible = false;
@@ -152,6 +162,9 @@ public partial class HomePage : ContentPage
             }
 
             DashboardNavigation.IsVisible = true;
+            PlatformOverviewNavButton.IsVisible = false;
+            PlatformSubscriptionsNavButton.IsVisible = false;
+            NotificationsNavButton.IsVisible = true;
             SuperAdminPanel.IsVisible = false;
             WalletPanel.IsVisible = true;
             DepositHistoryTitle.Text = MobileLocalization.Get("depositHistory");
@@ -316,7 +329,13 @@ public partial class HomePage : ContentPage
         ContextLabel.Text = $"{roleLabel} \u2022 {MobileLocalization.Get("offlineReadOnly")}";
         if (string.Equals(profile.Role, "superadmin", StringComparison.OrdinalIgnoreCase))
         {
-            DashboardNavigation.IsVisible = false;
+            DashboardNavigation.IsVisible = true;
+            PlatformOverviewNavButton.IsVisible = true;
+            PlatformSubscriptionsNavButton.IsVisible = true;
+            NotificationsNavButton.IsVisible = false;
+            WalletNavButton.IsVisible = false;
+            MaintenanceNavButton.IsVisible = false;
+            PollsNavButton.IsVisible = false;
             SuperAdminPanel.IsVisible = true;
             NotificationsView.IsVisible = false;
             UnreadLabel.IsVisible = false;
@@ -339,6 +358,8 @@ public partial class HomePage : ContentPage
             return;
         }
         DashboardNavigation.IsVisible = true;
+        PlatformOverviewNavButton.IsVisible = false;
+        PlatformSubscriptionsNavButton.IsVisible = false;
         SuperAdminPanel.IsVisible = false;
         NotificationsView.IsVisible = true;
         NotificationsTitle.Text = MobileLocalization.Get("notifications");
