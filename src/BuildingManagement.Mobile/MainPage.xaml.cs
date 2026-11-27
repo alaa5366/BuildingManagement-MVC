@@ -87,7 +87,6 @@ public partial class MainPage : ContentPage
             var building = selected?.Context.BuildingId;
             var apartment = selected?.Context.ApartmentId;
 
-            _api.ConfigureBaseAddress();
 
             var request = new MobileLoginRequest(
                 IdentifierEntry.Text?.Trim() ?? "",
@@ -220,7 +219,6 @@ public partial class MainPage : ContentPage
             var refresh = await MobileSessionStorage.GetRefreshTokenAsync();
             if (!string.IsNullOrWhiteSpace(refresh))
             {
-                _api.ConfigureBaseAddress();
                 await _api.LogoutAsync(refresh);
             }
             await MobileSessionStorage.ClearAsync();
