@@ -152,10 +152,39 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $url = "https://building-management.runasp.net/downloads/android/BuildingManagement-latest.apk?build=$env:GITHUB_RUN_NUMBER"
+          $source = 'artifacts/mobile/BuildingManagement-latest.apk'
+          $expectedInfo = Get-Item $source
+          $expected = (Get-FileHash $source -Algorithm SHA256).Hash
           $download = Join-Path $env:RUNNER_TEMP 'production-android-check.apk'
-          Invoke-WebRequest -Uri $url -OutFile $download -TimeoutSec 90
-          $expected = (Get-FileHash 'artifacts/mobile/BuildingManagement-latest.apk' -Algorithm SHA256).Hash
-          $actual = (Get-FileHash $download -Algorithm SHA256).Hash
-          if ($actual -ne $expected) { throw 'Production download does not match the verified APK uploaded by this workflow.' }
-          "Production APK URL verified; SHA-256: $actual" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          $baseUrl = 'https://building-management.runasp.net/downloads/android/BuildingManagement-latest.apk'
+          $lastDiagnostic = $null
+
+          # Bypass browser/CDN caches and allow the hosting layer to expose the FTP upload.
+          for ($attempt = 1; $attempt -le 5; $attempt++) {
+            $cacheBuster = [guid]::NewGuid().ToString('N')
+            $url = "$baseUrl?build=$env:GITHUB_RUN_NUMBER&verify=$cacheBuster"
+            try {
+              $response = Invoke-WebRequest -UseBasicParsing -Uri $url -Headers @{
+                'Cache-Control' = 'no-cache, no-store, max-age=0'
+                'Pragma' = 'no-cache'
+              } -OutFile $download -PassThru -TimeoutSec 90
+              $actualInfo = Get-Item $download
+              $actual = (Get-FileHash $download -Algorithm SHA256).Hash
+              $contentType = [string]$response.Headers['Content-Type']
+              $lastDiagnostic = "Attempt $attempt; HTTP $([int]$response.StatusCode); Content-Type=$contentType; expectedBytes=$($expectedInfo.Length); downloadedBytes=$($actualInfo.Length); expectedSHA256=$expected; downloadedSHA256=$actual"
+              Write-Host $lastDiagnostic
+
+              if ($actual -eq $expected -and $actualInfo.Length -eq $expectedInfo.Length) {
+                "Production APK verified on attempt $attempt; bytes=$($actualInfo.Length); SHA-256=$actual" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+                exit 0
+              }
+            }
+            catch {
+              $lastDiagnostic = "Attempt $attempt failed: $($_.Exception.Message)"
+              Write-Warning $lastDiagnostic
+            }
+            if ($attempt -lt 5) { Start-Sleep -Seconds 8 }
+          }
+
+          "Expected APK: $($expectedInfo.Length) bytes; SHA-256=$expected" | Write-Host
+          throw "Public production APK verification failed after 5 cache-busted attempts. $lastDiagnostic. Check hosting path/cache; release remains unverified."
