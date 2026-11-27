@@ -99,7 +99,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         ValidateAudience = true, ValidAudience = audience,
         ValidateIssuerSigningKey = true, IssuerSigningKey = key,
         ValidateLifetime = true, ClockSkew = TimeSpan.FromSeconds(30),
-        NameClaimType = ClaimTypes.NameIdentifier, RoleClaimType = ClaimTypes.Role
+        NameClaimType = ClaimTypes.Name, RoleClaimType = ClaimTypes.Role
     };
 });
 builder.Services.AddAuthorization();
@@ -315,15 +315,65 @@ app.MapPost("/api/v1/mobile/auth/logout", async (MobileLogoutRequest request, Mo
     return Results.NoContent();
 });
 
-app.MapGet("/api/v1/mobile/me", async (ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
+app.MapGet("/api/v1/mobile/me", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access,
+    IDbContextFactory<AppDbContext> factory, CancellationToken ct) =>
 {
     if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+
+    var accountIdValue = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (!Guid.TryParse(accountIdValue, out var accountId)) return Results.Unauthorized();
+
+    await using var db = await factory.CreateDbContextAsync(ct);
+    var displayName = await (
+        from account in db.UserAccounts.AsNoTracking()
+        join person in db.Persons.AsNoTracking() on account.PersonId equals person.PersonId
+        where account.AccountId == accountId && !person.IsArchived
+        select person.DisplayName).SingleOrDefaultAsync(ct);
+
+    if (string.IsNullOrWhiteSpace(displayName) || Guid.TryParse(displayName, out _))
+        displayName = user.FindFirstValue(ClaimTypes.Name);
+    if (string.IsNullOrWhiteSpace(displayName) || Guid.TryParse(displayName, out _))
+        displayName = "مستخدم";
+
+    var buildingId = user.FindFirstValue("building_id");
+    var apartmentId = user.FindFirstValue("apartment_id");
+    string? buildingName = null;
+    string? buildingNumber = null;
+    int? apartmentNumber = null;
+    string? apartmentLabel = null;
+    string? floorLabel = null;
+
+    if (!string.IsNullOrWhiteSpace(buildingId))
+    {
+        var building = await db.Buildings.AsNoTracking()
+            .Where(item => item.Id == buildingId)
+            .Select(item => new { item.Name, item.BuildingNumber })
+            .SingleOrDefaultAsync(ct);
+        buildingName = building?.Name;
+        buildingNumber = building?.BuildingNumber;
+    }
+
+    if (!string.IsNullOrWhiteSpace(buildingId) && !string.IsNullOrWhiteSpace(apartmentId))
+    {
+        var apartment = await (
+            from item in db.Apartments.AsNoTracking()
+            join floor in db.Floors.AsNoTracking()
+                on new { item.BuildingId, item.FloorId } equals new { floor.BuildingId, FloorId = floor.Id } into floorRows
+            from floor in floorRows.DefaultIfEmpty()
+            where item.BuildingId == buildingId && item.Id == apartmentId
+            select new { item.Number, item.Label, FloorLabel = floor == null ? null : floor.Label }).SingleOrDefaultAsync(ct);
+        apartmentNumber = apartment?.Number;
+        apartmentLabel = apartment?.Label;
+        floorLabel = apartment?.FloorLabel;
+    }
+
     return Results.Ok(new MobileMeResponse(
-        user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "", user.Identity?.Name ?? "",
-        user.FindFirstValue(ClaimTypes.Role) ?? "", user.FindFirstValue("building_id"),
-        user.FindFirstValue("apartment_id"),
+        accountId.ToString("D"), displayName,
+        user.FindFirstValue(ClaimTypes.Role) ?? "", buildingId, apartmentId,
         Guid.TryParse(user.FindFirstValue("tenant_id"), out var tenantId) ? tenantId : null,
-        user.FindAll("perm").Select(x => x.Value).ToArray()));
+        user.FindAll("perm").Select(x => x.Value).ToArray(),
+        buildingName, buildingNumber, apartmentNumber, apartmentLabel, floorLabel));
 }).RequireAuthorization();
 
 app.MapGet("/api/v1/mobile/superadmin/overview", async (

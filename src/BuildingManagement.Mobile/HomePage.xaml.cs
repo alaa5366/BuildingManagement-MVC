@@ -118,9 +118,9 @@ public partial class HomePage : ContentPage
                 return;
             }
 
-            WelcomeLabel.Text = $"{MobileLocalization.Get("welcome")} {profile.DisplayName}";
+            WelcomeLabel.Text = $"{MobileLocalization.Get("welcome")} {GetReadableDisplayName(profile)}";
             var roleLabel = MobileLocalization.Get(profile.Role);
-            ContextLabel.Text = roleLabel;
+            ContextLabel.Text = BuildReadableContext(profile, roleLabel);
 
             if (string.Equals(profile.Role, "superadmin", StringComparison.OrdinalIgnoreCase))
             {
@@ -196,7 +196,7 @@ public partial class HomePage : ContentPage
             {
                 _notifications.Clear();
                 foreach (var item in notificationsPage.Items) _notifications.Add(new MobileNotificationItem(item, true));
-                UnreadLabel.Text = $"{MobileLocalization.Get("unread")}: {notificationsPage.UnreadCount}  •  {MobileLocalization.Get("total")}: {notificationsPage.TotalItems}";
+                UnreadLabel.Text = $"{MobileLocalization.Get("unread")}: {notificationsPage.UnreadCount}  â€¢  {MobileLocalization.Get("total")}: {notificationsPage.TotalItems}";
             }
 
             currentAccess = await MobileSessionStorage.GetAccessTokenAsync();
@@ -208,14 +208,14 @@ public partial class HomePage : ContentPage
                     var wallet = await _api.GetResidentWalletAsync(currentAccess);
                     if (wallet is not null) await TrySaveCacheAsync("resident-wallet", GetCacheScope(profile), wallet);
                     WalletSummaryLabel.Text = wallet is null ? MobileLocalization.Get("walletUnavailable") :
-                        $"{MobileLocalization.Get("balance")}: {wallet.Balance:N2}  •  {MobileLocalization.Get("pendingDeposits")}: {wallet.PendingDeposits.Count}  •  {MobileLocalization.Get("transactions")}: {wallet.Transactions.Count}";
+                        $"{MobileLocalization.Get("balance")}: {wallet.Balance:N2}  â€¢  {MobileLocalization.Get("pendingDeposits")}: {wallet.PendingDeposits.Count}  â€¢  {MobileLocalization.Get("transactions")}: {wallet.Transactions.Count}";
                 }
                 else if (string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase))
                 {
                     var wallet = await _api.GetAdminWalletAsync(currentAccess);
                     if (wallet is not null) await TrySaveCacheAsync("admin-wallet", GetCacheScope(profile), wallet);
                     WalletSummaryLabel.Text = wallet is null ? MobileLocalization.Get("walletUnavailable") :
-                        $"{wallet.Period}  •  {MobileLocalization.Get("totalWallet")}: {wallet.TotalWallet:N2}  •  {MobileLocalization.Get("collected")}: {wallet.Collected:N2}  •  {MobileLocalization.Get("expenses")}: {wallet.Expenses:N2}  •  {MobileLocalization.Get("pendingDeposits")}: {wallet.PendingDeposits}";
+                        $"{wallet.Period}  â€¢  {MobileLocalization.Get("totalWallet")}: {wallet.TotalWallet:N2}  â€¢  {MobileLocalization.Get("collected")}: {wallet.Collected:N2}  â€¢  {MobileLocalization.Get("expenses")}: {wallet.Expenses:N2}  â€¢  {MobileLocalization.Get("pendingDeposits")}: {wallet.PendingDeposits}";
                     try
                     {
                         var pending = await _api.GetPendingDepositsAsync(currentAccess);
@@ -295,6 +295,50 @@ public partial class HomePage : ContentPage
         }
     }
 
+    private static string GetReadableDisplayName(MobileMeResponse profile)
+    {
+        return !string.IsNullOrWhiteSpace(profile.DisplayName) &&
+               !Guid.TryParse(profile.DisplayName.Trim(), out _)
+            ? profile.DisplayName.Trim()
+            : MobileLocalization.Get(profile.Role);
+    }
+
+    private static string BuildReadableContext(MobileMeResponse profile, string roleLabel, bool offline = false)
+    {
+        var parts = new List<string> { roleLabel };
+        if (!string.IsNullOrWhiteSpace(profile.BuildingName))
+            parts.Add(profile.BuildingName.Trim());
+        else if (!string.IsNullOrWhiteSpace(profile.BuildingNumber))
+        {
+            var buildingPrefix = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar"
+                ? "\u0645\u0628\u0646\u0649"
+                : "Building";
+            parts.Add($"{buildingPrefix} {profile.BuildingNumber.Trim()}");
+        }
+
+        var apartment = !string.IsNullOrWhiteSpace(profile.ApartmentLabel)
+            ? profile.ApartmentLabel.Trim()
+            : profile.ApartmentNumber?.ToString(CultureInfo.CurrentCulture);
+        if (!string.IsNullOrWhiteSpace(apartment))
+        {
+            var apartmentPrefix = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar"
+                ? "\u0634\u0642\u0629"
+                : "Apt.";
+            parts.Add($"{apartmentPrefix} {apartment}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(profile.FloorLabel))
+        {
+            var floorPrefix = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar"
+                ? "\u0627\u0644\u062f\u0648\u0631"
+                : "Floor";
+            parts.Add($"{floorPrefix} {profile.FloorLabel.Trim()}");
+        }
+
+        if (offline) parts.Add(MobileLocalization.Get("offlineReadOnly"));
+        return string.Join("  â€¢  ", parts);
+    }
+
     private static string GetCacheScope(MobileMeResponse profile)
     {
         var permissionHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
@@ -324,9 +368,9 @@ public partial class HomePage : ContentPage
         WalletNavButton.IsVisible = isResident || isAdmin;
         MaintenanceNavButton.IsVisible = true;
         PollsNavButton.IsVisible = isResident || canManagePolls;
-        WelcomeLabel.Text = $"{MobileLocalization.Get("welcome")} {profile.DisplayName}";
+        WelcomeLabel.Text = $"{MobileLocalization.Get("welcome")} {GetReadableDisplayName(profile)}";
         var roleLabel = MobileLocalization.Get(profile.Role);
-        ContextLabel.Text = $"{roleLabel} \u2022 {MobileLocalization.Get("offlineReadOnly")}";
+        ContextLabel.Text = BuildReadableContext(profile, roleLabel, offline: true);
         if (string.Equals(profile.Role, "superadmin", StringComparison.OrdinalIgnoreCase))
         {
             DashboardNavigation.IsVisible = true;
@@ -403,13 +447,13 @@ public partial class HomePage : ContentPage
                 foreach (var item in history.Items) _depositHistory.Add(new MobileDepositHistoryItem(item, false));
             var adminWallet = await LoadCachedAsync<MobileAdminWalletResponse>("admin-wallet", scope);
             WalletSummaryLabel.Text = adminWallet is null ? MobileLocalization.Get("walletUnavailable") :
-                $"{adminWallet.Period} • {MobileLocalization.Get("totalWallet")}: {adminWallet.TotalWallet:N2} • {MobileLocalization.Get("collected")}: {adminWallet.Collected:N2} • {MobileLocalization.Get("expenses")}: {adminWallet.Expenses:N2} • {MobileLocalization.Get("pendingDeposits")}: {adminWallet.PendingDeposits}";
+                $"{adminWallet.Period} â€¢ {MobileLocalization.Get("totalWallet")}: {adminWallet.TotalWallet:N2} â€¢ {MobileLocalization.Get("collected")}: {adminWallet.Collected:N2} â€¢ {MobileLocalization.Get("expenses")}: {adminWallet.Expenses:N2} â€¢ {MobileLocalization.Get("pendingDeposits")}: {adminWallet.PendingDeposits}";
         }
         else if (isResident)
         {
             var residentWallet = await LoadCachedAsync<MobileResidentWalletResponse>("resident-wallet", scope);
             WalletSummaryLabel.Text = residentWallet is null ? MobileLocalization.Get("walletUnavailable") :
-                $"{MobileLocalization.Get("balance")}: {residentWallet.Balance:N2} • {MobileLocalization.Get("pendingDeposits")}: {residentWallet.PendingDeposits.Count} • {MobileLocalization.Get("transactions")}: {residentWallet.Transactions.Count}";
+                $"{MobileLocalization.Get("balance")}: {residentWallet.Balance:N2} â€¢ {MobileLocalization.Get("pendingDeposits")}: {residentWallet.PendingDeposits.Count} â€¢ {MobileLocalization.Get("transactions")}: {residentWallet.Transactions.Count}";
         }
     }
     private async void OnPublishAnnouncementClicked(object sender, EventArgs e)
@@ -801,7 +845,7 @@ public sealed class MobilePendingDepositItem
     public bool HasReceipt => _item.HasReceipt;
     public bool CanConfirm { get; }
     public bool CanCancel { get; }
-    public string Summary => $"Apt {_item.ApartmentNumber} • {_item.Amount:N2} {_item.CurrencyCode} • {_item.Month}";
+    public string Summary => $"Apt {_item.ApartmentNumber} â€¢ {_item.Amount:N2} {_item.CurrencyCode} â€¢ {_item.Month}";
 }
 
 public sealed class MobileDepositHistoryItem
@@ -815,7 +859,7 @@ public sealed class MobileDepositHistoryItem
     public string Id => _item.Id;
     public string Note => string.IsNullOrWhiteSpace(_item.Note) ? _item.SubmittedAtUtc.ToLocalTime().ToString("g") : _item.Note;
     public bool CanReverse { get; }
-    public string Summary => $"#{_item.Reference} • {_item.Amount:N2} • {_item.Status} • {_item.Month}";
+    public string Summary => $"#{_item.Reference} â€¢ {_item.Amount:N2} â€¢ {_item.Status} â€¢ {_item.Month}";
 }
 public sealed class MobilePollItem
 {
@@ -824,7 +868,7 @@ public sealed class MobilePollItem
         Id = poll.Id;
         Question = poll.Question;
         Description = poll.Description;
-        Summary = $"{poll.TotalVotes} votes • {(poll.Closed ? "Closed" : poll.HasVoted ? "Voted" : "Open")}";
+        Summary = $"{poll.TotalVotes} votes â€¢ {(poll.Closed ? "Closed" : poll.HasVoted ? "Voted" : "Open")}";
         Closed = poll.Closed;
         ShowAdminActions = showAdminActions;
         Options = new ObservableCollection<MobilePollOptionItem>(poll.Options.Select(option =>
@@ -847,7 +891,7 @@ public sealed class MobilePollOptionItem
     {
         PollId = pollId;
         Id = option.Id;
-        Summary = $"{option.Text} • {option.VoteCount}";
+        Summary = $"{option.Text} â€¢ {option.VoteCount}";
         CanVote = canVote;
     }
     public string PollId { get; }
