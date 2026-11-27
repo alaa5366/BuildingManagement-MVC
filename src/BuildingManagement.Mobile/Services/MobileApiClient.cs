@@ -589,7 +589,6 @@ public static class MobileSessionStorage
 {
     private const string AccessKey = "bm.mobile.access";
     private const string RefreshKey = "bm.mobile.refresh";
-    private const string DeviceKey = "bm.mobile.device";
 
     public static Task SaveAsync(MobileLoginResponse response) =>
         SaveTokensAsync(response.AccessToken, response.RefreshToken);
@@ -601,13 +600,17 @@ public static class MobileSessionStorage
     public static Task<string?> GetAccessTokenAsync() => SecureStorage.Default.GetAsync(AccessKey);
     public static Task<string?> GetRefreshTokenAsync() => SecureStorage.Default.GetAsync(RefreshKey);
 
-    public static async Task<string> GetDeviceIdAsync()
+    // A device identifier is not secret. Keep it in Preferences so a stale Android Keystore
+    // entry cannot prevent the login request from being created.
+    public static Task<string> GetDeviceIdAsync()
     {
-        var id = await SecureStorage.Default.GetAsync(DeviceKey);
-        if (!string.IsNullOrWhiteSpace(id)) return id;
+        const string preferenceKey = "bm.mobile.device.preference";
+        var id = Preferences.Default.Get(preferenceKey, string.Empty);
+        if (!string.IsNullOrWhiteSpace(id)) return Task.FromResult(id);
+
         id = Guid.NewGuid().ToString("N");
-        await SecureStorage.Default.SetAsync(DeviceKey, id);
-        return id;
+        Preferences.Default.Set(preferenceKey, id);
+        return Task.FromResult(id);
     }
 
     public static async Task ClearAsync()
