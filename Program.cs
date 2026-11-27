@@ -426,8 +426,8 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
         {
             dpKeysPath = builder.Environment.IsDevelopment()
                 ? Path.Combine(builder.Environment.ContentRootPath, "keys")
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "BuildingManagement", "DataProtection-Keys");
+                : Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "private",
+                    "BuildingManagement", "DataProtection-Keys"));
         }
         Directory.CreateDirectory(dpKeysPath);
 

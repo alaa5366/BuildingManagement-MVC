@@ -76,8 +76,8 @@ if (string.IsNullOrWhiteSpace(dataProtectionKeysPath))
 {
     dataProtectionKeysPath = builder.Environment.IsDevelopment()
         ? Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "..", "keys"))
-        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "BuildingManagement", "DataProtection-Keys");
+        : Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "private",
+            "BuildingManagement", "DataProtection-Keys"));
 }
 Directory.CreateDirectory(dataProtectionKeysPath);
 var dataProtectionKeyHolder = new DataProtectionKeyHolder(encryptionSecret);
