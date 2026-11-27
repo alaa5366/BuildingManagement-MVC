@@ -56,5 +56,6 @@ _UpgradeReport_Files/
 *.pfx
 keystore-base64.txt
 *.apk
+!wwwroot/downloads/android/BuildingManagement-latest.apk
 *.aab
 /Database/Deployment
