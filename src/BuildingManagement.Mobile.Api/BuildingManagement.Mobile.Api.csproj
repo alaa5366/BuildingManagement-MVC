@@ -6,6 +6,8 @@
     <UserSecretsId>BuildingManagement-Mobile-Api-Local</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The host project already compiles this shared implementation; do not compile a duplicate type here. -->
+    <Compile Remove="MobileMfaChallengeStore.cs" />
     <ProjectReference Include="..\..\BuildingManagementMVC.csproj">
       <PrivateAssets>all</PrivateAssets>
     </ProjectReference>

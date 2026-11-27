@@ -2,7 +2,8 @@ name: Android Release APK (signed)
 
 on:
   push:
-    branches: [main]
+    tags:
+      - 'android-v*'
   workflow_dispatch:
 
 permissions:

@@ -81,23 +81,28 @@ public partial class HomePage : ContentPage
         PollsNavButton.Text = MobileLocalization.Get("polls");
         PlatformOverviewNavButton.Text = MobileLocalization.Get("platformOverview");
         PlatformSubscriptionsNavButton.Text = MobileLocalization.Get("customerSubscriptions");
+        SettingsNavButton.Text = MobileLocalization.Get("settings");
+        AnnouncementsNavButton.Text = MobileLocalization.Get("announcements");
+        FinanceNavButton.Text = MobileLocalization.Get("expenses");
+        QrNavButton.Text = MobileLocalization.Get("qrAccess");
+        ResidentHomeSummaryNavButton.Text = MobileLocalization.Get("residentHomeSummary");
     }
 
     private async void OnDashboardNavigateClicked(object sender, EventArgs e)
     {
         if (sender is not Button { CommandParameter: string section }) return;
-        Element? target = section switch
+        if (section == "settings")
         {
-            "notifications" => NotificationsTitle,
-            "wallet" => WalletPanel,
-            "maintenance" => MaintenanceTitle,
-            "polls" => PollPanel,
-            "platform-overview" => PlatformOverviewTitle,
-            "platform-subscriptions" => SubscriptionsListTitle,
-            _ => null
+            await Navigation.PushAsync(new SettingsPage(_api));
+            return;
+        }
+        var pageSection = section switch
+        {
+            "platform-overview" => "platform",
+            "platform-subscriptions" => "subscriptions",
+            _ => section
         };
-        if (target is not null)
-            await DashboardScroll.ScrollToAsync(target, ScrollToPosition.Start, true);
+        await Navigation.PushAsync(new MobileFeaturePage(_api, pageSection));
     }
     private async Task LoadAsync()
     {
@@ -109,205 +114,102 @@ public partial class HomePage : ContentPage
                 WelcomeLabel.Text = MobileLocalization.Get("sessionExpired");
                 return;
             }
-
             var profile = await _api.GetMeAsync(access);
-            if (profile is not null) await TrySaveCacheAsync("profile", "active", profile);
             if (profile is null)
             {
                 WelcomeLabel.Text = MobileLocalization.Get("sessionExpired");
                 return;
             }
-
+            await TrySaveCacheAsync("profile", "active", profile);
             WelcomeLabel.Text = $"{MobileLocalization.Get("welcome")} {GetReadableDisplayName(profile)}";
-            var roleLabel = MobileLocalization.Get(profile.Role);
-            ContextLabel.Text = BuildReadableContext(profile, roleLabel);
+            ContextLabel.Text = BuildReadableContext(profile, MobileLocalization.Get(profile.Role));
 
-            if (string.Equals(profile.Role, "superadmin", StringComparison.OrdinalIgnoreCase))
-            {
-                ContextLabel.Text = roleLabel;
-                DashboardNavigation.IsVisible = true;
-                PlatformOverviewNavButton.IsVisible = true;
-                PlatformSubscriptionsNavButton.IsVisible = true;
-                NotificationsNavButton.IsVisible = false;
-                WalletNavButton.IsVisible = false;
-                MaintenanceNavButton.IsVisible = false;
-                PollsNavButton.IsVisible = false;
-                SuperAdminPanel.IsVisible = true;
-                ResidentRequestPanel.IsVisible = false;
-                AdminAnnouncementPanel.IsVisible = false;
-                NotificationsView.IsVisible = false;
-                NotificationsTitle.Text = MobileLocalization.Get("platformOverview");
-                UnreadLabel.IsVisible = false;
-                MaintenanceTitle.IsVisible = false;
-                WalletPanel.IsVisible = false;
-                MaintenanceView.IsVisible = false;
-                var platformAccess = await MobileSessionStorage.GetAccessTokenAsync();
-                if (string.IsNullOrWhiteSpace(platformAccess)) return;
-                var overview = await _api.GetSuperAdminOverviewAsync(platformAccess);
-                if (overview is null) throw new InvalidOperationException("The platform overview is unavailable.");
-                await TrySaveCacheAsync("superadmin-overview", GetCacheScope(profile), overview);
-                TotalTenantsLabel.Text = overview.TotalTenants.ToString(CultureInfo.InvariantCulture);
-                ActiveTenantsLabel.Text = overview.ActiveTenants.ToString(CultureInfo.InvariantCulture);
-                DemoTenantsLabel.Text = overview.DemoTenants.ToString(CultureInfo.InvariantCulture);
-                TotalSubscriptionsLabel.Text = overview.TotalSubscriptions.ToString(CultureInfo.InvariantCulture);
-                ActiveSubscriptionsLabel.Text = overview.ActiveSubscriptions.ToString(CultureInfo.InvariantCulture);
-                TrialSubscriptionsLabel.Text = overview.TrialSubscriptions.ToString(CultureInfo.InvariantCulture);
-                var subscriptions = await _api.GetSuperAdminSubscriptionsAsync(platformAccess);
-                if (subscriptions is not null)
-                {
-                    await TrySaveCacheAsync("superadmin-subscriptions", GetCacheScope(profile), subscriptions);
-                    SuperAdminSubscriptionsView.ItemsSource = subscriptions.Items;
-                }
-                return;
-            }
+            var isResident = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
+            var isAdmin = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase);
+            var isSuperAdmin = string.Equals(profile.Role, "superadmin", StringComparison.OrdinalIgnoreCase);
+            var canReadNotifications = isResident
+                ? profile.Permissions.Contains("notification.self.read", StringComparer.OrdinalIgnoreCase)
+                : isAdmin && profile.Permissions.Contains("notification.dispatch", StringComparer.OrdinalIgnoreCase);
+            var canManagePolls = isAdmin && profile.Permissions.Contains("polls.manage", StringComparer.OrdinalIgnoreCase);
 
             DashboardNavigation.IsVisible = true;
-            PlatformOverviewNavButton.IsVisible = false;
-            PlatformSubscriptionsNavButton.IsVisible = false;
-            NotificationsNavButton.IsVisible = true;
-            SuperAdminPanel.IsVisible = false;
-            WalletPanel.IsVisible = true;
-            DepositHistoryTitle.Text = MobileLocalization.Get("depositHistory");
-            ResidentDepositPanel.IsVisible = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
-            AdminDepositPanel.IsVisible = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase);
-            ResidentRequestPanel.IsVisible = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
-            AdminAnnouncementPanel.IsVisible = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) &&
-                profile.Permissions.Contains("notification.dispatch", StringComparer.OrdinalIgnoreCase);
-            var isResident = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
-            NotificationsNavButton.IsVisible = true;
-            WalletNavButton.IsVisible = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase) || string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase);
-            MaintenanceNavButton.IsVisible = true;
-            var canConfirmDeposits = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) && profile.Permissions.Contains("deposit.confirm", StringComparer.OrdinalIgnoreCase);
-            var canCancelDeposits = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) && profile.Permissions.Contains("deposit.cancel", StringComparer.OrdinalIgnoreCase);
-            var canReverseDeposits = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) && profile.Permissions.Contains("deposit.reverse", StringComparer.OrdinalIgnoreCase);
-            var canManagePolls = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) && profile.Permissions.Contains("polls.manage", StringComparer.OrdinalIgnoreCase);
+            SettingsNavButton.IsVisible = true;
+            PlatformOverviewNavButton.IsVisible = isSuperAdmin;
+            PlatformSubscriptionsNavButton.IsVisible = isSuperAdmin;
+            NotificationsNavButton.IsVisible = canReadNotifications;
+            WalletNavButton.IsVisible = isResident || isAdmin;
+            MaintenanceNavButton.IsVisible = isResident || isAdmin;
             PollsNavButton.IsVisible = isResident || canManagePolls;
-            PollPanel.IsVisible = isResident || canManagePolls;
-            AdminPollPanel.IsVisible = canManagePolls;
-            NotificationsView.IsVisible = true;
-            NotificationsTitle.Text = MobileLocalization.Get("notifications");
-            UnreadLabel.IsVisible = true;
-            MaintenanceTitle.IsVisible = true;
-            MaintenanceView.IsVisible = true;            var currentAccess = await MobileSessionStorage.GetAccessTokenAsync();
-            if (string.IsNullOrWhiteSpace(currentAccess)) return;
-            var notificationsPage = await _api.GetNotificationsAsync(currentAccess, 1, 30);
-            if (notificationsPage is not null) await TrySaveCacheAsync("notifications", GetCacheScope(profile), notificationsPage);
-            if (notificationsPage is not null)
-            {
-                _notifications.Clear();
-                foreach (var item in notificationsPage.Items) _notifications.Add(new MobileNotificationItem(item, true));
-                UnreadLabel.Text = $"{MobileLocalization.Get("unread")}: {notificationsPage.UnreadCount}  â€¢  {MobileLocalization.Get("total")}: {notificationsPage.TotalItems}";
-            }
+            AnnouncementsNavButton.IsVisible = isResident || (isAdmin &&
+                profile.Permissions.Any(permission => string.Equals(permission, "notification.dispatch", StringComparison.OrdinalIgnoreCase)));
+            FinanceNavButton.IsVisible = isAdmin &&
+                (profile.Permissions.Contains("expense.read", StringComparer.OrdinalIgnoreCase) ||
+                 profile.Permissions.Contains("revenue.read", StringComparer.OrdinalIgnoreCase));
+            QrNavButton.IsVisible = isResident || (isAdmin &&
+                profile.Permissions.Any(permission => string.Equals(permission, "residents.manage", StringComparison.OrdinalIgnoreCase)));
+            ResidentHomeSummaryNavButton.IsVisible = isResident;
 
-            currentAccess = await MobileSessionStorage.GetAccessTokenAsync();
-            if (string.IsNullOrWhiteSpace(currentAccess)) return;
-            try
-            {
-                if (string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase))
-                {
-                    var wallet = await _api.GetResidentWalletAsync(currentAccess);
-                    if (wallet is not null) await TrySaveCacheAsync("resident-wallet", GetCacheScope(profile), wallet);
-                    WalletSummaryLabel.Text = wallet is null ? MobileLocalization.Get("walletUnavailable") :
-                        $"{MobileLocalization.Get("balance")}: {wallet.Balance:N2}  â€¢  {MobileLocalization.Get("pendingDeposits")}: {wallet.PendingDeposits.Count}  â€¢  {MobileLocalization.Get("transactions")}: {wallet.Transactions.Count}";
-                }
-                else if (string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase))
-                {
-                    var wallet = await _api.GetAdminWalletAsync(currentAccess);
-                    if (wallet is not null) await TrySaveCacheAsync("admin-wallet", GetCacheScope(profile), wallet);
-                    WalletSummaryLabel.Text = wallet is null ? MobileLocalization.Get("walletUnavailable") :
-                        $"{wallet.Period}  â€¢  {MobileLocalization.Get("totalWallet")}: {wallet.TotalWallet:N2}  â€¢  {MobileLocalization.Get("collected")}: {wallet.Collected:N2}  â€¢  {MobileLocalization.Get("expenses")}: {wallet.Expenses:N2}  â€¢  {MobileLocalization.Get("pendingDeposits")}: {wallet.PendingDeposits}";
-                    try
-                    {
-                        var pending = await _api.GetPendingDepositsAsync(currentAccess);
-                        _pendingDeposits.Clear();
-                        if (pending is not null)
-                            foreach (var item in pending.Items)
-                                _pendingDeposits.Add(new MobilePendingDepositItem(item, canConfirmDeposits, canCancelDeposits));
-                        var history = await _api.GetDepositHistoryAsync(currentAccess);
-                        if (history is not null) await TrySaveCacheAsync("deposit-history", GetCacheScope(profile), history);
-                        _depositHistory.Clear();
-                        if (history is not null)
-                            foreach (var item in history.Items)
-                                _depositHistory.Add(new MobileDepositHistoryItem(item, canReverseDeposits));
-                    }
-                    catch (HttpRequestException ex) when (ex.StatusCode is not null)
-                    {
-                        _pendingDeposits.Clear();
-                        _depositHistory.Clear(); // wallet summary remains available when deposit.read is not granted
-                    }
-                }
-            }
-            catch (HttpRequestException ex) when (ex.StatusCode is not null)
-            {
-                WalletSummaryLabel.Text = MobileLocalization.Get("walletUnavailable");
-            }
-
-            currentAccess = await MobileSessionStorage.GetAccessTokenAsync();
-            if (string.IsNullOrWhiteSpace(currentAccess)) return;
-            try
-            {
-                var maintenancePage = await _api.GetMaintenanceAsync(currentAccess, 1, 30);
-                if (maintenancePage is not null) await TrySaveCacheAsync("maintenance", GetCacheScope(profile), maintenancePage);
-                _maintenance.Clear();
-                if (maintenancePage is not null)
-                    foreach (var item in maintenancePage.Items) _maintenance.Add(new MobileMaintenanceItem(item, string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase)));
-            }
-            catch (HttpRequestException ex) when (ex.StatusCode is not null)
-            {
-                // The API can deny maintenance details when the role has no maintenance permission.
-                _maintenance.Clear();
-            }
-
-            _polls.Clear();
-            if (PollPanel.IsVisible)
-            {
-                try
-                {
-                    var pollsAccess = await MobileSessionStorage.GetAccessTokenAsync();
-                    if (!string.IsNullOrWhiteSpace(pollsAccess))
-                    {
-                        var page = await _api.GetPollsAsync(pollsAccess);
-                        if (page is not null) await TrySaveCacheAsync("polls", GetCacheScope(profile), page);
-                        if (page is not null)
-                            foreach (var poll in page.Items)
-                                _polls.Add(new MobilePollItem(poll, isResident, canManagePolls));
-                    }
-                }
-                catch (HttpRequestException ex) when (ex.StatusCode is not null)
-                {
-                    _polls.Clear();
-                }
-            }
+            // Keep the home screen as a lightweight launchpad; feature pages load their own live data.
+            SuperAdminPanel.IsVisible = false;
+            NotificationsTitle.IsVisible = false;
+            UnreadLabel.IsVisible = false;
+            NotificationsView.IsVisible = false;
+            ResidentRequestPanel.IsVisible = false;
+            AdminAnnouncementPanel.IsVisible = false;
+            WalletPanel.IsVisible = false;
+            PollPanel.IsVisible = false;
+            MaintenanceTitle.IsVisible = false;
+            MaintenanceView.IsVisible = false;
         }
         catch (HttpRequestException ex) when (ex.StatusCode is null)
         {
             var cachedProfile = await LoadCachedAsync<MobileMeResponse>("profile", "active");
-            if (cachedProfile is not null) await LoadOfflineSnapshotAsync(cachedProfile);
-            else UnreadLabel.Text = MobileLocalization.Get("connectionUnavailable");
+            if (cachedProfile is not null)
+                await LoadOfflineSnapshotAsync(cachedProfile);
+            else
+                WelcomeLabel.Text = MobileLocalization.Get("connectionUnavailable");
         }
         catch (HttpRequestException ex) when (ex.StatusCode is not null)
         {
-            UnreadLabel.Text = MobileLocalization.Get("sessionExpired");
+            WelcomeLabel.Text = MobileLocalization.Get("sessionExpired");
         }
-        catch (Exception)
+        catch (UnauthorizedAccessException)
         {
-            UnreadLabel.Text = MobileLocalization.Get("loadError");
+            WelcomeLabel.Text = MobileLocalization.Get("sessionExpired");
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Mobile dashboard load failed: {ex}");
+            WelcomeLabel.Text = MobileLocalization.Get("loadError");
         }
     }
-
     private static string GetReadableDisplayName(MobileMeResponse profile)
     {
-        return !string.IsNullOrWhiteSpace(profile.DisplayName) &&
-               !Guid.TryParse(profile.DisplayName.Trim(), out _)
-            ? profile.DisplayName.Trim()
-            : MobileLocalization.Get(profile.Role);
+        var isArabic = MobileLocalization.CurrentLanguage == "ar";
+        if (string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase))
+        {
+            var apartment = IsReadableLabel(profile.ApartmentLabel)
+                ? profile.ApartmentLabel!.Trim()
+                : profile.ApartmentNumber?.ToString(CultureInfo.CurrentCulture);
+            if (!string.IsNullOrWhiteSpace(apartment))
+                return isArabic ? $"شقة {apartment}" : $"Apartment {apartment}";
+            return isArabic ? "الشقة" : "Apartment";
+        }
+
+        if (IsReadableLabel(profile.DisplayName)) return profile.DisplayName!.Trim();
+        return string.Equals(profile.Role, "superadmin", StringComparison.OrdinalIgnoreCase)
+            ? (isArabic ? "مسؤول المنصة" : "Platform administrator")
+            : (isArabic ? "مسؤول المبنى" : "Building administrator");
     }
+
+    private static bool IsReadableLabel(string? value) =>
+        !string.IsNullOrWhiteSpace(value) && !Guid.TryParse(value.Trim(), out _);
 
     private static string BuildReadableContext(MobileMeResponse profile, string roleLabel, bool offline = false)
     {
-        var parts = new List<string> { roleLabel };
-        if (!string.IsNullOrWhiteSpace(profile.BuildingName))
-            parts.Add(profile.BuildingName.Trim());
+        var parts = new List<string> { string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase) ? GetReadableDisplayName(profile) : roleLabel };
+        if (IsReadableLabel(profile.BuildingName))
+            parts.Add(profile.BuildingName!.Trim());
         else if (!string.IsNullOrWhiteSpace(profile.BuildingNumber))
         {
             var buildingPrefix = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar"
@@ -316,8 +218,8 @@ public partial class HomePage : ContentPage
             parts.Add($"{buildingPrefix} {profile.BuildingNumber.Trim()}");
         }
 
-        var apartment = !string.IsNullOrWhiteSpace(profile.ApartmentLabel)
-            ? profile.ApartmentLabel.Trim()
+        var apartment = IsReadableLabel(profile.ApartmentLabel)
+            ? profile.ApartmentLabel!.Trim()
             : profile.ApartmentNumber?.ToString(CultureInfo.CurrentCulture);
         if (!string.IsNullOrWhiteSpace(apartment))
         {
@@ -327,16 +229,16 @@ public partial class HomePage : ContentPage
             parts.Add($"{apartmentPrefix} {apartment}");
         }
 
-        if (!string.IsNullOrWhiteSpace(profile.FloorLabel))
+        if (IsReadableLabel(profile.FloorLabel))
         {
             var floorPrefix = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar"
                 ? "\u0627\u0644\u062f\u0648\u0631"
                 : "Floor";
-            parts.Add($"{floorPrefix} {profile.FloorLabel.Trim()}");
+            parts.Add($"{floorPrefix} {profile.FloorLabel!.Trim()}");
         }
 
         if (offline) parts.Add(MobileLocalization.Get("offlineReadOnly"));
-        return string.Join("  â€¢  ", parts);
+        return string.Join("  •  ", parts);
     }
 
     private static string GetCacheScope(MobileMeResponse profile)

@@ -18,6 +18,10 @@ using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using Serilog;
 using Serilog.Events;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Net;
 
 QuestPDF.Settings.License = LicenseType.Community;
 QuestPDF.Settings.UseEnvironmentFonts = false;
@@ -117,6 +121,28 @@ try
                     PermitLimit = 30,
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0
+                }));
+        o.AddPolicy("mobile-login", httpContext =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    AutoReplenishment = true,
+                    PermitLimit = 8,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+                }));
+        o.AddPolicy("mobile-refresh", httpContext =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    AutoReplenishment = true,
+                    PermitLimit = 20,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst
                 }));
         o.AddPolicy("demo-request", httpContext =>
             RateLimitPartition.GetFixedWindowLimiter(
@@ -559,18 +585,6 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
     });
 
     var cspMode = (app.Configuration["Security:CspMode"] ?? "enforce").Trim().ToLowerInvariant();
-    const string CspPolicy =
-        "default-src 'self'; " +
-        "script-src 'self' 'unsafe-inline'; " +
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-        "font-src 'self' data: https://fonts.gstatic.com; " +
-        "img-src 'self' data: blob: https:; " +
-        "media-src 'self' blob: https: http:; " +
-        "connect-src 'self' https: http: ws: wss:; " +
-        "frame-src 'self' https: http:; " +
-        "worker-src 'self' blob:; " +
-        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
-
     app.Use(async (ctx, next) =>
     {
         var h = ctx.Response.Headers;
@@ -589,15 +603,85 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
                 return Task.CompletedTask;
             });
         }
-        if (cspMode != "off")
+
+        // Razor pages are buffered so each response can receive a fresh nonce and
+        // hashes for the exact legacy event-handler bodies rendered in that page.
+        // This removes unsafe-inline without breaking existing MVC interactions.
+        var htmlNavigation = ctx.Request.Headers["Accept"].Any(value =>
+            value?.Contains("text/html", StringComparison.OrdinalIgnoreCase) == true);
+        var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(18));
+        var hashes = new HashSet<string>(StringComparer.Ordinal);
+        var cspHeader = cspMode == "report-only" ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy";
+        if (!htmlNavigation && cspMode != "off")
+            h[cspHeader] = BuildCspPolicy(nonce, hashes);
+        var originalBody = ctx.Response.Body;
+        await using var buffer = htmlNavigation ? new MemoryStream() : null;
+        if (buffer is not null) ctx.Response.Body = buffer;
+        try
         {
-            var cspHeader = cspMode == "report-only"
-                ? "Content-Security-Policy-Report-Only"
-                : "Content-Security-Policy";
-            h[cspHeader] = CspPolicy;
+            await next();
+            if (cspMode != "off" && buffer is not null)
+            {
+                if (ctx.Response.ContentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    buffer.Position = 0;
+                    using var reader = new StreamReader(buffer, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
+                    var html = await reader.ReadToEndAsync(ctx.RequestAborted);
+                    html = Regex.Replace(html,
+                        "<script\\b(?![^>]*\\bsrc\\s*=)(?![^>]*\\bnonce\\s*=)([^>]*)>",
+                        match => "<script nonce=\"" + nonce + "\"" + match.Groups[1].Value + ">",
+                        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                    foreach (Match handler in Regex.Matches(html,
+                        "\\son[a-z][a-z0-9_-]*\\s*=\\s*(?:\\\"(?<double>[^\\\"]*)\\\"|'(?<single>[^']*)')",
+                        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+                    {
+                        var value = WebUtility.HtmlDecode(handler.Groups["double"].Success
+                            ? handler.Groups["double"].Value : handler.Groups["single"].Value).Trim();
+                        if (value.Length == 0) continue;
+                        var digest = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+                        hashes.Add("'sha256-" + digest + "'");
+                    }
+                    var htmlBytes = Encoding.UTF8.GetBytes(html);
+                    ctx.Response.ContentLength = htmlBytes.Length;
+                    h[cspHeader] = BuildCspPolicy(nonce, hashes);
+                    ctx.Response.Body = originalBody;
+                    await originalBody.WriteAsync(htmlBytes, ctx.RequestAborted);
+                }
+                else
+                {
+                    h[cspHeader] = BuildCspPolicy(nonce, hashes);
+                    ctx.Response.Body = originalBody;
+                    buffer.Position = 0;
+                    await buffer.CopyToAsync(originalBody, ctx.RequestAborted);
+                }
+            }
+            else if (buffer is not null)
+            {
+                ctx.Response.Body = originalBody;
+                buffer.Position = 0;
+                await buffer.CopyToAsync(originalBody, ctx.RequestAborted);
+            }
         }
-        await next();
+        finally
+        {
+            ctx.Response.Body = originalBody;
+        }
     });
+
+    static string BuildCspPolicy(string nonce, IEnumerable<string> eventHashes)
+    {
+        var hashSources = string.Join(" ", eventHashes);
+        return "default-src 'self'; " +
+            $"script-src 'self' 'nonce-{nonce}' 'unsafe-hashes' {hashSources}; " +
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+            "font-src 'self' data: https://fonts.gstatic.com; " +
+            "img-src 'self' data: blob: https:; " +
+            "media-src 'self' blob:; " +
+            "connect-src 'self'; " +
+            "frame-src 'self'; " +
+            "worker-src 'self' blob:; " +
+            "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+    }
 
     var fontsDir = Path.Combine(app.Environment.WebRootPath, "fonts");
 

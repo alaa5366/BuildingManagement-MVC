@@ -14,7 +14,9 @@ appsettings.Production.json
 Properties/PublishProfiles/*.pubxml
 
 # ============ OCR ============
-# Tesseract language models under App_Data/tessdata are licensed application assets and are versioned.
+# Large, pinned Tesseract models are restored and SHA-256 verified before build/publish.
+App_Data/tessdata/*.traineddata
+App_Data/tessdata/fast/*.traineddata
 
 # ============ Serilog ============
 # ✅ logs/serilog/ داخل المشروع (من التطوير المحلي)

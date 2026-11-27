@@ -191,6 +191,19 @@ public class SettingsService
         secret.RevokedAtUtc = normalized.Length == 0 ? now : null;
     }
 
+    /// <summary>Updates public global settings from mobile while preserving protected integration credentials.</summary>
+    public async Task SaveGlobalMobileAsync(GlobalSettings settings, string userId,
+        string? whatsappApiToken = null, string? whatsappPhoneId = null,
+        string? cloudinaryCloudName = null, string? cloudinaryApiKey = null)
+    {
+        var current = await GetGlobalAsync();
+        settings.WhatsappApiToken = string.IsNullOrWhiteSpace(whatsappApiToken) ? current.WhatsappApiToken : whatsappApiToken.Trim();
+        settings.WhatsappPhoneId = string.IsNullOrWhiteSpace(whatsappPhoneId) ? current.WhatsappPhoneId : whatsappPhoneId.Trim();
+        settings.CloudinaryCloudName = string.IsNullOrWhiteSpace(cloudinaryCloudName) ? current.CloudinaryCloudName : cloudinaryCloudName.Trim();
+        settings.CloudinaryApiKey = string.IsNullOrWhiteSpace(cloudinaryApiKey) ? current.CloudinaryApiKey : cloudinaryApiKey.Trim();
+        await SaveGlobalAsync(settings, userId);
+    }
+
     // ============================================================
     // Building Settings (الدوال الأصلية)
     // ============================================================

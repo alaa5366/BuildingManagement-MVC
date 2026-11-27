@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using BuildingManagement.Mobile.Contracts;
 using BuildingManagement.Mobile.Services;
 
@@ -147,7 +147,7 @@ public partial class MainPage : ContentPage
             var profile = await _api.GetMeAsync(response.AccessToken);
             if (profile is null) throw new InvalidOperationException("The new session could not be validated.");
             StatusLabel.TextColor = Color.FromArgb("#067647");
-            StatusLabel.Text = MobileLocalization.Get("loginSuccess") + profile.DisplayName;
+            StatusLabel.Text = MobileLocalization.Get("loginSuccess").Trim();
             ContextPicker.IsVisible = false;
             ContextField.IsVisible = false;
             await Navigation.PushAsync(new HomePage(_api, _offlineCache));
@@ -197,7 +197,7 @@ public partial class MainPage : ContentPage
             var profile = await _api.GetMeAsync(result.AccessToken);
             if (profile is null) throw new InvalidOperationException("The MFA session could not be validated.");
             StatusLabel.TextColor = Color.FromArgb("#067647");
-            StatusLabel.Text = MobileLocalization.Get("loginSuccess") + profile.DisplayName;
+            StatusLabel.Text = MobileLocalization.Get("loginSuccess").Trim();
             await Navigation.PushAsync(new HomePage(_api, _offlineCache));
         }
         catch (Exception)
@@ -209,6 +209,14 @@ public partial class MainPage : ContentPage
         {
             MfaVerifyButton.IsEnabled = true;
         }
+    }
+
+    private static string GetReadableDisplayName(MobileMeResponse profile)
+    {
+        var displayName = profile.DisplayName?.Trim();
+        return !string.IsNullOrWhiteSpace(displayName) && !Guid.TryParse(displayName, out _)
+            ? displayName
+            : MobileLocalization.Get(profile.Role);
     }
 
     private async void OnLogoutClicked(object sender, EventArgs e)
@@ -246,28 +254,28 @@ public sealed class MobileContextOption
     {
         get
         {
-            var parts = new List<string> { MobileLocalization.Get(Context.Role), Context.DisplayName };
+            var isArabic = MobileLocalization.CurrentLanguage == "ar";
+            var isResident = string.Equals(Context.Role, "resident", StringComparison.OrdinalIgnoreCase);
+            var readableName = !string.IsNullOrWhiteSpace(Context.DisplayName) &&
+                !Guid.TryParse(Context.DisplayName.Trim(), out _)
+                ? Context.DisplayName.Trim()
+                : isResident
+                    ? (Context.ApartmentLabel ?? (Context.ApartmentNumber.HasValue ? $"{(isArabic ? "شقة" : "Apartment")} {Context.ApartmentNumber.Value}" : (isArabic ? "الشقة" : "Apartment")))
+                    : string.Equals(Context.Role, "superadmin", StringComparison.OrdinalIgnoreCase)
+                        ? (isArabic ? "مسؤول المنصة" : "Platform administrator")
+                        : (isArabic ? "مسؤول المبنى" : "Building administrator");
+            var parts = new List<string> { readableName };
             if (!string.IsNullOrWhiteSpace(Context.BuildingId))
             {
-                var building = !string.IsNullOrWhiteSpace(Context.BuildingName)
-                    ? Context.BuildingName
+                var building = !string.IsNullOrWhiteSpace(Context.BuildingName) && !Guid.TryParse(Context.BuildingName.Trim(), out _)
+                    ? Context.BuildingName.Trim()
                     : !string.IsNullOrWhiteSpace(Context.BuildingNumber)
-                        ? $"{MobileLocalization.Get("building")} {Context.BuildingNumber}"
-                        : MobileLocalization.Get("building");
+                        ? $"{(isArabic ? "مبنى" : "Building")} {Context.BuildingNumber}"
+                        : (isArabic ? "المبنى" : "Building");
                 parts.Add(building);
             }
 
-            if (!string.IsNullOrWhiteSpace(Context.ApartmentId))
-            {
-                var apartment = !string.IsNullOrWhiteSpace(Context.ApartmentLabel)
-                    ? Context.ApartmentLabel
-                    : Context.ApartmentNumber.HasValue
-                        ? $"{MobileLocalization.Get("apartment")} {Context.ApartmentNumber.Value}"
-                        : MobileLocalization.Get("apartment");
-                parts.Add(apartment);
-            }
-
-            return string.Join("  \u2022  ", parts);
+            return string.Join("  •  ", parts);
         }
     }
 }

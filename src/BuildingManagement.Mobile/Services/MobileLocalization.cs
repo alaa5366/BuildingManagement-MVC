@@ -221,7 +221,7 @@ public static class MobileLocalization
             };
         }
 
-        if (key is "closePoll" or "reopenPoll" or "closePollPrompt" or "reopenPollPrompt" or "pollClosed" or "pollReopened" or "pollStatusFailed" or "cancelDeposit" or "cancelDepositReasonPrompt" or "cancelDepositReason" or "depositCancelled" or "depositCancelFailed" or "reverseDeposit" or "reverseDepositReasonPrompt" or "reverseDepositReason" or "depositReversed" or "depositReverseFailed" or "depositHistory" or "offlineReadOnly" or "openFile" or "shareFile" or "fileActionTitle")
+        if (key is "closePoll" or "reopenPoll" or "closePollPrompt" or "reopenPollPrompt" or "pollClosed" or "pollReopened" or "pollStatusFailed" or "cancelDeposit" or "cancelDepositReasonPrompt" or "cancelDepositReason" or "depositCancelled" or "depositCancelFailed" or "reverseDeposit" or "reverseDepositReasonPrompt" or "reverseDepositReason" or "depositReversed" or "depositReverseFailed" or "depositHistory" or "offlineReadOnly" or "openFile" or "shareFile" or "fileActionTitle" or "settings" or "announcements" or "platformOverview" or "wallet" or "qrAccess" or "residentHomeSummary")
         {
             var arabic = CurrentLanguage == "ar";
             return key switch
@@ -247,6 +247,12 @@ public static class MobileLocalization
                 "openFile" => CurrentLanguage switch { "ar" => "فتح الملف", "fr" => "Ouvrir le fichier", "de" => "Datei öffnen", _ => "Open file" },
                 "shareFile" => CurrentLanguage switch { "ar" => "مشاركة الملف", "fr" => "Partager le fichier", "de" => "Datei teilen", _ => "Share file" },
                 "fileActionTitle" => CurrentLanguage switch { "ar" => "ماذا تريد أن تفعل بالملف؟", "fr" => "Que souhaitez-vous faire du fichier ?", "de" => "Was möchten Sie mit der Datei tun?", _ => "What would you like to do with this file?" },
+                "settings" => CurrentLanguage switch { "ar" => "الإعدادات", "fr" => "Paramètres", "de" => "Einstellungen", _ => "Settings" },
+                "qrAccess" => CurrentLanguage switch { "ar" => "رموز QR والدخول", "fr" => "Codes QR et accès", "de" => "QR-Codes und Zugang", _ => "QR access" },
+                "residentHomeSummary" => CurrentLanguage switch { "ar" => "ملخص الشقة", "fr" => "Résumé du logement", "de" => "Wohnungsübersicht", _ => "Apartment summary" },
+                "announcements" => CurrentLanguage switch { "ar" => "الإعلانات", "fr" => "Annonces", "de" => "Ankündigungen", _ => "Announcements" },
+                "platformOverview" => CurrentLanguage switch { "ar" => "\u0646\u0638\u0631\u0629 \u0639\u0627\u0645\u0629 \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0635\u0629", "fr" => "Vue d’ensemble", "de" => "Plattformübersicht", _ => "Platform overview" },
+                "wallet" => CurrentLanguage switch { "ar" => "\u0627\u0644\u0645\u062d\u0641\u0638\u0629 \u0648\u0627\u0644\u0641\u0648\u0627\u062a\u064a\u0631", "fr" => "Portefeuille et factures", "de" => "Wallet und Rechnungen", _ => "Wallet and invoices" },
                 _ => arabic ? "تعذر تحديث حالة الاستطلاع." : "Could not update poll status."
             };
         }

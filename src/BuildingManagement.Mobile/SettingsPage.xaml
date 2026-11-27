@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="BuildingManagement.Mobile.SettingsPage"
+             Title="Settings"
+             BackgroundColor="#F3F6F4">
+    <ScrollView>
+        <VerticalStackLayout Padding="18,18,18,30" Spacing="16">
+            <Border BackgroundColor="#12433C" StrokeThickness="0" Padding="18" StrokeShape="RoundRectangle 18">
+                <VerticalStackLayout Spacing="5">
+                    <Label Text="الإعدادات" FontSize="23" FontAttributes="Bold" TextColor="White"/>
+                    <Label x:Name="SettingsSubtitle" Text="إدارة الحساب والتفضيلات" FontSize="13" TextColor="#DCE9E3"/>
+                    <Label x:Name="AccountSecuritySummary" FontSize="12" TextColor="#DCE9E3"/>
+                    <Label x:Name="AccountMetadataLabel" FontSize="11" TextColor="#DCE9E3"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border BackgroundColor="White" Stroke="#E1E9E4" Padding="16" StrokeShape="RoundRectangle 16">
+                <VerticalStackLayout Spacing="11">
+                    <Label Text="الملف الشخصي" FontSize="18" FontAttributes="Bold" TextColor="#12433C"/>
+                    <Entry x:Name="DisplayNameEntry" Placeholder="اسم العرض" />
+                    <Entry x:Name="LegalNameEntry" Placeholder="الاسم القانوني" />
+                    <Entry x:Name="EmailEntry" Placeholder="البريد الإلكتروني" Keyboard="Email"/>
+                    <Entry x:Name="PhoneEntry" Placeholder="رقم الهاتف" Keyboard="Telephone"/>
+                    <Entry x:Name="WhatsappEntry" Placeholder="رقم واتساب" Keyboard="Telephone"/>
+                    <Entry x:Name="PhotoUrlEntry" Placeholder="رابط صورة الحساب (اختياري)" Keyboard="Url"/>
+                    <Entry x:Name="ApartmentLabelEntry" Placeholder="اسم/وصف الشقة الظاهر" IsVisible="False" MaxLength="60"/>
+                    <Label x:Name="ApartmentIdentityLabel" FontSize="12" TextColor="#66756D"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border BackgroundColor="White" Stroke="#E1E9E4" Padding="16" StrokeShape="RoundRectangle 16">
+                <VerticalStackLayout Spacing="11">
+                    <Label Text="الأمان وتغيير PIN" FontSize="18" FontAttributes="Bold" TextColor="#12433C"/>
+                    <Label x:Name="MfaStatusLabel" FontSize="13" TextColor="#344740"/>
+                    <Entry x:Name="FreshMfaCodeEntry" Placeholder="رمز المصادقة لتأكيد تغييرات بيانات الاتصال" IsVisible="False" Keyboard="Numeric" MaxLength="8"/>
+                    <Button x:Name="VerifyMfaForSettingsButton" Text="التحقق من الرمز قبل تعديل بيانات الاتصال" Clicked="OnVerifyMfaForSettingsClicked" IsVisible="False" BackgroundColor="#E8F4F0" TextColor="#176B5B"/>
+                    <Label x:Name="MfaProvisioningLabel" FontSize="11" TextColor="#176B5B" IsVisible="False"/>
+                    <Button x:Name="BeginMfaButton" Text="تفعيل التحقق الثنائي" Clicked="OnBeginMfaSetupClicked" IsVisible="False" BackgroundColor="#E8F4F0" TextColor="#176B5B"/>
+                    <Entry x:Name="MfaCodeEntry" Placeholder="رمز تطبيق المصادقة" Keyboard="Numeric" IsVisible="False" MaxLength="8"/>
+                    <Button x:Name="EnableMfaButton" Text="تأكيد وتفعيل التحقق الثنائي" Clicked="OnEnableMfaClicked" IsVisible="False" BackgroundColor="#176B5B" TextColor="White"/>
+                    <Entry x:Name="DisableMfaCodeEntry" Placeholder="رمز المصادقة أو رمز استرداد لإيقافها" IsVisible="False"/>
+                    <Button x:Name="DisableMfaButton" Text="إيقاف التحقق الثنائي" Clicked="OnDisableMfaClicked" IsVisible="False" BackgroundColor="#FEF3F2" TextColor="#B42318"/>
+                    <Entry x:Name="CurrentPinEntry" Placeholder="PIN الحالي" IsPassword="True" Keyboard="Numeric" MaxLength="12"/>
+                    <Entry x:Name="NewPinEntry" Placeholder="PIN الجديد (4 إلى 12 رقمًا)" IsPassword="True" Keyboard="Numeric" MaxLength="12"/>
+                    <Entry x:Name="ConfirmPinEntry" Placeholder="تأكيد PIN الجديد" IsPassword="True" Keyboard="Numeric" MaxLength="12"/>
+                    <Label Text="لا يتم حفظ PIN على الجهاز ضمن التفضيلات." FontSize="11" TextColor="#66756D"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border BackgroundColor="White" Stroke="#E1E9E4" Padding="16" StrokeShape="RoundRectangle 16">
+                <VerticalStackLayout Spacing="11">
+                    <Label Text="التفضيلات" FontSize="18" FontAttributes="Bold" TextColor="#12433C"/>
+                    <Label Text="لغة التطبيق" FontSize="12" TextColor="#66756D"/>
+                    <Picker x:Name="LanguagePicker" Title="اختر اللغة"/>
+                    <Label Text="طريقة الدفع المفضلة" FontSize="12" TextColor="#66756D"/>
+                    <Picker x:Name="PaymentMethodPicker" Title="طريقة الدفع"/>
+                    <Label Text="قنوات الإشعارات" FontSize="14" FontAttributes="Bold" TextColor="#344740"/>
+                    <HorizontalStackLayout Spacing="10"><CheckBox x:Name="WhatsappNotificationsCheck"/><Label Text="WhatsApp" VerticalOptions="Center" TextColor="#344740"/></HorizontalStackLayout>
+                    <HorizontalStackLayout Spacing="10"><CheckBox x:Name="EmailNotificationsCheck"/><Label Text="البريد الإلكتروني" VerticalOptions="Center" TextColor="#344740"/></HorizontalStackLayout>
+                    <HorizontalStackLayout Spacing="10"><CheckBox x:Name="InAppNotificationsCheck"/><Label Text="داخل التطبيق" VerticalOptions="Center" TextColor="#344740"/></HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="BuildingSettingsPanel" IsVisible="False" BackgroundColor="White" Stroke="#E1E9E4" Padding="16" StrokeShape="RoundRectangle 16">
+                <VerticalStackLayout Spacing="11">
+                    <Label Text="إعدادات المبنى" FontSize="18" FontAttributes="Bold" TextColor="#12433C"/>
+                    <Label x:Name="BuildingSettingsMetadataLabel" FontSize="11" TextColor="#66756D"/>
+                    <Picker x:Name="BuildingPicker" Title="اختر المبنى" IsVisible="False" SelectedIndexChanged="OnBuildingSelectionChanged"/>
+                    <Entry x:Name="BuildingDisplayNameEntry" Placeholder="اسم المبنى الظاهر"/>
+                    <Entry x:Name="BuildingAddressEntry" Placeholder="العنوان"/>
+                    <Entry x:Name="BuildingWhatsappEntry" Placeholder="رقم واتساب المبنى" Keyboard="Telephone"/>
+                    <Label Text="يوم إصدار الفاتورة (1–28)" FontSize="12" TextColor="#66756D"/>
+                    <Entry x:Name="InvoiceDayEntry" Keyboard="Numeric" Placeholder="1"/>
+                    <Label Text="عملة المبنى" FontSize="12" TextColor="#66756D"/>
+                    <Picker x:Name="CurrencyPicker" Title="العملة"/>
+                    <Label Text="توزيع المصروفات" FontSize="12" TextColor="#66756D"/>
+                    <Picker x:Name="ExpenseDistributionPicker" Title="طريقة التوزيع"/>
+                    <Label Text="نصاب التصويت (%)" FontSize="12" TextColor="#66756D"/>
+                    <Entry x:Name="VotingQuorumEntry" Keyboard="Numeric" Placeholder="50"/>
+                    <Button Text="حفظ إعدادات المبنى" Clicked="OnSaveBuildingSettingsClicked" BackgroundColor="#176B5B" TextColor="White" CornerRadius="10"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="GlobalSettingsPanel" IsVisible="False" BackgroundColor="White" Stroke="#E1E9E4" Padding="16" StrokeShape="RoundRectangle 16">
+                <VerticalStackLayout Spacing="11">
+                    <Label Text="إعدادات المنصة العامة" FontSize="18" FontAttributes="Bold" TextColor="#12433C"/>
+                    <Entry x:Name="AppNameEntry" Placeholder="اسم النظام"/>
+                    <Label Text="اللغة الافتراضية" FontSize="12" TextColor="#66756D"/>
+                    <Picker x:Name="DefaultLanguagePicker" Title="اللغة الافتراضية"/>
+                    <Label Text="الخصائص المتاحة" FontSize="14" FontAttributes="Bold" TextColor="#344740"/>
+                    <HorizontalStackLayout Spacing="10"><CheckBox x:Name="EnablePollsCheck"/><Label Text="التصويت" VerticalOptions="Center" TextColor="#344740"/></HorizontalStackLayout>
+                    <HorizontalStackLayout Spacing="10"><CheckBox x:Name="EnableMaintenanceCheck"/><Label Text="الصيانة" VerticalOptions="Center" TextColor="#344740"/></HorizontalStackLayout>
+                    <HorizontalStackLayout Spacing="10"><CheckBox x:Name="EnableOcrCheck"/><Label Text="قراءة الإيصالات OCR" VerticalOptions="Center" TextColor="#344740"/></HorizontalStackLayout>
+                    <HorizontalStackLayout Spacing="10"><CheckBox x:Name="EnableQrCheck"/><Label Text="دخول QR" VerticalOptions="Center" TextColor="#344740"/></HorizontalStackLayout>
+                    <HorizontalStackLayout Spacing="10"><CheckBox x:Name="EnableWhatsAppCheck"/><Label Text="تكامل WhatsApp" VerticalOptions="Center" TextColor="#344740"/></HorizontalStackLayout>
+                    <Label Text="مدة الجلسة بالأيام" FontSize="12" TextColor="#66756D"/>
+                    <Entry x:Name="SessionTimeoutEntry" Keyboard="Numeric" Placeholder="7"/>
+                    <Label Text="الحد الأقصى لمحاولات PIN" FontSize="12" TextColor="#66756D"/>
+                    <Entry x:Name="MaxPinAttemptsEntry" Keyboard="Numeric" Placeholder="5"/>
+                    <Label x:Name="IntegrationStatusLabel" FontSize="12" TextColor="#66756D"/>
+                    <Label Text="تحديث مفاتيح التكامل (اترك الحقول فارغة للاحتفاظ بالقيم الحالية)" FontSize="12" TextColor="#66756D"/>
+                    <Entry x:Name="WhatsappApiTokenEntry" Placeholder="WhatsApp API Token" IsPassword="True"/>
+                    <Entry x:Name="WhatsappPhoneIdEntry" Placeholder="WhatsApp Phone ID"/>
+                    <Entry x:Name="CloudinaryCloudNameEntry" Placeholder="Cloudinary Cloud Name"/>
+                    <Entry x:Name="CloudinaryApiKeyEntry" Placeholder="Cloudinary API Key" IsPassword="True"/>
+                    <Button Text="حفظ إعدادات المنصة" Clicked="OnSaveGlobalSettingsClicked" BackgroundColor="#176B5B" TextColor="White" CornerRadius="10"/>
+                </VerticalStackLayout>
+            </Border>
+
+            <Button x:Name="SaveOwnButton" Text="حفظ التغييرات" Clicked="OnSaveOwnSettingsClicked" BackgroundColor="#176B5B" TextColor="White" CornerRadius="12" HeightRequest="50"/>
+            <Label x:Name="StatusLabel" FontSize="12" TextColor="#B42318" HorizontalTextAlignment="Center"/>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

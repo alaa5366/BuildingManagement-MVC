@@ -1,7 +1,10 @@
 using System.Security.Cryptography;
 using System.Text;
 using BuildingManagement.Mobile.Contracts;
+using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Data.SqlClient;
 using Xunit;
 
@@ -21,7 +24,7 @@ public sealed class MobileSessionStoreIntegrationTests
     {
         if (string.IsNullOrWhiteSpace(ConnectionString)) return;
 
-        var store = new MobileSessionStore(ConnectionString);
+        var store = new MobileSessionStore(CreateDbContextFactory());
         var accountId = Guid.NewGuid().ToString("D");
         var oldToken = RandomToken();
         var newToken = RandomToken();
@@ -56,7 +59,7 @@ public sealed class MobileSessionStoreIntegrationTests
     {
         if (string.IsNullOrWhiteSpace(ConnectionString)) return;
 
-        var store = new MobileMfaChallengeStore(ConnectionString);
+        var store = new MobileMfaChallengeStore(CreateDbContextFactory());
         var accountId = Guid.NewGuid().ToString("D");
         var deviceId = Guid.NewGuid().ToString("N");
         var token = RandomToken();
@@ -88,6 +91,14 @@ public sealed class MobileSessionStoreIntegrationTests
         {
             await DeleteChallengeAsync(token);
         }
+    }
+
+    private static IDbContextFactory<AppDbContext> CreateDbContextFactory()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlServer(ConnectionString!)
+            .Options;
+        return new PooledDbContextFactory<AppDbContext>(options);
     }
 
     private static AuthResult CreateAuth(string accountId, string role)

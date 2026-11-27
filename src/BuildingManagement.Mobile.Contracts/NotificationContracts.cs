@@ -1,5 +1,7 @@
 namespace BuildingManagement.Mobile.Contracts;
 
+public sealed record MobileMarkAllReadResponse(int MarkedCount);
+
 public sealed record MobileNotificationDto(
     string Id,
     DateTimeOffset CreatedAtUtc,

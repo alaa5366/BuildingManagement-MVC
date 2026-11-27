@@ -1,0 +1,148 @@
+# Mobile App – Web Feature Coverage Audit
+
+This checklist is the source-of-truth inventory for the single Android/iOS app. It is derived from the current MVC controllers, views, authorization policies, settings models and mobile API. A feature is not complete merely because a navigation item exists: it must use the real API, preserve the existing business rules, enforce permissions and tenant/building/apartment scope, and have tests.
+
+## Cross-role account, identity and settings
+
+- [x] Sign-in for Resident, Building Admin and SuperAdmin; role/context selection for accounts with multiple contexts.
+- [x] MFA challenge during sign-in (SuperAdmin mandatory; administrator MFA conditional on account policy).
+- [x] Readable account identity; resident is identified by apartment label/number, administrators by real display name; GUID values are filtered.
+- [ ] Complete account recovery, quick login, PIN setup/change/recovery flows and managed-account reset.
+- [x] Personal settings API/UI: profile identity/contact fields, language, preferred payment method, notification channels, PIN change and MFA state.
+- [x] Optional administrator MFA setup/enable/disable flow with one-time recovery codes; SuperAdmin MFA remains mandatory.
+- [x] Building settings API/UI: display name, address, WhatsApp number, invoice day, currency, expense allocation and voting quorum.
+- [x] SuperAdmin global settings API/UI: app name, default language, feature flags, session/PIN limits and safe integration-secret rotation (existing secrets are never returned to the client).
+- [ ] Complete language management: enable/disable languages, translation catalogue, source scan, CSV import/export and runtime refresh.
+- [ ] Complete permission administration and role templates.
+- [ ] Account phone correction request/review workflow.
+- [ ] Impersonation / assisted account preview: Admin → resident in own building; SuperAdmin → building admin → resident (nested chain); visible persistent impersonation banner, return-one-level and exit-all controls, original-actor preservation, audited enter/exit events, MFA/permission checks, session revalidation and strict tenant/building/apartment isolation.
+
+## Resident
+
+- [x] Profile/context and personal preferences.
+- [x] Notifications and mark-read.
+- [x] Wallet summary, deposit submission, receipt upload, deposit history and invoice issue/PDF.
+- [x] Maintenance request submission and maintenance list.
+- [x] Poll list and voting.
+- [x] Resident home summary: current balance, paid/expected monthly amount, payment progress, lifetime totals, unread count, active polls, open maintenance and recent transactions.
+- [ ] Full resident-specific billing/statement details and the remaining dashboard timeline.
+- [x] Apartment QR badge download and sharing for the resident's own apartment; QR access is checked against the current tenant feature entitlement.
+- [ ] Visitor/access links and QR entry confirmation.
+- [ ] Full resident account lifecycle and profile/phone correction.
+- [x] Resident announcements read/history with per-announcement mark-read; [ ] notification-channel delivery status.
+
+## Building Admin
+
+- [x] Wallet summary, pending deposits, receipt review, confirm/cancel/reverse workflows.
+- [x] Maintenance list/status updates.
+- [x] Poll creation, close/reopen and resident voting.
+- [x] Building announcements.
+- [x] Building settings.
+- [ ] Buildings/floors/apartments CRUD, apartment open/close/disable/enable and QR recovery/welcome flows.
+- [ ] Resident CRUD, move/transfer, status, PIN reset and account migration.
+- [ ] Building administrator CRUD and status/PIN management.
+- [x] Expenses and revenues: scoped list, create and audited reversal workflows in the mobile finance page.
+- [ ] Categories, allocations, invoice browsing/download beyond the resident's monthly invoice, and complete finance workflows.
+- [ ] Full notifications compose/publish/mark-all-read.
+- [x] QR apartment list, badge generation/download, and short-lived one-time or multi-use access-link generation; strict building scope, `residents.manage` permission and `qr_access` plan feature are enforced.
+- [ ] QR entry confirmation and visitor lifecycle.
+- [ ] Cameras live view, HLS stream and DVR/camera configuration.
+- [ ] Reports, exports and audit log.
+- [ ] Backup scheduling, manual backup, download/delete, restore preview/execute, Excel/JSON import/export.
+- [ ] WhatsApp templates, message generation and delivery workflow.
+- [ ] Presence/attendance and service operations.
+- [ ] Full permission-based action coverage for every admin permission.
+
+## SuperAdmin / platform operations
+
+- [x] Platform overview KPIs and subscription read list.
+- [x] Global settings and building settings selection.
+- [ ] Tenant/building onboarding, details, status, members and member roles.
+- [ ] Plans CRUD/clone/enable-disable, pricing and feature configuration.
+- [ ] Trial duration/end-date controls and subscription extension/change.
+- [ ] Subscription payments, proof download and payment review.
+- [ ] Demo request inbox and status updates.
+- [ ] Identity governance: people, pending accounts, occupancies, role grants/revokes, archive.
+- [ ] Platform-wide permissions and role templates.
+- [ ] Language catalogue administration.
+- [ ] System health, application logs and audit logs.
+- [ ] Backup/restore and operational diagnostics.
+- [ ] Platform monitoring and tenant isolation diagnostics.
+
+
+
+## MVC controller action inventory (full source audit)
+
+The following source actions were included in the audit. Actions not already marked as mobile-supported above remain in the unchecked backlog; no controller area is intentionally excluded.
+
+### Authentication and account operations
+- [x] AccountController: UnifiedLogin, LoginAdmin, LoginResident, LoginSuperAdmin, LoginChoice, SelectRoleContext, ChooseContext, Logout, VerifyTwoFactor (mobile MFA challenge), TwoFactorSetup (mobile setup), EnableTwoFactor (mobile MFA enable), DisableTwoFactor (optional administrator MFA), TwoFactorRecoveryCodes (one-time recovery codes).
+- [ ] AccountController: QuickLogin, QuickLoginConfirm, SetPin, ChangePin, GetFloors, GetApartments, CancelTwoFactor (full mobile parity not yet complete).
+- [ ] AccountLookupController.Search; AccountManagementController.Index, ResetManagedAccountPin, ResetResidentPin, SetManagedAccountStatus, SetResidentStatus.
+- [ ] PhoneCorrectionController.GetRequestPage, SubmitRequest, Index, Review.
+- [ ] ResidentAccountProvisioningController.Index, Provision.
+- [ ] ImpersonationController.EnterBuildingAdmin, EnterResidentHome, EnterResidentWallet, Exit (existing MVC behavior must be reproduced through secure mobile API endpoints; supports nested SuperAdmin → Admin → Resident and Admin → Resident, with stack-based return).
+
+### Buildings, apartments, residents and administrators
+- [ ] BuildingsController.Index, Create, Details, Delete, AddFloor, AddApartment, GenerateQuickQr, QrCodes, QrCodesPdf.
+- [ ] AdminAptsController.Index, Edit, CloseApartment, OpenApartment, DisableApartment, EnableApartment, GenerateQuickQr, GenerateRecoveryQr, CancelRecoveryQr, GenerateWelcome.
+- [ ] AdminResidentsController.Index, Create, Details, Edit, Delete, Disable, Enable, Move, Migrate, RunMigration, ChangePin.
+- [ ] AdminsController.Index, Create, Edit, Activate, Deactivate, Delete, ChangePin.
+- [ ] AdminHomeController.Index, ApartmentDetails.
+- [ ] IdentityGovernanceController.Index, CreatePerson, UpdatePerson, CreatePendingAccount, CreateOccupancy, EndOccupancy, GrantRole, RevokeRole, SetPersonArchived.
+
+### Resident and building operations
+- [x] ResidentHomeController.Index (mobile home/context summary is partial; complete summary backlog remains).
+- [x] ResidentMaintenanceController.Index plus mobile request/list.
+- [x] ResidentPollsController.Index, Vote plus mobile vote.
+- [x] ResidentWalletController.Index, CreateDeposit, Receipt (mobile supports deposit, receipt upload/download and wallet read).
+- [ ] ResidentWalletController.ParseReceiptImage; invoice QR/verification and WhatsApp delivery.
+- [x] MaintenanceController.Index, Add, Update, Delete, AddToExpenses (mobile currently supports request/list/status; expense posting/delete remain).
+- [x] PollsController.Index, Create, Close, Reopen, Delete (mobile currently supports list/create/close/reopen; delete remains).
+- [x] NotificationsController.Index, Publish, MarkRead, MarkAllRead (mobile supports scoped list, publish and mark one/all read; the web-specific Compose options remain).
+- [ ] ExpensesController.Index, Add, Delete; RevenuesController.Index, Add, Delete; CategoriesController.Index, Manage, Add, Update, Delete, Reorder.
+- [ ] WalletController.Index, AddAdjustment, UpdateDeposit, ConfirmDeposit, CancelDeposit, Receipt (mobile supports read/confirm/cancel/reverse; adjustment/update remain).
+- [ ] InvoiceController.Download, Qr, Verify, WhatsApp.
+- [x] QrController.ApartmentBadge and GenerateAccessLink (mobile badge and access-link endpoints); [ ] QrController.Index, QrAccessController.Enter, Confirm; QrImageController.Png.
+- [ ] CamerasController.Live, GetHlsUrl, Stream; DvrsController.Index, Create, Details, Edit, Delete, AddCamera, DeleteCamera.
+- [ ] ReportsController.Index, ExportCsv; PresenceController.Heartbeat.
+
+### SaaS and platform administration
+- [x] SuperAdminHomeController.Index and SaasPlatformController.Index, Plans, DemoRequests (mobile currently supports platform overview and subscription read only).
+- [ ] SaasPlatformController.CreateTenant, Details, SetTenantStatus, CreatePlan, ClonePlan, TogglePlanStatus, AddMember, UpdateMemberRole, SetMemberStatus, ExtendSubscriptions, Payments, ReviewPayment, DownloadPaymentProof, UpdateDemoRequestStatus.
+- [ ] TenantBillingController.Index, StartNewSubscription, SubmitPayment, DownloadProof.
+- [ ] DemoRequestController.Index, Thanks.
+- [ ] PermissionsController.Index, Toggle, ApplyTemplate.
+- [ ] SystemHealthController.Index, ApplicationLogsController.Index, ExportCsv; AuditLogController.Index, ExportCsv.
+- [x] SettingsController.Global, Building, Own (mobile settings API/UI added in this batch; remaining platform operational settings not represented by these three models remain under their owning controller).
+- [ ] BackupController.Index, Create, RunNow, DeleteBackup, DownloadBackup, SaveScheduledSettings, PreviewRestore, ExecuteRestore, ExportAllJson, ExportJson, ExportExcel, DownloadTemplate, UploadExcel, ConfirmImport.
+- [ ] LanguageController.Set; LanguageManagementController.Index, SaveLanguage, SaveTranslation, ScanSources, ExportCsv, ImportCsv.
+- [ ] WhatsAppController.Index, Generate, SaveTemplate, DeleteTemplate.
+- [ ] HelpController.Index; HomeController.Index, Privacy, AccessDenied, Error, HttpStatusCodePage; SeoController.Robots, Sitemap.
+
+
+## Architecture and release gates
+
+- [x] One MAUI app targeting Android and iOS from the same codebase.
+- [x] Mobile talks to the Backend API only; no direct SQL access from the mobile client.
+- [x] Mobile API route implementation has one source of truth in `Services/MobileApiRegistration.cs`; the standalone API host is a thin host that calls the same registration and mapping extensions as the MVC host.
+- [x] Settings/MFA endpoints explicitly require the `MobileBearer` JWT policy; signed-JWT acceptance and invalid-token rejection are covered by automated tests.
+- [x] Mobile refresh-session and MFA-challenge schema is represented by EF migration `20261127150000_AddMobileApiSessionStorage`; the migration script was generated and inspected without applying it to production.
+- [x] Web CSP no longer uses `unsafe-inline` for scripts; rendered inline scripts receive per-response nonces, legacy event handlers are allowed only by response-specific hashes, and `connect-src`/`frame-src` are restricted to same-origin.
+- [x] AllowedHosts uses explicit application and local development hosts instead of `*`.
+- [x] Signed Android APK workflow runs for `android-v*` tags or manually, not on every push to `main`.
+- [x] Tesseract language models are restored from pinned upstream commits and SHA-256 verified during build; the large binary models are no longer tracked in Git.
+- [x] Independent pages for the API-backed modules currently available: settings, notifications, announcements, maintenance, wallet, polls, finance expenses/revenues, QR access, platform overview and subscriptions.
+- [x] Lightweight role-aware home launchpad: loads and validates the current profile only; feature data is fetched when the user opens its independent page to avoid serial dashboard loading.
+- [ ] Extend independent pages and navigation to every remaining MVC feature module in the coverage inventory.
+- [ ] Complete endpoint parity for every feature listed above.
+- [ ] Mobile impersonation API and UI: authorized target discovery, enter/exit stack, persistent banner and audit events; test SuperAdmin → Admin → Resident, Admin → Resident, invalid cross-tenant/building/apartment targets, session expiry/revocation and blocked sensitive actions.
+- [ ] Authorization and tenant/building/apartment-isolation tests for all new endpoints.
+- [ ] Android emulator end-to-end workflows for all three roles.
+- [ ] iOS build/device verification on macOS/Xcode.
+- [ ] Final full test/build pass, reviewed diff, then push to main.
+- [ ] User-controlled production deployment; no production database changes from this work.
+
+## Current implementation note
+
+The mobile API supports authentication/context/MFA challenge, profile, notifications (including mark-all-read), announcement publishing and resident announcement history, maintenance, wallet/deposit/invoice, polls, finance expense/revenue workflows, QR apartment badges and temporary access links, resident home summary, settings/MFA management, and SuperAdmin overview/subscription reads. The home launchpad remains lightweight; resident summary and each feature load on demand. The remaining unchecked items are explicitly not represented as completed.

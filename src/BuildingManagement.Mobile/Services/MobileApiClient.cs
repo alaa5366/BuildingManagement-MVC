@@ -64,6 +64,221 @@ public sealed class MobileApiClient(HttpClient http)
         return await response.Content.ReadFromJsonAsync<MobileMeResponse>(cancellationToken: ct);
     }
 
+    public async Task<MobileMfaSetupResponse?> BeginMfaSetupAsync(string accessToken, CancellationToken ct = default)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/settings/mfa/setup") { Content = JsonContent.Create(new { }) };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var response = await http.SendAsync(message, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retryMessage = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/settings/mfa/setup") { Content = JsonContent.Create(new { }) };
+            retryMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", refreshed);
+            using var retry = await http.SendAsync(retryMessage, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobileMfaSetupResponse>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileMfaSetupResponse>(cancellationToken: ct);
+    }
+
+    public async Task<MobileMfaRecoveryCodesResponse?> EnableMfaAsync(string accessToken, string setupToken, string code, CancellationToken ct = default)
+    {
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var message = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/settings/mfa/enable")
+            {
+                Content = JsonContent.Create(new MobileMfaEnableRequest(setupToken, code))
+            };
+            message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(message, ct);
+        }
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAsync(refreshed);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobileMfaRecoveryCodesResponse>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileMfaRecoveryCodesResponse>(cancellationToken: ct);
+    }
+
+    public async Task DisableMfaAsync(string accessToken, string code, CancellationToken ct = default)
+    {
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var message = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/settings/mfa/disable")
+            {
+                Content = JsonContent.Create(new MobileMfaDisableRequest(code))
+            };
+            message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(message, ct);
+        }
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) throw new UnauthorizedAccessException("The mobile session has expired.");
+            using var retry = await SendAsync(refreshed);
+            retry.EnsureSuccessStatusCode();
+            return;
+        }
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task VerifyMfaForSettingsAsync(string accessToken, string code, CancellationToken ct = default)
+    {
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var message = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/settings/mfa/verify")
+            {
+                Content = JsonContent.Create(new MobileMfaSettingsVerifyRequest(code))
+            };
+            message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(message, ct);
+        }
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) throw new UnauthorizedAccessException("The mobile session has expired.");
+            using var retry = await SendAsync(refreshed);
+            retry.EnsureSuccessStatusCode();
+            return;
+        }
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<MobileOwnSettingsResponse?> GetOwnSettingsAsync(string accessToken, CancellationToken ct = default)
+    {
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/settings/own", accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/settings/own", refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobileOwnSettingsResponse>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileOwnSettingsResponse>(cancellationToken: ct);
+    }
+
+    public async Task SaveOwnSettingsAsync(string accessToken, MobileOwnSettingsUpdateRequest request, CancellationToken ct = default)
+    {
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var message = new HttpRequestMessage(HttpMethod.Put, "api/v1/mobile/settings/own")
+            {
+                Content = JsonContent.Create(request)
+            };
+            message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(message, ct);
+        }
+
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) throw new UnauthorizedAccessException("The mobile session has expired.");
+            using var retry = await SendAsync(refreshed);
+            retry.EnsureSuccessStatusCode();
+            return;
+        }
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<IReadOnlyList<MobileBuildingOptionDto>?> GetSettingsBuildingsAsync(string accessToken, CancellationToken ct = default)
+    {
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/settings/buildings", accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/settings/buildings", refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<IReadOnlyList<MobileBuildingOptionDto>>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<IReadOnlyList<MobileBuildingOptionDto>>(cancellationToken: ct);
+    }
+
+    public async Task<MobileBuildingSettingsResponse?> GetBuildingSettingsAsync(string accessToken, string? buildingId = null, CancellationToken ct = default)
+    {
+        var path = "api/v1/mobile/settings/building" + (string.IsNullOrWhiteSpace(buildingId) ? "" : "?buildingId=" + Uri.EscapeDataString(buildingId));
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, path, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobileBuildingSettingsResponse>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileBuildingSettingsResponse>(cancellationToken: ct);
+    }
+
+    public async Task SaveBuildingSettingsAsync(string accessToken, MobileBuildingSettingsUpdateRequest request, string? buildingId = null, CancellationToken ct = default)
+    {
+        var path = "api/v1/mobile/settings/building" + (string.IsNullOrWhiteSpace(buildingId) ? "" : "?buildingId=" + Uri.EscapeDataString(buildingId));
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var message = new HttpRequestMessage(HttpMethod.Put, path) { Content = JsonContent.Create(request) };
+            message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(message, ct);
+        }
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) throw new UnauthorizedAccessException("The mobile session has expired.");
+            using var retry = await SendAsync(refreshed);
+            retry.EnsureSuccessStatusCode();
+            return;
+        }
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<MobileGlobalSettingsResponse?> GetGlobalSettingsAsync(string accessToken, CancellationToken ct = default)
+    {
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/settings/global", accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/settings/global", refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobileGlobalSettingsResponse>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileGlobalSettingsResponse>(cancellationToken: ct);
+    }
+
+    public async Task SaveGlobalSettingsAsync(string accessToken, MobileGlobalSettingsUpdateRequest request, CancellationToken ct = default)
+    {
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var message = new HttpRequestMessage(HttpMethod.Put, "api/v1/mobile/settings/global") { Content = JsonContent.Create(request) };
+            message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(message, ct);
+        }
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) throw new UnauthorizedAccessException("The mobile session has expired.");
+            using var retry = await SendAsync(refreshed);
+            retry.EnsureSuccessStatusCode();
+            return;
+        }
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task<MobileNotificationsPageResponse?> GetNotificationsAsync(
         string accessToken, int page = 1, int pageSize = 20, CancellationToken ct = default)
     {
@@ -80,6 +295,10 @@ public sealed class MobileApiClient(HttpClient http)
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<MobileNotificationsPageResponse>(cancellationToken: ct);
     }
+
+    public Task<MobileNotificationsPageResponse?> GetAnnouncementsAsync(string accessToken, int page = 1, int pageSize = 20, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileNotificationsPageResponse>(HttpMethod.Get,
+            $"api/v1/mobile/announcements?page={page}&pageSize={pageSize}", accessToken, null, ct);
 
     public async Task<MobileAnnouncementCreatedResponse?> CreateAnnouncementAsync(
         string accessToken, MobileAnnouncementCreateRequest request, CancellationToken ct = default)
@@ -218,6 +437,23 @@ public sealed class MobileApiClient(HttpClient http)
             return retry.IsSuccessStatusCode;
         }
         return response.IsSuccessStatusCode;
+    }
+
+    public async Task<int?> MarkAllNotificationsReadAsync(string accessToken, CancellationToken ct = default)
+    {
+        using var response = await SendAuthorizedAsync(HttpMethod.Post, "api/v1/mobile/notifications/read-all", accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Post, "api/v1/mobile/notifications/read-all", refreshed, ct);
+            if (!retry.IsSuccessStatusCode) return null;
+            var retryResult = await retry.Content.ReadFromJsonAsync<MobileMarkAllReadResponse>(cancellationToken: ct);
+            return retryResult?.MarkedCount;
+        }
+        if (!response.IsSuccessStatusCode) return null;
+        var result = await response.Content.ReadFromJsonAsync<MobileMarkAllReadResponse>(cancellationToken: ct);
+        return result?.MarkedCount;
     }
 
     public async Task<MobileResidentWalletResponse?> GetResidentWalletAsync(string accessToken, CancellationToken ct = default)
@@ -519,6 +755,80 @@ public sealed class MobileApiClient(HttpClient http)
         response.EnsureSuccessStatusCode();
     }
 
+    public Task<MobileResidentHomeSummaryResponse?> GetResidentHomeSummaryAsync(string accessToken, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileResidentHomeSummaryResponse>(HttpMethod.Get,
+            "api/v1/mobile/resident/home-summary", accessToken, null, ct);
+
+    public Task<IReadOnlyList<MobileQrApartmentOption>?> GetQrApartmentsAsync(string accessToken, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<IReadOnlyList<MobileQrApartmentOption>>(HttpMethod.Get,
+            "api/v1/mobile/qr/apartments", accessToken, null, ct);
+
+    public async Task<byte[]?> DownloadApartmentBadgeAsync(string accessToken, string? apartmentId = null, CancellationToken ct = default)
+    {
+        var path = "api/v1/mobile/qr/apartment-badge" +
+            (string.IsNullOrWhiteSpace(apartmentId) ? "" : "?apartmentId=" + Uri.EscapeDataString(apartmentId));
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, path, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadAsByteArrayAsync(ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadAsByteArrayAsync(ct);
+    }
+
+    public Task<MobileQrAccessLinkResponse?> CreateQrAccessLinkAsync(
+        string accessToken, MobileQrAccessLinkRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileQrAccessLinkResponse>(HttpMethod.Post,
+            "api/v1/mobile/qr/access-link", accessToken, request, ct);
+
+    public Task<MobileFinancePageResponse?> GetFinanceExpensesAsync(string accessToken, string? month = null, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileFinancePageResponse>(HttpMethod.Get,
+            "api/v1/mobile/finance/expenses" + (string.IsNullOrWhiteSpace(month) ? "" : "?month=" + Uri.EscapeDataString(month)), accessToken, null, ct);
+
+    public Task<MobileFinanceRecordMutationResponse?> CreateFinanceExpenseAsync(string accessToken, MobileFinanceRecordCreateRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileFinanceRecordMutationResponse>(HttpMethod.Post, "api/v1/mobile/finance/expenses", accessToken, request, ct);
+
+    public Task<MobileFinanceRecordMutationResponse?> ReverseFinanceExpenseAsync(string accessToken, string id, MobileFinanceRecordReverseRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileFinanceRecordMutationResponse>(HttpMethod.Post, $"api/v1/mobile/finance/expenses/{Uri.EscapeDataString(id)}/reverse", accessToken, request, ct);
+
+    public Task<MobileFinancePageResponse?> GetFinanceRevenuesAsync(string accessToken, string? month = null, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileFinancePageResponse>(HttpMethod.Get,
+            "api/v1/mobile/finance/revenues" + (string.IsNullOrWhiteSpace(month) ? "" : "?month=" + Uri.EscapeDataString(month)), accessToken, null, ct);
+
+    public Task<MobileFinanceRecordMutationResponse?> CreateFinanceRevenueAsync(string accessToken, MobileFinanceRecordCreateRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileFinanceRecordMutationResponse>(HttpMethod.Post, "api/v1/mobile/finance/revenues", accessToken, request, ct);
+
+    public Task<MobileFinanceRecordMutationResponse?> ReverseFinanceRevenueAsync(string accessToken, string id, MobileFinanceRecordReverseRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileFinanceRecordMutationResponse>(HttpMethod.Post, $"api/v1/mobile/finance/revenues/{Uri.EscapeDataString(id)}/reverse", accessToken, request, ct);
+
+    private async Task<T?> SendAuthorizedJsonAsync<T>(HttpMethod method, string path, string accessToken, object? body, CancellationToken ct)
+    {
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var request = new HttpRequestMessage(method, path);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            if (body is not null) request.Content = JsonContent.Create(body);
+            var cultureName = CultureInfo.CurrentUICulture.Name;
+            if (!string.IsNullOrWhiteSpace(cultureName)) request.Headers.AcceptLanguage.Add(new StringWithQualityHeaderValue(cultureName));
+            return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        }
+
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return default;
+            using var retry = await SendAsync(refreshed);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<T>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<T>(cancellationToken: ct);
+    }
     private async Task<string?> RefreshStoredSessionAsync(CancellationToken ct)
     {
         var refresh = await MobileSessionStorage.GetRefreshTokenAsync();

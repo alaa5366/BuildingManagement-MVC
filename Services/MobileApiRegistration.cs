@@ -18,6 +18,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.Extensions.Caching.Memory;
 using QuestPDF.Drawing;
 using QuestPDF.Infrastructure;
 
@@ -51,12 +52,19 @@ services.AddScoped<TargetMaintenanceService>();
 services.AddScoped<TargetWalletReadService>();
 services.AddScoped<TargetDepositWorkflowService>();
 services.AddScoped<TargetAccountIdentityResolver>();
+services.AddScoped<TargetQrService>();
+services.AddSingleton<QrAuthService>();
+services.AddSingleton<QrGeneratorService>();
+services.AddSingleton<QrTokenStoreService>();
 services.AddScoped<InvoiceService>();
 services.AddSingleton<InvoicePdfService>();
 services.AddSingleton<QrSecurityService>();
 services.AddSingleton<CloudinaryService>();
 services.AddScoped<WalletReceiptAccessService>();
 services.AddScoped<TargetPollsService>();
+services.AddScoped<TargetFinanceReadService>();
+services.AddScoped<TargetExpenseRevenueWorkflowService>();
+services.AddMemoryCache();
 
 QuestPDF.Settings.License = LicenseType.Community;
 QuestPDF.Settings.UseEnvironmentFonts = false;
@@ -70,8 +78,8 @@ if (Directory.Exists(fontDirectory))
     }
 }
 
-services.AddSingleton(new MobileMfaChallengeStore(sessionsDb!));
-services.AddSingleton(new MobileSessionStore(sessionsDb!));
+services.AddSingleton<MobileMfaChallengeStore>();
+services.AddSingleton<MobileSessionStore>();
 services.AddSingleton(new MobileTokenIssuer(key, issuer, audience, accessMinutes));
 services.AddAuthentication().AddJwtBearer("MobileBearer", options =>
 {
@@ -85,24 +93,6 @@ services.AddAuthentication().AddJwtBearer("MobileBearer", options =>
     };
 });
 services.AddAuthorization(options => options.AddPolicy("MobileBearer", policy => policy.AddAuthenticationSchemes("MobileBearer").RequireAuthenticatedUser()));
-services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy("mobile-login", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions
-        {
-            AutoReplenishment = true, PermitLimit = 8, Window = TimeSpan.FromMinutes(1),
-            QueueLimit = 0, QueueProcessingOrder = QueueProcessingOrder.OldestFirst
-        }));
-    options.AddPolicy("mobile-refresh", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions
-        {
-            AutoReplenishment = true, PermitLimit = 20, Window = TimeSpan.FromMinutes(1),
-            QueueLimit = 0, QueueProcessingOrder = QueueProcessingOrder.OldestFirst
-        }));
-});
 services.AddProblemDetails();
     }
 
@@ -325,6 +315,442 @@ endpoints.MapGet("/api/v1/mobile/me", async (ClaimsPrincipal user, MobileRequest
         user.FindAll("perm").Select(x => x.Value).ToArray()));
 }).RequireAuthorization("MobileBearer");
 
+endpoints.MapGet("/api/v1/mobile/resident/home-summary", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, TenantFeatureEntitlementService featureEntitlements,
+    TargetWalletReadService wallet, TargetPollsService polls, TargetMaintenanceService maintenance,
+    TargetNotificationsService notifications, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "resident", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    var apartmentId = user.FindFirstValue("apartment_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || string.IsNullOrWhiteSpace(apartmentId))
+        return Results.BadRequest(new { error = "resident_context_required" });
+
+    var building = await wallet.GetBuildingShellAsync(buildingId, apartmentId, ct);
+    var apartment = building?.Apartments.SingleOrDefault(item => item.Id == apartmentId);
+    if (building is null || apartment is null) return Results.NotFound();
+
+    var enabledFeatures = await featureEntitlements.GetEnabledFeaturesForPrincipalAsync(user, ct);
+    bool HasFeature(string feature) => enabledFeatures is null || enabledFeatures.Contains(feature);
+    var hasWallet = HasFeature("wallet");
+    var hasPolls = HasFeature("polls");
+    var hasNotifications = HasFeature("notifications");
+    var hasMaintenance = HasFeature("maintenance");
+    var currentMonth = hasWallet
+        ? await wallet.GetCurrentPeriodKeyAsync(building.Id, cancellationToken: ct)
+        : DateTime.UtcNow.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+    var allWallet = hasWallet
+        ? await wallet.GetApartmentAsync(building.Id, apartment.Id, null, currentMonth, cancellationToken: ct)
+        : new TargetWalletSnapshot(0m, Array.Empty<WalletTransactionVm>(), Array.Empty<Deposit>());
+    var monthWallet = hasWallet
+        ? await wallet.GetApartmentAsync(building.Id, apartment.Id, currentMonth, currentMonth, cancellationToken: ct)
+        : new TargetWalletSnapshot(0m, Array.Empty<WalletTransactionVm>(), Array.Empty<Deposit>());
+    var allTransactions = allWallet.Transactions.ToList();
+    var monthTransactions = monthWallet.Transactions.ToList();
+    var paidThisMonth = monthTransactions.Where(item => item.Type == "deposit" && item.Status == "confirmed").Sum(item => item.Amount);
+    var totalPaid = allTransactions.Where(item => item.Type == "deposit" && item.Status == "confirmed").Sum(item => item.Amount);
+    var totalExpenses = -allTransactions.Where(item => item.Type == "expense").Sum(item => item.Amount);
+    var totalRevenue = allTransactions.Where(item => item.Type == "revenue").Sum(item => item.Amount);
+    var expectedMonthly = apartment.MonthlyFee;
+    var progress = expectedMonthly > 0 ? Math.Min(100, (int)Math.Round(paidThisMonth / expectedMonthly * 100m)) : 0;
+    var lastDeposit = monthTransactions.Where(item => item.Type == "deposit" && item.Status == "confirmed")
+        .OrderByDescending(item => item.CreatedAt).FirstOrDefault();
+    var recent = allTransactions.Where(item => item.Type != "carry_over")
+        .OrderByDescending(item => item.CreatedAt).Take(5)
+        .Select(item => new MobileResidentActivityDto(item.Type, item.Status, item.Amount, item.Note, item.CreatedAt)).ToArray();
+    var monthsCount = hasWallet ? await wallet.GetFinancialPeriodCountAsync(building.Id, ct) : 0;
+    var unreadCount = hasNotifications
+        ? await notifications.GetUnreadCountForResidentAsync(building.Id, apartment.Id, ct) : 0;
+    var activePolls = hasPolls
+        ? await polls.GetPageAsync(building.Id, 1, 3, activeOnly: true, ct) : null;
+    var maintenanceItems = hasMaintenance
+        ? await maintenance.GetResidentLogAsync(building.Id, ct) : [];
+    var openMaintenance = maintenanceItems.Count(item =>
+        item.Status.Equals("open", StringComparison.OrdinalIgnoreCase) ||
+        item.Status.Equals("inprogress", StringComparison.OrdinalIgnoreCase));
+
+    return Results.Ok(new MobileResidentHomeSummaryResponse(
+        building.Name, apartment.Number.ToString(CultureInfo.InvariantCulture), currentMonth,
+        allWallet.Balance, paidThisMonth, expectedMonthly, progress, totalPaid, totalExpenses,
+        totalRevenue, monthsCount, unreadCount, activePolls?.Items.Count ?? 0, openMaintenance,
+        lastDeposit?.Amount ?? 0m, lastDeposit?.CreatedAt ?? "", recent));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapGet("/api/v1/mobile/qr/apartments", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, TargetQrService targetQr,
+    CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessAsync(user, AdminPermissions.ManageResidents, ct) ||
+        !await access.HasFeatureAsync(user, "qr_access", ct))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    var page = await targetQr.GetBuildingPageAsync(buildingId, ct);
+    if (page is null) return Results.NotFound();
+    return Results.Ok(page.Apartments.Select(item => new MobileQrApartmentOption(
+        item.ApartmentId, item.ApartmentNumber, item.FloorLabel, item.Owner)).ToArray());
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapGet("/api/v1/mobile/qr/apartment-badge", async (
+    ClaimsPrincipal user, string? apartmentId, MobileRequestAuthorizer access,
+    TargetQrService targetQr, QrGeneratorService generator, HttpContext http,
+    CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!await access.HasFeatureAsync(user, "qr_access", ct)) return Results.Forbid();
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var buildingId = user.FindFirstValue("building_id");
+    var targetApartmentId = role == "resident" ? user.FindFirstValue("apartment_id") : apartmentId;
+    if (role != "resident" &&
+        (role != "admin" || user.HasClaim("impersonated", "true") ||
+         !await access.CanAccessAsync(user, AdminPermissions.ManageResidents, ct)))
+        return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(buildingId) || string.IsNullOrWhiteSpace(targetApartmentId))
+        return Results.BadRequest(new { error = "apartment_context_required" });
+    var apartment = await targetQr.GetApartmentAsync(buildingId, targetApartmentId, requireActive: true, ct);
+    if (apartment is null) return Results.NotFound();
+    var baseUrl = $"{http.Request.Scheme}://{http.Request.Host}";
+    var loginUrl = generator.GetApartmentLoginUrl(baseUrl, apartment.BuildingId,
+        apartment.FloorOrder, apartment.ApartmentNumber);
+    var png = generator.GeneratePng(loginUrl, 10);
+    http.Response.Headers.CacheControl = "no-store, no-cache, max-age=0";
+    http.Response.Headers.Pragma = "no-cache";
+    http.Response.Headers["Referrer-Policy"] = "no-referrer";
+    return Results.File(png, "image/png", $"Apartment-{apartment.ApartmentNumber}-QR.png");
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/qr/access-link", async (
+    MobileQrAccessLinkRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetQrService targetQr, QrAuthService qrAuth, QrTokenStoreService tokenStore,
+    HttpContext http, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessAsync(user, AdminPermissions.ManageResidents, ct) ||
+        !await access.HasFeatureAsync(user, "qr_access", ct))
+        return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.ApartmentId) || request.ApartmentId.Length > 64 ||
+        request.Minutes is < 1 or > 60)
+        return Results.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["request"] = ["اختر شقة صالحة ومدة من دقيقة إلى 60 دقيقة."]
+        });
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    var apartment = await targetQr.GetApartmentAsync(buildingId, request.ApartmentId, requireActive: true, ct);
+    if (apartment is null) return Results.NotFound();
+    var (token, payload, expiresAt) = qrAuth.GenerateAccessToken(
+        buildingId, apartment.ApartmentId, request.Minutes, request.OneTime,
+        user.Identity?.Name ?? user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "admin");
+    if (!await tokenStore.SaveTokenAsync(payload))
+        return Results.Json(new { error = "qr_token_persistence_failed" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    var baseUrl = $"{http.Request.Scheme}://{http.Request.Host}";
+    http.Response.Headers.CacheControl = "no-store, no-cache, max-age=0";
+    http.Response.Headers.Pragma = "no-cache";
+    http.Response.Headers["Referrer-Policy"] = "no-referrer";
+    return Results.Ok(new MobileQrAccessLinkResponse(apartment.ApartmentId,
+        apartment.ApartmentNumber, apartment.BuildingName,
+        $"{baseUrl}/QrAccess/Enter?token={Uri.EscapeDataString(token)}",
+        DateTime.SpecifyKind(expiresAt, DateTimeKind.Utc), request.OneTime));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapGet("/api/v1/mobile/settings/own", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, SettingsService settings,
+    TwoFactorService twoFactor, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    var accountId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var profile = await settings.GetOwnAsync(accountId, role,
+        user.FindFirstValue("building_id"), user.FindFirstValue("apartment_id"));
+    var canManageMfa = !user.HasClaim("impersonated", "true") &&
+        (role is "admin" or "building-admin" or "superadmin") &&
+        await twoFactor.CanManageMfaSettingsAsync(accountId, ct);
+    var canDisableMfa = !user.HasClaim("impersonated", "true") &&
+        (role is "admin" or "building-admin") &&
+        await twoFactor.CanDisableOptionalMfaAsync(accountId, ct);
+    return Results.Ok(new MobileOwnSettingsResponse(
+        profile.DisplayName, profile.LegalName, profile.PrimaryEmail, profile.PrimaryPhone,
+        profile.Whatsapp, profile.PhotoUrl, profile.Language, profile.PreferredPaymentMethod,
+        new MobileNotificationPreferencesDto(
+            profile.NotificationPreferences.WhatsApp,
+            profile.NotificationPreferences.Email,
+            profile.NotificationPreferences.InApp),
+        profile.TwoFactorEnabled, canManageMfa, canDisableMfa,
+        profile.LoginEmail, profile.ExternalProvider, profile.AccountStatus,
+        profile.TwoFactorEnrolledAtUtc, profile.TwoFactorLastVerifiedAtUtc,
+        profile.MustChangePin, profile.UnusedRecoveryCodes,
+        profile.ApartmentLabel, profile.ApartmentNumber, profile.UpdatedAt, profile.UpdatedBy,
+        profile.CreatedAtUtc, profile.LastLoginAtUtc));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPut("/api/v1/mobile/settings/own", async (
+    MobileOwnSettingsUpdateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    SettingsService settings, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    var accountId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var buildingId = user.FindFirstValue("building_id");
+    var apartmentId = user.FindFirstValue("apartment_id");
+    if (string.IsNullOrWhiteSpace(request.DisplayName) || request.DisplayName.Trim().Length is < 2 or > 160)
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["displayName"] = ["اسم العرض مطلوب (من 2 إلى 160 حرفاً)."] });
+    if (!string.IsNullOrWhiteSpace(request.NewPin) &&
+        (request.NewPin != request.ConfirmNewPin || string.IsNullOrWhiteSpace(request.CurrentPin) ||
+         request.NewPin.Length is < 4 or > 12 || request.NewPin.Any(ch => ch < '0' || ch > '9') ||
+         request.CurrentPin.Length is < 4 or > 12 || request.CurrentPin.Any(ch => ch < '0' || ch > '9')))
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["pin"] = ["تغيير PIN يتطلب الرقم الحالي ورقماً جديداً من 4 إلى 12 رقماً متطابقاً."] });
+
+    var currentProfile = await settings.GetOwnAsync(accountId, role, buildingId, apartmentId);
+    var requestedEmail = string.IsNullOrWhiteSpace(request.PrimaryEmail) ? null : request.PrimaryEmail.Trim();
+    var currentEmail = string.IsNullOrWhiteSpace(currentProfile.PrimaryEmail) ? null : currentProfile.PrimaryEmail.Trim();
+    var requestedPhone = string.IsNullOrWhiteSpace(request.PrimaryPhone) ? null : request.PrimaryPhone.Trim();
+    var currentPhone = string.IsNullOrWhiteSpace(currentProfile.PrimaryPhone) ? null : currentProfile.PrimaryPhone.Trim();
+    var requestedWhatsapp = string.IsNullOrWhiteSpace(request.Whatsapp) ? null : request.Whatsapp.Trim();
+    var currentWhatsapp = string.IsNullOrWhiteSpace(currentProfile.Whatsapp) ? null : currentProfile.Whatsapp.Trim();
+    var contactChanged =
+        !string.Equals(requestedEmail, currentEmail, StringComparison.OrdinalIgnoreCase) ||
+        !string.Equals(requestedPhone, currentPhone, StringComparison.Ordinal) ||
+        !string.Equals(requestedWhatsapp, currentWhatsapp, StringComparison.Ordinal);
+    if ((role is "resident" or "admin") && contactChanged && string.IsNullOrWhiteSpace(request.CurrentPin))
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["currentPin"] = ["أدخل PIN الحالي لتغيير بيانات الاتصال."] });
+
+    var model = new OwnSettings
+    {
+        DisplayName = request.DisplayName.Trim(), LegalName = request.LegalName,
+        PrimaryEmail = request.PrimaryEmail, PrimaryPhone = request.PrimaryPhone,
+        Whatsapp = request.Whatsapp, PhotoUrl = request.PhotoUrl,
+        ApartmentLabel = request.ApartmentLabel,
+        Language = request.Language, PreferredPaymentMethod = request.PreferredPaymentMethod,
+        NotificationPreferences = new NotificationPreferences
+        {
+            WhatsApp = request.NotificationPreferences.WhatsApp,
+            Email = request.NotificationPreferences.Email,
+            InApp = request.NotificationPreferences.InApp
+        }
+    };
+    try
+    {
+        await settings.SaveOwnAsync(accountId, model, accountId, role, buildingId, apartmentId);
+        await settings.UpdateOwnIdentityProfileAsync(accountId, role, buildingId, apartmentId,
+            model, string.IsNullOrWhiteSpace(request.NewPin) ? null : request.NewPin, request.CurrentPin);
+        return Results.NoContent();
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+}).RequireAuthorization("MobileBearer");
+
+
+endpoints.MapGet("/api/v1/mobile/settings/building", async (
+    string? buildingId, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    SettingsService settings, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var scopedBuildingId = user.FindFirstValue("building_id");
+    if (role.Equals("superadmin", StringComparison.OrdinalIgnoreCase))
+    {
+        if (!await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsBuilding, ct))
+            return Results.Forbid();
+        if (string.IsNullOrWhiteSpace(buildingId)) return Results.BadRequest(new { error = "building_id_required" });
+    }
+    else
+    {
+        if (!role.Equals("admin", StringComparison.OrdinalIgnoreCase) ||
+            !await access.CanAccessAsync(user, AdminPermissions.ManageSettingsBuilding, ct))
+            return Results.Forbid();
+        if (string.IsNullOrWhiteSpace(scopedBuildingId) ||
+            (!string.IsNullOrWhiteSpace(buildingId) && !string.Equals(buildingId, scopedBuildingId, StringComparison.OrdinalIgnoreCase)))
+            return Results.Forbid();
+        buildingId = scopedBuildingId;
+    }
+    var model = await settings.GetBuildingAsync(buildingId!);
+    return Results.Ok(new MobileBuildingSettingsResponse(model.DisplayName, model.Address,
+        model.WhatsappNumber, model.InvoiceDayOfMonth, model.ExpenseDistribution,
+        model.VotingQuorumPercent, model.Currency, model.UpdatedAt, model.UpdatedBy));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPut("/api/v1/mobile/settings/building", async (
+    MobileBuildingSettingsUpdateRequest request, string? buildingId, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, SettingsService settings, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var scopedBuildingId = user.FindFirstValue("building_id");
+    if (role.Equals("superadmin", StringComparison.OrdinalIgnoreCase))
+    {
+        if (!await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsBuilding, ct))
+            return Results.Forbid();
+        if (string.IsNullOrWhiteSpace(buildingId)) return Results.BadRequest(new { error = "building_id_required" });
+    }
+    else
+    {
+        if (!role.Equals("admin", StringComparison.OrdinalIgnoreCase) ||
+            !await access.CanAccessAsync(user, AdminPermissions.ManageSettingsBuilding, ct))
+            return Results.Forbid();
+        if (string.IsNullOrWhiteSpace(scopedBuildingId) ||
+            (!string.IsNullOrWhiteSpace(buildingId) && !string.Equals(buildingId, scopedBuildingId, StringComparison.OrdinalIgnoreCase)))
+            return Results.Forbid();
+        buildingId = scopedBuildingId;
+    }
+    if (request.InvoiceDayOfMonth is < 1 or > 28 ||
+        request.VotingQuorumPercent is < 1 or > 100 ||
+        request.ExpenseDistribution is not ("equal" or "by_area" or "by_residents" or "by_opened") ||
+        request.Currency is not ("EGP" or "SAR" or "AED" or "USD"))
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["settings"] = ["إعدادات المبنى غير صالحة."] });
+    await settings.SaveBuildingAsync(buildingId!, new BuildingSettings
+    {
+        DisplayName = request.DisplayName, Address = request.Address, WhatsappNumber = request.WhatsappNumber,
+        InvoiceDayOfMonth = request.InvoiceDayOfMonth, ExpenseDistribution = request.ExpenseDistribution,
+        VotingQuorumPercent = request.VotingQuorumPercent, Currency = request.Currency
+    }, user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "", role);
+    return Results.NoContent();
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapGet("/api/v1/mobile/settings/global", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, SettingsService settings, CancellationToken ct) =>
+{
+    if (!await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsGlobal, ct))
+        return Results.Forbid();
+    var model = await settings.GetGlobalAsync();
+    return Results.Ok(new MobileGlobalSettingsResponse(
+        model.AppName, model.DefaultLanguage, model.FeatureFlags.EnablePolls,
+        model.FeatureFlags.EnableMaintenance, model.FeatureFlags.EnableOcr,
+        model.FeatureFlags.EnableQrAccess, model.FeatureFlags.EnableWhatsApp,
+        model.Security.SessionTimeoutDays, model.Security.MaxPinAttempts,
+        !string.IsNullOrWhiteSpace(model.WhatsappApiToken) && !string.IsNullOrWhiteSpace(model.WhatsappPhoneId),
+        !string.IsNullOrWhiteSpace(model.CloudinaryCloudName) && !string.IsNullOrWhiteSpace(model.CloudinaryApiKey),
+        model.UpdatedAt, model.UpdatedBy));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPut("/api/v1/mobile/settings/global", async (
+    MobileGlobalSettingsUpdateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    SettingsService settings, CancellationToken ct) =>
+{
+    if (!await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsGlobal, ct))
+        return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.AppName) || request.AppName.Trim().Length > 120 ||
+        request.SessionTimeoutDays is < 1 or > 365 || request.MaxPinAttempts is < 1 or > 100 ||
+        request.DefaultLanguage is not ("ar" or "en" or "fr" or "de"))
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["settings"] = ["إعدادات المنصة غير صالحة."] });
+    await settings.SaveGlobalMobileAsync(new GlobalSettings
+    {
+        AppName = request.AppName.Trim(), DefaultLanguage = request.DefaultLanguage,
+        FeatureFlags = new FeatureFlags
+        {
+            EnablePolls = request.EnablePolls, EnableMaintenance = request.EnableMaintenance,
+            EnableOcr = request.EnableOcr, EnableQrAccess = request.EnableQrAccess,
+            EnableWhatsApp = request.EnableWhatsApp
+        },
+        Security = new SecuritySettings
+        {
+            SessionTimeoutDays = request.SessionTimeoutDays, MaxPinAttempts = request.MaxPinAttempts
+        }
+    }, user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+        request.WhatsappApiToken, request.WhatsappPhoneId,
+        request.CloudinaryCloudName, request.CloudinaryApiKey);
+    return Results.NoContent();
+}).RequireAuthorization("MobileBearer");
+
+
+endpoints.MapGet("/api/v1/mobile/settings/buildings", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, BuildingsService buildings, CancellationToken ct) =>
+{
+    if (!await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsBuilding, ct))
+        return Results.Forbid();
+    var items = await buildings.GetSummariesAsync();
+    return Results.Ok(items.Select(item =>
+        new MobileBuildingOptionDto(item.Id, item.Name, item.BuildingNumber ?? "")));
+}).RequireAuthorization("MobileBearer");
+
+
+endpoints.MapPost("/api/v1/mobile/settings/mfa/setup", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, TwoFactorService twoFactor,
+    IMemoryCache cache, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var accountId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    if (user.HasClaim("impersonated", "true") ||
+        role is not ("admin" or "building-admin") ||
+        !await twoFactor.CanManageMfaSettingsAsync(accountId, ct))
+        return Results.Forbid();
+    if (await twoFactor.IsEnabledAsync(accountId, ct))
+        return Results.Conflict(new { error = "mfa_already_enabled" });
+    var secret = TwoFactorService.CreateSecret();
+    var setupToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(36));
+    var key = "mobile-mfa-setup:" + accountId + ":" + setupToken;
+    cache.Set(key, secret, TimeSpan.FromMinutes(10));
+    var accountName = user.FindFirstValue(ClaimTypes.Email) ?? user.Identity?.Name ?? "administrator";
+    var uri = TwoFactorService.CreateProvisioningUri(secret, accountName);
+    return Results.Ok(new MobileMfaSetupResponse(setupToken, secret, uri, DateTimeOffset.UtcNow.AddMinutes(10)));
+}).RequireAuthorization("MobileBearer").RequireRateLimiting("mobile-login");
+
+endpoints.MapPost("/api/v1/mobile/settings/mfa/enable", async (
+    MobileMfaEnableRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TwoFactorService twoFactor, IMemoryCache cache, MobileSessionStore sessions, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var accountId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    if (user.HasClaim("impersonated", "true") ||
+        role is not ("admin" or "building-admin") ||
+        !await twoFactor.CanManageMfaSettingsAsync(accountId, ct))
+        return Results.Forbid();
+    var key = "mobile-mfa-setup:" + accountId + ":" + request.SetupToken;
+    if (string.IsNullOrWhiteSpace(request.SetupToken) || request.SetupToken.Length > 256 ||
+        string.IsNullOrWhiteSpace(request.Code) || !cache.TryGetValue<string>(key, out var secret) ||
+        string.IsNullOrWhiteSpace(secret))
+        return Results.BadRequest(new { error = "mfa_setup_expired" });
+    var codes = await twoFactor.EnableAsync(accountId, secret, request.Code.Trim(), ct);
+    cache.Remove(key);
+    if (codes is null) return Results.BadRequest(new { error = "mfa_code_invalid" });
+    await sessions.RevokeAccountAsync(accountId, ct);
+    return Results.Ok(new MobileMfaRecoveryCodesResponse(codes));
+}).RequireAuthorization("MobileBearer").RequireRateLimiting("mobile-login");
+
+endpoints.MapPost("/api/v1/mobile/settings/mfa/disable", async (
+    MobileMfaDisableRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TwoFactorService twoFactor, MobileSessionStore sessions, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var accountId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    if (user.HasClaim("impersonated", "true") ||
+        role is not ("admin" or "building-admin") ||
+        !await twoFactor.CanDisableOptionalMfaAsync(accountId, ct))
+        return Results.Forbid();
+    if (!await twoFactor.DisableAsync(accountId, request.Code?.Trim() ?? "", ct))
+        return Results.BadRequest(new { error = "mfa_code_invalid_or_not_optional" });
+    await sessions.RevokeAccountAsync(accountId, ct);
+    return Results.NoContent();
+}).RequireAuthorization("MobileBearer").RequireRateLimiting("mobile-login");
+
+
+endpoints.MapPost("/api/v1/mobile/settings/mfa/verify", async (
+    MobileMfaSettingsVerifyRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TwoFactorService twoFactor, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    var accountId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    if (user.HasClaim("impersonated", "true") ||
+        !string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        !await twoFactor.IsEnabledAsync(accountId, ct))
+        return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.Code) ||
+        !await twoFactor.VerifyAndConsumeAsync(accountId, request.Code.Trim(), ct))
+        return Results.BadRequest(new { error = "mfa_code_invalid" });
+    return Results.NoContent();
+}).RequireAuthorization("MobileBearer").RequireRateLimiting("mobile-login");
+
 endpoints.MapGet("/api/v1/mobile/superadmin/overview", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access, IDbContextFactory<AppDbContext> factory,
     CancellationToken ct) =>
@@ -413,6 +839,66 @@ endpoints.MapPost("/api/v1/mobile/notifications/{id}/read", async (
     if (recipientType == "resident" && string.IsNullOrWhiteSpace(apartmentId)) return Results.Forbid();
     var marked = await notifications.MarkReadAsync(buildingId, id, recipientType, apartmentId, ct);
     return marked ? Results.NoContent() : Results.NotFound();
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/notifications/read-all", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetNotificationsService notifications, CancellationToken ct) =>
+{
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    var recipientType = string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase) ? "resident" :
+        string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase) ? "admin" : "";
+    var permission = recipientType == "resident" ? "notification.self.read" :
+        recipientType == "admin" ? "notification.dispatch" : "";
+    if (string.IsNullOrEmpty(permission) || !await access.CanAccessAsync(user, permission, ct))
+        return Results.Forbid();
+    var apartmentId = recipientType == "resident" ? user.FindFirstValue("apartment_id") : null;
+    if (recipientType == "resident" && string.IsNullOrWhiteSpace(apartmentId)) return Results.Forbid();
+    var markedCount = await notifications.MarkAllReadAsync(buildingId, recipientType, apartmentId, ct);
+    return Results.Ok(new { markedCount });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapGet("/api/v1/mobile/announcements", async (
+    ClaimsPrincipal user, int page, int pageSize, MobileRequestAuthorizer access,
+    TargetNotificationsService notifications, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    List<Notification> all;
+    if (role == "resident")
+    {
+        var apartmentId = user.FindFirstValue("apartment_id");
+        if (string.IsNullOrWhiteSpace(apartmentId) || !await access.HasFeatureAsync(user, "notifications", ct))
+            return Results.Forbid();
+        all = await notifications.GetForResidentAsync(buildingId, apartmentId, 500, ct);
+    }
+    else if (role == "admin")
+    {
+        if (!await access.CanAccessAsync(user, "notification.dispatch", ct) ||
+            !await access.HasFeatureAsync(user, "notifications", ct)) return Results.Forbid();
+        all = await notifications.GetForAdminAsync(buildingId, 500, ct);
+    }
+    else return Results.Forbid();
+
+    var items = all.Where(item => string.Equals(item.Type, "announcement", StringComparison.OrdinalIgnoreCase))
+        .OrderByDescending(item => item.Ts, StringComparer.Ordinal).ToList();
+    var safePageSize = Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, 50);
+    var safePage = Math.Max(1, page);
+    var totalPages = Math.Max(1, (int)Math.Ceiling(items.Count / (double)safePageSize));
+    safePage = Math.Min(safePage, totalPages);
+    var pageItems = items.Skip((safePage - 1) * safePageSize).Take(safePageSize)
+        .Select(item => new MobileNotificationDto(item.Id,
+            DateTimeOffset.TryParse(item.Ts, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var created)
+                ? created : DateTimeOffset.MinValue,
+            item.Type, item.Title, item.Body, item.Read,
+            DateTimeOffset.TryParse(item.ReadAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var readAt)
+                ? readAt : null)).ToArray();
+    return Results.Ok(new MobileNotificationsPageResponse(pageItems, safePage, safePageSize,
+        items.Count, totalPages, items.Count(item => !item.Read)));
 }).RequireAuthorization("MobileBearer");
 
 endpoints.MapPost("/api/v1/mobile/announcements", async (
@@ -959,6 +1445,121 @@ endpoints.MapPost("/api/v1/mobile/deposits/{id:guid}/confirm", async (
         return Results.Conflict(new { error = ex.Message });
     }
 }).RequireAuthorization("MobileBearer");
+endpoints.MapGet("/api/v1/mobile/finance/expenses", async (
+    string? month, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetWalletReadService wallet, TargetFinanceReadService finance, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "expenses", ct) ||
+        !await access.CanAccessAsync(user, "expense.read", ct)) return Results.Forbid();
+    var monthKey = string.IsNullOrWhiteSpace(month) ? await wallet.GetCurrentPeriodKeyAsync(buildingId, cancellationToken: ct) : month.Trim();
+    if (monthKey.Length != 7 || !DateOnly.TryParseExact(monthKey + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)) return Results.BadRequest(new { error = "invalid_month" });
+    var snapshot = await finance.GetMonthAsync(buildingId, monthKey, "expense", ct);
+    return Results.Ok(new { month = monthKey, items = snapshot.Expenses, categories = snapshot.Categories, total = snapshot.Total });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/finance/expenses", async (
+    MobileFinanceRecordCreateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetExpenseRevenueWorkflowService workflow, TargetAccountIdentityResolver identities,
+    TargetWalletReadService wallet, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "expenses", ct) ||
+        !await access.CanAccessAsync(user, "expense.post", ct)) return Results.Forbid();
+    if (!Guid.TryParse(request.CommandId, out var commandId) || commandId == Guid.Empty) return Results.BadRequest(new { error = "invalid_command_id" });
+    var actorId = await identities.ResolveAsync(user, ct);
+    if (actorId is null) return Results.Forbid();
+    var monthKey = string.IsNullOrWhiteSpace(request.Month) ? await wallet.GetCurrentPeriodKeyAsync(buildingId, cancellationToken: ct) : request.Month.Trim();
+    try
+    {
+        var id = await workflow.AddExpenseAsync(buildingId, monthKey, request.CategoryId, request.Note,
+            request.Amount, request.Date, commandId, actorId.Value, ct);
+        return Results.Ok(new MobileFinanceRecordMutationResponse(id.ToString("D"), "expense", "posted", monthKey));
+    }
+    catch (ArgumentException ex) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["finance"] = [ex.Message] }); }
+    catch (InvalidOperationException ex) { return Results.Conflict(new { error = ex.Message }); }
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/finance/expenses/{id}/reverse", async (
+    string id, MobileFinanceRecordReverseRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetExpenseRevenueWorkflowService workflow, TargetAccountIdentityResolver identities, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "expenses", ct) ||
+        !await access.CanAccessAsync(user, "expense.reverse", ct)) return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(id) || id.Length > 80 || string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Trim().Length > 500 ||
+        !Guid.TryParse(request.CommandId, out var commandId) || commandId == Guid.Empty) return Results.BadRequest(new { error = "invalid_reversal_request" });
+    var actorId = await identities.ResolveAsync(user, ct);
+    if (actorId is null) return Results.Forbid();
+    try
+    {
+        var reversalId = await workflow.ReverseAsync(false, buildingId, id, request.Reason.Trim(), commandId, actorId.Value, ct);
+        return Results.Ok(new MobileFinanceRecordMutationResponse(reversalId.ToString("D"), "expense", "reversed", ""));
+    }
+    catch (ArgumentException ex) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["finance"] = [ex.Message] }); }
+    catch (InvalidOperationException ex) { return Results.Conflict(new { error = ex.Message }); }
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapGet("/api/v1/mobile/finance/revenues", async (
+    string? month, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetWalletReadService wallet, TargetFinanceReadService finance, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "revenues", ct) ||
+        !await access.CanAccessAsync(user, "revenue.read", ct)) return Results.Forbid();
+    var monthKey = string.IsNullOrWhiteSpace(month) ? await wallet.GetCurrentPeriodKeyAsync(buildingId, cancellationToken: ct) : month.Trim();
+    if (monthKey.Length != 7 || !DateOnly.TryParseExact(monthKey + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)) return Results.BadRequest(new { error = "invalid_month" });
+    var snapshot = await finance.GetMonthAsync(buildingId, monthKey, "revenue", ct);
+    return Results.Ok(new { month = monthKey, items = snapshot.Revenues, categories = snapshot.Categories, total = snapshot.Total });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/finance/revenues", async (
+    MobileFinanceRecordCreateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetExpenseRevenueWorkflowService workflow, TargetAccountIdentityResolver identities,
+    TargetWalletReadService wallet, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "revenues", ct) ||
+        !await access.CanAccessAsync(user, "revenue.post", ct)) return Results.Forbid();
+    if (!Guid.TryParse(request.CommandId, out var commandId) || commandId == Guid.Empty) return Results.BadRequest(new { error = "invalid_command_id" });
+    var actorId = await identities.ResolveAsync(user, ct);
+    if (actorId is null) return Results.Forbid();
+    var monthKey = string.IsNullOrWhiteSpace(request.Month) ? await wallet.GetCurrentPeriodKeyAsync(buildingId, cancellationToken: ct) : request.Month.Trim();
+    try
+    {
+        var id = await workflow.AddRevenueAsync(buildingId, monthKey, request.CategoryId, request.Note,
+            request.Amount, request.Date, commandId, actorId.Value, ct);
+        return Results.Ok(new MobileFinanceRecordMutationResponse(id.ToString("D"), "revenue", "posted", monthKey));
+    }
+    catch (ArgumentException ex) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["finance"] = [ex.Message] }); }
+    catch (InvalidOperationException ex) { return Results.Conflict(new { error = ex.Message }); }
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/finance/revenues/{id}/reverse", async (
+    string id, MobileFinanceRecordReverseRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetExpenseRevenueWorkflowService workflow, TargetAccountIdentityResolver identities, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "revenues", ct) ||
+        !await access.CanAccessAsync(user, "revenue.reverse", ct)) return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(id) || id.Length > 80 || string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Trim().Length > 500 ||
+        !Guid.TryParse(request.CommandId, out var commandId) || commandId == Guid.Empty) return Results.BadRequest(new { error = "invalid_reversal_request" });
+    var actorId = await identities.ResolveAsync(user, ct);
+    if (actorId is null) return Results.Forbid();
+    try
+    {
+        var reversalId = await workflow.ReverseAsync(true, buildingId, id, request.Reason.Trim(), commandId, actorId.Value, ct);
+        return Results.Ok(new MobileFinanceRecordMutationResponse(reversalId.ToString("D"), "revenue", "reversed", ""));
+    }
+    catch (ArgumentException ex) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["finance"] = [ex.Message] }); }
+    catch (InvalidOperationException ex) { return Results.Conflict(new { error = ex.Message }); }
+}).RequireAuthorization("MobileBearer");
     }
 
     private static MobileContextDto ToContext(AuthResult result, string? building = null, string? apartment = null) =>
@@ -1019,160 +1620,102 @@ public sealed class MobileTokenIssuer(SymmetricSecurityKey key, string issuer, s
 }
 
 /// <summary>Persists hashed mobile refresh sessions in the application database.</summary>
-public sealed class MobileSessionStore(string connectionString)
+public sealed class MobileSessionStore(IDbContextFactory<AppDbContext> dbFactory)
 {
-    private async Task<SqlConnection> OpenAsync(CancellationToken ct)
-    {
-        var c = new SqlConnection(connectionString);
-        await c.OpenAsync(ct);
-        return c;
-    }
-
     /// <summary>Checks whether the mobile session schema is installed.</summary>
     public async Task<bool> IsReadyAsync(CancellationToken ct)
     {
-        await using var c = await OpenAsync(ct);
-        await using var cmd = new SqlCommand("SELECT CASE WHEN OBJECT_ID(N'dbo.MobileRefreshSessions', N'U') IS NULL THEN 0 ELSE 1 END", c);
-        return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct)) == 1;
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var ready = await db.Database.SqlQuery<int>($"SELECT CASE WHEN OBJECT_ID(N'dbo.MobileRefreshSessions', N'U') IS NULL THEN 0 ELSE 1 END AS Value").SingleAsync(ct);
+        return ready == 1;
     }
 
     /// <summary>Creates a refresh session for an authenticated device.</summary>
     public async Task CreateAsync(AuthResult auth, MobileContextDto context, string deviceId,
         string refreshToken, DateTimeOffset expires, CancellationToken ct, DateTimeOffset? mfaVerifiedAtUtc = null)
     {
-        const string sql = """
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT dbo.MobileRefreshSessions
               (SessionId,AccountId,DeviceId,TokenHash,CreatedAtUtc,ExpiresAtUtc,BuildingId,ApartmentId,
                Role,SecurityStamp,Email,DisplayName,TenantId,PermissionsJson,MfaVerifiedAtUtc)
-            VALUES (@id,@account,@device,@hash,SYSUTCDATETIME(),@expires,@building,@apartment,
-                    @role,@stamp,@email,@name,@tenant,@permissions,@mfaVerifiedAt)
-            """;
-        await using var c = await OpenAsync(ct);
-        await using var cmd = new SqlCommand(sql, c);
-        cmd.Parameters.AddWithValue("@id", Guid.NewGuid());
-        cmd.Parameters.AddWithValue("@account", auth.Uid!);
-        cmd.Parameters.AddWithValue("@device", deviceId);
-        cmd.Parameters.AddWithValue("@hash", Hash(refreshToken));
-        cmd.Parameters.AddWithValue("@expires", expires.UtcDateTime);
-        cmd.Parameters.AddWithValue("@building", context.BuildingId ?? string.Empty);
-        cmd.Parameters.AddWithValue("@apartment", (object?)context.ApartmentId ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@role", context.Role);
-        cmd.Parameters.AddWithValue("@stamp", auth.SecurityStamp ?? "");
-        cmd.Parameters.AddWithValue("@email", auth.Email ?? "");
-        cmd.Parameters.AddWithValue("@name", auth.Name ?? "");
-        cmd.Parameters.AddWithValue("@tenant", (object?)context.TenantId ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@permissions", JsonSerializer.Serialize(context.Permissions));
-        cmd.Parameters.AddWithValue("@mfaVerifiedAt", (object?)mfaVerifiedAtUtc?.UtcDateTime ?? DBNull.Value);
-        await cmd.ExecuteNonQueryAsync(ct);
+            VALUES ({Guid.NewGuid()},{auth.Uid!},{deviceId},{Hash(refreshToken)},SYSUTCDATETIME(),{expires.UtcDateTime},
+                    {context.BuildingId ?? string.Empty},{context.ApartmentId},{context.Role},{auth.SecurityStamp ?? ""},
+                    {auth.Email ?? ""},{auth.Name ?? ""},{context.TenantId},{JsonSerializer.Serialize(context.Permissions)},
+                    {mfaVerifiedAtUtc?.UtcDateTime})
+            """, ct);
     }
 
     /// <summary>Validates and rotates a refresh token while preventing token reuse.</summary>
     public async Task<RefreshSession?> RotateAsync(string token, string device, DateTimeOffset now, CancellationToken ct)
     {
-        await using var c = await OpenAsync(ct);
-        await using var tx = (SqlTransaction)await c.BeginTransactionAsync(ct);
-        const string sql = """
-            SELECT TOP(1) SessionId,AccountId,DeviceId,BuildingId,ApartmentId,Role,SecurityStamp,Email,DisplayName,TenantId,PermissionsJson,MfaVerifiedAtUtc
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var hash = Hash(token);
+        var row = await db.Database.SqlQuery<RefreshSession>($"""
+            SELECT TOP(1) SessionId,AccountId,DeviceId,BuildingId,ApartmentId,Role,SecurityStamp,Email,
+                   DisplayName,TenantId,PermissionsJson,MfaVerifiedAtUtc
             FROM dbo.MobileRefreshSessions WITH(UPDLOCK,HOLDLOCK)
-            WHERE TokenHash=@hash AND RevokedAtUtc IS NULL AND ExpiresAtUtc>@now
-            """;
-        await using var cmd = new SqlCommand(sql, c, tx);
-        cmd.Parameters.AddWithValue("@hash", Hash(token));
-        cmd.Parameters.AddWithValue("@now", now.UtcDateTime);
-        await using var reader = await cmd.ExecuteReaderAsync(ct);
-        if (!await reader.ReadAsync(ct))
+            WHERE TokenHash={hash} AND RevokedAtUtc IS NULL AND ExpiresAtUtc>{now.UtcDateTime}
+            """).FirstOrDefaultAsync(ct);
+
+        if (row is null)
         {
-            await reader.DisposeAsync();
-            await using var replayLookup = new SqlCommand(
-                "SELECT TOP(1) AccountId FROM dbo.MobileRefreshSessions WHERE TokenHash=@hash AND RevokedAtUtc IS NOT NULL", c, tx);
-            replayLookup.Parameters.AddWithValue("@hash", Hash(token));
-            var replayAccount = await replayLookup.ExecuteScalarAsync(ct) as string;
+            var replayAccount = await db.Database.SqlQuery<string>($"""
+                SELECT TOP(1) AccountId AS Value FROM dbo.MobileRefreshSessions
+                WHERE TokenHash={hash} AND RevokedAtUtc IS NOT NULL
+                """).FirstOrDefaultAsync(ct);
             if (!string.IsNullOrWhiteSpace(replayAccount))
             {
-                await using var revokeFamily = new SqlCommand(
-                    "UPDATE dbo.MobileRefreshSessions SET RevokedAtUtc=SYSUTCDATETIME() WHERE AccountId=@account AND RevokedAtUtc IS NULL", c, tx);
-                revokeFamily.Parameters.AddWithValue("@account", replayAccount);
-                await revokeFamily.ExecuteNonQueryAsync(ct);
+                await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.MobileRefreshSessions SET RevokedAtUtc=SYSUTCDATETIME() WHERE AccountId={replayAccount} AND RevokedAtUtc IS NULL", ct);
                 await tx.CommitAsync(ct);
             }
             else await tx.RollbackAsync(ct);
             return null;
         }
 
-        var row = new RefreshSession(reader.GetGuid(0), reader.GetString(1), reader.GetString(2),
-            reader.IsDBNull(3) ? null : reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4),
-            reader.GetString(5), reader.GetString(6), reader.GetString(7), reader.GetString(8),
-            reader.IsDBNull(9) ? null : reader.GetGuid(9), reader.GetString(10),
-            reader.IsDBNull(11) ? null : new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime(11), DateTimeKind.Utc), TimeSpan.Zero));
-        await reader.DisposeAsync();
         if (!string.Equals(row.DeviceId, device, StringComparison.Ordinal))
         {
-            await using var revokeFamily = new SqlCommand(
-                "UPDATE dbo.MobileRefreshSessions SET RevokedAtUtc=SYSUTCDATETIME() WHERE AccountId=@account AND RevokedAtUtc IS NULL", c, tx);
-            revokeFamily.Parameters.AddWithValue("@account", row.AccountId);
-            await revokeFamily.ExecuteNonQueryAsync(ct);
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.MobileRefreshSessions SET RevokedAtUtc=SYSUTCDATETIME() WHERE AccountId={row.AccountId} AND RevokedAtUtc IS NULL", ct);
             await tx.CommitAsync(ct);
             return null;
         }
 
-        await using var update = new SqlCommand(
-            "UPDATE dbo.MobileRefreshSessions SET RevokedAtUtc=SYSUTCDATETIME() WHERE SessionId=@id", c, tx);
-        update.Parameters.AddWithValue("@id", row.SessionId);
-        await update.ExecuteNonQueryAsync(ct);
+        await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.MobileRefreshSessions SET RevokedAtUtc=SYSUTCDATETIME() WHERE SessionId={row.SessionId}", ct);
         await tx.CommitAsync(ct);
-        return row;
+        return row with { MfaVerifiedAtUtc = row.MfaVerifiedAtUtc is null ? null : new DateTimeOffset(DateTime.SpecifyKind(row.MfaVerifiedAtUtc.Value.UtcDateTime, DateTimeKind.Utc), TimeSpan.Zero) };
     }
 
     /// <summary>Completes an atomic refresh-token rotation.</summary>
     public async Task CompleteRotationAsync(RefreshSession old, string newToken, DateTimeOffset expires, CancellationToken ct)
     {
-        const string sql = """
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT dbo.MobileRefreshSessions
               (SessionId,AccountId,DeviceId,TokenHash,CreatedAtUtc,ExpiresAtUtc,BuildingId,ApartmentId,
                Role,SecurityStamp,Email,DisplayName,TenantId,PermissionsJson,MfaVerifiedAtUtc)
-            VALUES (@id,@account,@device,@hash,SYSUTCDATETIME(),@expires,@building,@apartment,
-                    @role,@stamp,@email,@name,@tenant,@permissions,@mfaVerifiedAt)
-            """;
-        await using var c = await OpenAsync(ct);
-        await using var cmd = new SqlCommand(sql, c);
-        cmd.Parameters.AddWithValue("@id", Guid.NewGuid());
-        cmd.Parameters.AddWithValue("@account", old.AccountId);
-        cmd.Parameters.AddWithValue("@device", old.DeviceId);
-        cmd.Parameters.AddWithValue("@hash", Hash(newToken));
-        cmd.Parameters.AddWithValue("@expires", expires.UtcDateTime);
-        cmd.Parameters.AddWithValue("@building", old.BuildingId ?? string.Empty);
-        cmd.Parameters.AddWithValue("@apartment", (object?)old.ApartmentId ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@role", old.Role);
-        cmd.Parameters.AddWithValue("@stamp", old.SecurityStamp);
-        cmd.Parameters.AddWithValue("@email", old.Email);
-        cmd.Parameters.AddWithValue("@name", old.DisplayName);
-        cmd.Parameters.AddWithValue("@tenant", (object?)old.TenantId ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("@permissions", old.PermissionsJson);
-        cmd.Parameters.AddWithValue("@mfaVerifiedAt", (object?)old.MfaVerifiedAtUtc?.UtcDateTime ?? DBNull.Value);
-        await cmd.ExecuteNonQueryAsync(ct);
+            VALUES ({Guid.NewGuid()},{old.AccountId},{old.DeviceId},{Hash(newToken)},SYSUTCDATETIME(),{expires.UtcDateTime},
+                    {old.BuildingId ?? string.Empty},{old.ApartmentId},{old.Role},{old.SecurityStamp},{old.Email},
+                    {old.DisplayName},{old.TenantId},{old.PermissionsJson},{old.MfaVerifiedAtUtc?.UtcDateTime})
+            """, ct);
     }
 
     /// <summary>Revokes a single refresh token.</summary>
     public async Task RevokeAsync(string token, CancellationToken ct)
     {
-        await using var c = await OpenAsync(ct);
-        await using var cmd = new SqlCommand("UPDATE dbo.MobileRefreshSessions SET RevokedAtUtc=SYSUTCDATETIME() WHERE TokenHash=@hash AND RevokedAtUtc IS NULL", c);
-        cmd.Parameters.AddWithValue("@hash", Hash(token));
-        await cmd.ExecuteNonQueryAsync(ct);
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.MobileRefreshSessions SET RevokedAtUtc=SYSUTCDATETIME() WHERE TokenHash={Hash(token)} AND RevokedAtUtc IS NULL", ct);
     }
 
     /// <summary>Revokes all active refresh sessions belonging to an account.</summary>
     public async Task RevokeAccountAsync(string account, CancellationToken ct)
     {
-        await using var c = await OpenAsync(ct);
-        await using var cmd = new SqlCommand("UPDATE dbo.MobileRefreshSessions SET RevokedAtUtc=SYSUTCDATETIME() WHERE AccountId=@account AND RevokedAtUtc IS NULL", c);
-        cmd.Parameters.AddWithValue("@account", account);
-        await cmd.ExecuteNonQueryAsync(ct);
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.MobileRefreshSessions SET RevokedAtUtc=SYSUTCDATETIME() WHERE AccountId={account} AND RevokedAtUtc IS NULL", ct);
     }
 
     private static byte[] Hash(string value) => SHA256.HashData(Encoding.UTF8.GetBytes(value));
 }
-
 /// <summary>Represents a persisted mobile refresh-session record.</summary>
 public sealed record RefreshSession(Guid SessionId, string AccountId, string DeviceId, string? BuildingId,
     string? ApartmentId, string Role, string SecurityStamp, string Email, string DisplayName,

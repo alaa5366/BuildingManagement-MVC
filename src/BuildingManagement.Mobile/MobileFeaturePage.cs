@@ -1,0 +1,628 @@
+using System.Globalization;
+using BuildingManagement.Mobile.Contracts;
+using BuildingManagement.Mobile.Services;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Controls.Shapes;
+
+namespace BuildingManagement.Mobile;
+
+public sealed class MobileFeaturePage : ContentPage
+{
+    private readonly MobileApiClient _api;
+    private readonly string _section;
+    private readonly VerticalStackLayout _content = new() { Spacing = 12, Padding = new Thickness(16, 18, 16, 28) };
+    private string _token = "";
+    private MobileMeResponse? _profile;
+    private bool IsResident => string.Equals(_profile?.Role, "resident", StringComparison.OrdinalIgnoreCase);
+    private bool IsAdmin => string.Equals(_profile?.Role, "admin", StringComparison.OrdinalIgnoreCase);
+    private bool IsSuperAdmin => string.Equals(_profile?.Role, "superadmin", StringComparison.OrdinalIgnoreCase);
+
+    public MobileFeaturePage(MobileApiClient api, string section)
+    {
+        _api = api;
+        _section = section;
+        Title = GetTitle(section);
+        BackgroundColor = Color.FromArgb("#F3F6F4");
+        FlowDirection = MobileLocalization.Direction;
+        Content = new ScrollView { Content = _content };
+    }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _content.Children.Clear();
+        try
+        {
+            _token = await MobileSessionStorage.GetAccessTokenAsync() ?? "";
+            if (string.IsNullOrWhiteSpace(_token)) throw new UnauthorizedAccessException();
+            _profile = await _api.GetMeAsync(_token);
+            if (_profile is null) throw new UnauthorizedAccessException();
+            _token = await MobileSessionStorage.GetAccessTokenAsync() ?? _token;
+            AddHeader(GetTitle(_section));
+            var refresh = AddButton(MobileLocalization.Get("refresh"), LoadAsync);
+            refresh.BackgroundColor = Color.FromArgb("#E8F4F0");
+            refresh.TextColor = Color.FromArgb("#176B5B");
+
+            switch (_section)
+            {
+                case "notifications": await LoadNotificationsAsync(); break;
+                case "announcements": await LoadAnnouncementsAsync(); break;
+                case "maintenance": await LoadMaintenanceAsync(); break;
+                case "wallet": await LoadWalletAsync(); break;
+                case "polls": await LoadPollsAsync(); break;
+                case "platform": await LoadPlatformAsync(); break;
+                case "subscriptions": await LoadSubscriptionsAsync(); break;
+                case "finance": await LoadFinanceAsync(); break;
+                case "qr": await LoadQrAsync(); break;
+                case "resident-home": await LoadResidentHomeSummaryAsync(); break;
+                default: AddText("This section is not available.", 14); break;
+            }
+        }
+        catch (UnauthorizedAccessException)
+        {
+            AddText(MobileLocalization.Get("sessionExpired"), 14, "#B42318");
+        }
+        catch (HttpRequestException ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Feature page {_section} failed: {ex}");
+            AddText(MobileLocalization.Get("connectionUnavailable"), 14, "#B42318");
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Feature page {_section} failed: {ex}");
+            AddText(MobileLocalization.Get("loadError"), 14, "#B42318");
+        }
+    }
+
+    private async Task LoadNotificationsAsync()
+    {
+        AddButton("تعليم الكل كمقروء", async () =>
+        {
+            var marked = await _api.MarkAllNotificationsReadAsync(_token);
+            if (marked is null)
+            {
+                await DisplayAlertAsync("الإشعارات", "تعذر تحديث حالة الإشعارات.", "حسناً");
+                return;
+            }
+            await DisplayAlertAsync("الإشعارات", $"تم تعليم {marked.Value} إشعار كمقروء.", "حسناً");
+            await LoadAsync();
+        });
+        var page = await _api.GetNotificationsAsync(_token, 1, 50);
+        if (page is null || page.Items.Count == 0) { AddEmpty(MobileLocalization.Get("noNotifications")); return; }
+        AddText($"{MobileLocalization.Get("unread")}: {page.UnreadCount}   •   {MobileLocalization.Get("total")}: {page.TotalItems}", 13, "#66756D");
+        foreach (var item in page.Items)
+        {
+            var card = AddCard(item.Title, item.Body, $"{item.CreatedAtUtc.ToLocalTime():g}  •  {(item.IsRead ? "مقروء" : "جديد")}");
+            if (!item.IsRead)
+                AddButton(MobileLocalization.Get("markRead"), async () =>
+                {
+                    await _api.MarkNotificationReadAsync(_token, item.Id);
+                    await LoadAsync();
+                }, card);
+        }
+    }
+
+    private async Task LoadAnnouncementsAsync()
+    {
+        if (IsResident)
+        {
+            var page = await _api.GetAnnouncementsAsync(_token, 1, 50);
+            if (page is null || page.Items.Count == 0)
+            {
+                AddEmpty("لا توجد إعلانات لهذا المبنى حاليًا.");
+                return;
+            }
+            AddText($"غير مقروء: {page.UnreadCount} • الإجمالي: {page.TotalItems}", 13, "#66756D");
+            foreach (var item in page.Items)
+            {
+                var card = AddCard(item.Title, item.Body,
+                    $"{item.CreatedAtUtc.ToLocalTime():g} • {(item.IsRead ? "مقروء" : "جديد")}");
+                if (!item.IsRead)
+                    AddButton(MobileLocalization.Get("markRead"), async () =>
+                    {
+                        await _api.MarkNotificationReadAsync(_token, item.Id);
+                        await LoadAsync();
+                    }, card);
+            }
+            return;
+        }
+        if (!IsAdmin || !_profile!.Permissions.Contains("notification.dispatch", StringComparer.OrdinalIgnoreCase))
+        {
+            AddText("ليس لديك صلاحية نشر الإعلانات.", 14, "#B42318");
+            return;
+        }
+        AddText("إرسال إعلان إلى جميع الشقق النشطة في المبنى.", 13, "#66756D");
+        var title = new Entry { Placeholder = "عنوان الإعلان", BackgroundColor = Colors.White };
+        var body = new Editor { Placeholder = "نص الإعلان", AutoSize = EditorAutoSizeOption.TextChanges, BackgroundColor = Colors.White, MinimumHeightRequest = 130 };
+        _content.Children.Add(title);
+        _content.Children.Add(body);
+        AddButton("نشر الإعلان", async () =>
+        {
+            if (string.IsNullOrWhiteSpace(title.Text) || string.IsNullOrWhiteSpace(body.Text))
+            {
+                await DisplayAlertAsync("بيانات مطلوبة", "اكتب العنوان ومحتوى الإعلان.", "حسناً");
+                return;
+            }
+            var result = await _api.CreateAnnouncementAsync(_token, new MobileAnnouncementCreateRequest(title.Text.Trim(), body.Text.Trim()));
+            await DisplayAlertAsync("الإعلانات", result is null ? "تعذر نشر الإعلان." : $"تم إرسال الإعلان إلى {result.RecipientCount} شقة.", "حسناً");
+            title.Text = body.Text = "";
+        });
+        return;
+    }
+
+    private async Task LoadMaintenanceAsync()
+    {
+        if (IsResident)
+            AddButton("طلب صيانة جديد", async () =>
+            {
+                var title = await DisplayPromptAsync("طلب صيانة", "عنوان الطلب");
+                if (string.IsNullOrWhiteSpace(title)) return;
+                var description = await DisplayPromptAsync("طلب صيانة", "اشرح المشكلة");
+                var category = await DisplayPromptAsync("طلب صيانة", "التصنيف (اختياري)");
+                await _api.CreateMaintenanceRequestAsync(_token, new MobileMaintenanceCreateRequest(title.Trim(), description, category));
+                await LoadAsync();
+            });
+        var page = await _api.GetMaintenanceAsync(_token, 1, 50);
+        if (page is null || page.Items.Count == 0) { AddEmpty(MobileLocalization.Get("noMaintenance")); return; }
+        foreach (var item in page.Items)
+        {
+            var card = AddCard(item.Title, item.Description, $"{item.Status}  •  {item.Date}");
+            if (IsAdmin && _profile!.Permissions.Contains("maintenance.manage", StringComparer.OrdinalIgnoreCase))
+            {
+                AddButton(MobileLocalization.Get("startWork"), async () => { await _api.UpdateMaintenanceStatusAsync(_token, item.Id, "inprogress"); await LoadAsync(); }, card);
+                AddButton(MobileLocalization.Get("completeWork"), async () => { await _api.UpdateMaintenanceStatusAsync(_token, item.Id, "done"); await LoadAsync(); }, card);
+            }
+        }
+    }
+
+    private async Task LoadWalletAsync()
+    {
+        if (IsResident)
+        {
+            var wallet = await _api.GetResidentWalletAsync(_token);
+            if (wallet is null) { AddEmpty(MobileLocalization.Get("walletUnavailable")); return; }
+            AddMetric(MobileLocalization.Get("balance"), wallet.Balance.ToString("N2"));
+            AddMetric(MobileLocalization.Get("pendingDeposits"), wallet.PendingDeposits.Count.ToString());
+            AddText(MobileLocalization.Get("transactions"), 17, "#12433C", true);
+            foreach (var item in wallet.Transactions.Take(20))
+                AddCard(item.Type, $"{item.Note}  •  {item.Status}", $"{item.Amount:N2}  •  {item.CreatedAt}");
+            AddButton("تسجيل إيداع", async () =>
+            {
+                var amountText = await DisplayPromptAsync("إيداع جديد", "المبلغ", keyboard: Keyboard.Numeric);
+                if (!decimal.TryParse(amountText, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var amount) || amount <= 0) return;
+                var month = await DisplayPromptAsync("إيداع جديد", "الشهر بصيغة YYYY-MM", initialValue: DateTime.Now.ToString("yyyy-MM"));
+                if (string.IsNullOrWhiteSpace(month)) return;
+                var note = await DisplayPromptAsync("إيداع جديد", "ملاحظة (اختياري)");
+                var deposit = await _api.CreateDepositAsync(_token, new MobileDepositCreateRequest(amount, note, month, Guid.NewGuid().ToString("N")));
+                if (deposit is null) throw new InvalidOperationException("Deposit was not created.");
+                var attachReceipt = await DisplayAlertAsync("إيصال الدفع", "هل تريد إرفاق صورة إيصال الآن؟", "إرفاق", "لاحقاً");
+                if (attachReceipt)
+                {
+                    var file = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = "اختر صورة الإيصال" });
+                    if (file is not null)
+                    {
+                        await using var stream = await file.OpenReadAsync();
+                        var uploaded = await _api.UploadDepositReceiptAsync(_token, deposit.Id, stream, file.FileName);
+                        if (!uploaded) await DisplayAlertAsync("إيصال الدفع", "تم تسجيل الإيداع لكن تعذر رفع الإيصال.", "حسناً");
+                    }
+                }
+                await LoadAsync();
+            });
+            AddButton("إصدار فاتورة الشهر", async () =>
+            {
+                var month = await DisplayPromptAsync("الفاتورة", "الشهر بصيغة YYYY-MM", initialValue: DateTime.Now.ToString("yyyy-MM"));
+                if (string.IsNullOrWhiteSpace(month)) return;
+                var invoice = await _api.IssueInvoiceAsync(_token, month);
+                if (invoice is null) { await DisplayAlertAsync("الفاتورة", "تعذر إصدار الفاتورة.", "حسناً"); return; }
+                var pdf = await _api.DownloadInvoicePdfAsync(_token, invoice.Month);
+                if (pdf is null || pdf.Length == 0) { await DisplayAlertAsync("الفاتورة", $"رقم الفاتورة: {invoice.InvoiceNumber}", "حسناً"); return; }
+                var path = System.IO.Path.Combine(FileSystem.CacheDirectory, $"invoice-{invoice.InvoiceNumber}.pdf");
+                await File.WriteAllBytesAsync(path, pdf);
+                await Share.Default.RequestAsync(new ShareFileRequest("فاتورة المبنى", new ShareFile(path, "application/pdf")));
+            });
+        }
+        else if (IsAdmin)
+        {
+            var wallet = await _api.GetAdminWalletAsync(_token);
+            if (wallet is null) { AddEmpty(MobileLocalization.Get("walletUnavailable")); return; }
+            AddMetric("إجمالي المحافظ", wallet.TotalWallet.ToString("N2"));
+            AddMetric(MobileLocalization.Get("collected"), wallet.Collected.ToString("N2"));
+            AddMetric(MobileLocalization.Get("expenses"), wallet.Expenses.ToString("N2"));
+            AddMetric("الإيرادات", wallet.Revenues.ToString("N2"));
+            AddMetric(MobileLocalization.Get("pendingDeposits"), wallet.PendingDeposits.ToString());
+            var canReviewDeposits = _profile!.Permissions.Contains("deposit.read", StringComparer.OrdinalIgnoreCase) ||
+                _profile.Permissions.Contains("deposit.confirm", StringComparer.OrdinalIgnoreCase) ||
+                _profile.Permissions.Contains("deposit.cancel", StringComparer.OrdinalIgnoreCase);
+            if (canReviewDeposits)
+            {
+                try
+                {
+                    var pending = await _api.GetPendingDepositsAsync(_token);
+                    if (pending is not null)
+                    {
+                        AddText("الإيداعات المعلقة", 17, "#12433C", true);
+                        foreach (var item in pending.Items)
+                        {
+                            var card = AddCard(item.ApartmentLabel, item.Note, $"{item.Amount:N2} {item.CurrencyCode}  •  {item.Month}");
+                            if (_profile.Permissions.Contains("deposit.confirm", StringComparer.OrdinalIgnoreCase))
+                                AddButton("تأكيد الإيداع", async () => { await _api.ConfirmDepositAsync(_token, item.Id); await LoadAsync(); }, card);
+                            if (_profile.Permissions.Contains("deposit.cancel", StringComparer.OrdinalIgnoreCase))
+                                AddButton("إلغاء الإيداع", async () =>
+                                {
+                                    var reason = await DisplayPromptAsync("إلغاء الإيداع", "سبب الإلغاء");
+                                    if (!string.IsNullOrWhiteSpace(reason)) { await _api.CancelDepositAsync(_token, item.Id, reason); await LoadAsync(); }
+                                }, card);
+                        }
+                    }
+                }
+                catch (HttpRequestException ex) { System.Diagnostics.Debug.WriteLine($"Deposit review unavailable: {ex}"); }
+            }
+        }
+        else AddText("هذه المحفظة غير متاحة لهذا الدور.", 14);
+    }
+
+    private async Task LoadPollsAsync()
+    {
+        var page = await _api.GetPollsAsync(_token);
+        if (page is null || page.Items.Count == 0) { AddEmpty(MobileLocalization.Get("noPolls")); return; }
+        var canManage = IsAdmin && _profile!.Permissions.Contains("polls.manage", StringComparer.OrdinalIgnoreCase);
+        if (canManage)
+            AddButton("إنشاء استطلاع", async () =>
+            {
+                var question = await DisplayPromptAsync("استطلاع جديد", "السؤال");
+                if (string.IsNullOrWhiteSpace(question)) return;
+                var optionsText = await DisplayPromptAsync("استطلاع جديد", "الاختيارات مفصولة بفواصل");
+                var options = (optionsText ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                if (options.Length < 2) return;
+                var description = await DisplayPromptAsync("استطلاع جديد", "وصف (اختياري)");
+                await _api.CreatePollAsync(_token, new MobilePollCreateRequest(question, description, options, null));
+                await LoadAsync();
+            });
+        foreach (var poll in page.Items)
+        {
+            var card = AddCard(poll.Question, poll.Description, $"الأصوات: {poll.TotalVotes}  •  {(poll.Closed ? "مغلق" : "مفتوح")}");
+            foreach (var option in poll.Options)
+            {
+                AddText($"{option.Text} ({option.VoteCount})", 13, "#344740", false, card);
+                if (IsResident && !poll.HasVoted && !poll.Closed)
+                    AddButton(MobileLocalization.Get("vote"), async () => { await _api.VoteAsync(_token, poll.Id, option.Id); await LoadAsync(); }, card);
+            }
+            if (canManage)
+                AddButton(poll.Closed ? MobileLocalization.Get("reopenPoll") : MobileLocalization.Get("closePoll"),
+                    async () => { await _api.SetPollClosedAsync(_token, poll.Id, !poll.Closed); await LoadAsync(); }, card);
+        }
+    }
+
+    private async Task LoadFinanceAsync()
+    {
+        if (!IsAdmin)
+        {
+            AddText("هذه الصفحة لمسؤول المبنى فقط.", 14, "#B42318");
+            return;
+        }
+
+        var canReadExpenses = _profile!.Permissions.Contains("expense.read", StringComparer.OrdinalIgnoreCase);
+        var canReadRevenues = _profile.Permissions.Contains("revenue.read", StringComparer.OrdinalIgnoreCase);
+        if (!canReadExpenses && !canReadRevenues)
+        {
+            AddText("لا توجد صلاحية لعرض المصروفات أو الإيرادات.", 14, "#B42318");
+            return;
+        }
+
+        if (canReadExpenses) await LoadFinanceKindAsync("expense");
+        if (canReadRevenues) await LoadFinanceKindAsync("revenue");
+    }
+
+    private async Task LoadFinanceKindAsync(string kind)
+    {
+        var isExpense = kind == "expense";
+        var title = isExpense ? MobileLocalization.Get("expenses") : "الإيرادات";
+        AddText(title, 18, "#12433C", true);
+        var page = isExpense
+            ? await _api.GetFinanceExpensesAsync(_token)
+            : await _api.GetFinanceRevenuesAsync(_token);
+        if (page is null)
+        {
+            AddText($"تعذر تحميل {title}.", 13, "#B42318");
+            return;
+        }
+
+        AddMetric($"إجمالي {title} • {page.Month}", page.Total.ToString("N2", CultureInfo.CurrentCulture));
+        var canPost = _profile!.Permissions.Contains(isExpense ? "expense.post" : "revenue.post", StringComparer.OrdinalIgnoreCase);
+        var canReverse = _profile.Permissions.Contains(isExpense ? "expense.reverse" : "revenue.reverse", StringComparer.OrdinalIgnoreCase);
+        if (canPost)
+        {
+            AddButton(isExpense ? "إضافة مصروف" : "إضافة إيراد", async () =>
+            {
+                var activeCategories = page.Categories.Where(category => category.Active).ToArray();
+                if (activeCategories.Length == 0)
+                {
+                    await DisplayAlertAsync(title, "لا توجد فئات مالية نشطة لهذا النوع.", "حسناً");
+                    return;
+                }
+                var categoryNames = activeCategories.Select(category => category.Name).ToArray();
+                var selectedName = await DisplayActionSheetAsync("اختر الفئة", "إلغاء", null, categoryNames);
+                var selectedCategory = activeCategories.FirstOrDefault(category => category.Name == selectedName);
+                if (selectedCategory is null) return;
+                var note = await DisplayPromptAsync(title, "وصف العملية");
+                if (string.IsNullOrWhiteSpace(note)) return;
+                var amountText = await DisplayPromptAsync(title, "المبلغ", keyboard: Keyboard.Numeric);
+                if (!decimal.TryParse(amountText, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount) || amount <= 0)
+                {
+                    await DisplayAlertAsync(title, "أدخل مبلغاً صحيحاً أكبر من صفر.", "حسناً");
+                    return;
+                }
+                var today = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                var date = await DisplayPromptAsync(title, "التاريخ YYYY-MM-DD", initialValue: today);
+                if (string.IsNullOrWhiteSpace(date)) return;
+                var request = new MobileFinanceRecordCreateRequest(page.Month, selectedCategory.Id, note.Trim(), amount, date.Trim(), Guid.NewGuid().ToString("D"));
+                var result = isExpense
+                    ? await _api.CreateFinanceExpenseAsync(_token, request)
+                    : await _api.CreateFinanceRevenueAsync(_token, request);
+                if (result is null) await DisplayAlertAsync(title, "تعذر حفظ العملية.", "حسناً");
+                await LoadAsync();
+            });
+        }
+
+        if (page.Items.Count == 0) AddEmpty($"لا توجد {title} مسجلة في هذه الفترة.");
+        foreach (var item in page.Items)
+        {
+            var categoryName = page.Categories.FirstOrDefault(category => category.Id == item.CategoryId)?.Name ?? "بدون تصنيف";
+            var card = AddCard(item.Note, categoryName, $"{item.Amount:N2}  •  {item.Date}");
+            if (canReverse)
+                AddButton("عكس القيد", async () =>
+                {
+                    var reason = await DisplayPromptAsync("عكس القيد", "سبب العكس");
+                    if (string.IsNullOrWhiteSpace(reason)) return;
+                    var request = new MobileFinanceRecordReverseRequest(reason.Trim(), Guid.NewGuid().ToString("D"));
+                    var result = isExpense
+                        ? await _api.ReverseFinanceExpenseAsync(_token, item.Id, request)
+                        : await _api.ReverseFinanceRevenueAsync(_token, item.Id, request);
+                    if (result is null) await DisplayAlertAsync("عكس القيد", "تعذر عكس القيد.", "حسناً");
+                    await LoadAsync();
+                }, card);
+        }
+    }
+    private async Task LoadResidentHomeSummaryAsync()
+    {
+        if (!IsResident)
+        {
+            AddText("هذا الملخص متاح للساكن فقط.", 14, "#B42318");
+            return;
+        }
+        var summary = await _api.GetResidentHomeSummaryAsync(_token);
+        if (summary is null)
+        {
+            AddText("تعذر تحميل ملخص الشقة. تحقق من اتصالك وصلاحية الحساب.", 14, "#B42318");
+            return;
+        }
+        AddText($"{summary.BuildingName} • شقة {summary.ApartmentLabel} • {summary.CurrentMonth}", 13, "#66756D");
+        AddMetric(MobileLocalization.Get("balance"), summary.Balance.ToString("N2", CultureInfo.CurrentCulture));
+        AddMetric("مدفوعات الشهر", summary.PaidThisMonth.ToString("N2", CultureInfo.CurrentCulture));
+        AddMetric("المطلوب شهريًا", summary.ExpectedMonthly.ToString("N2", CultureInfo.CurrentCulture));
+        AddMetric("نسبة السداد", $"{summary.ProgressPercent}%");
+        AddMetric(MobileLocalization.Get("unread"), summary.UnreadCount.ToString(CultureInfo.InvariantCulture));
+        AddMetric("استطلاعات نشطة", summary.ActivePollsCount.ToString(CultureInfo.InvariantCulture));
+        AddMetric("طلبات صيانة مفتوحة", summary.OpenMaintenanceCount.ToString(CultureInfo.InvariantCulture));
+        AddMetric("إجمالي المدفوعات", summary.TotalPaidAllTime.ToString("N2", CultureInfo.CurrentCulture));
+        AddMetric(MobileLocalization.Get("expenses"), summary.TotalExpenses.ToString("N2", CultureInfo.CurrentCulture));
+        AddMetric("الإيرادات", summary.TotalRevenue.ToString("N2", CultureInfo.CurrentCulture));
+        AddMetric("عدد الفترات المالية", summary.MonthsCount.ToString(CultureInfo.InvariantCulture));
+        if (summary.LastDepositAmount > 0)
+            AddText($"آخر دفعة: {summary.LastDepositAmount:N2} • {summary.LastDepositDate}", 12, "#66756D");
+        AddText("آخر الحركات المالية", 17, "#12433C", true);
+        if (summary.RecentActivity.Count == 0) AddEmpty("لا توجد حركات مالية حديثة.");
+        foreach (var item in summary.RecentActivity)
+            AddCard(item.Type, $"{item.Note} • {item.Status}", $"{item.Amount:N2} • {item.CreatedAt}");
+    }
+
+    private async Task LoadQrAsync()
+    {
+        if (IsResident)
+        {
+            AddText("رمز QR الثابت للشقة المرتبطة بحسابك.", 13, "#66756D");
+            var png = await _api.DownloadApartmentBadgeAsync(_token);
+            if (png is null || png.Length == 0)
+            {
+                AddText("خدمة QR غير متاحة لهذا المبنى أو لم يتم تفعيلها في الباقة.", 14, "#B42318");
+                return;
+            }
+            _content.Children.Add(new Border
+            {
+                BackgroundColor = Colors.White,
+                Stroke = Color.FromArgb("#E1E9E4"),
+                StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(16) },
+                Padding = 16,
+                Content = new Image { Source = ImageSource.FromStream(() => new MemoryStream(png)), HeightRequest = 260, Aspect = Aspect.AspectFit }
+            });
+            AddButton("مشاركة رمز QR", async () =>
+            {
+                var path = System.IO.Path.Combine(FileSystem.CacheDirectory, "apartment-access-qr.png");
+                await File.WriteAllBytesAsync(path, png);
+                await Share.Default.RequestAsync(new ShareFileRequest("رمز دخول الشقة", new ShareFile(path, "image/png")));
+            });
+            return;
+        }
+
+        if (!IsAdmin || !_profile!.Permissions.Contains("residents.manage", StringComparer.OrdinalIgnoreCase))
+        {
+            AddText("إدارة رموز QR متاحة لمسؤول المبنى المصرح له فقط.", 14, "#B42318");
+            return;
+        }
+
+        AddText("إنشاء رابط دخول مؤقت لشقة نشطة. الرابط سري وينتهي تلقائيًا.", 13, "#66756D");
+        var apartments = await _api.GetQrApartmentsAsync(_token);
+        if (apartments is null || apartments.Count == 0)
+        {
+            AddEmpty("لا توجد شقق نشطة متاحة لرموز QR.");
+            return;
+        }
+        var picker = new Picker
+        {
+            Title = "اختر الشقة",
+            ItemsSource = apartments.ToList(),
+            ItemDisplayBinding = new Binding(nameof(MobileQrApartmentOption.DisplayLabel)),
+            BackgroundColor = Colors.White
+        };
+        picker.SelectedIndex = 0;
+        _content.Children.Add(picker);
+        AddButton("إنشاء رابط دخول مؤقت", async () =>
+        {
+            if (picker.SelectedItem is not MobileQrApartmentOption apartment) return;
+            var minutesText = await DisplayPromptAsync("مدة الرابط", "المدة بالدقائق (1 إلى 60)", initialValue: "10", keyboard: Keyboard.Numeric);
+            if (!int.TryParse(minutesText, out var minutes) || minutes is < 1 or > 60)
+            {
+                await DisplayAlertAsync("مدة غير صحيحة", "اختر مدة من دقيقة إلى 60 دقيقة.", "حسنًا");
+                return;
+            }
+            var oneTime = await DisplayAlertAsync("عدد الاستخدامات", "هل تريد أن يعمل الرابط مرة واحدة فقط؟", "مرة واحدة", "متعدد الاستخدامات");
+            var result = await _api.CreateQrAccessLinkAsync(_token,
+                new MobileQrAccessLinkRequest(apartment.ApartmentId, minutes, oneTime));
+            if (result is null)
+            {
+                await DisplayAlertAsync("رمز الدخول", "تعذر إنشاء الرابط. تحقق من صلاحية إدارة السكان وتفعيل ميزة QR.", "حسنًا");
+                return;
+            }
+            AddCard($"رابط الشقة {result.ApartmentNumber}", result.Url,
+                $"ينتهي: {result.ExpiresAtUtc.ToLocalTime():g} • {(result.OneTime ? "استخدام واحد" : "متعدد الاستخدامات")}");
+            AddButton("نسخ الرابط", () => Clipboard.Default.SetTextAsync(result.Url));
+            AddButton("مشاركة الرابط", () => Share.Default.RequestAsync(new ShareTextRequest(result.Url, "رابط دخول الشقة")));
+        });
+        AddButton("تحميل QR ثابت للشقة المختارة", async () =>
+        {
+            if (picker.SelectedItem is not MobileQrApartmentOption apartment) return;
+            var png = await _api.DownloadApartmentBadgeAsync(_token, apartment.ApartmentId);
+            if (png is null || png.Length == 0)
+            {
+                await DisplayAlertAsync("رمز QR", "تعذر إنشاء الرمز لهذه الشقة.", "حسنًا");
+                return;
+            }
+            var path = System.IO.Path.Combine(FileSystem.CacheDirectory, $"apartment-{apartment.ApartmentNumber}-qr.png");
+            await File.WriteAllBytesAsync(path, png);
+            await Share.Default.RequestAsync(new ShareFileRequest("رمز QR للشقة", new ShareFile(path, "image/png")));
+        });
+    }
+
+    private async Task LoadPlatformAsync()
+    {
+        if (!IsSuperAdmin) { AddText("هذه الصفحة لمسؤول المنصة فقط.", 14, "#B42318"); return; }
+        var overview = await _api.GetSuperAdminOverviewAsync(_token);
+        if (overview is null) { AddEmpty("تعذر تحميل مؤشرات المنصة."); return; }
+        AddMetric("إجمالي العملاء", overview.TotalTenants.ToString());
+        AddMetric("العملاء النشطون", overview.ActiveTenants.ToString());
+        AddMetric("العملاء التجريبيون", overview.DemoTenants.ToString());
+        AddMetric("الاشتراكات", overview.TotalSubscriptions.ToString());
+        AddMetric("الاشتراكات النشطة", overview.ActiveSubscriptions.ToString());
+        AddMetric("الاشتراكات التجريبية", overview.TrialSubscriptions.ToString());
+        AddButton("عرض الاشتراكات", async () => await Navigation.PushAsync(new MobileFeaturePage(_api, "subscriptions")));
+    }
+
+    private async Task LoadSubscriptionsAsync()
+    {
+        if (!IsSuperAdmin) { AddText("هذه الصفحة لمسؤول المنصة فقط.", 14, "#B42318"); return; }
+        var result = await _api.GetSuperAdminSubscriptionsAsync(_token);
+        if (result is null || result.Items.Count == 0) { AddEmpty("لا توجد اشتراكات."); return; }
+        foreach (var item in result.Items)
+            AddCard(item.TenantName, $"{item.PlanName}  •  {item.SubscriptionStatus}  •  {item.BillingCycle}",
+                $"{item.PriceAmount:N2} {item.CurrencyCode}  •  ينتهي: {item.CurrentPeriodEndUtc.ToLocalTime():d}");
+    }
+
+    private string GetReadableProfileName()
+    {
+        if (_profile is null) return "";
+        if (!string.IsNullOrWhiteSpace(_profile.DisplayName) && !Guid.TryParse(_profile.DisplayName.Trim(), out _))
+            return _profile.DisplayName.Trim();
+        if (IsResident)
+        {
+            var apartment = !string.IsNullOrWhiteSpace(_profile.ApartmentLabel) && !Guid.TryParse(_profile.ApartmentLabel.Trim(), out _)
+                ? _profile.ApartmentLabel.Trim()
+                : _profile.ApartmentNumber?.ToString() ?? "";
+            return string.IsNullOrWhiteSpace(apartment) ? "الشقة" : $"شقة {apartment}";
+        }
+        return IsSuperAdmin ? "مسؤول المنصة" : "مسؤول المبنى";
+    }
+
+    private void AddHeader(string title)
+    {
+        var frame = new Border
+        {
+            BackgroundColor = Color.FromArgb("#12433C"),
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(18) },
+            Padding = 18,
+            Content = new VerticalStackLayout
+            {
+                Spacing = 4,
+                Children =
+                {
+                    new Label { Text = title, FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = Colors.White },
+                    new Label { Text = GetReadableProfileName(), FontSize = 12, TextColor = Color.FromArgb("#DCE9E3") }
+                }
+            }
+        };
+        _content.Children.Add(frame);
+    }
+
+    private Border AddCard(string title, string body, string? meta = null)
+    {
+        var stack = new VerticalStackLayout { Spacing = 7 };
+        stack.Children.Add(new Label { Text = title, FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#12433C") });
+        if (!string.IsNullOrWhiteSpace(body)) stack.Children.Add(new Label { Text = body, FontSize = 13, TextColor = Color.FromArgb("#344740") });
+        if (!string.IsNullOrWhiteSpace(meta)) stack.Children.Add(new Label { Text = meta, FontSize = 11, TextColor = Color.FromArgb("#66756D") });
+        var card = new Border { BackgroundColor = Colors.White, Stroke = Color.FromArgb("#E1E9E4"), StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(14) }, Padding = 14, Content = stack };
+        _content.Children.Add(card);
+        return card;
+    }
+
+    private void AddMetric(string label, string value) => AddCard(label, value);
+
+    private void AddText(string text, double size, string color = "#344740", bool bold = false, Border? parent = null)
+    {
+        var label = new Label { Text = text, FontSize = size, TextColor = Color.FromArgb(color), FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None };
+        if (parent?.Content is VerticalStackLayout stack) stack.Children.Add(label);
+        else _content.Children.Add(label);
+    }
+
+    private void AddEmpty(string text) => AddCard("لا توجد بيانات", text);
+
+    private Button AddButton(string text, Func<Task> action, Border? parent = null)
+    {
+        var button = new Button
+        {
+            Text = text, BackgroundColor = Color.FromArgb("#176B5B"), TextColor = Colors.White,
+            CornerRadius = 10, HeightRequest = 46, FontSize = 13
+        };
+        button.Clicked += async (_, _) =>
+        {
+            button.IsEnabled = false;
+            try { await action(); }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Feature action failed: {ex}");
+                await DisplayAlertAsync("تعذر تنفيذ العملية", "تحقق من البيانات والصلاحيات ثم حاول مرة أخرى.", "حسناً");
+            }
+            finally { button.IsEnabled = true; }
+        };
+        if (parent?.Content is VerticalStackLayout stack) stack.Children.Add(button);
+        else _content.Children.Add(button);
+        return button;
+    }
+
+    private static string GetTitle(string section) => section switch
+    {
+        "notifications" => MobileLocalization.Get("notifications"),
+        "announcements" => MobileLocalization.Get("announcements"),
+        "maintenance" => MobileLocalization.Get("maintenance"),
+        "wallet" => MobileLocalization.Get("wallet"),
+        "polls" => MobileLocalization.Get("polls"),
+        "platform" => MobileLocalization.Get("platformOverview"),
+        "subscriptions" => MobileLocalization.Get("customerSubscriptions"),
+        "finance" => MobileLocalization.Get("expenses"),
+        _ => "BuildingManagement"
+    };
+}
