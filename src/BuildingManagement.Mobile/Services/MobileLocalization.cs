@@ -182,6 +182,45 @@ public static class MobileLocalization
 
     public static string Get(string key)
     {
+        if (key is "customerSubscriptions" or "noSubscriptions" or "receipt" or "confirm" or "vote" or "noPendingDeposits" or "noDepositHistory" or "noPolls")
+        {
+            return (key, CurrentLanguage) switch
+            {
+                ("customerSubscriptions", "ar") => "\u0627\u0634\u062a\u0631\u0627\u0643\u0627\u062a \u0627\u0644\u0639\u0645\u0644\u0627\u0621",
+                ("noSubscriptions", "ar") => "\u0644\u0627 \u062a\u0648\u062c\u062f \u0627\u0634\u062a\u0631\u0627\u0643\u0627\u062a",
+                ("receipt", "ar") => "\u0627\u0644\u0625\u064a\u0635\u0627\u0644",
+                ("confirm", "ar") => "\u062a\u0623\u0643\u064a\u062f",
+                ("vote", "ar") => "\u062a\u0635\u0648\u064a\u062a",
+                ("noPendingDeposits", "ar") => "\u0644\u0627 \u062a\u0648\u062c\u062f \u0625\u064a\u062f\u0627\u0639\u0627\u062a \u0645\u0639\u0644\u0642\u0629",
+                ("noDepositHistory", "ar") => "\u0644\u0627 \u064a\u0648\u062c\u062f \u0633\u062c\u0644 \u0625\u064a\u062f\u0627\u0639\u0627\u062a",
+                ("noPolls", "ar") => "\u0644\u0627 \u062a\u0648\u062c\u062f \u0627\u0633\u062a\u0637\u0644\u0627\u0639\u0627\u062a \u0645\u062a\u0627\u062d\u0629",
+                ("customerSubscriptions", "fr") => "Abonnements clients",
+                ("noSubscriptions", "fr") => "Aucun abonnement trouvé",
+                ("receipt", "fr") => "Reçu",
+                ("confirm", "fr") => "Confirmer",
+                ("vote", "fr") => "Voter",
+                ("noPendingDeposits", "fr") => "Aucun dépôt en attente",
+                ("noDepositHistory", "fr") => "Aucun historique de dépôt",
+                ("noPolls", "fr") => "Aucun sondage disponible",
+                ("customerSubscriptions", "de") => "Kundenabonnements",
+                ("noSubscriptions", "de") => "Keine Abonnements gefunden",
+                ("receipt", "de") => "Beleg",
+                ("confirm", "de") => "Bestätigen",
+                ("vote", "de") => "Abstimmen",
+                ("noPendingDeposits", "de") => "Keine ausstehenden Einzahlungen",
+                ("noDepositHistory", "de") => "Kein Einzahlungsverlauf",
+                ("noPolls", "de") => "Keine Umfragen verfügbar",                ("customerSubscriptions", _) => "Customer subscriptions",
+                ("noSubscriptions", _) => "No subscriptions found",
+                ("receipt", _) => "Receipt",
+                ("confirm", _) => "Confirm",
+                ("vote", _) => "Vote",
+                ("noPendingDeposits", _) => "No pending deposits",
+                ("noDepositHistory", _) => "No deposit history",
+                ("noPolls", _) => "No polls available",
+                _ => key
+            };
+        }
+
         if (key is "closePoll" or "reopenPoll" or "closePollPrompt" or "reopenPollPrompt" or "pollClosed" or "pollReopened" or "pollStatusFailed" or "cancelDeposit" or "cancelDepositReasonPrompt" or "cancelDepositReason" or "depositCancelled" or "depositCancelFailed" or "reverseDeposit" or "reverseDepositReasonPrompt" or "reverseDepositReason" or "depositReversed" or "depositReverseFailed" or "depositHistory" or "offlineReadOnly" or "openFile" or "shareFile" or "fileActionTitle")
         {
             var arabic = CurrentLanguage == "ar";
@@ -215,6 +254,14 @@ public static class MobileLocalization
             Text["en"].TryGetValue(key, out value) ? value : key;
     }
 
+    public static string CustomerSubscriptions => Get("customerSubscriptions");
+    public static string NoSubscriptions => Get("noSubscriptions");
+    public static string Receipt => Get("receipt");
+    public static string Confirm => Get("confirm");
+    public static string Vote => Get("vote");
+    public static string NoPendingDeposits => Get("noPendingDeposits");
+    public static string NoDepositHistory => Get("noDepositHistory");
+    public static string NoPolls => Get("noPolls");
     public static string CancelDeposit => Get("cancelDeposit");
     public static string ReverseDeposit => Get("reverseDeposit");
     public static string ClosePoll => Get("closePoll");

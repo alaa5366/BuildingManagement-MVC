@@ -35,13 +35,19 @@ public partial class MainPage : ContentPage
     private void ApplyRoleVisibility()
     {
         var role = (RolePicker.SelectedItem as MobileRoleOption)?.Value ?? "resident";
-        BuildingEntry.IsVisible = role is "resident" or "admin" or "building-admin";
-        ApartmentEntry.IsVisible = role == "resident";
+        BuildingField.IsVisible = role is "resident" or "admin" or "building-admin";
+        BuildingEntry.IsVisible = BuildingField.IsVisible;
+        ApartmentField.IsVisible = role == "resident";
+        ApartmentEntry.IsVisible = ApartmentField.IsVisible;
         if (role == "superadmin")
         {
             BuildingEntry.Text = "";
             ApartmentEntry.Text = "";
         }
+        ContextField.IsVisible = false;
+        MfaField.IsVisible = false;
+        MfaVerifyButton.IsVisible = false;
+        _mfaChallengeToken = null;
         ContextPicker.IsVisible = false;
         ContextPicker.SelectedItem = null;
     }
@@ -115,6 +121,7 @@ public partial class MainPage : ContentPage
                 ContextPicker.ItemsSource = response.AvailableContexts.Select(x => new MobileContextOption(x)).ToList();
                 ContextPicker.ItemDisplayBinding = new Binding(nameof(MobileContextOption.Label));
                 ContextPicker.SelectedIndex = -1;
+                ContextField.IsVisible = true;
                 ContextPicker.IsVisible = true;
                 StatusLabel.TextColor = Color.FromArgb("#B54708");
                 StatusLabel.Text = MobileLocalization.Get("chooseContextHint");
@@ -125,6 +132,7 @@ public partial class MainPage : ContentPage
             {
                 _mfaChallengeToken = response.MfaChallengeToken;
                 MfaCodeEntry.Text = "";
+                MfaField.IsVisible = true;
                 MfaCodeEntry.IsVisible = true;
                 MfaVerifyButton.IsVisible = true;
                 StatusLabel.TextColor = Color.FromArgb("#B54708");
@@ -141,6 +149,7 @@ public partial class MainPage : ContentPage
             StatusLabel.TextColor = Color.FromArgb("#067647");
             StatusLabel.Text = MobileLocalization.Get("loginSuccess") + profile.DisplayName;
             ContextPicker.IsVisible = false;
+            ContextField.IsVisible = false;
             await Navigation.PushAsync(new HomePage(_api, _offlineCache));
         }
         catch (MobileApiException ex)
@@ -182,6 +191,7 @@ public partial class MainPage : ContentPage
             await MobileSessionStorage.SaveAsync(result);
             _mfaChallengeToken = null;
             MfaCodeEntry.IsVisible = false;
+            MfaField.IsVisible = false;
             MfaVerifyButton.IsVisible = false;
             var profile = await _api.GetMeAsync(result.AccessToken);
             if (profile is null) throw new InvalidOperationException("The MFA session could not be validated.");
@@ -237,18 +247,27 @@ public sealed class MobileContextOption
         get
         {
             var parts = new List<string> { MobileLocalization.Get(Context.Role) };
-            var building = !string.IsNullOrWhiteSpace(Context.BuildingName)
-                ? Context.BuildingName
-                : !string.IsNullOrWhiteSpace(Context.BuildingNumber)
-                    ? $"مبنى {Context.BuildingNumber}"
-                    : !string.IsNullOrWhiteSpace(Context.BuildingId) ? $"مبنى {Context.BuildingId}" : "";
-            if (!string.IsNullOrWhiteSpace(building)) parts.Add(building);
-            var apartment = !string.IsNullOrWhiteSpace(Context.ApartmentLabel)
-                ? Context.ApartmentLabel
-                : Context.ApartmentNumber.HasValue ? $"شقة {Context.ApartmentNumber.Value}"
-                : "";
-            if (!string.IsNullOrWhiteSpace(apartment)) parts.Add(apartment);
-            return string.Join("  •  ", parts);
+            if (!string.IsNullOrWhiteSpace(Context.BuildingId))
+            {
+                var building = !string.IsNullOrWhiteSpace(Context.BuildingName)
+                    ? Context.BuildingName
+                    : !string.IsNullOrWhiteSpace(Context.BuildingNumber)
+                        ? $"{MobileLocalization.Get("building")} {Context.BuildingNumber}"
+                        : MobileLocalization.Get("building");
+                parts.Add(building);
+            }
+
+            if (!string.IsNullOrWhiteSpace(Context.ApartmentId))
+            {
+                var apartment = !string.IsNullOrWhiteSpace(Context.ApartmentLabel)
+                    ? Context.ApartmentLabel
+                    : Context.ApartmentNumber.HasValue
+                        ? $"{MobileLocalization.Get("apartment")} {Context.ApartmentNumber.Value}"
+                        : MobileLocalization.Get("apartment");
+                parts.Add(apartment);
+            }
+
+            return string.Join("  \u2022  ", parts);
         }
     }
 }

@@ -42,6 +42,14 @@ public partial class HomePage : ContentPage
     {
         FlowDirection = MobileLocalization.Direction;
         Title = MobileLocalization.Get("home");
+        TotalTenantsCaption.Text = MobileLocalization.Get("totalTenants");
+        ActiveTenantsCaption.Text = MobileLocalization.Get("activeTenants");
+        DemoTenantsCaption.Text = MobileLocalization.Get("demoTenants");
+        TotalSubscriptionsCaption.Text = MobileLocalization.Get("totalSubscriptions");
+        ActiveSubscriptionsCaption.Text = MobileLocalization.Get("activeSubscriptions");
+        TrialSubscriptionsCaption.Text = MobileLocalization.Get("trialSubscriptions");
+        SubscriptionsListTitle.Text = MobileLocalization.Get("customerSubscriptions");
+        NoSubscriptionsLabel.Text = MobileLocalization.Get("noSubscriptions");
         NotificationsTitle.Text = MobileLocalization.Get("notifications");
         PlatformOverviewTitle.Text = MobileLocalization.Get("platformOverview");
         MaintenanceTitle.Text = MobileLocalization.Get("maintenance");
@@ -67,8 +75,26 @@ public partial class HomePage : ContentPage
         LogoutButton.Text = MobileLocalization.Get("signOut");
         EmptyNotificationsLabel.Text = MobileLocalization.Get("noNotifications");
         EmptyMaintenanceLabel.Text = MobileLocalization.Get("noMaintenance");
+        NotificationsNavButton.Text = MobileLocalization.Get("notifications");
+        WalletNavButton.Text = MobileLocalization.Get("walletTitle");
+        MaintenanceNavButton.Text = MobileLocalization.Get("maintenance");
+        PollsNavButton.Text = MobileLocalization.Get("polls");
     }
 
+    private async void OnDashboardNavigateClicked(object sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: string section }) return;
+        Element? target = section switch
+        {
+            "notifications" => NotificationsTitle,
+            "wallet" => WalletPanel,
+            "maintenance" => MaintenanceTitle,
+            "polls" => PollPanel,
+            _ => null
+        };
+        if (target is not null)
+            await DashboardScroll.ScrollToAsync(target, ScrollToPosition.Start, true);
+    }
     private async Task LoadAsync()
     {
         try
@@ -90,11 +116,12 @@ public partial class HomePage : ContentPage
 
             WelcomeLabel.Text = $"{MobileLocalization.Get("welcome")} {profile.DisplayName}";
             var roleLabel = MobileLocalization.Get(profile.Role);
-            ContextLabel.Text = $"{roleLabel}  •  {profile.BuildingId}  •  {profile.ApartmentId}";
+            ContextLabel.Text = roleLabel;
 
             if (string.Equals(profile.Role, "superadmin", StringComparison.OrdinalIgnoreCase))
             {
                 ContextLabel.Text = roleLabel;
+                DashboardNavigation.IsVisible = false;
                 SuperAdminPanel.IsVisible = true;
                 ResidentRequestPanel.IsVisible = false;
                 AdminAnnouncementPanel.IsVisible = false;
@@ -124,6 +151,7 @@ public partial class HomePage : ContentPage
                 return;
             }
 
+            DashboardNavigation.IsVisible = true;
             SuperAdminPanel.IsVisible = false;
             WalletPanel.IsVisible = true;
             DepositHistoryTitle.Text = MobileLocalization.Get("depositHistory");
@@ -133,10 +161,14 @@ public partial class HomePage : ContentPage
             AdminAnnouncementPanel.IsVisible = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) &&
                 profile.Permissions.Contains("notification.dispatch", StringComparer.OrdinalIgnoreCase);
             var isResident = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
+            NotificationsNavButton.IsVisible = true;
+            WalletNavButton.IsVisible = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase) || string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase);
+            MaintenanceNavButton.IsVisible = true;
             var canConfirmDeposits = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) && profile.Permissions.Contains("deposit.confirm", StringComparer.OrdinalIgnoreCase);
             var canCancelDeposits = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) && profile.Permissions.Contains("deposit.cancel", StringComparer.OrdinalIgnoreCase);
             var canReverseDeposits = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) && profile.Permissions.Contains("deposit.reverse", StringComparer.OrdinalIgnoreCase);
             var canManagePolls = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase) && profile.Permissions.Contains("polls.manage", StringComparer.OrdinalIgnoreCase);
+            PollsNavButton.IsVisible = isResident || canManagePolls;
             PollPanel.IsVisible = isResident || canManagePolls;
             AdminPollPanel.IsVisible = canManagePolls;
             NotificationsView.IsVisible = true;
@@ -275,11 +307,16 @@ public partial class HomePage : ContentPage
         var isResident = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
         var isAdmin = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase);
         var canManagePolls = isAdmin && profile.Permissions.Contains("polls.manage", StringComparer.OrdinalIgnoreCase);
+        NotificationsNavButton.IsVisible = true;
+        WalletNavButton.IsVisible = isResident || isAdmin;
+        MaintenanceNavButton.IsVisible = true;
+        PollsNavButton.IsVisible = isResident || canManagePolls;
         WelcomeLabel.Text = $"{MobileLocalization.Get("welcome")} {profile.DisplayName}";
         var roleLabel = MobileLocalization.Get(profile.Role);
-        ContextLabel.Text = $"{roleLabel} • {profile.BuildingId} • {profile.ApartmentId} • {MobileLocalization.Get("offlineReadOnly")}";
+        ContextLabel.Text = $"{roleLabel} \u2022 {MobileLocalization.Get("offlineReadOnly")}";
         if (string.Equals(profile.Role, "superadmin", StringComparison.OrdinalIgnoreCase))
         {
+            DashboardNavigation.IsVisible = false;
             SuperAdminPanel.IsVisible = true;
             NotificationsView.IsVisible = false;
             UnreadLabel.IsVisible = false;
@@ -301,6 +338,7 @@ public partial class HomePage : ContentPage
                 SuperAdminSubscriptionsView.ItemsSource = cachedSubscriptions.Items;
             return;
         }
+        DashboardNavigation.IsVisible = true;
         SuperAdminPanel.IsVisible = false;
         NotificationsView.IsVisible = true;
         NotificationsTitle.Text = MobileLocalization.Get("notifications");

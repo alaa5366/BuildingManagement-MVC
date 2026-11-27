@@ -3,32 +3,69 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="BuildingManagement.Mobile.MainPage"
              Title="BuildingManagement"
-             FlowDirection="RightToLeft"
-             BackgroundColor="#F4F7FB">
+             FlowDirection="RightToLeft" Shell.NavBarIsVisible="False"
+             BackgroundColor="#F4F7F5">
     <ScrollView>
-        <VerticalStackLayout Padding="26,40" Spacing="16" VerticalOptions="Center">
-            <Border BackgroundColor="#173B67" StrokeThickness="0" Padding="22" StrokeShape="RoundRectangle 22">
-                <VerticalStackLayout Spacing="8">
-                    <Label x:Name="AppTitleLabel" Text="BuildingManagement" FontSize="25" FontAttributes="Bold" TextColor="White" HorizontalOptions="Center" />
-                    <Label x:Name="TaglineLabel" Text="إدارة مبناك... من مكان واحد" FontSize="17" TextColor="#DCE9F7" HorizontalOptions="Center" />
-                    <Label x:Name="SubtitleLabel" Text="بوابتك للسكان وإدارة المبنى" FontSize="13" TextColor="#DCE9F7" HorizontalOptions="Center" />
+        <VerticalStackLayout Padding="22,28,22,36" Spacing="18" MaximumWidthRequest="560" HorizontalOptions="Center">
+            <Border BackgroundColor="#12433C" StrokeThickness="0" Padding="24,26" StrokeShape="RoundRectangle 24">
+                <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,*" ColumnSpacing="14" RowSpacing="8">
+                    <Border Grid.RowSpan="3" BackgroundColor="#FFFFFF" StrokeThickness="0" Padding="12" WidthRequest="58" HeightRequest="58" StrokeShape="RoundRectangle 17" VerticalOptions="Start">
+                        <Label Text="BM" TextColor="#12433C" FontSize="21" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                    </Border>
+                    <Label Grid.Column="1" x:Name="AppTitleLabel" Text="BuildingManagement" FontSize="23" FontAttributes="Bold" TextColor="White" VerticalOptions="Center" />
+                    <Label Grid.Row="1" Grid.Column="1" x:Name="TaglineLabel" Text="إدارة مبناك من مكان واحد" FontSize="17" FontAttributes="Bold" TextColor="#F0D99B" />
+                    <Label Grid.Row="2" Grid.Column="1" x:Name="SubtitleLabel" Text="بوابتك للسكان وإدارة المبنى" FontSize="13" TextColor="#D5E6E1" />
+                </Grid>
+            </Border>
+
+            <VerticalStackLayout Spacing="5">
+                <Label x:Name="SignInTitleLabel" Text="تسجيل الدخول" FontSize="25" FontAttributes="Bold" TextColor="#183A34" />
+                <Label Text="ادخل إلى حسابك للوصول إلى خدمات المبنى" FontSize="13" TextColor="#71808A" />
+            </VerticalStackLayout>
+
+            <Border BackgroundColor="White" Stroke="#E3EBE7" StrokeThickness="1" Padding="18" StrokeShape="RoundRectangle 20">
+                <VerticalStackLayout Spacing="13">
+                    <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                        <Label x:Name="LanguageLabel" Text="اللغة" FontSize="13" FontAttributes="Bold" TextColor="#344740" VerticalOptions="Center" />
+                        <Picker x:Name="LanguagePicker" Grid.Column="1" Title="اللغة" WidthRequest="145" BackgroundColor="#F5F8F6" SelectedIndexChanged="OnLanguageChanged" />
+                    </Grid>
+                    <BoxView HeightRequest="1" BackgroundColor="#E9EFEC" />
+                    <Label Text="نوع الحساب" FontSize="13" FontAttributes="Bold" TextColor="#344740" />
+                    <Border BackgroundColor="#F5F8F6" Stroke="#E3EBE7" StrokeShape="RoundRectangle 12" Padding="8,0">
+                        <Picker x:Name="RolePicker" Title="اختر نوع الحساب" />
+                    </Border>
+                    <Label Text="بيانات الحساب" FontSize="13" FontAttributes="Bold" TextColor="#344740" Margin="0,5,0,0" />
+                    <Border BackgroundColor="#F5F8F6" Stroke="#E3EBE7" StrokeShape="RoundRectangle 12" Padding="12,0">
+                        <Entry x:Name="IdentifierEntry" Placeholder="رقم الهاتف أو البريد الإلكتروني" Keyboard="Default" />
+                    </Border>
+                    <Border BackgroundColor="#F5F8F6" Stroke="#E3EBE7" StrokeShape="RoundRectangle 12" Padding="12,0">
+                        <Entry x:Name="CredentialEntry" Placeholder="الرقم السري / PIN" IsPassword="True" />
+                    </Border>
+                    <Border x:Name="BuildingField" BackgroundColor="#F5F8F6" Stroke="#E3EBE7" StrokeShape="RoundRectangle 12" Padding="12,0">
+                        <Entry x:Name="BuildingEntry" Placeholder="كود المبنى (عند الحاجة)" />
+                    </Border>
+                    <Border x:Name="ApartmentField" BackgroundColor="#F5F8F6" Stroke="#E3EBE7" StrokeShape="RoundRectangle 12" Padding="12,0">
+                        <Entry x:Name="ApartmentEntry" Placeholder="رقم الشقة (للساكن)" />
+                    </Border>
+                    <Border x:Name="ContextField" BackgroundColor="#F0F7F3" Stroke="#BBD8C9" StrokeShape="RoundRectangle 12" Padding="10,0" IsVisible="False">
+                        <VerticalStackLayout Spacing="4" Padding="2,8">
+                            <Label Text="اختر مكان الدخول" FontSize="13" FontAttributes="Bold" TextColor="#12433C" />
+                            <Picker x:Name="ContextPicker" Title="المبنى / الشقة" IsVisible="False" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border x:Name="MfaField" BackgroundColor="#FFF9EA" Stroke="#E8D7A8" StrokeShape="RoundRectangle 12" Padding="12,0" IsVisible="False">
+                        <Entry x:Name="MfaCodeEntry" Placeholder="رمز المصادقة الثنائية" Keyboard="Numeric" IsVisible="False" />
+                    </Border>
+                    <Button x:Name="MfaVerifyButton" Text="تحقق من الرمز" Clicked="OnVerifyMfaClicked" IsVisible="False" BackgroundColor="#D7AD4C" TextColor="#263B34" CornerRadius="12" HeightRequest="48" FontAttributes="Bold" />
+                    <Button x:Name="LoginButton" Text="تسجيل الدخول" Clicked="OnLoginClicked" BackgroundColor="#176B5B" TextColor="White" CornerRadius="13" HeightRequest="54" FontSize="16" FontAttributes="Bold" />
+                    <Label x:Name="StatusLabel" TextColor="#B42318" HorizontalTextAlignment="Center" FontSize="13" LineBreakMode="WordWrap" />
+                    <Button x:Name="LogoutButton" Text="تسجيل الخروج" Clicked="OnLogoutClicked" IsVisible="False" BackgroundColor="#FCEEEE" TextColor="#A0432A" CornerRadius="12" HeightRequest="46" />
                 </VerticalStackLayout>
             </Border>
-            <Label x:Name="SignInTitleLabel" Text="تسجيل الدخول" FontSize="22" FontAttributes="Bold" TextColor="#173B67" />
-            <Label x:Name="LanguageLabel" Text="اللغة" FontSize="12" TextColor="#667085" />
-            <Picker x:Name="LanguagePicker" Title="اللغة" BackgroundColor="White" SelectedIndexChanged="OnLanguageChanged" />
-            <Picker x:Name="RolePicker" Title="نوع الحساب" BackgroundColor="White" />
-            <Entry x:Name="IdentifierEntry" Placeholder="رقم الهاتف أو البريد الإلكتروني" Keyboard="Default" BackgroundColor="White" />
-            <Entry x:Name="CredentialEntry" Placeholder="الرقم السري / PIN" IsPassword="True" BackgroundColor="White" />
-            <Entry x:Name="MfaCodeEntry" Placeholder="رمز المصادقة الثنائية" Keyboard="Numeric" IsVisible="False" BackgroundColor="White" />
-            <Button x:Name="MfaVerifyButton" Text="تحقق" Clicked="OnVerifyMfaClicked" IsVisible="False" BackgroundColor="#1769AA" TextColor="White" CornerRadius="12" HeightRequest="48" />
-            <Entry x:Name="BuildingEntry" Placeholder="كود المبنى (عند الحاجة)" BackgroundColor="White" />
-            <Entry x:Name="ApartmentEntry" Placeholder="رقم الشقة (للساكن)" BackgroundColor="White" />
-            <Picker x:Name="ContextPicker" Title="اختر المبنى / الشقة" IsVisible="False" BackgroundColor="White" />
-            <Button x:Name="LoginButton" Text="تسجيل الدخول" Clicked="OnLoginClicked" BackgroundColor="#1769AA" TextColor="White" CornerRadius="12" HeightRequest="52" />
-            <Button x:Name="LogoutButton" Text="تسجيل الخروج" Clicked="OnLogoutClicked" IsVisible="False" BackgroundColor="#B42318" TextColor="White" CornerRadius="12" HeightRequest="48" />
-            <Label x:Name="StatusLabel" TextColor="#B42318" HorizontalTextAlignment="Center" />
-            <Label x:Name="FooterLabel" Text="اتصال آمن بمنصة BuildingManagement" FontSize="11" TextColor="#667085" HorizontalTextAlignment="Center" />
+            <HorizontalStackLayout HorizontalOptions="Center" Spacing="7">
+                <BoxView WidthRequest="6" HeightRequest="6" CornerRadius="3" BackgroundColor="#D7AD4C" VerticalOptions="Center" />
+                <Label x:Name="FooterLabel" Text="اتصال آمن بمنصة BuildingManagement" FontSize="11" TextColor="#71808A" />
+            </HorizontalStackLayout>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
