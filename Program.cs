@@ -632,7 +632,14 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
         app.UseHttpsRedirection();
     }
 
-    app.UseStaticFiles();
+    // Android APK files use a non-default extension; register the official MIME type
+    // so StaticFileMiddleware serves them instead of treating them as unknown files.
+    var staticFileContentTypes = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+    staticFileContentTypes.Mappings[".apk"] = "application/vnd.android.package-archive";
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        ContentTypeProvider = staticFileContentTypes
+    });
 
     var locOptions = app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>();
     app.UseRequestLocalization(locOptions.Value);

@@ -57,3 +57,4 @@ _UpgradeReport_Files/
 keystore-base64.txt
 *.apk
 *.aab
+/Database/Deployment
