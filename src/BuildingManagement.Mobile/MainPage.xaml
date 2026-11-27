@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="BuildingManagement.Mobile.MainPage"
@@ -40,12 +40,6 @@
                     </Border>
                     <Border BackgroundColor="#F5F8F6" Stroke="#E3EBE7" StrokeShape="RoundRectangle 12" Padding="12,0">
                         <Entry x:Name="CredentialEntry" Placeholder="الرقم السري / PIN" IsPassword="True" />
-                    </Border>
-                    <Border x:Name="BuildingField" BackgroundColor="#F5F8F6" Stroke="#E3EBE7" StrokeShape="RoundRectangle 12" Padding="12,0">
-                        <Entry x:Name="BuildingEntry" Placeholder="كود المبنى (عند الحاجة)" />
-                    </Border>
-                    <Border x:Name="ApartmentField" BackgroundColor="#F5F8F6" Stroke="#E3EBE7" StrokeShape="RoundRectangle 12" Padding="12,0">
-                        <Entry x:Name="ApartmentEntry" Placeholder="رقم الشقة (للساكن)" />
                     </Border>
                     <Border x:Name="ContextField" BackgroundColor="#F0F7F3" Stroke="#BBD8C9" StrokeShape="RoundRectangle 12" Padding="10,0" IsVisible="False">
                         <VerticalStackLayout Spacing="4" Padding="2,8">

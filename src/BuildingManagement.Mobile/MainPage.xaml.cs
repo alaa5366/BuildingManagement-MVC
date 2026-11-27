@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using BuildingManagement.Mobile.Contracts;
 using BuildingManagement.Mobile.Services;
 
@@ -35,15 +35,6 @@ public partial class MainPage : ContentPage
     private void ApplyRoleVisibility()
     {
         var role = (RolePicker.SelectedItem as MobileRoleOption)?.Value ?? "resident";
-        BuildingField.IsVisible = role is "resident" or "admin" or "building-admin";
-        BuildingEntry.IsVisible = BuildingField.IsVisible;
-        ApartmentField.IsVisible = role == "resident";
-        ApartmentEntry.IsVisible = ApartmentField.IsVisible;
-        if (role == "superadmin")
-        {
-            BuildingEntry.Text = "";
-            ApartmentEntry.Text = "";
-        }
         ContextField.IsVisible = false;
         MfaField.IsVisible = false;
         MfaVerifyButton.IsVisible = false;
@@ -77,8 +68,6 @@ public partial class MainPage : ContentPage
         CredentialEntry.Placeholder = MobileLocalization.Get("credential");
         MfaCodeEntry.Placeholder = MobileLocalization.Get("mfaCode");
         MfaVerifyButton.Text = MobileLocalization.Get("verify");
-        BuildingEntry.Placeholder = MobileLocalization.Get("building");
-        ApartmentEntry.Placeholder = MobileLocalization.Get("apartment");
         ContextPicker.Title = MobileLocalization.Get("chooseContext");
         LoginButton.Text = MobileLocalization.Get("login");
         LogoutButton.Text = MobileLocalization.Get("logout");
@@ -94,8 +83,8 @@ public partial class MainPage : ContentPage
         {
             var role = (RolePicker.SelectedItem as MobileRoleOption)?.Value ?? "resident";
             var selected = ContextPicker.SelectedItem as MobileContextOption;
-            var building = selected?.Context.BuildingId ?? (string.IsNullOrWhiteSpace(BuildingEntry.Text) ? null : BuildingEntry.Text.Trim());
-            var apartment = selected?.Context.ApartmentId ?? (string.IsNullOrWhiteSpace(ApartmentEntry.Text) ? null : ApartmentEntry.Text.Trim());
+            var building = selected?.Context.BuildingId;
+            var apartment = selected?.Context.ApartmentId;
 
             _api.ConfigureBaseAddress();
 
