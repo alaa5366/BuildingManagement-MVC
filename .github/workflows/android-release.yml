@@ -159,22 +159,30 @@ jobs:
           $baseUrl = 'https://building-management.runasp.net/downloads/android/BuildingManagement-latest.apk'
           $lastDiagnostic = $null
 
-          # Bypass browser/CDN caches and allow the hosting layer to expose the FTP upload.
+          # Use curl.exe for HTTP to avoid PowerShell web-cmdlet URI parsing issues.
+          # Each request has a unique query string and explicit no-cache headers.
           for ($attempt = 1; $attempt -le 5; $attempt++) {
             $cacheBuster = [guid]::NewGuid().ToString('N')
             $url = "$baseUrl?build=$env:GITHUB_RUN_NUMBER&verify=$cacheBuster"
             try {
-              $response = Invoke-WebRequest -UseBasicParsing -Uri $url -Headers @{
-                'Cache-Control' = 'no-cache, no-store, max-age=0'
-                'Pragma' = 'no-cache'
-              } -OutFile $download -PassThru -TimeoutSec 90
+              if (Test-Path $download) { Remove-Item $download -Force }
+              $curlOutput = & curl.exe --silent --show-error --location --fail --connect-timeout 20 --max-time 90 --header 'Cache-Control: no-cache, no-store, max-age=0' --header 'Pragma: no-cache' --output $download --write-out '%{http_code}|%{content_type}' $url 2>&1
+              $curlExitCode = $LASTEXITCODE
+              if ($curlExitCode -ne 0) {
+                throw "curl.exe failed with exit code $curlExitCode. $($curlOutput -join ' ')"
+              }
+              if (-not (Test-Path $download)) { throw 'HTTP request completed without creating the APK download file.' }
+
+              $responseInfo = [string]($curlOutput | Select-Object -Last 1)
+              $responseParts = $responseInfo -split '\|', 2
+              $httpStatus = $responseParts[0]
+              $contentType = if ($responseParts.Count -gt 1) { $responseParts[1] } else { 'unknown' }
               $actualInfo = Get-Item $download
               $actual = (Get-FileHash $download -Algorithm SHA256).Hash
-              $contentType = [string]$response.Headers['Content-Type']
-              $lastDiagnostic = "Attempt $attempt; HTTP $([int]$response.StatusCode); Content-Type=$contentType; expectedBytes=$($expectedInfo.Length); downloadedBytes=$($actualInfo.Length); expectedSHA256=$expected; downloadedSHA256=$actual"
+              $lastDiagnostic = "Attempt $attempt; HTTP $httpStatus; Content-Type=$contentType; expectedBytes=$($expectedInfo.Length); downloadedBytes=$($actualInfo.Length); expectedSHA256=$expected; downloadedSHA256=$actual"
               Write-Host $lastDiagnostic
 
-              if ($actual -eq $expected -and $actualInfo.Length -eq $expectedInfo.Length) {
+              if ($httpStatus -eq '200' -and $actual -eq $expected -and $actualInfo.Length -eq $expectedInfo.Length) {
                 "Production APK verified on attempt $attempt; bytes=$($actualInfo.Length); SHA-256=$actual" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
                 exit 0
               }
