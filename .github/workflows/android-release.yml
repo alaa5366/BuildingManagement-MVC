@@ -136,7 +136,7 @@ jobs:
           protocol: ftps
           port: 21
           local-dir: artifacts/mobile/
-          server-dir: ./wwwroot/downloads/android/
+          server-dir: ./wwwroot/wwwroot/downloads/android/
           dangerous-clean-slate: false
 
 
@@ -156,27 +156,31 @@ jobs:
           $expectedInfo = Get-Item $source
           $expected = (Get-FileHash $source -Algorithm SHA256).Hash
           $download = Join-Path $env:RUNNER_TEMP 'production-android-check.apk'
+          $headerFile = Join-Path $env:RUNNER_TEMP 'production-android-check-headers.txt'
           $baseUrl = 'https://building-management.runasp.net/downloads/android/BuildingManagement-latest.apk'
           $lastDiagnostic = $null
 
-          # Use curl.exe for HTTP to avoid PowerShell web-cmdlet URI parsing issues.
-          # Each request has a unique query string and explicit no-cache headers.
+          # Parse HTTP status and content type from dumped headers, not curl --write-out.
           for ($attempt = 1; $attempt -le 5; $attempt++) {
             $cacheBuster = [guid]::NewGuid().ToString('N')
-            $url = "$baseUrl?build=$env:GITHUB_RUN_NUMBER&verify=$cacheBuster"
+            $url = $baseUrl + '?build=' + $env:GITHUB_RUN_NUMBER + '&verify=' + $cacheBuster
             try {
               if (Test-Path $download) { Remove-Item $download -Force }
-              $curlOutput = & curl.exe --silent --show-error --location --fail --connect-timeout 20 --max-time 90 --header 'Cache-Control: no-cache, no-store, max-age=0' --header 'Pragma: no-cache' --output $download --write-out '%{http_code}|%{content_type}' $url 2>&1
+              if (Test-Path $headerFile) { Remove-Item $headerFile -Force }
+              & curl.exe --silent --show-error --location --connect-timeout 20 --max-time 90 --header 'Cache-Control: no-cache, no-store, max-age=0' --header 'Pragma: no-cache' --dump-header $headerFile --output $download $url
               $curlExitCode = $LASTEXITCODE
               if ($curlExitCode -ne 0) {
-                throw "curl.exe failed with exit code $curlExitCode. $($curlOutput -join ' ')"
+                throw "curl.exe failed with exit code $curlExitCode."
               }
               if (-not (Test-Path $download)) { throw 'HTTP request completed without creating the APK download file.' }
+              if (-not (Test-Path $headerFile)) { throw 'HTTP request completed without response headers.' }
 
-              $responseInfo = [string]($curlOutput | Select-Object -Last 1)
-              $responseParts = $responseInfo -split '\|', 2
-              $httpStatus = $responseParts[0]
-              $contentType = if ($responseParts.Count -gt 1) { $responseParts[1] } else { 'unknown' }
+              $headerLines = Get-Content $headerFile
+              $statusLines = @($headerLines | Where-Object { $_ -match '^HTTP/\S+\s+\d{3}' })
+              if ($statusLines.Count -eq 0) { throw 'Could not read HTTP status from response headers.' }
+              $httpStatus = ([regex]::Match($statusLines[-1], '^HTTP/\S+\s+(\d{3})')).Groups[1].Value
+              $contentTypeLine = $headerLines | Where-Object { $_ -match '^Content-Type:' } | Select-Object -Last 1
+              $contentType = if ($contentTypeLine) { ($contentTypeLine -split ':', 2)[1].Trim() } else { 'unknown' }
               $actualInfo = Get-Item $download
               $actual = (Get-FileHash $download -Algorithm SHA256).Hash
               $lastDiagnostic = "Attempt $attempt; HTTP $httpStatus; Content-Type=$contentType; expectedBytes=$($expectedInfo.Length); downloadedBytes=$($actualInfo.Length); expectedSHA256=$expected; downloadedSHA256=$actual"
