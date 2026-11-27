@@ -24,7 +24,11 @@ public sealed class MobileApiClient(HttpClient http)
     public async Task<MobileLoginResponse?> LoginAsync(MobileLoginRequest request, CancellationToken ct = default)
     {
         using var response = await http.PostAsJsonAsync("api/v1/mobile/auth/login", request, ct);
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadAsStringAsync(ct);
+            throw MobileApiException.FromResponse((int)response.StatusCode, body);
+        }
         return await response.Content.ReadFromJsonAsync<MobileLoginResponse>(cancellationToken: ct);
     }
 
@@ -542,6 +546,43 @@ public sealed class MobileApiClient(HttpClient http)
     }
 }
 
+public sealed class MobileApiException(int statusCode, string title, string? detail, string? validationMessage, string? traceId)
+    : Exception(title)
+{
+    public int StatusCode { get; } = statusCode;
+    public string Title { get; } = title;
+    public string? Detail { get; } = detail;
+    public string? ValidationMessage { get; } = validationMessage;
+    public string? TraceId { get; } = traceId;
+
+    public static MobileApiException FromResponse(int statusCode, string body)
+    {
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(body);
+            var root = document.RootElement;
+            string? Read(string name) => root.TryGetProperty(name, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String
+                ? value.GetString() : null;
+            string? validation = null;
+            if (root.TryGetProperty("errors", out var errors) && errors.ValueKind == System.Text.Json.JsonValueKind.Object)
+            {
+                foreach (var item in errors.EnumerateObject())
+                {
+                    if (item.Value.ValueKind == System.Text.Json.JsonValueKind.Array && item.Value.GetArrayLength() > 0)
+                    {
+                        validation = item.Value[0].GetString();
+                        break;
+                    }
+                }
+            }
+            return new MobileApiException(statusCode, Read("title") ?? "Request failed", Read("detail"), validation, Read("traceId"));
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return new MobileApiException(statusCode, "Request failed", null, null, null);
+        }
+    }
+}
 public sealed record MobileDownloadedFile(byte[] Bytes, string ContentType);
 
 public static class MobileSessionStorage

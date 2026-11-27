@@ -127,6 +127,30 @@ public static class MobileLocalization
             }
         };
 
+    public static string GetLoginError(MobileApiException error)
+    {
+        var title = error.Title ?? "";
+        if (error.StatusCode == 401)
+            return CurrentLanguage == "ar" ? "بيانات الدخول غير صحيحة، أو لا يوجد حساب نشط لهذا النوع من الحسابات. تأكد من اختيار الدور الصحيح." : "The credentials are invalid or no active account exists for this account type. Check the selected role.";
+        if (error.StatusCode == 403 && title.Contains("MFA enrollment", StringComparison.OrdinalIgnoreCase))
+            return CurrentLanguage == "ar" ? "حساب مسؤول المنصة يحتاج إلى تفعيل المصادقة الثنائية من الموقع أولاً، ثم أعد المحاولة." : "The platform administrator must enroll an authenticator in the website before mobile sign-in.";
+        if (error.StatusCode == 403 && title.Contains("Context", StringComparison.OrdinalIgnoreCase))
+            return CurrentLanguage == "ar" ? "تم التعرف على الحساب، لكن لا يوجد مبنى أو شقة نشطة ومصرح بها لهذا الدور. راجع صلاحيات الحساب." : "The account was recognized, but it has no active authorized building or apartment context.";
+        if (error.StatusCode == 429)
+            return CurrentLanguage == "ar" ? "محاولات الدخول كثيرة. انتظر دقيقة ثم حاول مرة أخرى." : "Too many sign-in attempts. Wait one minute and try again.";
+        if (error.StatusCode == 400)
+            return CurrentLanguage == "ar"
+                ? "بيانات الطلب غير مكتملة: " + (error.ValidationMessage ?? "راجع رقم الهاتف/البريد ونوع الحساب.")
+                : "The sign-in request is incomplete: " + (error.ValidationMessage ?? "Check the identifier and account type.");
+        if (error.StatusCode >= 500)
+        {
+            var reference = string.IsNullOrWhiteSpace(error.TraceId) ? "" : $" المرجع: {error.TraceId}";
+            return CurrentLanguage == "ar" ? "حدث خطأ داخل الخادم أثناء تسجيل الدخول. حاول لاحقاً." + reference : "The server encountered an error during sign-in. Try again later." + reference;
+        }
+        return CurrentLanguage == "ar"
+            ? $"تعذر تسجيل الدخول (HTTP {error.StatusCode}). {error.Detail ?? error.Title}"
+            : $"Sign-in failed (HTTP {error.StatusCode}). {error.Detail ?? error.Title}";
+    }
     public static string CurrentLanguage { get; private set; } = "ar";
 
     public static IReadOnlyList<MobileLanguageOption> Languages { get; } =

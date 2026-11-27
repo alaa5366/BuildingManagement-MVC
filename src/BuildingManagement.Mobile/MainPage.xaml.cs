@@ -25,9 +25,26 @@ public partial class MainPage : ContentPage
         RolePicker.ItemsSource = MobileLocalization.Roles.ToList();
         RolePicker.ItemDisplayBinding = new Binding(nameof(MobileRoleOption.Label));
         RolePicker.SelectedIndex = 0;
+        RolePicker.SelectedIndexChanged += OnRoleChanged;
         ApplyLocalization();
+        ApplyRoleVisibility();
     }
 
+    private void OnRoleChanged(object? sender, EventArgs e) => ApplyRoleVisibility();
+
+    private void ApplyRoleVisibility()
+    {
+        var role = (RolePicker.SelectedItem as MobileRoleOption)?.Value ?? "resident";
+        BuildingEntry.IsVisible = role is "resident" or "admin" or "building-admin";
+        ApartmentEntry.IsVisible = role == "resident";
+        if (role == "superadmin")
+        {
+            BuildingEntry.Text = "";
+            ApartmentEntry.Text = "";
+        }
+        ContextPicker.IsVisible = false;
+        ContextPicker.SelectedItem = null;
+    }
     private void OnLanguageChanged(object sender, EventArgs e)
     {
         if (LanguagePicker.SelectedItem is not MobileLanguageOption language) return;
@@ -36,6 +53,7 @@ public partial class MainPage : ContentPage
         RolePicker.ItemsSource = MobileLocalization.Roles.ToList();
         RolePicker.SelectedItem = MobileLocalization.Roles.FirstOrDefault(x => x.Value == role);
         ApplyLocalization();
+        ApplyRoleVisibility();
     }
 
     private void ApplyLocalization()
@@ -125,15 +143,20 @@ public partial class MainPage : ContentPage
             ContextPicker.IsVisible = false;
             await Navigation.PushAsync(new HomePage(_api, _offlineCache));
         }
-        catch (HttpRequestException)
+        catch (MobileApiException ex)
         {
             StatusLabel.TextColor = Color.FromArgb("#B42318");
-            StatusLabel.Text = MobileLocalization.Get("connectionError");
+            StatusLabel.Text = MobileLocalization.GetLoginError(ex);
         }
-        catch (Exception)
+        catch (HttpRequestException ex)
         {
             StatusLabel.TextColor = Color.FromArgb("#B42318");
-            StatusLabel.Text = MobileLocalization.Get("loginError");
+            StatusLabel.Text = MobileLocalization.Get("connectionError") + " (" + ex.GetType().Name + ")";
+        }
+        catch (Exception ex)
+        {
+            StatusLabel.TextColor = Color.FromArgb("#B42318");
+            StatusLabel.Text = MobileLocalization.Get("loginError") + " [" + ex.GetType().Name + "]";
         }
         finally
         {
@@ -209,5 +232,23 @@ public sealed class MobileContextOption
 {
     public MobileContextOption(MobileContextDto context) => Context = context;
     public MobileContextDto Context { get; }
-    public string Label => $"{MobileLocalization.Get(Context.Role)} | {Context.BuildingId} | {Context.ApartmentId}";
+    public string Label
+    {
+        get
+        {
+            var parts = new List<string> { MobileLocalization.Get(Context.Role) };
+            var building = !string.IsNullOrWhiteSpace(Context.BuildingName)
+                ? Context.BuildingName
+                : !string.IsNullOrWhiteSpace(Context.BuildingNumber)
+                    ? $"مبنى {Context.BuildingNumber}"
+                    : !string.IsNullOrWhiteSpace(Context.BuildingId) ? $"مبنى {Context.BuildingId}" : "";
+            if (!string.IsNullOrWhiteSpace(building)) parts.Add(building);
+            var apartment = !string.IsNullOrWhiteSpace(Context.ApartmentLabel)
+                ? Context.ApartmentLabel
+                : Context.ApartmentNumber.HasValue ? $"شقة {Context.ApartmentNumber.Value}"
+                : "";
+            if (!string.IsNullOrWhiteSpace(apartment)) parts.Add(apartment);
+            return string.Join("  •  ", parts);
+        }
+    }
 }

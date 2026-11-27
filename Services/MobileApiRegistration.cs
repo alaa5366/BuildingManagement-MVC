@@ -1,4 +1,4 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Globalization;
@@ -122,15 +122,16 @@ endpoints.MapGet("/api/v1/mobile/info", () => Results.Ok(new
 endpoints.MapPost("/api/v1/mobile/auth/login", async (
     MobileLoginRequest request, MobileAuthenticationService auth, MobileTokenIssuer tokens,
     MobileSessionStore sessions, MobileMfaChallengeStore mfaChallenges, TwoFactorService twoFactor,
+    IDbContextFactory<AppDbContext> dbFactory,
     CancellationToken ct) =>
 {
     if (string.IsNullOrWhiteSpace(request.Identifier) || string.IsNullOrWhiteSpace(request.Credential) ||
         request.Credential.Length > 256 || request.Identifier.Length > 256 ||
         string.IsNullOrWhiteSpace(request.DeviceId) || request.DeviceId.Length is < 16 or > 200)
-        return Results.ValidationProblem(new Dictionary<string, string[]> { ["credentials"] = ["ط¨ظٹط§ظ†ط§طھ ط§ظ„ط¯ط®ظˆظ„ ط؛ظٹط± طµط­ظٹط­ط©."] });
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["credentials"] = ["بيانات الدخول غير مكتملة أو غير صحيحة."] });
 
     if (string.IsNullOrWhiteSpace(request.Role))
-        return Results.ValidationProblem(new Dictionary<string, string[]> { ["role"] = ["ط§ط®طھط± ظ†ظˆط¹ ط§ظ„ط­ط³ط§ط¨."] });
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["role"] = ["اختر نوع الحساب."] });
     var matches = await auth.AuthenticateAsync(request, ct);
     if (matches.Count == 0) return Results.Problem(title: "Invalid credentials", statusCode: StatusCodes.Status401Unauthorized);
 
@@ -164,6 +165,34 @@ endpoints.MapPost("/api/v1/mobile/auth/login", async (
         candidates = candidates.Where(x => string.Equals(x.Context.ApartmentId, request.ApartmentId, StringComparison.OrdinalIgnoreCase));
     var available = candidates.ToArray();
     if (available.Length == 0) return Results.Problem(title: "Context unavailable", statusCode: StatusCodes.Status403Forbidden);
+
+    // Enrich only already-authorized contexts with friendly building/apartment labels.
+    var selectedBuildingIds = available.Select(x => x.Context.BuildingId)
+        .Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).ToArray();
+    var selectedApartmentIds = available.Select(x => x.Context.ApartmentId)
+        .Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).ToArray();
+    await using (var contextDb = await dbFactory.CreateDbContextAsync(ct))
+    {
+        var buildingDetails = await contextDb.Buildings.AsNoTracking()
+            .Where(x => selectedBuildingIds.Contains(x.Id))
+            .Select(x => new { x.Id, x.Name, x.BuildingNumber }).ToDictionaryAsync(x => x.Id, ct);
+        var apartmentDetails = await contextDb.Apartments.AsNoTracking()
+            .Where(x => selectedBuildingIds.Contains(x.BuildingId) && selectedApartmentIds.Contains(x.Id))
+            .Select(x => new { x.BuildingId, x.Id, x.Number, x.Label }).ToListAsync(ct);
+        available = available.Select(item =>
+        {
+            buildingDetails.TryGetValue(item.Context.BuildingId ?? "", out var buildingInfo);
+            var apartmentInfo = apartmentDetails.FirstOrDefault(x =>
+                x.BuildingId == item.Context.BuildingId && x.Id == item.Context.ApartmentId);
+            return (item.Auth, Context: item.Context with
+            {
+                BuildingName = buildingInfo?.Name,
+                BuildingNumber = buildingInfo?.BuildingNumber,
+                ApartmentNumber = apartmentInfo?.Number,
+                ApartmentLabel = apartmentInfo?.Label
+            });
+        }).ToArray();
+    }
 
     if (available.Length != 1)
     {
