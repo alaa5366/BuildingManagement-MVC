@@ -1881,6 +1881,7 @@ endpoints.MapPost("/api/v1/mobile/maintenance/{id}/post-expense", async (
 
 endpoints.MapGet("/api/v1/mobile/wallet", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access, TargetWalletReadService wallet,
+    string? fromMonth, string? toMonth, string? type, string? status, int page, int pageSize,
     CancellationToken ct) =>
 {
     var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
@@ -1892,12 +1893,29 @@ endpoints.MapGet("/api/v1/mobile/wallet", async (
     {
         var apartmentId = user.FindFirstValue("apartment_id");
         if (string.IsNullOrWhiteSpace(apartmentId)) return Results.Forbid();
-        var snapshot = await wallet.GetApartmentAsync(buildingId, apartmentId, cancellationToken: ct);
-        return Results.Ok(new MobileResidentWalletResponse(snapshot.Balance,
-            snapshot.Transactions.Select(x => new MobileWalletTransactionDto(
-                x.Id, x.Type, x.Status, x.Amount, x.Note, x.CreatedAt)).ToArray(),
+        if (!ValidWalletMonth(fromMonth) || !ValidWalletMonth(toMonth) ||
+            (fromMonth is not null && toMonth is not null && string.CompareOrdinal(fromMonth, toMonth) > 0))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["month"] = ["الفترة يجب أن تكون بصيغة YYYY-MM وبترتيب صحيح."] });
+        var allowedTypes = new[] { "deposit", "expense", "revenue", "adjustment", "carry_over", "monthly_fee_due" };
+        var allowedStatuses = new[] { "confirmed", "pending", "cancelled", "reversed" };
+        type = string.IsNullOrWhiteSpace(type) ? null : type.Trim().ToLowerInvariant();
+        status = string.IsNullOrWhiteSpace(status) ? null : status.Trim().ToLowerInvariant();
+        if ((type is not null && !allowedTypes.Contains(type, StringComparer.Ordinal)) ||
+            (status is not null && !allowedStatuses.Contains(status, StringComparer.Ordinal)))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["filter"] = ["نوع الحركة أو الحالة غير مدعوم."] });
+        page = Math.Clamp(page <= 0 ? 1 : page, 1, 10000);
+        pageSize = Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, 100);
+        var snapshot = await wallet.GetApartmentAsync(buildingId, apartmentId, fromMonth, toMonth, cancellationToken: ct);
+        var filtered = snapshot.Transactions.AsEnumerable();
+        if (type is not null) filtered = filtered.Where(x => string.Equals(x.Type, type, StringComparison.OrdinalIgnoreCase));
+        if (status is not null) filtered = filtered.Where(x => string.Equals(x.Status, status, StringComparison.OrdinalIgnoreCase));
+        var total = filtered.Count();
+        var transactions = filtered.Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(x => new MobileWalletTransactionDto(x.Id, x.Type, x.Status, x.Amount, x.Note, x.CreatedAt)).ToArray();
+        return Results.Ok(new MobileResidentWalletResponse(snapshot.Balance, transactions,
             snapshot.PendingDeposits.Select(x => new MobileWalletPendingDepositDto(
-                x.Id, x.Number, x.Amount, x.Note, x.Status, x.CreatedAt)).ToArray()));
+                x.Id, x.Number, x.Amount, x.Note, x.Status, x.CreatedAt)).ToArray(),
+            page, pageSize, total, page * pageSize < total));
     }
 
     if (string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase))
@@ -1914,6 +1932,10 @@ endpoints.MapGet("/api/v1/mobile/wallet", async (
 
     return Results.Forbid();
 }).RequireAuthorization("MobileBearer");
+
+static bool ValidWalletMonth(string? month) => month is null ||
+    (month.Length == 7 && DateOnly.TryParseExact(month + "-01", "yyyy-MM-dd",
+        CultureInfo.InvariantCulture, DateTimeStyles.None, out _));
 
 endpoints.MapPost("/api/v1/mobile/invoices/issue", async (
     MobileInvoiceIssueRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,

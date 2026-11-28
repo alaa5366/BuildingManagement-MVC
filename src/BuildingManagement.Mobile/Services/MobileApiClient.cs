@@ -577,14 +577,23 @@ public sealed class MobileApiClient(HttpClient http)
         return result?.MarkedCount;
     }
 
-    public async Task<MobileResidentWalletResponse?> GetResidentWalletAsync(string accessToken, CancellationToken ct = default)
+    public async Task<MobileResidentWalletResponse?> GetResidentWalletAsync(
+        string accessToken, string? fromMonth = null, string? toMonth = null,
+        string? type = null, string? status = null, int page = 1, int pageSize = 20,
+        CancellationToken ct = default)
     {
-        using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/wallet", accessToken, ct);
+        var query = new List<string> { $"page={Math.Max(1, page)}", $"pageSize={Math.Clamp(pageSize, 1, 100)}" };
+        if (!string.IsNullOrWhiteSpace(fromMonth)) query.Add($"fromMonth={Uri.EscapeDataString(fromMonth)}");
+        if (!string.IsNullOrWhiteSpace(toMonth)) query.Add($"toMonth={Uri.EscapeDataString(toMonth)}");
+        if (!string.IsNullOrWhiteSpace(type)) query.Add($"type={Uri.EscapeDataString(type)}");
+        if (!string.IsNullOrWhiteSpace(status)) query.Add($"status={Uri.EscapeDataString(status)}");
+        var path = "api/v1/mobile/wallet?" + string.Join("&", query);
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
         if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
         {
             var refreshed = await RefreshStoredSessionAsync(ct);
             if (refreshed is null) return null;
-            using var retry = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/wallet", refreshed, ct);
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, path, refreshed, ct);
             retry.EnsureSuccessStatusCode();
             return await retry.Content.ReadFromJsonAsync<MobileResidentWalletResponse>(cancellationToken: ct);
         }

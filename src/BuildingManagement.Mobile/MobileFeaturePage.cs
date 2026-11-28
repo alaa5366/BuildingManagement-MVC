@@ -229,13 +229,48 @@ public sealed class MobileFeaturePage : ContentPage
     {
         if (IsResident)
         {
-            var wallet = await _api.GetResidentWalletAsync(_token);
-            if (wallet is null) { AddEmpty(MobileLocalization.Get("walletUnavailable")); return; }
-            AddMetric(MobileLocalization.Get("balance"), wallet.Balance.ToString("N2"));
-            AddMetric(MobileLocalization.Get("pendingDeposits"), wallet.PendingDeposits.Count.ToString());
-            AddText(MobileLocalization.Get("transactions"), 17, "#12433C", true);
-            foreach (var item in wallet.Transactions.Take(20))
-                AddCard(item.Type, $"{item.Note}  •  {item.Status}", $"{item.Amount:N2}  •  {item.CreatedAt}");
+            string? fromMonth = null, toMonth = null, type = null, status = null;
+            var currentPage = 1;
+            MobileResidentWalletResponse? wallet = null;
+            async Task LoadStatementPageAsync(int requestedPage, bool append)
+            {
+                wallet = await _api.GetResidentWalletAsync(_token, fromMonth, toMonth, type, status, requestedPage, 20);
+                if (wallet is null) { if (!append) AddEmpty(MobileLocalization.Get("walletUnavailable")); return; }
+                if (!append)
+                {
+                    AddMetric(MobileLocalization.Get("balance"), wallet.Balance.ToString("N2"));
+                    AddMetric(MobileLocalization.Get("pendingDeposits"), wallet.PendingDeposits.Count.ToString());
+                    AddText(MobileLocalization.Get("transactions"), 17, "#12433C", true);
+                }
+                foreach (var item in wallet.Transactions)
+                    AddCard(item.Type, $"{item.Note}  •  {item.Status}", $"{item.Amount:N2}  •  {item.CreatedAt}");
+                currentPage = wallet.Page;
+                if (!append && wallet.TotalTransactions == 0) AddEmpty("لا توجد حركات مطابقة للفلاتر.");
+                if (wallet.HasMore)
+                    AddButton("عرض المزيد", async () => await LoadStatementPageAsync(currentPage + 1, true));
+            }
+            AddButton("تصفية كشف الحساب", async () =>
+            {
+                var from = await DisplayPromptAsync("كشف الحساب", "من شهر YYYY-MM (اتركه فارغاً للكل)", initialValue: fromMonth ?? "");
+                if (from is null) return;
+                var to = await DisplayPromptAsync("كشف الحساب", "إلى شهر YYYY-MM (اتركه فارغاً للكل)", initialValue: toMonth ?? "");
+                if (to is null) return;
+                var selectedType = await DisplayPromptAsync("نوع الحركة", "deposit / expense / revenue / adjustment / carry_over / monthly_fee_due", initialValue: type ?? "");
+                if (selectedType is null) return;
+                var selectedStatus = await DisplayPromptAsync("حالة الحركة", "confirmed / pending / cancelled / reversed", initialValue: status ?? "");
+                if (selectedStatus is null) return;
+                fromMonth = string.IsNullOrWhiteSpace(from) ? null : from.Trim();
+                toMonth = string.IsNullOrWhiteSpace(to) ? null : to.Trim();
+                type = string.IsNullOrWhiteSpace(selectedType) ? null : selectedType.Trim();
+                status = string.IsNullOrWhiteSpace(selectedStatus) ? null : selectedStatus.Trim();
+                await LoadStatementPageAsync(1, false);
+            });
+            AddButton("مسح التصفية", async () =>
+            {
+                fromMonth = toMonth = type = status = null;
+                await LoadStatementPageAsync(1, false);
+            });
+            await LoadStatementPageAsync(1, false);
             AddButton("تسجيل إيداع", async () =>
             {
                 var amountText = await DisplayPromptAsync("إيداع جديد", "المبلغ", keyboard: Keyboard.Numeric);

@@ -9,7 +9,11 @@ public sealed record MobileWalletPendingDepositDto(
 public sealed record MobileResidentWalletResponse(
     decimal Balance,
     IReadOnlyList<MobileWalletTransactionDto> Transactions,
-    IReadOnlyList<MobileWalletPendingDepositDto> PendingDeposits);
+    IReadOnlyList<MobileWalletPendingDepositDto> PendingDeposits,
+    int Page = 1,
+    int PageSize = 20,
+    int TotalTransactions = 0,
+    bool HasMore = false);
 
 public sealed record MobileAdminWalletResponse(
     string Period,

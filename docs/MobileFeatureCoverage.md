@@ -22,11 +22,11 @@ This checklist is the source-of-truth inventory for the single Android/iOS app. 
 
 - [x] Profile/context and personal preferences.
 - [x] Notifications and mark-read.
-- [x] Wallet summary, deposit submission, receipt upload, deposit history and invoice issue/PDF.
+- [x] Wallet summary, deposit submission, receipt upload, deposit history, invoice issue/PDF, and resident statement filters (month/type/status) with pagination.
 - [x] Maintenance request submission and maintenance list.
 - [x] Poll list and voting.
 - [x] Resident home summary: current balance, paid/expected monthly amount, payment progress, lifetime totals, unread count, active polls, open maintenance and recent transactions.
-- [ ] Full resident-specific billing/statement details and the remaining dashboard timeline.
+- [ ] Remaining resident dashboard timeline and statement export/download.
 - [x] Apartment QR badge download and sharing for the resident's own apartment; QR access is checked against the current tenant feature entitlement.
 - [ ] Visitor/access links and QR entry confirmation.
 - [ ] Full resident account lifecycle and profile/phone correction.
