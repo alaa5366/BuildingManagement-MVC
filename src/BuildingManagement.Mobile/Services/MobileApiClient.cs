@@ -1032,6 +1032,135 @@ public sealed class MobileApiClient(HttpClient http)
             response.Content.Headers.ContentType?.MediaType ?? "text/csv");
     }
 
+    public async Task<JsonElement?> GetLanguageAdminPageAsync(
+        string accessToken, string? culture = null, string? category = null, string? search = null,
+        bool missingOnly = false, CancellationToken ct = default)
+    {
+        var query = new List<string>();
+        if (!string.IsNullOrWhiteSpace(culture)) query.Add("culture=" + Uri.EscapeDataString(culture));
+        if (!string.IsNullOrWhiteSpace(category)) query.Add("category=" + Uri.EscapeDataString(category));
+        if (!string.IsNullOrWhiteSpace(search)) query.Add("search=" + Uri.EscapeDataString(search));
+        query.Add("missingOnly=" + missingOnly.ToString().ToLowerInvariant());
+        var path = "api/v1/mobile/platform/languages?" + string.Join("&", query);
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, path, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            using var retryDocument = await JsonDocument.ParseAsync(await retry.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            return retryDocument.RootElement.Clone();
+        }
+        response.EnsureSuccessStatusCode();
+        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        return document.RootElement.Clone();
+    }
+
+    public Task<JsonElement?> SavePlatformLanguageAsync(
+        string accessToken, object request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<JsonElement>(HttpMethod.Post, "api/v1/mobile/platform/languages", accessToken, request, ct);
+
+    public Task<JsonElement?> SavePlatformTranslationAsync(
+        string accessToken, object request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<JsonElement>(HttpMethod.Post, "api/v1/mobile/platform/translations", accessToken, request, ct);
+
+    public Task<JsonElement?> ScanPlatformTranslationsAsync(string accessToken, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<JsonElement>(HttpMethod.Post, "api/v1/mobile/platform/translations/scan", accessToken, new { }, ct);
+
+    public async Task<MobileDownloadedFile?> DownloadTranslationFileAsync(
+        string accessToken, bool excelTemplate, CancellationToken ct = default)
+    {
+        var path = excelTemplate
+            ? "api/v1/mobile/platform/translations/template.xlsx"
+            : "api/v1/mobile/platform/translations/export.csv";
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, path, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return new MobileDownloadedFile(await retry.Content.ReadAsByteArrayAsync(ct),
+                retry.Content.Headers.ContentType?.MediaType ?? "application/octet-stream");
+        }
+        response.EnsureSuccessStatusCode();
+        return new MobileDownloadedFile(await response.Content.ReadAsByteArrayAsync(ct),
+            response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream");
+    }
+
+    public async Task<JsonElement?> PreviewTranslationWorkbookAsync(
+        string accessToken, string fileName, byte[] bytes, CancellationToken ct = default)
+    {
+        if (bytes.Length is <= 0 or > 5 * 1024 * 1024 ||
+            !string.Equals(Path.GetExtension(fileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Choose an XLSX workbook no larger than 5 MB.", nameof(bytes));
+
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var form = new MultipartFormDataContent();
+            using var file = new ByteArrayContent(bytes);
+            file.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            form.Add(file, "file", Path.GetFileName(fileName));
+            using var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/platform/translations/import/preview.xlsx")
+            {
+                Content = form
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        }
+
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAsync(refreshed);
+            retry.EnsureSuccessStatusCode();
+            using var retryDocument = await JsonDocument.ParseAsync(await retry.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            return retryDocument.RootElement.Clone();
+        }
+        response.EnsureSuccessStatusCode();
+        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        return document.RootElement.Clone();
+    }
+
+    public async Task<JsonElement?> ConfirmTranslationWorkbookImportAsync(
+        string accessToken, string fileName, byte[] bytes, string expectedSha256, CancellationToken ct = default)
+    {
+        if (bytes.Length is <= 0 or > 5 * 1024 * 1024 || string.IsNullOrWhiteSpace(expectedSha256) || expectedSha256.Length != 64)
+            throw new ArgumentException("The workbook confirmation is invalid.", nameof(bytes));
+
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var form = new MultipartFormDataContent();
+            using var file = new ByteArrayContent(bytes);
+            file.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            form.Add(file, "file", Path.GetFileName(fileName));
+            form.Add(new StringContent(expectedSha256), "expectedSha256");
+            using var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/platform/translations/import/confirm.xlsx")
+            {
+                Content = form
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        }
+
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAsync(refreshed);
+            retry.EnsureSuccessStatusCode();
+            using var retryDocument = await JsonDocument.ParseAsync(await retry.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            return retryDocument.RootElement.Clone();
+        }
+        response.EnsureSuccessStatusCode();
+        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        return document.RootElement.Clone();
+    }
+
     private async Task<T?> SendAuthorizedJsonAsync<T>(HttpMethod method, string path, string accessToken, object? body, CancellationToken ct)
     {
         async Task<HttpResponseMessage> SendAsync(string token)
