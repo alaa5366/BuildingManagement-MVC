@@ -535,9 +535,19 @@ public sealed class MobileApiClient(HttpClient http)
         SendAuthorizedJsonAsync<MobileManagedAdminMutationResponse>(HttpMethod.Post,
             $"api/v1/mobile/superadmin/admins/{accountId:D}/change-pin", accessToken, request, ct);
 
-    public Task<bool> DeleteSuperAdminManagedAdminAsync(string accessToken, Guid accountId, CancellationToken ct = default) =>
-        SendAuthorizedNoContentAsync(HttpMethod.Delete,
-            $"api/v1/mobile/superadmin/admins/{accountId:D}", accessToken, ct);
+    public async Task<bool> DeleteSuperAdminManagedAdminAsync(string accessToken, Guid accountId, CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/superadmin/admins/{accountId:D}";
+        using var response = await SendAuthorizedAsync(HttpMethod.Delete, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return false;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Delete, path, refreshed, ct);
+            return retry.IsSuccessStatusCode;
+        }
+        return response.IsSuccessStatusCode;
+    }
 
     public Task<MobileDemoRequestsResponse?> GetSuperAdminDemoRequestsAsync(string accessToken, byte? status = null, int page = 1, int pageSize = 25, CancellationToken ct = default)
     {

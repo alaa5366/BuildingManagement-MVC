@@ -1358,7 +1358,7 @@ endpoints.MapPost("/api/v1/mobile/superadmin/admins", async (
     try
     {
         var id = await admins.CreateAdminAsync(request.Name, request.Phone, request.BuildingId,
-            request.Pin ?? "", request.Permissions, actorId, request.LinkExistingResident);
+            request.Pin ?? "", request.Permissions.ToList(), actorId, request.LinkExistingResident);
         return Results.Created($"/api/v1/mobile/superadmin/admins/{id}", new MobileManagedAdminMutationResponse(true, "تم إنشاء حساب المسؤول.", id));
     }
     catch (ArgumentException)
@@ -1387,7 +1387,7 @@ endpoints.MapPut("/api/v1/mobile/superadmin/admins/{accountId:guid}", async (
     try
     {
         await admins.UpdateAdminAsync(accountId.ToString("D"), request.Name, request.Phone,
-            request.Permissions, request.IsActive, actorId);
+            request.Permissions.ToList(), request.IsActive, actorId);
         return Results.Ok(new MobileManagedAdminMutationResponse(true, "تم تحديث بيانات وصلاحيات المسؤول.", accountId.ToString("D")));
     }
     catch (ArgumentException)
