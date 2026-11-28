@@ -20,10 +20,14 @@ public sealed record MobileApartmentManagementDto(
     decimal MonthlyFee,
     bool IsClosed,
     bool IsDisabled,
-    string DisabledReason);
+    string DisabledReason,
+    string Email,
+    string Notes);
 
 public sealed record MobileApartmentStatusRequest(string Action, string? Reason);
 public sealed record MobileApartmentStatusResponse(string ApartmentId, bool IsClosed, bool IsDisabled, string DisabledReason);
+public sealed record MobileApartmentUpdateRequest(string Owner, string Label, decimal MonthlyFee, string? Notes, string? Email);
+
 public sealed record MobileResidentManagementDto(
     string Id, string ApartmentId, string Name, string Phone, string Whatsapp, string Email,
     bool IsPrimary, bool IsOwner, bool IsActive, bool IsDisabled, string DisabledReason, int? AccountStatus);
@@ -35,6 +39,7 @@ public sealed record MobileResidentUpdateRequest(
     string Name, string Phone, string? Whatsapp, string? Email, bool IsPrimary, bool IsOwner);
 public sealed record MobileResidentMoveRequest(string TargetApartmentId);
 public sealed record MobileResidentStatusRequest(string Action, string? Reason);
+
 public sealed record MobileSuperAdminAccountDto(
     Guid AccountId, Guid PersonId, string Name, string? Phone, string? Email, string Roles,
     string RoleContexts, byte AccountStatus, string StatusLabel, bool MustChangePin,
@@ -46,7 +51,9 @@ public sealed record MobileSuperAdminAccountsResponse(
     int DuplicatePhoneAccounts, int AccountsWithoutActiveRole);
 public sealed record MobileAccountStatusRequest(bool Activate, bool IdentityVerified);
 public sealed record MobileAccountPinResetRequest(bool IdentityVerified);
-public sealed record MobileAccountMutationResponse(bool Success, string Message, string? TemporaryPin = null);public sealed record MobileSuperAdminBuildingSummary(
+public sealed record MobileAccountMutationResponse(bool Success, string Message, string? TemporaryPin = null);
+
+public sealed record MobileSuperAdminBuildingSummary(
     string Id, string BuildingNumber, string Name, int FloorsCount, int ApartmentsCount, string AdminWhatsapp);
 public sealed record MobileSuperAdminBuildingsResponse(
     IReadOnlyList<MobileSuperAdminBuildingSummary> Items, int Total, int Page, int PageSize, int TotalPages);

@@ -114,7 +114,7 @@ public sealed class MobileApiAuthorizationMetadataTests
             .OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.RoutePattern.RawText?.Contains("/building-management", StringComparison.OrdinalIgnoreCase) == true)
             .ToArray();
-        Assert.Equal(2, buildingManagementEndpoints.Length);
+        Assert.Equal(3, buildingManagementEndpoints.Length);
         foreach (var endpoint in buildingManagementEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
         var residentManagementEndpoints = ((IEndpointRouteBuilder)app).DataSources

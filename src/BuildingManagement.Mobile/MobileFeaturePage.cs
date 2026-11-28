@@ -702,6 +702,24 @@ public sealed class MobileFeaturePage : ContentPage
             });
             var card = AddCard($"Apartment {apartment.Number}{(string.IsNullOrWhiteSpace(apartment.Label) ? "" : " — " + apartment.Label)}", details,
                 string.IsNullOrWhiteSpace(apartment.DisabledReason) ? null : apartment.DisabledReason);
+            AddButton("تعديل بيانات الشقة", async () =>
+            {
+                var owner = await DisplayPromptAsync("تعديل الشقة", "اسم المالك أو المسؤول", initialValue: apartment.Owner);
+                if (string.IsNullOrWhiteSpace(owner)) return;
+                var label = await DisplayPromptAsync("تعديل الشقة", "وصف الشقة (اختياري)", initialValue: apartment.Label);
+                var feeText = await DisplayPromptAsync("الرسوم الشهرية", "المبلغ", initialValue: apartment.MonthlyFee.ToString(CultureInfo.CurrentCulture));
+                if (!decimal.TryParse(feeText, NumberStyles.Number, CultureInfo.CurrentCulture, out var fee) || fee < 0)
+                {
+                    await DisplayAlertAsync("الرسوم الشهرية", "أدخل مبلغاً صحيحاً غير سالب.", "حسناً");
+                    return;
+                }
+                var notes = await DisplayPromptAsync("ملاحظات الشقة", "ملاحظات (اختياري)", initialValue: apartment.Notes);
+                var email = await DisplayPromptAsync("البريد الإلكتروني", "بريد المالك أو المسؤول (اختياري)", initialValue: apartment.Email);
+                var updated = await _api.UpdateApartmentDetailsAsync(_token, apartment.Id,
+                    new MobileApartmentUpdateRequest(owner.Trim(), label ?? "", fee, notes, email));
+                if (updated is null) await DisplayAlertAsync("تعديل الشقة", "تعذر حفظ التعديلات.", "حسناً");
+                await LoadAsync();
+            }, card);
             AddButton(apartment.IsClosed ? "فتح الشقة" : "إغلاق الشقة", async () =>
             {
                 var reason = apartment.IsClosed ? null : await DisplayPromptAsync("إغلاق الشقة", "سبب الإغلاق (اختياري)");

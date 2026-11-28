@@ -93,7 +93,8 @@ The following source actions were included in the audit. Actions not already mar
 ### Buildings, apartments, residents and administrators
 - [x] BuildingsController.Index, Details, AddFloor, AddApartment (mobile SuperAdmin supports building list/details, floor and apartment creation, and apartment metadata update).
 - [ ] BuildingsController.Create, Delete, GenerateQuickQr, QrCodes, QrCodesPdf; floor deletion/reordering and apartment deletion are not implemented in the web workflow.
-- [ ] AdminAptsController.Index, Edit, CloseApartment, OpenApartment, DisableApartment, EnableApartment, GenerateQuickQr, GenerateRecoveryQr, CancelRecoveryQr, GenerateWelcome.
+- [x] AdminAptsController.Edit, CloseApartment, OpenApartment, DisableApartment, EnableApartment (mobile supports metadata edit and apartment state actions; contact phone changes remain in resident management).
+- [ ] AdminAptsController.Index, GenerateQuickQr, GenerateRecoveryQr, CancelRecoveryQr, GenerateWelcome.
 - [x] AdminResidentsController.Index, Create, Edit, Disable, Enable, Move (mobile endpoints use ResidentsService and enforce current building scope).
 - [ ] AdminResidentsController.Details, Delete, Migrate, RunMigration, ChangePin (direct PIN changes remain intentionally disabled; use verified individual enrollment).
 - [ ] AdminsController.Index, Create, Edit, Activate, Deactivate, Delete, ChangePin.

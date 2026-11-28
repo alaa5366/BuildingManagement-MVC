@@ -64,6 +64,9 @@ public sealed class MobileApiClient(HttpClient http)
         return await response.Content.ReadFromJsonAsync<MobileMeResponse>(cancellationToken: ct);
     }
 
+    public Task<object?> UpdateApartmentDetailsAsync(string accessToken, string apartmentId, MobileApartmentUpdateRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Put,
+            $"api/v1/mobile/building-management/apartments/{Uri.EscapeDataString(apartmentId)}", accessToken, request, ct);
     public Task<MobileApartmentStatusResponse?> SetApartmentStatusAsync(
         string accessToken, string apartmentId, string action, string? reason = null, CancellationToken ct = default) =>
         SendAuthorizedJsonAsync<MobileApartmentStatusResponse>(HttpMethod.Patch,

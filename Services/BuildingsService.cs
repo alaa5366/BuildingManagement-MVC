@@ -1,4 +1,4 @@
-﻿using BuildingManagementMvc.Data;
+using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Models;
 using System.Text.RegularExpressions;
@@ -314,8 +314,8 @@ public class BuildingsService
         // الـ PIN مابقاش بيتخزّن في جدول الشقق
         apt.MonthlyFee = monthlyFee;
         apt.Notes = notes ?? "";
-        if (!string.IsNullOrWhiteSpace(email))
-            apt.Email = email;
+        if (email is not null)
+            apt.Email = email.Trim();
 
         await SaveFullAsync(building);
     }

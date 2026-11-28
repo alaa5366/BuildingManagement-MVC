@@ -395,6 +395,38 @@ endpoints.MapPatch("/api/v1/mobile/building-management/apartments/{apartmentId}/
         new { aptNumber = apartment.Number, aptOwner = apartment.Owner, reason = reason ?? "" }, severity);
     return Results.Ok(new { apartmentId = apartment.Id, isClosed = apartment.Closed, isDisabled = apartment.Disabled, disabledReason = apartment.DisabledReason });
 }).RequireAuthorization("MobileBearer");
+endpoints.MapPut("/api/v1/mobile/building-management/apartments/{apartmentId}", async (
+    string apartmentId, MobileApartmentUpdateRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, BuildingsService buildings, IAuditLogger audit, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessAsync(user, AdminPermissions.ManageResidents, ct) ||
+        !await access.HasFeatureAsync(user, "building_management", ct) ||
+        !await access.HasFeatureAsync(user, "resident_management", ct)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.Owner) || request.Owner.Trim().Length > 160 ||
+        (request.Label?.Length ?? 0) > 120 || request.MonthlyFee < 0 || request.MonthlyFee > 100000000 ||
+        (request.Notes?.Length ?? 0) > 2000 || (request.Email?.Length ?? 0) > 254)
+        return Results.BadRequest(new { error = "invalid_apartment_data" });
+    var building = await buildings.GetByIdAsync(buildingId);
+    if (building is null) return Results.NotFound();
+    var apartment = building.Apartments.SingleOrDefault(item => item.Id == apartmentId);
+    if (apartment is null) return Results.NotFound();
+    try
+    {
+        await buildings.UpdateApartmentAsync(buildingId, apartmentId, request.Owner.Trim(),
+            request.Label?.Trim() ?? "", apartment.Phone, "", request.MonthlyFee,
+            request.Notes ?? "", request.Email);
+        await audit.LogAsync("apartment.updated", buildingId, apartmentId,
+            user.FindFirstValue(ClaimTypes.NameIdentifier), "admin",
+            new { aptNumber = apartment.Number, aptOwner = request.Owner.Trim() }, "info");
+        return Results.Ok(new { apartmentId, updated = true });
+    }
+    catch (DbUpdateConcurrencyException) { return Results.Conflict(new { error = "building_changed_retry" }); }
+}).RequireAuthorization("MobileBearer");
 endpoints.MapGet("/api/v1/mobile/building-management", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access, BuildingsService buildings,
     CancellationToken ct) =>
@@ -423,7 +455,7 @@ endpoints.MapGet("/api/v1/mobile/building-management", async (
         .Select(apartment => new MobileApartmentManagementDto(
             apartment.Id, apartment.FloorId, floorLabels.GetValueOrDefault(apartment.FloorId, ""),
             apartment.Number, apartment.Label, apartment.Owner, apartment.Phone,
-            apartment.MonthlyFee, apartment.Closed, apartment.Disabled, apartment.DisabledReason))
+            apartment.MonthlyFee, apartment.Closed, apartment.Disabled, apartment.DisabledReason, apartment.Email, apartment.Notes))
         .ToArray();
 
     return Results.Ok(new MobileBuildingManagementResponse(
@@ -1079,7 +1111,7 @@ endpoints.MapGet("/api/v1/mobile/superadmin/buildings/{buildingId}", async (
         .Select(apartment => new MobileApartmentManagementDto(apartment.Id, apartment.FloorId,
             floorLabels.GetValueOrDefault(apartment.FloorId, ""), apartment.Number, apartment.Label,
             apartment.Owner, apartment.Phone, apartment.MonthlyFee, apartment.Closed,
-            apartment.Disabled, apartment.DisabledReason)).ToArray();
+            apartment.Disabled, apartment.DisabledReason, apartment.Email, apartment.Notes)).ToArray();
     return Results.Ok(new MobileBuildingManagementResponse(building.Id, building.Name,
         building.BuildingNumber, floors, apartments));
 }).RequireAuthorization("MobileBearer");
