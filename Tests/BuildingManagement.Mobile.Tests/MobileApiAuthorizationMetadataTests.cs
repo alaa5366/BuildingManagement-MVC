@@ -242,7 +242,7 @@ public sealed class MobileApiAuthorizationMetadataTests
             .OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/platform/backups", StringComparison.OrdinalIgnoreCase) == true)
             .ToArray();
-        Assert.Equal(7, backupEndpoints.Length);
+        Assert.Equal(8, backupEndpoints.Length);
         foreach (var endpoint in backupEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
 
