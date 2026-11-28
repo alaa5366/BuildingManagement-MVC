@@ -67,6 +67,7 @@ services.AddScoped<TargetPollsService>();
 services.AddScoped<TargetFinanceReadService>();
 services.AddScoped<TargetExpenseRevenueWorkflowService>();
 services.AddScoped<CategoriesService>();
+services.AddScoped<ReportsService>();
 services.AddMemoryCache();
 
 QuestPDF.Settings.License = LicenseType.Community;
@@ -2728,6 +2729,98 @@ endpoints.MapPut("/api/v1/mobile/finance/categories/order", async (
         return Results.BadRequest(new { error = "category_not_in_building" });
     await categories.ReorderAsync(building, request.IsExpense, request.Ids, actorId);
     return Results.NoContent();
+}).RequireAuthorization("MobileBearer");
+
+
+endpoints.MapGet("/api/v1/mobile/reports/financial", async (
+    string? range, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    ReportsService reports, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) ||
+        !await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.HasFeatureAsync(user, "reports", ct) ||
+        !await access.CanAccessAsync(user, AdminPermissions.ViewReports, ct))
+        return Results.Forbid();
+    var selectedRange = string.IsNullOrWhiteSpace(range) ? "6m" : range.Trim().ToLowerInvariant();
+    if (selectedRange is not ("6m" or "12m" or "year" or "all"))
+        return Results.BadRequest(new { error = "invalid_report_range" });
+    var currentMonth = await reports.GetCurrentPeriodKeyAsync(buildingId, ct);
+    var report = await reports.BuildReportAsync(buildingId, selectedRange, currentMonth, ct);
+    return Results.Ok(new
+    {
+        building = new { id = report.Building.Id, name = report.Building.Name, number = report.Building.BuildingNumber },
+        range = report.Range,
+        summary = new
+        {
+            collected = report.TotalCollected, revenues = report.TotalRevenues,
+            expenses = report.TotalExpenses, netBalance = report.NetBalance,
+            monthlyAverage = report.AvgMonthly
+        },
+        monthly = report.Monthly.Select(item => new
+        {
+            month = item.Month, label = item.Label, collected = item.Collected,
+            revenues = item.Revenues, expenses = item.Expenses,
+            net = item.Collected + item.Revenues - item.Expenses
+        }),
+        expenseCategories = report.Categories.Select(item => new
+            { name = item.Name, color = item.Color, total = item.Total }),
+        wallets = report.Wallet.Select(item => new
+            { apartmentId = item.ApartmentId, apartmentNumber = item.Number, owner = item.Owner, balance = item.Balance }),
+        debtors = report.Debtors.Select(item => new
+            { apartmentNumber = item.Apt.Number, owner = item.Apt.Owner, balance = item.Balance }),
+        creditors = report.Creditors.Select(item => 
+            { apartmentNumber = item.Apt.Number, owner = item.Apt.Owner, balance = item.Balance })
+    });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapGet("/api/v1/mobile/reports/financial/export.csv", async (
+    string? range, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    ReportsService reports, IAuditLogger audit, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) ||
+        !await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.HasFeatureAsync(user, "reports", ct) ||
+        !await access.CanAccessAsync(user, AdminPermissions.ViewReports, ct))
+        return Results.Forbid();
+    var selectedRange = string.IsNullOrWhiteSpace(range) ? "6m" : range.Trim().ToLowerInvariant();
+    if (selectedRange is not ("6m" or "12m" or "year" or "all"))
+        return Results.BadRequest(new { error = "invalid_report_range" });
+    var currentMonth = await reports.GetCurrentPeriodKeyAsync(buildingId, ct);
+    var report = await reports.BuildReportAsync(buildingId, selectedRange, currentMonth, ct);
+    static string Csv(string? value)
+    {
+        var safe = value ?? "";
+        if (safe.StartsWith('=') || safe.StartsWith('+') || safe.StartsWith('-') || safe.StartsWith('@') ||
+            safe.StartsWith('\\t') || safe.StartsWith('\\r'))
+            safe = "'" + safe;
+        return "\"" + safe.Replace("\"", "\"\"") + "\"";
+    }
+    var builder = new StringBuilder();
+    builder.Append('\\uFEFF');
+    void Row(params string[] cells) => builder.AppendLine(string.Join(",", cells.Select(Csv)));
+    Row(report.Building.Name, report.Building.BuildingNumber);
+    Row("Range", selectedRange);
+    Row("Collected", report.TotalCollected.ToString(CultureInfo.InvariantCulture));
+    Row("Revenues", report.TotalRevenues.ToString(CultureInfo.InvariantCulture));
+    Row("Expenses", report.TotalExpenses.ToString(CultureInfo.InvariantCulture));
+    Row("Net balance", report.NetBalance.ToString(CultureInfo.InvariantCulture));
+    Row("Month", "Collected", "Revenues", "Expenses", "Net");
+    foreach (var item in report.Monthly)
+        Row(item.Month, item.Collected.ToString(CultureInfo.InvariantCulture),
+            item.Revenues.ToString(CultureInfo.InvariantCulture), item.Expenses.ToString(CultureInfo.InvariantCulture),
+            (item.Collected + item.Revenues - item.Expenses).ToString(CultureInfo.InvariantCulture));
+    await audit.LogAsync("report_export", buildingId,
+        userId: user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "mobile-admin",
+        userRole: "admin", metadata: new { format = "CSV", range = selectedRange });
+    var bytes = Encoding.UTF8.GetBytes(builder.ToString());
+    return Results.File(bytes, "text/csv; charset=utf-8",
+        $"report-{report.Building.BuildingNumber}-{DateTime.UtcNow:yyyy-MM-dd}.csv");
 }).RequireAuthorization("MobileBearer");
 
     }
