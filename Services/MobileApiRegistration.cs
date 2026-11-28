@@ -1801,7 +1801,7 @@ endpoints.MapPost("/api/v1/mobile/maintenance/{id}/post-expense", async (
     MobileRequestAuthorizer access, TargetMaintenanceService maintenance,
     TargetFinanceReadService finance, TargetExpenseRevenueWorkflowService workflow,
     TargetAccountIdentityResolver identities, TargetNotificationsService notifications,
-    IAuditLogger audit, ILogger<MobileApiRegistration> logger, CancellationToken ct) =>
+    IAuditLogger audit, ILoggerFactory loggerFactory, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
         return Results.Forbid();
@@ -1854,6 +1854,7 @@ endpoints.MapPost("/api/v1/mobile/maintenance/{id}/post-expense", async (
             userId: user.Identity?.Name ?? "admin", userRole: "admin",
             metadata: new { record.Id, amount = request.Amount, monthKey, categoryId = category.Id });
 
+        var logger = loggerFactory.CreateLogger("MobileMaintenanceExpense");
         var apartmentIds = await maintenance.GetActiveApartmentIdsAsync(buildingId, ct);
         var buildingName = await maintenance.GetBuildingNameAsync(buildingId, ct) ?? "";
         foreach (var apartmentId in apartmentIds)
