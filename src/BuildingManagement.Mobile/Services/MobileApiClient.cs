@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using BuildingManagement.Mobile.Contracts;
 
 namespace BuildingManagement.Mobile.Services;
@@ -1055,6 +1056,82 @@ public sealed class MobileApiClient(HttpClient http)
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<T>(cancellationToken: ct);
     }
+
+    public async Task<JsonElement?> GetBackupInventoryAsync(string accessToken, CancellationToken ct = default)
+    {
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/platform/backups", accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/platform/backups", refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            using var document = await JsonDocument.ParseAsync(await retry.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            return document.RootElement.Clone();
+        }
+        response.EnsureSuccessStatusCode();
+        using var result = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        return result.RootElement.Clone();
+    }
+
+    public async Task<MobileDownloadedFile?> CreateFullBackupAsync(string accessToken, IReadOnlyList<string> collections, CancellationToken ct = default)
+    {
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/platform/backups/create")
+            {
+                Content = JsonContent.Create(new { collections })
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        }
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAsync(refreshed);
+            retry.EnsureSuccessStatusCode();
+            return new MobileDownloadedFile(await retry.Content.ReadAsByteArrayAsync(ct),
+                retry.Content.Headers.ContentType?.MediaType ?? "application/zip");
+        }
+        response.EnsureSuccessStatusCode();
+        return new MobileDownloadedFile(await response.Content.ReadAsByteArrayAsync(ct),
+            response.Content.Headers.ContentType?.MediaType ?? "application/zip");
+    }
+
+    public async Task<MobileDownloadedFile?> DownloadBackupAsync(string accessToken, string fileName, CancellationToken ct = default)
+    {
+        var path = "api/v1/mobile/platform/backups/" + Uri.EscapeDataString(fileName) + "/download";
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, path, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return new MobileDownloadedFile(await retry.Content.ReadAsByteArrayAsync(ct),
+                retry.Content.Headers.ContentType?.MediaType ?? "application/zip");
+        }
+        response.EnsureSuccessStatusCode();
+        return new MobileDownloadedFile(await response.Content.ReadAsByteArrayAsync(ct),
+            response.Content.Headers.ContentType?.MediaType ?? "application/zip");
+    }
+
+    public async Task<bool> DeleteBackupAsync(string accessToken, string fileName, CancellationToken ct = default)
+    {
+        var path = "api/v1/mobile/platform/backups/" + Uri.EscapeDataString(fileName);
+        using var response = await SendAuthorizedAsync(HttpMethod.Delete, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return false;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Delete, path, refreshed, ct);
+            return retry.IsSuccessStatusCode || retry.StatusCode == System.Net.HttpStatusCode.NoContent;
+        }
+        return response.IsSuccessStatusCode || response.StatusCode == System.Net.HttpStatusCode.NoContent;
+    }
+
     private async Task<string?> RefreshStoredSessionAsync(CancellationToken ct)
     {
         var refresh = await MobileSessionStorage.GetRefreshTokenAsync();
