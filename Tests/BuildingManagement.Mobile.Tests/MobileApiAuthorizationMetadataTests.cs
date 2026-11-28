@@ -136,6 +136,15 @@ public sealed class MobileApiAuthorizationMetadataTests
         foreach (var endpoint in mediaEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
 
+        var maintenanceEndpoints = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/maintenance", StringComparison.OrdinalIgnoreCase) == true)
+            .ToArray();
+        Assert.Equal(4, maintenanceEndpoints.Length);
+        foreach (var endpoint in maintenanceEndpoints)
+            Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
+
         var pollEndpoints = ((IEndpointRouteBuilder)app).DataSources
             .SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>()

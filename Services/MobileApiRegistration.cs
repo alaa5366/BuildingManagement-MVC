@@ -1773,6 +1773,29 @@ endpoints.MapPatch("/api/v1/mobile/maintenance/{id}/status", async (
         return Results.Conflict(new { error = ex.Message });
     }
 }).RequireAuthorization("MobileBearer");
+endpoints.MapDelete("/api/v1/mobile/maintenance/{id}", async (
+    string id, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetMaintenanceService maintenance, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) ||
+        !await access.HasFeatureAsync(user, "maintenance", ct) ||
+        !await access.CanAccessAsync(user, "maintenance.manage", ct))
+        return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(id) || id.Length > 80) return Results.BadRequest();
+    try
+    {
+        var deleted = await maintenance.DeleteAsync(buildingId, id, ct);
+        return deleted ? Results.Ok(new { requestId = id, deleted = true }) : Results.NotFound();
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.Conflict(new { error = ex.Message });
+    }
+}).RequireAuthorization("MobileBearer");
+
 endpoints.MapGet("/api/v1/mobile/wallet", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access, TargetWalletReadService wallet,
     CancellationToken ct) =>

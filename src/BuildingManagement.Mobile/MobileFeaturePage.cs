@@ -182,6 +182,20 @@ public sealed class MobileFeaturePage : ContentPage
             {
                 AddButton(MobileLocalization.Get("startWork"), async () => { await _api.UpdateMaintenanceStatusAsync(_token, item.Id, "inprogress"); await LoadAsync(); }, card);
                 AddButton(MobileLocalization.Get("completeWork"), async () => { await _api.UpdateMaintenanceStatusAsync(_token, item.Id, "done"); await LoadAsync(); }, card);
+                AddButton("حذف الطلب", async () =>
+                {
+                    var confirm = await DisplayAlertAsync("حذف طلب الصيانة",
+                        "سيُحذف الطلب فقط إذا لم يرتبط بحركة مالية مُرحّلة أو مرفقات محفوظة. هل تريد المتابعة؟",
+                        "حذف", "إلغاء");
+                    if (!confirm) return;
+                    var result = await _api.DeleteMaintenanceRequestAsync(_token, item.Id);
+                    if (result is null)
+                    {
+                        await DisplayAlertAsync("الصيانة", "تعذر حذف الطلب؛ قد يكون مرتبطًا بحركة مالية أو مرفقات.", "حسناً");
+                        return;
+                    }
+                    await LoadAsync();
+                }, card);
             }
         }
     }

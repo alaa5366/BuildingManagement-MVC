@@ -428,6 +428,10 @@ public sealed class MobileApiClient(HttpClient http)
         return await response.Content.ReadFromJsonAsync<MobileMaintenanceDto>(cancellationToken: ct);
     }
 
+    public Task<object?> DeleteMaintenanceRequestAsync(string accessToken, string requestId, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Delete,
+            $"api/v1/mobile/maintenance/{Uri.EscapeDataString(requestId)}", accessToken, null, ct);
+
     public async Task<MobileMaintenanceDto?> UpdateMaintenanceStatusAsync(
         string accessToken, string id, string status, string? reason = null, CancellationToken ct = default)
     {
