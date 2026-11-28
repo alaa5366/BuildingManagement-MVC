@@ -2917,6 +2917,82 @@ endpoints.MapPost("/api/v1/mobile/platform/translations/scan", async (
     return Results.Ok(new { discovered });
 }).RequireAuthorization("MobileBearer");
 
+
+endpoints.MapGet("/api/v1/mobile/platform/permissions", (
+    ClaimsPrincipal user) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    var catalog = AdminPermissions.All.Select(key => new
+    {
+        key,
+        label = AdminPermissions.LabelAr(key),
+        description = AdminPermissions.DescriptionAr(key),
+        category = AdminPermissions.CategoryOf(key).ToString()
+    }).ToArray();
+    var templates = new[]
+    {
+        new { key = "full", permissions = AdminPermissions.TemplateAdminFull.ToArray() },
+        new { key = "super", permissions = AdminPermissions.TemplateAdminSuper.ToArray() },
+        new { key = "financial", permissions = AdminPermissions.TemplateAdminFinancial.ToArray() },
+        new { key = "maintenance", permissions = AdminPermissions.TemplateAdminMaintenance.ToArray() }
+    };
+    return Results.Ok(new { permissions = catalog, templates });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapGet("/api/v1/mobile/platform/permissions/{adminId}", async (
+    string adminId, ClaimsPrincipal user, AdminManagementService admins) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    if (!Guid.TryParse(adminId, out _)) return Results.BadRequest(new { error = "invalid_admin_id" });
+    var admin = await admins.GetAdminAsync(adminId);
+    if (admin is null) return Results.NotFound();
+    return Results.Ok(new { adminId, admin.Name, admin.BuildingIds, permissions = admin.Permissions ?? [] });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPut("/api/v1/mobile/platform/permissions/{adminId}", async (
+    string adminId, MobilePermissionUpdateRequest request, ClaimsPrincipal user,
+    AdminManagementService admins, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    var actor = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(actor)) return Results.Forbid();
+    if (!Guid.TryParse(adminId, out _) || request.Permissions is null ||
+        request.Permissions.Count > AdminPermissions.All.Count ||
+        request.Permissions.Any(permission => !AdminPermissions.All.Contains(permission, StringComparer.Ordinal)))
+        return Results.BadRequest(new { error = "invalid_permissions" });
+    var admin = await admins.GetAdminAsync(adminId);
+    if (admin is null) return Results.NotFound();
+    await admins.SyncPermissionsAsync(adminId, request.Permissions.Distinct(StringComparer.Ordinal).ToList(), actor);
+    return Results.NoContent();
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/platform/permissions/{adminId}/templates/{template}", async (
+    string adminId, string template, ClaimsPrincipal user,
+    AdminManagementService admins, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    var actor = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(actor)) return Results.Forbid();
+    if (!Guid.TryParse(adminId, out _)) return Results.BadRequest(new { error = "invalid_admin_id" });
+    var permissions = template.ToLowerInvariant() switch
+    {
+        "full" => AdminPermissions.TemplateAdminFull,
+        "super" => AdminPermissions.TemplateAdminSuper,
+        "financial" => AdminPermissions.TemplateAdminFinancial,
+        "maintenance" => AdminPermissions.TemplateAdminMaintenance,
+        _ => null
+    };
+    if (permissions is null) return Results.BadRequest(new { error = "invalid_permission_template" });
+    var admin = await admins.GetAdminAsync(adminId);
+    if (admin is null) return Results.NotFound();
+    await admins.SyncPermissionsAsync(adminId, permissions.ToList(), actor);
+    return Results.Ok(new { template, permissions });
+}).RequireAuthorization("MobileBearer");
+
     }
 
     private static MobileContextDto ToContext(AuthResult result, string? building = null, string? apartment = null) =>
@@ -3105,3 +3181,6 @@ public sealed record MobileTranslationSaveRequest(string Key, string? Category, 
     string? Description, string Culture, string Value);
 /// <summary>Mobile request for importing a bounded batch of translations.</summary>
 public sealed record MobileTranslationImportRequest(List<TranslationImportRow> Rows);
+
+/// <summary>Replaces the permission profile of a managed administrator.</summary>
+public sealed record MobilePermissionUpdateRequest(List<string> Permissions);
