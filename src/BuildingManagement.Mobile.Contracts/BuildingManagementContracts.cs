@@ -62,4 +62,6 @@ public sealed record MobileSuperAdminBuildingCreateResponse(string Id, string Bu
 public sealed record MobileSuperAdminFloorCreateRequest(string Label);
 public sealed record MobileSuperAdminApartmentCreateRequest(string FloorId);
 public sealed record MobileSuperAdminApartmentUpdateRequest(
-    string Owner, string Label, decimal MonthlyFee, string? Notes, string? Email);
+    string Owner, string Label, decimal MonthlyFee, string? Notes, string? Email);public sealed record MobileDemoRequestDto(Guid Id, string Name, string Organization, string Email, string? Phone, string? BuildingCountRange, string? Message, byte Status, DateTime SubmittedAtUtc);
+public sealed record MobileDemoRequestsResponse(IReadOnlyList<MobileDemoRequestDto> Items, int Total, int Page, int PageSize);
+public sealed record MobileDemoRequestStatusRequest(byte Status);

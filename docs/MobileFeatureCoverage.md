@@ -66,7 +66,7 @@ This checklist is the source-of-truth inventory for the single Android/iOS app. 
 - [ ] Plans CRUD/clone/enable-disable, pricing and feature configuration.
 - [ ] Trial duration/end-date controls and subscription extension/change.
 - [ ] Subscription payments, proof download and payment review.
-- [ ] Demo request inbox and status updates.
+- [x] SuperAdmin demo request inbox, paged contact details, and audited status updates (new/contacted/qualified/closed/spam).
 - [x] SuperAdmin account inventory, managed account status and one-time PIN reset with identity-verification confirmation; PIN is returned once over a no-store response.
 - [ ] Identity governance: people, pending accounts, occupancies, role grants/revokes, archive.
 - [ ] Platform-wide permissions and role templates.
@@ -120,7 +120,8 @@ The following source actions were included in the audit. Actions not already mar
 
 ### SaaS and platform administration
 - [x] SuperAdminHomeController.Index and SaasPlatformController.Index, Plans, DemoRequests (mobile currently supports platform overview and subscription read only).
-- [ ] SaasPlatformController.CreateTenant, Details, SetTenantStatus, CreatePlan, ClonePlan, TogglePlanStatus, AddMember, UpdateMemberRole, SetMemberStatus, ExtendSubscriptions, Payments, ReviewPayment, DownloadPaymentProof, UpdateDemoRequestStatus.
+- [x] SaasPlatformController.DemoRequests, UpdateDemoRequestStatus (mobile paged inbox and audited status update).
+- [ ] SaasPlatformController.CreateTenant, Details, SetTenantStatus, CreatePlan, ClonePlan, TogglePlanStatus, AddMember, UpdateMemberRole, SetMemberStatus, ExtendSubscriptions, Payments, ReviewPayment, DownloadPaymentProof.
 - [ ] TenantBillingController.Index, StartNewSubscription, SubmitPayment, DownloadProof.
 - [ ] DemoRequestController.Index, Thanks.
 - [ ] PermissionsController.Index, Toggle, ApplyTemplate.
@@ -156,4 +157,4 @@ The following source actions were included in the audit. Actions not already mar
 
 ## Current implementation note
 
-The mobile API supports authentication/context/MFA challenge, profile, building inventory and apartment state actions, resident list/create/edit/move/status (PIN remains on verified individual enrollment), notifications (including mark-all-read), announcement publishing and resident announcement history, maintenance, wallet/deposit/invoice, polls, finance expense/revenue workflows, QR apartment badges and temporary access links, resident home summary, settings/MFA management, SuperAdmin overview/subscription reads, SuperAdmin account management with verified one-time PIN reset, and SuperAdmin building/floor/apartment management. The home launchpad remains lightweight; resident summary and each feature load on demand. The remaining unchecked items are explicitly not represented as completed.
+The mobile API supports authentication/context/MFA challenge, profile, building inventory and apartment state actions, resident list/create/edit/move/status (PIN remains on verified individual enrollment), notifications (including mark-all-read), announcement publishing and resident announcement history, maintenance, wallet/deposit/invoice, polls, finance expense/revenue workflows, QR apartment badges and temporary access links, resident home summary, settings/MFA management, SuperAdmin overview/subscription reads, SuperAdmin account management with verified one-time PIN reset, SuperAdmin building/floor/apartment management, and SuperAdmin demo request review. The home launchpad remains lightweight; resident summary and each feature load on demand. The remaining unchecked items are explicitly not represented as completed.

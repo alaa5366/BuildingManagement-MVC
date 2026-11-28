@@ -460,6 +460,15 @@ public sealed class MobileApiClient(HttpClient http)
         string accessToken, Guid accountId, MobileAccountPinResetRequest request, CancellationToken ct = default) =>
         SendAuthorizedJsonAsync<MobileAccountMutationResponse>(HttpMethod.Post,
             $"api/v1/mobile/superadmin/accounts/{accountId:D}/reset-pin", accessToken, request, ct);
+    public Task<MobileDemoRequestsResponse?> GetSuperAdminDemoRequestsAsync(string accessToken, byte? status = null, int page = 1, int pageSize = 25, CancellationToken ct = default)
+    {
+        var query = $"api/v1/mobile/superadmin/demo-requests?page={page}&pageSize={pageSize}" + (status.HasValue ? $"&status={status.Value}" : "");
+        return SendAuthorizedJsonAsync<MobileDemoRequestsResponse>(HttpMethod.Get, query, accessToken, null, ct);
+    }
+
+    public Task<object?> UpdateSuperAdminDemoRequestStatusAsync(string accessToken, Guid id, MobileDemoRequestStatusRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Patch,
+            $"api/v1/mobile/superadmin/demo-requests/{id:D}/status", accessToken, request, ct);
     public async Task<MobileSuperAdminOverviewResponse?> GetSuperAdminOverviewAsync(string accessToken, CancellationToken ct = default)
     {
         using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/superadmin/overview", accessToken, ct);

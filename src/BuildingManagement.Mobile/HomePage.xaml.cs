@@ -90,6 +90,7 @@ public partial class HomePage : ContentPage
         ResidentsNavButton.Text = MobileLocalization.Get("resident");
         PlatformAccountsNavButton.Text = "Accounts";
         PlatformBuildingsNavButton.Text = "Buildings";
+        PlatformDemosNavButton.Text = "Demo requests";
     }
 
     private async void OnDashboardNavigateClicked(object sender, EventArgs e)
@@ -106,6 +107,7 @@ public partial class HomePage : ContentPage
             "platform-subscriptions" => "subscriptions",
             "platform-accounts" => "accounts",
             "platform-buildings" => "buildings",
+            "platform-demos" => "demos",
             _ => section
         };
         await Navigation.PushAsync(new MobileFeaturePage(_api, pageSection));
@@ -158,6 +160,7 @@ public partial class HomePage : ContentPage
             ResidentsNavButton.IsVisible = BuildingManagementNavButton.IsVisible;
             PlatformAccountsNavButton.IsVisible = isSuperAdmin;
             PlatformBuildingsNavButton.IsVisible = isSuperAdmin;
+            PlatformDemosNavButton.IsVisible = isSuperAdmin;
 
             // Keep the home screen as a lightweight launchpad; feature pages load their own live data.
             SuperAdminPanel.IsVisible = false;

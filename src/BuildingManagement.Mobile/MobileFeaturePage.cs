@@ -59,6 +59,7 @@ public sealed class MobileFeaturePage : ContentPage
                 case "subscriptions": await LoadSubscriptionsAsync(); break;
                 case "accounts": await LoadSuperAdminAccountsAsync(); break;
                 case "buildings": await LoadSuperAdminBuildingsAsync(); break;
+                case "demos": await LoadSuperAdminDemoRequestsAsync(); break;
                 case "finance": await LoadFinanceAsync(); break;
                 case "qr": await LoadQrAsync(); break;
                 case "building-management": await LoadBuildingManagementAsync(); break;
@@ -529,6 +530,36 @@ public sealed class MobileFeaturePage : ContentPage
         }
         AddText("إضافة الشقة لا تنشئ حساب ساكن أو PIN. تتم إدارة السكان وبيانات دخولهم من شاشة إدارة السكان والحسابات.", 12, "#66756D");
     }
+    private async Task LoadSuperAdminDemoRequestsAsync(int pageNumber = 1)
+    {
+        _content.Children.Clear();
+        AddHeader("طلبات العروض التجريبية");
+        AddButton(MobileLocalization.Get("refresh"), () => LoadSuperAdminDemoRequestsAsync(pageNumber));
+        if (!IsSuperAdmin) { AddText("هذه الوظيفة متاحة لمسؤول المنصة فقط.", 14, "#B42318"); return; }
+        var result = await _api.GetSuperAdminDemoRequestsAsync(_token, page: pageNumber, pageSize: 25);
+        if (result is null) { AddEmpty("تعذر تحميل طلبات العروض."); return; }
+        AddCard("إجمالي الطلبات", $"{result.Total} طلب • الصفحة {result.Page}");
+        if (result.Items.Count == 0) { AddEmpty("لا توجد طلبات في هذه الصفحة."); return; }
+        foreach (var item in result.Items)
+        {
+            var status = item.Status switch { 0 => "جديد", 1 => "تم التواصل", 2 => "مؤهل", 3 => "مغلق", 4 => "غير مرغوب", _ => "غير معروف" };
+            var details = $"{item.Organization}\n{item.Email}\n{item.Phone}\nعدد العمارات: {item.BuildingCountRange}\nالحالة: {status}\nتاريخ الطلب: {item.SubmittedAtUtc.ToLocalTime():g}";
+            var card = AddCard(item.Name, details, item.Message);
+            AddButton("تحديث حالة الطلب", async () =>
+            {
+                var choices = new[] { "جديد", "تم التواصل", "مؤهل", "مغلق", "غير مرغوب" };
+                var selected = await DisplayActionSheetAsync("حالة الطلب", "إلغاء", null, choices);
+                var index = Array.IndexOf(choices, selected);
+                if (index < 0) return;
+                var updated = await _api.UpdateSuperAdminDemoRequestStatusAsync(_token, item.Id,
+                    new MobileDemoRequestStatusRequest((byte)index));
+                if (updated is null) await DisplayAlertAsync("طلبات العروض", "تعذر تحديث حالة الطلب.", "حسناً");
+                await LoadSuperAdminDemoRequestsAsync(pageNumber);
+            }, card);
+        }
+        if (result.Page > 1) AddButton("الصفحة السابقة", () => LoadSuperAdminDemoRequestsAsync(result.Page - 1));
+        if (result.Page * result.PageSize < result.Total) AddButton("الصفحة التالية", () => LoadSuperAdminDemoRequestsAsync(result.Page + 1));
+    }
     private async Task LoadSuperAdminAccountsAsync(int pageNumber = 1, string? search = null)
     {
         if (!IsSuperAdmin)
@@ -959,6 +990,7 @@ public sealed class MobileFeaturePage : ContentPage
         "subscriptions" => MobileLocalization.Get("customerSubscriptions"),
         "accounts" => "Account management",
         "buildings" => "Buildings",
+        "demos" => "Demo requests",
         "finance" => MobileLocalization.Get("expenses"),
         "building-management" => "Building management",
         "residents" => MobileLocalization.Get("resident"),
