@@ -516,6 +516,83 @@ public sealed class MobileApiClient(HttpClient http)
             "api/v1/mobile/superadmin/admins" + query, accessToken, null, ct);
     }
 
+    public async Task<JsonElement?> GetPlatformPermissionCatalogAsync(string accessToken, CancellationToken ct = default)
+    {
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/platform/permissions", accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/platform/permissions", refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            using var retryDocument = await JsonDocument.ParseAsync(await retry.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            return retryDocument.RootElement.Clone();
+        }
+        response.EnsureSuccessStatusCode();
+        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        return document.RootElement.Clone();
+    }
+
+    public async Task<JsonElement?> GetPlatformAdminPermissionsAsync(
+        string accessToken, Guid adminId, CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/platform/permissions/{adminId:D}";
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, path, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            using var retryDocument = await JsonDocument.ParseAsync(await retry.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            return retryDocument.RootElement.Clone();
+        }
+        response.EnsureSuccessStatusCode();
+        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        return document.RootElement.Clone();
+    }
+
+    public async Task<bool> SavePlatformAdminPermissionsAsync(
+        string accessToken, Guid adminId, IReadOnlyCollection<string> permissions, CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/platform/permissions/{adminId:D}";
+        var body = new { permissions };
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Put, path) { Content = JsonContent.Create(body) };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(request, ct);
+        }
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return false;
+            using var retry = await SendAsync(refreshed);
+            return retry.IsSuccessStatusCode;
+        }
+        return response.IsSuccessStatusCode;
+    }
+
+    public async Task<JsonElement?> ApplyPlatformPermissionTemplateAsync(
+        string accessToken, Guid adminId, string template, CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/platform/permissions/{adminId:D}/templates/{Uri.EscapeDataString(template)}";
+        using var response = await SendAuthorizedAsync(HttpMethod.Post, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Post, path, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            using var retryDocument = await JsonDocument.ParseAsync(await retry.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            return retryDocument.RootElement.Clone();
+        }
+        response.EnsureSuccessStatusCode();
+        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        return document.RootElement.Clone();
+    }
+
     public Task<MobileManagedAdminMutationResponse?> CreateSuperAdminManagedAdminAsync(
         string accessToken, MobileManagedAdminCreateRequest request, CancellationToken ct = default) =>
         SendAuthorizedJsonAsync<MobileManagedAdminMutationResponse>(HttpMethod.Post,
