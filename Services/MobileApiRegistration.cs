@@ -3008,7 +3008,7 @@ endpoints.MapPost("/api/v1/mobile/platform/permissions/{adminId}/templates/{temp
         endpoints.MapPost("/api/v1/mobile/resident/phone-correction", async (
             MobilePhoneCorrectionSubmitRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
             [FromServices] IDbContextFactory<AppDbContext> factory,
-            PersonPhoneCorrectionService corrections, CancellationToken ct) =>
+            [FromServices] PersonPhoneCorrectionService corrections, CancellationToken ct) =>
         {
             if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "resident", StringComparison.OrdinalIgnoreCase) ||
                 user.HasClaim("impersonated", "true") ||
