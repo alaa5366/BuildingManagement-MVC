@@ -208,6 +208,48 @@ public sealed class LanguageAdministrationCoverageTests
             LanguageAdministrationService.ParseTranslationExcel(output.ToArray()));
     }
 
+    [Fact]
+    public async Task PreviewExcelImport_ClassifiesChangesAndRejectsInvalidRowsWithoutSaving()
+    {
+        var factory = new TestContextFactory();
+        await using (var db = factory.CreateDbContext())
+        {
+            AddLanguage(db, "ar", "Arabic", "العربية", "RTL", isDefault: true);
+            AddLanguage(db, "en", "English", "English", "LTR");
+            db.TranslationEntries.Add(new TranslationEntryEntity
+            {
+                Key = "Existing_Key", Category = "Shared", SourceGroup = "Tests",
+                IsArchived = false, UpdatedAtUtc = DateTime.UtcNow
+            });
+            db.TranslationValues.Add(new TranslationValueEntity
+            {
+                Key = "Existing_Key", CultureCode = "ar", Value = "قيمة موجودة",
+                UpdatedAtUtc = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var rows = new[]
+        {
+            new TranslationImportRow("Existing_Key", "Shared", "Tests", "", "ar", "قيمة موجودة"),
+            new TranslationImportRow("New_Key", "Shared", "Tests", "", "en", "New value"),
+            new TranslationImportRow("Blank_Key", "Shared", "Tests", "", "en", ""),
+            new TranslationImportRow("Bad_Culture", "Shared", "Tests", "", "xx", "Value"),
+            new TranslationImportRow("New_Key", "Shared", "Tests", "", "en", "Duplicate")
+        };
+
+        var preview = await CreateService(factory).PreviewExcelImportAsync(rows, new string('A', 64), CancellationToken.None);
+
+        Assert.Equal(5, preview.TotalRows);
+        Assert.Equal(1, preview.CreateCount);
+        Assert.Equal(0, preview.UpdateCount);
+        Assert.Equal(1, preview.UnchangedCount);
+        Assert.Equal(1, preview.SkippedCount);
+        Assert.Equal(2, preview.InvalidCount);
+        await using var verify = factory.CreateDbContext();
+        Assert.False(await verify.TranslationEntries.AnyAsync(entry => entry.Key == "New_Key"));
+    }
+
     private static LanguageAdministrationService CreateService(TestContextFactory factory) =>
         new(factory, new Mock<IAuditLogger>().Object, NullLogger<LanguageAdministrationService>.Instance);
 
