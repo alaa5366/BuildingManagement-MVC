@@ -1055,11 +1055,28 @@ public sealed class MobileApiClient(HttpClient http)
         SendAuthorizedJsonAsync<JsonElement>(HttpMethod.Post, "api/v1/mobile/finance/categories", accessToken,
             new { isExpense, name, color, active = true }, ct);
 
-    public Task<JsonElement?> UpdateFinanceCategoryAsync(
-        string accessToken, string id, bool isExpense, string name, string? color, bool active, CancellationToken ct = default) =>
-        SendAuthorizedJsonAsync<JsonElement>(HttpMethod.Put,
-            $"api/v1/mobile/finance/categories/{Uri.EscapeDataString(id)}", accessToken,
-            new { isExpense, name, color, active }, ct);
+    public async Task<bool> UpdateFinanceCategoryAsync(
+        string accessToken, string id, bool isExpense, string name, string? color, bool active, CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/finance/categories/{Uri.EscapeDataString(id)}";
+        var body = new { isExpense, name, color, active };
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Put, path) { Content = JsonContent.Create(body) };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(request, ct);
+        }
+
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return false;
+            using var retry = await SendAsync(refreshed);
+            return retry.IsSuccessStatusCode;
+        }
+        return response.IsSuccessStatusCode;
+    }
 
     public async Task<bool> DeleteFinanceCategoryAsync(
         string accessToken, string id, bool isExpense, CancellationToken ct = default)
