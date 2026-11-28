@@ -2771,8 +2771,7 @@ endpoints.MapGet("/api/v1/mobile/reports/financial", async (
             { apartmentId = item.ApartmentId, apartmentNumber = item.Number, owner = item.Owner, balance = item.Balance }),
         debtors = report.Debtors.Select(item => new
             { apartmentNumber = item.Apt.Number, owner = item.Apt.Owner, balance = item.Balance }),
-        creditors = report.Creditors.Select(item => 
-            { apartmentNumber = item.Apt.Number, owner = item.Apt.Owner, balance = item.Balance })
+        creditors = report.Creditors.Select(item => new { apartmentNumber = item.Apt.Number, owner = item.Apt.Owner, balance = item.Balance })
     });
 }).RequireAuthorization("MobileBearer");
 
