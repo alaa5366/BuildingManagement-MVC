@@ -1,8 +1,12 @@
 name: Android Release APK (signed and production upload)
 
-# Production APK publishing is intentionally manual.
-# Run this workflow only after an explicit release decision.
+# Android production release is temporarily disabled.
+# Re-enable only after an explicit release approval and verified build.
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-release.yml'
   workflow_dispatch:
 
 permissions:
@@ -10,10 +14,11 @@ permissions:
 
 concurrency:
   group: android-release-production
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-sign-upload:
+    if: ${{ false }}
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
