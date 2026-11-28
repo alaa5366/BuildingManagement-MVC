@@ -21,22 +21,24 @@ public sealed class PersonPhoneCorrectionService
            value.Skip(1).All(char.IsDigit) && value[1] != '0';
 
     /// <summary>Submits a resident phone correction request.</summary>
-    public async Task<bool> SubmitAsync(string previousPhone, string requestedPhone, string buildingId, string apartmentId)
+    public async Task<bool> SubmitAsync(Guid personId, string previousPhone, string requestedPhone, string buildingId, string apartmentId)
     {
         var oldPhone = AuthHelpers.NormalizePhone(previousPhone);
         var newPhone = AuthHelpers.NormalizePhone(requestedPhone);
-        if (!IsPlausibleE164(oldPhone) || !IsPlausibleE164(newPhone) ||
+        if (personId == Guid.Empty || !IsPlausibleE164(oldPhone) || !IsPlausibleE164(newPhone) ||
             oldPhone == newPhone || string.IsNullOrWhiteSpace(buildingId) || string.IsNullOrWhiteSpace(apartmentId))
             return false;
 
         await using var db = await _factory.CreateDbContextAsync();
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-        var people = await db.Persons.Where(p => p.PrimaryPhone != null).ToListAsync();
-        var oldMatches = people.Where(p => AuthHelpers.NormalizePhone(p.PrimaryPhone) == oldPhone).ToList();
-        if (oldMatches.Count != 1 || oldMatches[0].IsArchived) return false;
-        if (people.Any(p => AuthHelpers.NormalizePhone(p.PrimaryPhone) == newPhone)) return false;
+        var person = await db.Persons.SingleOrDefaultAsync(p => p.PersonId == personId && !p.IsArchived);
+        if (person is null || AuthHelpers.NormalizePhone(person.PrimaryPhone) != oldPhone) return false;
 
-        var person = oldMatches[0];
+        // The resident account already identifies the exact Person. Do not require the old
+        // phone to be globally unique: several people/accounts may legitimately share it.
+        var otherPeople = await db.Persons.Where(p => p.PersonId != personId && p.PrimaryPhone != null).ToListAsync();
+        if (otherPeople.Any(p => AuthHelpers.NormalizePhone(p.PrimaryPhone) == newPhone)) return false;
+
         var now = DateTime.UtcNow;
         var hasOccupancy = await db.ApartmentOccupancies.AnyAsync(o =>
             o.PersonId == person.PersonId && o.BuildingId == buildingId && o.ApartmentId == apartmentId &&
