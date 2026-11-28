@@ -3040,7 +3040,7 @@ endpoints.MapPost("/api/v1/mobile/platform/permissions/{adminId}/templates/{temp
 
         endpoints.MapGet("/api/v1/mobile/admin/phone-corrections", async (
             ClaimsPrincipal user, MobileRequestAuthorizer access,
-            PersonPhoneCorrectionService corrections, CancellationToken ct) =>
+            [FromServices] PersonPhoneCorrectionService corrections, CancellationToken ct) =>
         {
             var role = user.FindFirstValue(ClaimTypes.Role);
             if (user.HasClaim("impersonated", "true")) return Results.Forbid();
@@ -3062,7 +3062,7 @@ endpoints.MapPost("/api/v1/mobile/platform/permissions/{adminId}/templates/{temp
 
         endpoints.MapPost("/api/v1/mobile/admin/phone-corrections/{requestId:guid}/review", async (
             Guid requestId, MobilePhoneCorrectionReviewRequest request, ClaimsPrincipal user,
-            MobileRequestAuthorizer access, PersonPhoneCorrectionService corrections, CancellationToken ct) =>
+            MobileRequestAuthorizer access, [FromServices] PersonPhoneCorrectionService corrections, CancellationToken ct) =>
         {
             var role = user.FindFirstValue(ClaimTypes.Role);
             if (user.HasClaim("impersonated", "true")) return Results.Forbid();
