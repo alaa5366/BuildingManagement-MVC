@@ -68,6 +68,7 @@ public sealed class MobileFeaturePage : ContentPage
                 case "residents": await LoadManagedResidentsAsync(); break;
                 case "cameras": await LoadDvrManagementAsync(); break;
                 case "resident-home": await LoadResidentHomeSummaryAsync(); break;
+                case "backups": await LoadBackupsAsync(); break;
                 default: AddText("This section is not available.", 14); break;
             }
         }
@@ -85,6 +86,86 @@ public sealed class MobileFeaturePage : ContentPage
             System.Diagnostics.Debug.WriteLine($"Feature page {_section} failed: {ex}");
             AddText(MobileLocalization.Get("loadError"), 14, "#B42318");
         }
+    }
+
+
+    private async Task LoadBackupsAsync()
+    {
+        if (!IsSuperAdmin)
+        {
+            AddText("Backup management is available to SuperAdmin only.", 14, "#B42318");
+            return;
+        }
+        var inventory = await _api.GetBackupInventoryAsync(_token);
+        if (inventory is null)
+        {
+            AddText("تعذر تحميل بيانات النسخ الاحتياطي.", 14, "#B42318");
+            return;
+        }
+
+        if (inventory.Value.TryGetProperty("stats", out var stats))
+            AddCard("حالة النسخ الاحتياطي", stats.ToString());
+        var collections = new List<string>();
+        if (inventory.Value.TryGetProperty("collections", out var known) && known.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in known.EnumerateArray())
+                if (item.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String &&
+                    !string.IsNullOrWhiteSpace(name.GetString()))
+                    collections.Add(name.GetString()!);
+        }
+
+        if (_profile!.Permissions.Contains("backup.create", StringComparer.OrdinalIgnoreCase) && collections.Count > 0)
+        {
+            AddText($"سيتم تضمين {collections.Count} مجموعة بيانات في النسخة الكاملة.", 13, "#66756D");
+            AddButton("إنشاء نسخة احتياطية كاملة ومشاركتها", async () =>
+            {
+                var confirmed = await DisplayAlertAsync("إنشاء نسخة احتياطية",
+                    "سيتم إنشاء ملف ZIP يحتوي على كل مجموعات البيانات المتاحة. هل تريد المتابعة؟", "إنشاء", "إلغاء");
+                if (!confirmed) return;
+                var backup = await _api.CreateFullBackupAsync(_token, collections);
+                if (backup is null || backup.Bytes.Length == 0) throw new InvalidOperationException("لم يتم إنشاء ملف النسخة الاحتياطية.");
+                await ShareBackupAsync(backup.Bytes, "building-management-backup.zip");
+                await DisplayAlertAsync("النسخ الاحتياطي", "تم إنشاء الملف وتجهيزه للمشاركة.", "حسناً");
+            });
+        }
+
+        if (inventory.Value.TryGetProperty("files", out var files) && files.ValueKind == JsonValueKind.Array)
+        {
+            AddText("النسخ المحفوظة على الخادم", 16, "#12433C", true);
+            foreach (var file in files.EnumerateArray())
+            {
+                var fileName = file.TryGetProperty("fileName", out var fn) ? fn.GetString() : null;
+                if (string.IsNullOrWhiteSpace(fileName)) continue;
+                var size = file.TryGetProperty("fileSize", out var fs) ? fs.ToString() : "";
+                var card = AddCard(fileName, $"الحجم: {size}");
+                if (_profile.Permissions.Contains("backup.download", StringComparer.OrdinalIgnoreCase))
+                    AddButton("تنزيل ومشاركة", async () =>
+                    {
+                        var downloaded = await _api.DownloadBackupAsync(_token, fileName);
+                        if (downloaded is null || downloaded.Bytes.Length == 0) throw new InvalidOperationException("ملف النسخة غير متاح.");
+                        await ShareBackupAsync(downloaded.Bytes, fileName);
+                    }, card);
+                if (_profile.Permissions.Contains("backup.delete", StringComparer.OrdinalIgnoreCase))
+                    AddButton("حذف النسخة", async () =>
+                    {
+                        var confirmed = await DisplayAlertAsync("حذف نسخة احتياطية", $"هل تريد حذف {fileName}؟", "حذف", "إلغاء");
+                        if (!confirmed) return;
+                        if (!await _api.DeleteBackupAsync(_token, fileName))
+                            throw new InvalidOperationException("تعذر حذف النسخة الاحتياطية.");
+                        await LoadAsync();
+                    }, card);
+            }
+            if (!files.EnumerateArray().Any()) AddEmpty("لا توجد نسخ احتياطية محفوظة على الخادم.");
+        }
+    }
+
+    private static async Task ShareBackupAsync(byte[] bytes, string suggestedName)
+    {
+        var safeName = string.Concat(suggestedName.Where(ch => char.IsAsciiLetterOrDigit(ch) || ch is '.' or '-' or '_'));
+        if (string.IsNullOrWhiteSpace(safeName)) safeName = "backup.zip";
+        var path = Path.Combine(FileSystem.CacheDirectory, Guid.NewGuid().ToString("N") + "-" + safeName);
+        await File.WriteAllBytesAsync(path, bytes);
+        await Share.Default.RequestAsync(new ShareFileRequest("BuildingManagement backup", new ShareFile(path)));
     }
 
     private async Task LoadNotificationsAsync()
@@ -1485,6 +1566,7 @@ public sealed class MobileFeaturePage : ContentPage
         "building-management" => "Building management",
         "residents" => MobileLocalization.Get("resident"),
         "cameras" => "DVR & Cameras",
+        "backups" => "Backups & Restore",
         _ => "BuildingManagement"
     };
 }
