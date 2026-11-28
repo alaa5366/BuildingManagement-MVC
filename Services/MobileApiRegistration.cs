@@ -2881,6 +2881,79 @@ endpoints.MapPost("/api/v1/mobile/platform/translations", async (
     return result.Success ? Results.Ok(new { result.Message }) : Results.BadRequest(new { result.Message });
 }).RequireAuthorization("MobileBearer");
 
+endpoints.MapGet("/api/v1/mobile/platform/translations/template.xlsx", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, LanguageAdministrationService languages, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsGlobal, ct)) return Results.Forbid();
+    var bytes = await languages.ExportExcelAsync(ct);
+    return Results.File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "translations-template.xlsx");
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/platform/translations/import/preview.xlsx", async (
+    [FromForm] IFormFile file, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    LanguageAdministrationService languages, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsGlobal, ct)) return Results.Forbid();
+    if (file is null || file.Length is 0 or > 5 * 1024 * 1024)
+        return Results.BadRequest(new { error = "invalid_excel_file" });
+    try
+    {
+        await using var input = file.OpenReadStream();
+        using var buffer = new MemoryStream();
+        await input.CopyToAsync(buffer, ct);
+        var bytes = buffer.ToArray();
+        var rows = LanguageAdministrationService.ParseTranslationExcel(bytes);
+        var hash = Convert.ToHexString(SHA256.HashData(bytes));
+        var preview = await languages.PreviewExcelImportAsync(rows, hash, ct);
+        return Results.Ok(new { preview.TotalRows, preview.CreateCount, preview.UpdateCount,
+            preview.UnchangedCount, preview.InvalidCount, preview.Sha256, preview.Items });
+    }
+    catch (Exception ex) when (ex is InvalidDataException or ClosedXML.Excel.XLException or FormatException)
+    {
+        return Results.BadRequest(new { error = "invalid_translation_workbook", detail = ex.Message });
+    }
+}).RequireAuthorization("MobileBearer").DisableAntiforgery().RequireRateLimiting("mobile-login");
+
+endpoints.MapPost("/api/v1/mobile/platform/translations/import/confirm.xlsx", async (
+    [FromForm] IFormFile file, [FromForm] string expectedSha256, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, LanguageAdministrationService languages, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsGlobal, ct)) return Results.Forbid();
+    var actor = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(actor)) return Results.Forbid();
+    if (file is null || file.Length is 0 or > 5 * 1024 * 1024 ||
+        string.IsNullOrWhiteSpace(expectedSha256) || expectedSha256.Length != 64)
+        return Results.BadRequest(new { error = "invalid_excel_confirmation" });
+    try
+    {
+        await using var input = file.OpenReadStream();
+        using var buffer = new MemoryStream();
+        await input.CopyToAsync(buffer, ct);
+        var bytes = buffer.ToArray();
+        var actualHash = Convert.ToHexString(SHA256.HashData(bytes));
+        if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(actualHash),
+            Encoding.ASCII.GetBytes(expectedSha256.Trim().ToUpperInvariant())))
+            return Results.Conflict(new { error = "workbook_changed_after_preview" });
+        var rows = LanguageAdministrationService.ParseTranslationExcel(bytes);
+        var preview = await languages.PreviewExcelImportAsync(rows, actualHash, ct);
+        if (preview.InvalidCount > 0)
+            return Results.BadRequest(new { error = "workbook_contains_invalid_rows", preview.InvalidCount, preview.Items });
+        var imported = await languages.ImportTranslationsAsync(rows, actor, ct);
+        return Results.Ok(new { imported, preview.CreateCount, preview.UpdateCount, preview.UnchangedCount });
+    }
+    catch (Exception ex) when (ex is InvalidDataException or ClosedXML.Excel.XLException or FormatException)
+    {
+        return Results.BadRequest(new { error = "invalid_translation_workbook", detail = ex.Message });
+    }
+}).RequireAuthorization("MobileBearer").DisableAntiforgery().RequireRateLimiting("mobile-login");
+
 endpoints.MapGet("/api/v1/mobile/platform/translations/export.csv", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access, LanguageAdministrationService languages, CancellationToken ct) =>
 {
