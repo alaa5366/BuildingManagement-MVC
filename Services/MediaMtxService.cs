@@ -34,11 +34,22 @@ public class MediaMtxService
                 source = rtspUrl,
                 sourceOnDemand = true  // يفتح الـ stream لما حد يتفرج
             };
-            var res = await _http.PostAsJsonAsync($"v3/config/paths/add/{pathName}", body);
+            if (string.IsNullOrWhiteSpace(pathName) ||
+                !System.Text.RegularExpressions.Regex.IsMatch(pathName, @"^[A-Za-z0-9_-]{1,128}$"))
+                return false;
+
+            // Replace an existing path first; create it only when it does not exist.
+            // The previous implementation always called /add, which cannot update an
+            // already registered camera after its DVR address or credentials change.
+            var escapedPathName = Uri.EscapeDataString(pathName);
+            var res = await _http.PostAsJsonAsync($"v3/config/paths/replace/{escapedPathName}", body);
+            if (res.StatusCode == System.Net.HttpStatusCode.NotFound)
+                res = await _http.PostAsJsonAsync($"v3/config/paths/add/{escapedPathName}", body);
+
             if (!res.IsSuccessStatusCode)
             {
                 var err = await res.Content.ReadAsStringAsync();
-                _log.LogError("MediaMTX add path failed: {Err}", err);
+                _log.LogError("MediaMTX path reconciliation failed for {PathName}: {Err}", pathName, err);
                 return false;
             }
             return true;
