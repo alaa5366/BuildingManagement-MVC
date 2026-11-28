@@ -13,7 +13,7 @@ public sealed class MobileFeaturePage : ContentPage
 {
     private readonly MobileApiClient _api;
     private readonly string _section;
-    private readonly VerticalStackLayout _content = new() { Spacing = 12, Padding = new Thickness(16, 18, 16, 28) };
+    private readonly VerticalStackLayout _content = new() { Spacing = 14, Padding = new Thickness(18, 20, 18, 32) };
     private string _token = "";
     private MobileMeResponse? _profile;
     private bool IsResident => string.Equals(_profile?.Role, "resident", StringComparison.OrdinalIgnoreCase);
@@ -25,7 +25,7 @@ public sealed class MobileFeaturePage : ContentPage
         _api = api;
         _section = section;
         Title = GetTitle(section);
-        BackgroundColor = Color.FromArgb("#F3F6F4");
+        BackgroundColor = Color.FromArgb("#F5F7F6");
         FlowDirection = MobileLocalization.Direction;
         Content = new ScrollView { Content = _content };
     }
@@ -2191,17 +2191,25 @@ public sealed class MobileFeaturePage : ContentPage
     {
         var frame = new Border
         {
-            BackgroundColor = Color.FromArgb("#12433C"),
+            BackgroundColor = Color.FromArgb("#123F36"),
             StrokeThickness = 0,
-            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(18) },
-            Padding = 18,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(22) },
+            Padding = new Thickness(20, 20),
+            Margin = new Thickness(0, 0, 0, 4),
+            Shadow = new Shadow
+            {
+                Brush = Color.FromArgb("#173B32"),
+                Opacity = 0.12f,
+                Radius = 18,
+                Offset = new Point(0, 6)
+            },
             Content = new VerticalStackLayout
             {
-                Spacing = 4,
+                Spacing = 7,
                 Children =
                 {
-                    new Label { Text = title, FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = Colors.White },
-                    new Label { Text = GetReadableProfileName(), FontSize = 12, TextColor = Color.FromArgb("#DCE9E3") }
+                    new Label { Text = title, FontSize = 21, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, LineBreakMode = LineBreakMode.WordWrap },
+                    new Label { Text = GetReadableProfileName(), FontSize = 12, TextColor = Color.FromArgb("#D5E6E1") }
                 }
             }
         };
@@ -2210,11 +2218,50 @@ public sealed class MobileFeaturePage : ContentPage
 
     private Border AddCard(string title, string body, string? meta = null)
     {
-        var stack = new VerticalStackLayout { Spacing = 7 };
-        stack.Children.Add(new Label { Text = title, FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#12433C") });
-        if (!string.IsNullOrWhiteSpace(body)) stack.Children.Add(new Label { Text = body, FontSize = 13, TextColor = Color.FromArgb("#344740") });
-        if (!string.IsNullOrWhiteSpace(meta)) stack.Children.Add(new Label { Text = meta, FontSize = 11, TextColor = Color.FromArgb("#66756D") });
-        var card = new Border { BackgroundColor = Colors.White, Stroke = Color.FromArgb("#E1E9E4"), StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(14) }, Padding = 14, Content = stack };
+        var stack = new VerticalStackLayout { Spacing = 8 };
+        stack.Children.Add(new Label
+        {
+            Text = title,
+            FontSize = 16,
+            FontAttributes = FontAttributes.Bold,
+            TextColor = Color.FromArgb("#173F35"),
+            LineBreakMode = LineBreakMode.WordWrap
+        });
+        if (!string.IsNullOrWhiteSpace(body))
+            stack.Children.Add(new Label
+            {
+                Text = body,
+                FontSize = 13,
+                TextColor = Color.FromArgb("#43534C"),
+                LineBreakMode = LineBreakMode.WordWrap,
+                LineHeight = 1.15
+            });
+        if (!string.IsNullOrWhiteSpace(meta))
+            stack.Children.Add(new Label
+            {
+                Text = meta,
+                FontSize = 11,
+                TextColor = Color.FromArgb("#7A8981"),
+                LineBreakMode = LineBreakMode.WordWrap
+            });
+
+        var card = new Border
+        {
+            BackgroundColor = Colors.White,
+            Stroke = Color.FromArgb("#E4ECE7"),
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(18) },
+            Padding = new Thickness(17, 15),
+            Margin = new Thickness(0, 1, 0, 3),
+            Content = stack,
+            Shadow = new Shadow
+            {
+                Brush = Color.FromArgb("#183B31"),
+                Opacity = 0.045f,
+                Radius = 14,
+                Offset = new Point(0, 4)
+            }
+        };
         _content.Children.Add(card);
         return card;
     }
@@ -2223,19 +2270,41 @@ public sealed class MobileFeaturePage : ContentPage
 
     private void AddText(string text, double size, string color = "#344740", bool bold = false, Border? parent = null)
     {
-        var label = new Label { Text = text, FontSize = size, TextColor = Color.FromArgb(color), FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None };
+        var label = new Label
+        {
+            Text = text,
+            FontSize = size,
+            TextColor = Color.FromArgb(color),
+            FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None,
+            LineBreakMode = LineBreakMode.WordWrap,
+            Margin = new Thickness(1, 2, 1, 4)
+        };
         if (parent?.Content is VerticalStackLayout stack) stack.Children.Add(label);
         else _content.Children.Add(label);
     }
 
-    private void AddEmpty(string text) => AddCard("لا توجد بيانات", text);
+    private void AddEmpty(string text) => AddCard(
+        MobileLocalization.CurrentLanguage switch
+        {
+            "ar" => "\u0644\u0627 \u062a\u0648\u062c\u062f \u0628\u064a\u0627\u0646\u0627\u062a",
+            "fr" => "Aucune donnée",
+            "de" => "Keine Daten",
+            _ => "No data"
+        }, text);
 
     private Button AddButton(string text, Func<Task> action, Border? parent = null)
     {
         var button = new Button
         {
-            Text = text, BackgroundColor = Color.FromArgb("#176B5B"), TextColor = Colors.White,
-            CornerRadius = 10, HeightRequest = 46, FontSize = 13
+            Text = text,
+            BackgroundColor = Color.FromArgb("#176B5B"),
+            TextColor = Colors.White,
+            CornerRadius = 14,
+            HeightRequest = 48,
+            FontSize = 13,
+            FontAttributes = FontAttributes.Bold,
+            Padding = new Thickness(16, 10),
+            Margin = new Thickness(0, 2, 0, 4)
         };
         button.Clicked += async (_, _) =>
         {
@@ -2244,7 +2313,10 @@ public sealed class MobileFeaturePage : ContentPage
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Feature action failed: {ex}");
-                await DisplayAlertAsync("تعذر تنفيذ العملية", "تحقق من البيانات والصلاحيات ثم حاول مرة أخرى.", "حسناً");
+                var arabic = MobileLocalization.CurrentLanguage == "ar";
+                var title = arabic ? "\u062a\u0639\u0630\u0631 \u0627\u0644\u062a\u0646\u0641\u064a\u0630" : "Action failed";
+                var message = arabic ? "\u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a \u0648\u0627\u0644\u0635\u0644\u0627\u062d\u064a\u0627\u062a \u062b\u0645 \u062d\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649." : "Check the information and permissions, then try again.";
+                await DisplayAlertAsync(title, message, "OK");
             }
             finally { button.IsEnabled = true; }
         };

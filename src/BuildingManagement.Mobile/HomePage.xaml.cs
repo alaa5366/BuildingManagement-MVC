@@ -42,6 +42,13 @@ public partial class HomePage : ContentPage
     {
         FlowDirection = MobileLocalization.Direction;
         Title = MobileLocalization.Get("home");
+        DashboardActionsTitle.Text = MobileLocalization.CurrentLanguage switch
+        {
+            "ar" => "الخدمات المتاحة",
+            "fr" => "Accès rapide",
+            "de" => "Schnellzugriff",
+            _ => "Quick access"
+        };
         TotalTenantsCaption.Text = MobileLocalization.Get("totalTenants");
         ActiveTenantsCaption.Text = MobileLocalization.Get("activeTenants");
         DemoTenantsCaption.Text = MobileLocalization.Get("demoTenants");
