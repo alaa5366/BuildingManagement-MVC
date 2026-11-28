@@ -70,6 +70,7 @@ public sealed class MobileFeaturePage : ContentPage
                 case "cameras": await LoadDvrManagementAsync(); break;
                 case "resident-home": await LoadResidentHomeSummaryAsync(); break;
                 case "backups": await LoadBackupsAsync(); break;
+                case "languages": await LoadLanguageManagementAsync(); break;
                 default: AddText("This section is not available.", 14); break;
             }
         }
@@ -89,6 +90,242 @@ public sealed class MobileFeaturePage : ContentPage
         }
     }
 
+
+    private async Task LoadLanguageManagementAsync()
+    {
+        if (!IsSuperAdmin || !_profile!.Permissions.Contains("settings.manage.global", StringComparer.OrdinalIgnoreCase))
+        {
+            AddText("إدارة اللغات والترجمات متاحة لمسؤول المنصة بصلاحية إدارة الإعدادات العامة فقط.", 14, "#B42318");
+            return;
+        }
+
+        string? selectedCulture = null;
+        string? selectedCategory = null;
+        string? searchText = null;
+        var missingOnly = false;
+
+        async Task RenderAsync()
+        {
+            var page = await _api.GetLanguageAdminPageAsync(_token, selectedCulture, selectedCategory, searchText, missingOnly);
+            if (page is null) throw new UnauthorizedAccessException();
+            _content.Children.Clear();
+            AddHeader("إدارة اللغات والترجمات");
+            var languages = page.Value.TryGetProperty("languages", out var languageArray) && languageArray.ValueKind == JsonValueKind.Array
+                ? languageArray.EnumerateArray().ToArray() : [];
+            var totalKeys = page.Value.TryGetProperty("totalKeys", out var totalValue) ? totalValue.ToString() : "0";
+            var missingCount = page.Value.TryGetProperty("missingCount", out var missingValue) ? missingValue.ToString() : "0";
+            AddCard("ملخص الترجمة", $"إجمالي المفاتيح: {totalKeys}\nالترجمات الناقصة أو غير الصالحة: {missingCount}\nاللغة الحالية: {selectedCulture ?? "الافتراضية"}");
+
+            AddButton("اختيار اللغة", async () =>
+            {
+                var options = languages.Select(x =>
+                {
+                    var code = x.TryGetProperty("cultureCode", out var c) ? c.GetString() ?? "" : "";
+                    var native = x.TryGetProperty("nativeName", out var n) ? n.GetString() ?? code : code;
+                    var enabled = x.TryGetProperty("isEnabled", out var e) && e.ValueKind == JsonValueKind.True;
+                    return (Code: code, Label: $"{native} ({code}){(enabled ? "" : " — متوقفة")}");
+                }).ToArray();
+                var choice = await DisplayActionSheet("اختر لغة الترجمة", "إلغاء", null, options.Select(x => x.Label).ToArray());
+                var match = options.FirstOrDefault(x => x.Label == choice);
+                if (string.IsNullOrWhiteSpace(match.Code)) return;
+                selectedCulture = match.Code;
+                await RenderAsync();
+            });
+
+            AddButton("بحث في مفاتيح الترجمة", async () =>
+            {
+                var value = await DisplayPromptAsync("البحث", "ابحث باسم المفتاح أو مجموعة المصدر أو الوصف.", initialValue: searchText);
+                if (value is null) return;
+                searchText = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+                await RenderAsync();
+            });
+
+            AddButton(missingOnly ? "عرض كل الترجمات" : "عرض الناقص وغير الصالح فقط", async () =>
+            {
+                missingOnly = !missingOnly;
+                await RenderAsync();
+            });
+
+            if (page.Value.TryGetProperty("groups", out var groups) && groups.ValueKind == JsonValueKind.Array)
+            {
+                var categories = groups.EnumerateArray()
+                    .Select(x => x.TryGetProperty("category", out var category) ? category.GetString() : null)
+                    .Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                AddButton("تصفية حسب القسم", async () =>
+                {
+                    var choices = new[] { "كل الأقسام" }.Concat(categories!).ToArray();
+                    var selected = await DisplayActionSheet("قسم الترجمة", "إلغاء", null, choices);
+                    if (selected == "إلغاء" || string.IsNullOrWhiteSpace(selected)) return;
+                    selectedCategory = selected == "كل الأقسام" ? null : selected;
+                    await RenderAsync();
+                });
+            }
+
+            AddText("إدارة اللغات", 16, "#12433C", true);
+            AddButton("إضافة لغة جديدة", async () =>
+            {
+                var culture = await DisplayPromptAsync("لغة جديدة", "رمز الثقافة مثل fr أو de أو ar-SA");
+                if (string.IsNullOrWhiteSpace(culture)) return;
+                var english = await DisplayPromptAsync("لغة جديدة", "الاسم باللغة الإنجليزية");
+                if (string.IsNullOrWhiteSpace(english)) return;
+                var native = await DisplayPromptAsync("لغة جديدة", "الاسم المحلي");
+                if (string.IsNullOrWhiteSpace(native)) return;
+                var direction = await DisplayActionSheet("اتجاه الكتابة", "إلغاء", null, "LTR", "RTL");
+                if (direction is not ("LTR" or "RTL")) return;
+                var fallback = await DisplayPromptAsync("لغة جديدة", "رمز لغة احتياطية (اختياري)");
+                var flag = await DisplayPromptAsync("لغة جديدة", "رمز العلم أو Emoji (اختياري)");
+                var enabled = await DisplayAlertAsync("تفعيل اللغة", "هل تريد تفعيل اللغة فورًا؟", "تفعيل", "حفظ كمتوقفة");
+                var makeDefault = await DisplayAlertAsync("اللغة الافتراضية", "هل تريد جعلها اللغة الافتراضية للمنصة؟", "نعم", "لا");
+                var result = await _api.SavePlatformLanguageAsync(_token, new
+                {
+                    culture = culture.Trim(), englishName = english.Trim(), nativeName = native.Trim(),
+                    direction, fallbackCulture = string.IsNullOrWhiteSpace(fallback) ? null : fallback.Trim(),
+                    flag = string.IsNullOrWhiteSpace(flag) ? null : flag.Trim(), enabled,
+                    isDefault = makeDefault, sortOrder = languages.Length + 1
+                });
+                await DisplayAlertAsync("إدارة اللغات", result?.ToString() ?? "تعذر حفظ اللغة.", "حسناً");
+                selectedCulture = culture.Trim();
+                await RenderAsync();
+            });
+
+            foreach (var language in languages)
+            {
+                var code = language.TryGetProperty("cultureCode", out var c) ? c.GetString() ?? "" : "";
+                var englishName = language.TryGetProperty("englishName", out var en) ? en.GetString() ?? "" : "";
+                var nativeName = language.TryGetProperty("nativeName", out var nn) ? nn.GetString() ?? "" : "";
+                var direction = language.TryGetProperty("direction", out var dir) ? dir.GetString() ?? "LTR" : "LTR";
+                var fallback = language.TryGetProperty("fallbackCulture", out var fb) ? fb.GetString() : null;
+                var flag = language.TryGetProperty("flag", out var fl) ? fl.GetString() : null;
+                var enabled = language.TryGetProperty("isEnabled", out var enb) && enb.ValueKind == JsonValueKind.True;
+                var isDefault = language.TryGetProperty("isDefault", out var def) && def.ValueKind == JsonValueKind.True;
+                var sort = language.TryGetProperty("sortOrder", out var so) && so.TryGetInt32(out var sortValue) ? sortValue : 0;
+                var card = AddCard($"{nativeName} ({code})",
+                    $"{englishName}\nالاتجاه: {direction} • {(enabled ? "مفعّلة" : "متوقفة")} • {(isDefault ? "افتراضية" : "غير افتراضية")}",
+                    $"Fallback: {fallback ?? "—"} • الترتيب: {sort} • {flag}");
+                AddButton("تعديل إعدادات اللغة", async () =>
+                {
+                    var newEnglish = await DisplayPromptAsync("تعديل اللغة", "الاسم الإنجليزي", initialValue: englishName);
+                    if (newEnglish is null) return;
+                    var newNative = await DisplayPromptAsync("تعديل اللغة", "الاسم المحلي", initialValue: nativeName);
+                    if (newNative is null) return;
+                    var newDirection = await DisplayActionSheet("اتجاه الكتابة", "إلغاء", null, "LTR", "RTL");
+                    if (newDirection is not ("LTR" or "RTL")) newDirection = direction;
+                    var newFallback = await DisplayPromptAsync("تعديل اللغة", "اللغة الاحتياطية (اتركه فارغًا للإلغاء)", initialValue: fallback ?? "");
+                    if (newFallback is null) return;
+                    var newFlag = await DisplayPromptAsync("تعديل اللغة", "العلم", initialValue: flag ?? "");
+                    if (newFlag is null) return;
+                    var enableChoice = await DisplayActionSheet("حالة اللغة", "إلغاء", null, "مفعّلة", "متوقفة");
+                    if (enableChoice == "إلغاء" || string.IsNullOrWhiteSpace(enableChoice)) return;
+                    var defaultChoice = await DisplayAlertAsync("اللغة الافتراضية", "هل تجعل هذه اللغة الافتراضية؟", "نعم", "لا");
+                    var updated = await _api.SavePlatformLanguageAsync(_token, new
+                    {
+                        culture = code, englishName = newEnglish.Trim(), nativeName = newNative.Trim(),
+                        direction = newDirection, fallbackCulture = string.IsNullOrWhiteSpace(newFallback) ? null : newFallback.Trim(),
+                        flag = string.IsNullOrWhiteSpace(newFlag) ? null : newFlag.Trim(),
+                        enabled = enableChoice == "مفعّلة", isDefault = defaultChoice, sortOrder = sort
+                    });
+                    await DisplayAlertAsync("إدارة اللغات", updated?.ToString() ?? "تعذر تحديث اللغة.", "حسناً");
+                    await RenderAsync();
+                }, card);
+            }
+
+            AddText("تحرير الترجمات", 16, "#12433C", true);
+            if (page.Value.TryGetProperty("translations", out var translations) && translations.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var entry in translations.EnumerateArray())
+                {
+                    var key = entry.TryGetProperty("key", out var keyValue) ? keyValue.GetString() ?? "" : "";
+                    var category = entry.TryGetProperty("category", out var cat) ? cat.GetString() ?? "Shared" : "Shared";
+                    var sourceGroup = entry.TryGetProperty("sourceGroup", out var sg) ? sg.GetString() ?? "Shared" : "Shared";
+                    var description = entry.TryGetProperty("description", out var desc) ? desc.GetString() : null;
+                    var value = entry.TryGetProperty("value", out var val) ? val.GetString() ?? "" : "";
+                    var isMissing = entry.TryGetProperty("isMissing", out var miss) && miss.ValueKind == JsonValueKind.True;
+                    var isInvalid = entry.TryGetProperty("isInvalid", out var invalid) && invalid.ValueKind == JsonValueKind.True;
+                    var languageCount = entry.TryGetProperty("languageCount", out var lc) ? lc.ToString() : "0";
+                    var card = AddCard(key, string.IsNullOrWhiteSpace(value) ? "لا توجد ترجمة محفوظة أو مورد مطابق." : value,
+                        $"{category} • {sourceGroup} • لغات مكتملة: {languageCount} • {(isInvalid ? "غير صالحة" : isMissing ? "ناقصة" : "متاحة")}");
+                    AddButton("تعديل الترجمة", async () =>
+                    {
+                        var targetCulture = selectedCulture;
+                        if (string.IsNullOrWhiteSpace(targetCulture))
+                        {
+                            await DisplayAlertAsync("الترجمة", "اختر اللغة أولاً.", "حسناً");
+                            return;
+                        }
+                        var newValue = await DisplayPromptAsync("تعديل الترجمة", $"المفتاح: {key}", initialValue: value, maxLength: 4000);
+                        if (newValue is null) return;
+                        var saved = await _api.SavePlatformTranslationAsync(_token, new
+                        {
+                            key, category, sourceGroup, description, culture = targetCulture, value = newValue
+                        });
+                        await DisplayAlertAsync("الترجمة", saved?.ToString() ?? "تعذر حفظ الترجمة.", "حسناً");
+                        await RenderAsync();
+                    }, card);
+                }
+                if (!translations.EnumerateArray().Any()) AddEmpty("لا توجد مفاتيح مطابقة للفلاتر الحالية.");
+            }
+
+            AddText("الاستيراد والتصدير", 16, "#12433C", true);
+            AddButton("تنزيل قالب Excel", async () =>
+            {
+                var file = await _api.DownloadTranslationFileAsync(_token, true);
+                if (file is null || file.Bytes.Length == 0) throw new InvalidOperationException("تعذر تنزيل قالب Excel.");
+                await ShareBackupAsync(file.Bytes, "translations-template.xlsx");
+            });
+            AddButton("تصدير الترجمات CSV", async () =>
+            {
+                var file = await _api.DownloadTranslationFileAsync(_token, false);
+                if (file is null || file.Bytes.Length == 0) throw new InvalidOperationException("تعذر تصدير الترجمات.");
+                await ShareBackupAsync(file.Bytes, "translations.csv");
+            });
+            AddButton("معاينة استيراد Excel", async () =>
+            {
+                var picked = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = "اختر ملف Excel للترجمات" });
+                if (picked is null) return;
+                if (!string.Equals(Path.GetExtension(picked.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("اختر ملف XLSX فقط.");
+                await using var input = await picked.OpenReadAsync();
+                using var memory = new MemoryStream();
+                var buffer = new byte[81920];
+                int read;
+                while ((read = await input.ReadAsync(buffer)) > 0)
+                {
+                    if (memory.Length + read > 5L * 1024 * 1024)
+                        throw new InvalidOperationException("حجم ملف Excel يجب ألا يتجاوز 5 ميجابايت.");
+                    await memory.WriteAsync(buffer.AsMemory(0, read));
+                }
+                var bytes = memory.ToArray();
+                var preview = await _api.PreviewTranslationWorkbookAsync(_token, picked.FileName, bytes);
+                if (preview is null) throw new UnauthorizedAccessException();
+                var total = preview.Value.TryGetProperty("totalRows", out var tr) ? tr.ToString() : "0";
+                var create = preview.Value.TryGetProperty("createCount", out var cr) ? cr.ToString() : "0";
+                var update = preview.Value.TryGetProperty("updateCount", out var up) ? up.ToString() : "0";
+                var unchanged = preview.Value.TryGetProperty("unchangedCount", out var un) ? un.ToString() : "0";
+                var skipped = preview.Value.TryGetProperty("skippedCount", out var sk) ? sk.ToString() : "0";
+                var invalid = preview.Value.TryGetProperty("invalidCount", out var iv) ? iv.ToString() : "0";
+                var hash = preview.Value.TryGetProperty("sha256", out var sh) ? sh.GetString() : null;
+                var summary = $"الصفوف: {total}\nجديد: {create} • تحديث: {update}\nبدون تغيير: {unchanged} • متخطى: {skipped}\nغير صالح: {invalid}";
+                var confirm = await DisplayAlertAsync("معاينة الاستيراد", summary + "\n\nلن يتم حفظ أي شيء قبل التأكيد. هل تريد الاستيراد؟", "تأكيد الاستيراد", "إلغاء");
+                if (!confirm) return;
+                if (string.IsNullOrWhiteSpace(hash)) throw new InvalidOperationException("لم يرجع الخادم بصمة الملف المطلوبة للتأكيد.");
+                if (int.TryParse(invalid, out var invalidCount) && invalidCount > 0)
+                    throw new InvalidOperationException("الملف يحتوي على صفوف غير صالحة؛ أصلحها ثم أعد المعاينة.");
+                var imported = await _api.ConfirmTranslationWorkbookImportAsync(_token, picked.FileName, bytes, hash);
+                if (imported is null) throw new UnauthorizedAccessException();
+                await DisplayAlertAsync("استيراد الترجمات", imported.Value.ToString(), "حسناً");
+                await RenderAsync();
+            });
+            AddButton("فحص ملفات المشروع لاكتشاف مفاتيح جديدة", async () =>
+            {
+                if (!await DisplayAlertAsync("فحص مفاتيح الترجمة", "سيقوم الخادم بفحص ملفات المشروع وإضافة المفاتيح المكتشفة إلى كتالوج الترجمة. متابعة؟", "بدء الفحص", "إلغاء")) return;
+                var result = await _api.ScanPlatformTranslationsAsync(_token);
+                await DisplayAlertAsync("فحص الترجمة", result?.ToString() ?? "تعذر إتمام الفحص.", "حسناً");
+                await RenderAsync();
+            });
+        }
+
+        await RenderAsync();
+    }
 
     private async Task LoadBackupsAsync()
     {
