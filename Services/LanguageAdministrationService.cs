@@ -4,6 +4,7 @@ using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Localization;
+using ClosedXML.Excel;
 
 namespace BuildingManagementMvc.Services;
 
@@ -19,6 +20,12 @@ public sealed record TranslationGroupRow(string Category, string SourceGroup, in
 public sealed record TranslationImportRow(string Key,string Category,string SourceGroup,string Description,string Culture,string Value);
 /// <summary>LanguageAdminPage coordinates the corresponding application functionality.</summary>
 public sealed record LanguageAdminPage(IReadOnlyList<LanguageAdminRow> Languages, IReadOnlyList<TranslationGroupRow> Groups, IReadOnlyList<TranslationAdminRow> Entries, string? Culture, string? Category, string? Search, bool MissingOnly, int TotalKeys, int MissingCount);
+
+/// <summary>One row in an Excel translation import preview.</summary>
+public sealed record TranslationExcelPreviewItem(string Key, string Culture, string Action, string? Error);
+/// <summary>Validated summary of an uploaded translation workbook.</summary>
+public sealed record TranslationExcelPreview(int TotalRows, int CreateCount, int UpdateCount, int UnchangedCount,
+    int InvalidCount, string Sha256, IReadOnlyList<TranslationExcelPreviewItem> Items);
 
 /// <summary>LanguageAdministrationService coordinates the corresponding application functionality.</summary>
 public sealed class LanguageAdministrationService
@@ -457,6 +464,132 @@ public sealed class LanguageAdministrationService
             ? resourceName["Shared.".Length..]
             : "en";
     }
+    /// <summary>Builds a complete Excel workbook containing every active key and enabled culture.</summary>
+    public async Task<byte[]> ExportExcelAsync(CancellationToken ct)
+    {
+        await using var db = await _factory.CreateDbContextAsync(ct);
+        var entries = await db.TranslationEntries.AsNoTracking().Where(x => !x.IsArchived)
+            .OrderBy(x => x.Category).ThenBy(x => x.SourceGroup).ThenBy(x => x.Key).ToListAsync(ct);
+        var languages = await db.Languages.AsNoTracking().Where(x => x.IsEnabled)
+            .OrderBy(x => x.SortOrder).ThenBy(x => x.CultureCode).ToListAsync(ct);
+        var values = await db.TranslationValues.AsNoTracking().ToListAsync(ct);
+        var map = values.ToDictionary(x => (x.Key, x.CultureCode), x => x.Value);
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.Worksheets.Add("Translations");
+        var headers = new[] { "Key", "Category", "SourceGroup", "Description", "Culture", "Value" };
+        for (var i = 0; i < headers.Length; i++) sheet.Cell(1, i + 1).Value = headers[i];
+        var row = 2;
+        foreach (var entry in entries)
+        foreach (var language in languages)
+        {
+            map.TryGetValue((entry.Key, language.CultureCode), out var stored);
+            var value = BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(entry.Key, stored)
+                ? stored!.Trim()
+                : BuildingManagementMvc.Loc.GetExactCultureResourceValue(entry.Key, language.CultureCode) ?? string.Empty;
+            sheet.Cell(row, 1).Value = entry.Key;
+            sheet.Cell(row, 2).Value = entry.Category;
+            sheet.Cell(row, 3).Value = entry.SourceGroup;
+            sheet.Cell(row, 4).Value = entry.Description ?? string.Empty;
+            sheet.Cell(row, 5).Value = language.CultureCode;
+            sheet.Cell(row, 6).Value = value;
+            row++;
+        }
+        var header = sheet.Range(1, 1, 1, headers.Length);
+        header.Style.Font.Bold = true;
+        header.Style.Fill.BackgroundColor = XLColor.LightBlue;
+        sheet.SheetView.FreezeRows(1);
+        sheet.RangeUsed()?.SetAutoFilter();
+        sheet.Columns(1, 6).AdjustToContents(12, 60);
+        sheet.Column(6).Width = 55;
+        sheet.Column(6).Style.Alignment.WrapText = true;
+        using var output = new MemoryStream();
+        workbook.SaveAs(output);
+        return output.ToArray();
+    }
+
+    /// <summary>Reads a translation workbook without changing stored data.</summary>
+    public static IReadOnlyList<TranslationImportRow> ParseTranslationExcel(byte[] bytes)
+    {
+        if (bytes is null || bytes.Length == 0 || bytes.Length > 5 * 1024 * 1024)
+            throw new InvalidDataException("Workbook is empty or exceeds the 5 MB limit.");
+        using var input = new MemoryStream(bytes, writable: false);
+        using var workbook = new XLWorkbook(input);
+        if (!workbook.Worksheets.Contains("Translations"))
+            throw new InvalidDataException("The workbook must contain a Translations sheet.");
+        var sheet = workbook.Worksheet("Translations");
+        var expected = new[] { "Key", "Category", "SourceGroup", "Description", "Culture", "Value" };
+        for (var column = 1; column <= expected.Length; column++)
+        {
+            var cell = sheet.Cell(1, column);
+            if (cell.HasFormula || !string.Equals(cell.GetString().Trim(), expected[column - 1], StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("The workbook columns do not match the translation template.");
+        }
+        var lastRow = sheet.LastRowUsed()?.RowNumber() ?? 1;
+        if (lastRow < 2 || lastRow > 2001)
+            throw new InvalidDataException("The workbook must contain between 1 and 2000 translation rows.");
+        var rows = new List<TranslationImportRow>();
+        for (var row = 2; row <= lastRow; row++)
+        {
+            var cells = Enumerable.Range(1, 6).Select(column => sheet.Cell(row, column)).ToArray();
+            if (cells.Any(cell => cell.HasFormula))
+                throw new InvalidDataException($"Formula cells are not allowed (row {row}).");
+            var fields = cells.Select(cell => cell.GetString()).ToArray();
+            if (fields.All(string.IsNullOrWhiteSpace)) continue;
+            if (fields[0].Length > 200 || fields[1].Length > 100 || fields[2].Length > 160 ||
+                fields[3].Length > 500 || fields[4].Length > 16 || fields[5].Length > 4000)
+                throw new InvalidDataException($"A field exceeds its allowed length (row {row}).");
+            rows.Add(new TranslationImportRow(fields[0], fields[1], fields[2], fields[3], fields[4], fields[5]));
+        }
+        if (rows.Count == 0 || rows.Count > 2000)
+            throw new InvalidDataException("The workbook must contain between 1 and 2000 translation rows.");
+        return rows;
+    }
+
+    /// <summary>Validates workbook rows and classifies each change without persisting anything.</summary>
+    public async Task<TranslationExcelPreview> PreviewExcelImportAsync(
+        IReadOnlyCollection<TranslationImportRow> rows, string sha256, CancellationToken ct)
+    {
+        await using var db = await _factory.CreateDbContextAsync(ct);
+        var cultures = await db.Languages.AsNoTracking().Where(x => x.IsEnabled)
+            .Select(x => x.CultureCode).ToListAsync(ct);
+        var cultureLookup = cultures.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existing = await db.TranslationValues.AsNoTracking()
+            .ToDictionaryAsync(x => (x.Key, x.CultureCode), x => x.Value, ct);
+        var seen = new HashSet<(string Key, string Culture)>();
+        var items = new List<TranslationExcelPreviewItem>();
+        var create = 0; var update = 0; var unchanged = 0; var invalid = 0;
+        foreach (var row in rows)
+        {
+            var key = row.Key?.Trim() ?? string.Empty;
+            var culture = row.Culture?.Trim() ?? string.Empty;
+            string? error = null;
+            if (string.IsNullOrWhiteSpace(key) || key.Length > 200 ||
+                !Regex.IsMatch(key, @"^[A-Za-z0-9_.-]+$", RegexOptions.CultureInvariant))
+                error = "Invalid translation key.";
+            else if (!cultureLookup.Contains(culture))
+                error = "Culture is not enabled.";
+            else if (string.IsNullOrWhiteSpace(row.Value) || row.Value.Trim().Length > 4000 ||
+                !BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key, row.Value.Trim()))
+                error = "Translation value is empty or invalid.";
+            else if (!seen.Add((key, culture)))
+                error = "Duplicate key and culture in workbook.";
+            if (error is not null)
+            {
+                invalid++;
+                items.Add(new(key, culture, "Invalid", error));
+                continue;
+            }
+            var action = !existing.TryGetValue((key, culture), out var oldValue) ? "Create"
+                : string.Equals(oldValue, row.Value.Trim(), StringComparison.Ordinal) ? "Unchanged" : "Update";
+            if (action == "Create") create++;
+            else if (action == "Update") update++;
+            else unchanged++;
+            items.Add(new(key, culture, action, null));
+        }
+        return new(rows.Count, create, update, unchanged, invalid, sha256,
+            items.Take(250).ToArray());
+    }
+
     /// <summary>Exports localization translations as a CSV file.</summary>
     public async Task<string> ExportCsvAsync(CancellationToken ct)
     {
