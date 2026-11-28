@@ -112,19 +112,6 @@
     </EmbeddedResource>
   </ItemGroup>
 
-  <ItemGroup>
-    <None Remove="C:\Users\alaa5\.nuget\packages\tesseract\5.2.0\build\\..\x64\leptonica-1.82.0.dll" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Remove="C:\Users\alaa5\.nuget\packages\tesseract\5.2.0\build\\..\x64\tesseract50.dll" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Remove="C:\Users\alaa5\.nuget\packages\tesseract\5.2.0\build\\..\x86\leptonica-1.82.0.dll" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Remove="C:\Users\alaa5\.nuget\packages\tesseract\5.2.0\build\\..\x86\tesseract50.dll" />
-  </ItemGroup>
-
   <!-- ✅ App_Data: بيتنشر مع التطبيق (مجلد logs + files محمية) -->
   <ItemGroup>
     <Content Include="App_Data\**" CopyToPublishDirectory="PreserveNewest" />
@@ -150,7 +137,9 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
   </ItemGroup>
 
-  <Target Name="RestoreTesseractLanguageData" BeforeTargets="PrepareForBuild">
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\restore-tesseract-data.ps1&quot; -Destination &quot;$(MSBuildProjectDirectory)\App_Data\tessdata&quot;" />
+  <Target Name="RestoreTesseractLanguageData" BeforeTargets="PrepareForBuild" Condition="Exists('$(MSBuildProjectDirectory)\tools\restore-tesseract-data.ps1')">
+    <!-- Source ZIPs may omit helper scripts; verified OCR data is packaged separately. -->
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\restore-tesseract-data.ps1&quot; -Destination &quot;$(MSBuildProjectDirectory)\App_Data\tessdata&quot;" Condition="'$(OS)' == 'Windows_NT'" />
+    <Message Importance="high" Text="Skipping Windows PowerShell Tesseract restore on this platform; supply App_Data/tessdata for OCR." Condition="'$(OS)' != 'Windows_NT'" />
   </Target>
 </Project>

@@ -1,12 +1,14 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>BuildingManagement-Mobile-Api-Local</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
-    <!-- The host project already compiles this shared implementation; do not compile a duplicate type here. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- The host project already compiles this shared implementation; avoid a duplicate type. -->
     <Compile Remove="MobileMfaChallengeStore.cs" />
     <ProjectReference Include="..\..\BuildingManagementMVC.csproj">
       <PrivateAssets>all</PrivateAssets>
@@ -21,6 +23,7 @@
     <PackageReference Include="Microsoft.Identity.Client" Version="4.92.0" />
   </ItemGroup>
   <ItemGroup>
+    <None Update="appsettings*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\..\wwwroot\fonts\*.ttf" Link="fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
