@@ -65,6 +65,7 @@ This checklist is the source-of-truth inventory for the single Android/iOS app. 
 - [ ] Trial duration/end-date controls and subscription extension/change.
 - [ ] Subscription payments, proof download and payment review.
 - [ ] Demo request inbox and status updates.
+- [x] SuperAdmin account inventory, managed account status and one-time PIN reset with identity-verification confirmation; PIN is returned once over a no-store response.
 - [ ] Identity governance: people, pending accounts, occupancies, role grants/revokes, archive.
 - [ ] Platform-wide permissions and role templates.
 - [ ] Language catalogue administration.

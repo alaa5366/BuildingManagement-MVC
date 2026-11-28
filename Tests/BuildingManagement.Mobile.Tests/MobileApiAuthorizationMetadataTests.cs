@@ -53,6 +53,8 @@ public sealed class MobileApiAuthorizationMetadataTests
         builder.Services.AddSingleton<TargetPollsService>(_ => null!);
         builder.Services.AddSingleton<TargetFinanceReadService>(_ => null!);
         builder.Services.AddSingleton<TargetExpenseRevenueWorkflowService>(_ => null!);
+        builder.Services.AddSingleton<AccountManagementService>(_ => null!);
+        builder.Services.AddSingleton<IPasswordHasher>(_ => null!);
         builder.Services.AddSingleton<IAuditLogger>(_ => null!);
         builder.Services.AddMemoryCache();
         builder.Services.AddAuthorization(options => options.AddPolicy("MobileBearer", policy =>
@@ -122,6 +124,14 @@ public sealed class MobileApiAuthorizationMetadataTests
             .ToArray();
         Assert.Equal(5, residentManagementEndpoints.Length);
         foreach (var endpoint in residentManagementEndpoints)
+            Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
+        var superAdminAccountEndpoints = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/superadmin/accounts", StringComparison.OrdinalIgnoreCase) == true)
+            .ToArray();
+        Assert.Equal(3, superAdminAccountEndpoints.Length);
+        foreach (var endpoint in superAdminAccountEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
         var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
         var policy = await policyProvider.GetPolicyAsync("MobileBearer");

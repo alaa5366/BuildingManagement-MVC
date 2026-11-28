@@ -414,6 +414,27 @@ public sealed class MobileApiClient(HttpClient http)
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<MobileMaintenanceDto>(cancellationToken: ct);
     }
+    public Task<MobileSuperAdminAccountsResponse?> GetSuperAdminAccountsAsync(
+        string accessToken, string? search = null, string? role = null, string? status = null,
+        int page = 1, int pageSize = 25, CancellationToken ct = default)
+    {
+        var query = $"?page={page}&pageSize={pageSize}" +
+            (string.IsNullOrWhiteSpace(search) ? "" : $"&search={Uri.EscapeDataString(search)}") +
+            (string.IsNullOrWhiteSpace(role) ? "" : $"&role={Uri.EscapeDataString(role)}") +
+            (string.IsNullOrWhiteSpace(status) ? "" : $"&status={Uri.EscapeDataString(status)}");
+        return SendAuthorizedJsonAsync<MobileSuperAdminAccountsResponse>(HttpMethod.Get,
+            "api/v1/mobile/superadmin/accounts" + query, accessToken, null, ct);
+    }
+
+    public Task<MobileAccountMutationResponse?> SetSuperAdminManagedAccountStatusAsync(
+        string accessToken, Guid accountId, MobileAccountStatusRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileAccountMutationResponse>(HttpMethod.Patch,
+            $"api/v1/mobile/superadmin/accounts/{accountId:D}/status", accessToken, request, ct);
+
+    public Task<MobileAccountMutationResponse?> ResetSuperAdminManagedAccountPinAsync(
+        string accessToken, Guid accountId, MobileAccountPinResetRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileAccountMutationResponse>(HttpMethod.Post,
+            $"api/v1/mobile/superadmin/accounts/{accountId:D}/reset-pin", accessToken, request, ct);
     public async Task<MobileSuperAdminOverviewResponse?> GetSuperAdminOverviewAsync(string accessToken, CancellationToken ct = default)
     {
         using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/superadmin/overview", accessToken, ct);

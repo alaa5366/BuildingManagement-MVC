@@ -57,6 +57,7 @@ public sealed class MobileFeaturePage : ContentPage
                 case "polls": await LoadPollsAsync(); break;
                 case "platform": await LoadPlatformAsync(); break;
                 case "subscriptions": await LoadSubscriptionsAsync(); break;
+                case "accounts": await LoadSuperAdminAccountsAsync(); break;
                 case "finance": await LoadFinanceAsync(); break;
                 case "qr": await LoadQrAsync(); break;
                 case "building-management": await LoadBuildingManagementAsync(); break;
@@ -423,6 +424,82 @@ public sealed class MobileFeaturePage : ContentPage
             AddCard(item.Type, $"{item.Note} • {item.Status}", $"{item.Amount:N2} • {item.CreatedAt}");
     }
 
+    private async Task LoadSuperAdminAccountsAsync(int pageNumber = 1, string? search = null)
+    {
+        if (!IsSuperAdmin)
+        {
+            AddText("هذه الوظيفة متاحة لمسؤول المنصة فقط.", 14, "#B42318");
+            return;
+        }
+        var result = await _api.GetSuperAdminAccountsAsync(_token, search, page: pageNumber, pageSize: 25);
+        if (result is null) { AddEmpty("تعذر تحميل الحسابات."); return; }
+        AddCard("ملخص الحسابات", $"الإجمالي: {result.TotalAccounts} • نشط: {result.ActiveAccounts} • غير نشط: {result.InactiveAccounts}\nأرقام مكررة: {result.DuplicatePhoneAccounts} • بلا دور نشط: {result.AccountsWithoutActiveRole}");
+        AddButton("بحث عن حساب", async () =>
+        {
+            var term = await DisplayPromptAsync("بحث الحسابات", "الاسم أو الهاتف أو البريد أو Account ID", initialValue: search);
+            if (term is null) return;
+            await LoadAsync();
+            await LoadSuperAdminAccountsAsync(1, term);
+        });
+        foreach (var account in result.Items)
+        {
+            var phone = string.IsNullOrWhiteSpace(account.Phone) ? "—" : account.Phone;
+            var loginState = account.MustChangePin ? " • يجب تغيير PIN عند الدخول" : "";
+            var duplicate = account.IsDuplicatePhone ? " • رقم هاتف مكرر" : "";
+            var archived = account.IsArchived ? " • شخص مؤرشف" : "";
+            var card = AddCard(account.Name,
+                $"{account.Roles} • {account.StatusLabel}{loginState}{duplicate}{archived}\nالهاتف: {phone}\n{account.RoleContexts}",
+                string.IsNullOrWhiteSpace(account.Email) ? $"Account: {account.AccountId:D}" : account.Email);
+            var roles = account.Roles.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var isResident = roles.Contains("resident", StringComparer.OrdinalIgnoreCase);
+            var isManagedAdmin = roles.Any(role => role is "admin" or "building-admin");
+            if (account.CanChangeStatus && account.AccountStatus is 0 or 1)
+            {
+                var activate = account.AccountStatus == 0;
+                AddButton(activate ? "تفعيل الحساب" : "إيقاف الحساب", async () =>
+                {
+                    var identityVerified = false;
+                    if (activate && isResident)
+                    {
+                        identityVerified = await DisplayAlertAsync("تأكيد التحقق", "أؤكد أنني تحققت من هوية الساكن وملكيته لرقم الهاتف قبل تفعيل الحساب.", "تم التحقق", "إلغاء");
+                        if (!identityVerified) return;
+                    }
+                    if (!await DisplayAlertAsync("تأكيد الإجراء", activate ? "تفعيل هذا الحساب؟" : "إيقاف هذا الحساب؟", "تأكيد", "إلغاء")) return;
+                    var mutation = await _api.SetSuperAdminManagedAccountStatusAsync(_token, account.AccountId,
+                        new MobileAccountStatusRequest(activate, identityVerified));
+                    await DisplayAlertAsync("إدارة الحساب", mutation?.Message ?? "تعذر تنفيذ العملية.", "حسناً");
+                    await LoadAsync();
+                }, card);
+            }
+
+            var canResetPin = account.CanManagePin && (account.AccountStatus == 1 ||
+                (account.AccountStatus == 0 && isResident && !isManagedAdmin && roles.Length == 1));
+            if (canResetPin)
+            {
+                AddButton("إصدار PIN مؤقت", async () =>
+                {
+                    var identityVerified = false;
+                    if (account.RequiresIdentityVerificationForPin)
+                    {
+                        identityVerified = await DisplayAlertAsync("تأكيد هوية الساكن", "أؤكد أنني تحققت من هوية الساكن وملكيته لرقم الهاتف قبل إصدار PIN جديد.", "تم التحقق", "إلغاء");
+                        if (!identityVerified) return;
+                    }
+                    if (!await DisplayAlertAsync("إصدار PIN", "سيتم إلغاء PIN السابق وإظهار PIN مؤقت مرة واحدة فقط. هل تريد المتابعة؟", "إصدار", "إلغاء")) return;
+                    var mutation = await _api.ResetSuperAdminManagedAccountPinAsync(_token, account.AccountId,
+                        new MobileAccountPinResetRequest(identityVerified));
+                    if (mutation?.Success == true && !string.IsNullOrWhiteSpace(mutation.TemporaryPin))
+                        await DisplayAlertAsync("PIN مؤقت — يُعرض مرة واحدة", $"{mutation.Message}\n\nPIN: {mutation.TemporaryPin}\n\nلا تحفظه داخل التطبيق، وسلّمه لصاحب الحساب بعد التحقق.", "تم");
+                    else
+                        await DisplayAlertAsync("إدارة PIN", mutation?.Message ?? "تعذر إصدار PIN.", "حسناً");
+                    await LoadAsync();
+                }, card);
+            }
+        }
+        if (result.Page > 1)
+            AddButton("الصفحة السابقة", () => LoadSuperAdminAccountsAsync(result.Page - 1, search));
+        if (result.Page < result.TotalPages)
+            AddButton("الصفحة التالية", () => LoadSuperAdminAccountsAsync(result.Page + 1, search));
+    }
     private async Task LoadManagedResidentsAsync()
     {
         if (!IsAdmin || !_profile!.Permissions.Contains("residents.manage", StringComparer.OrdinalIgnoreCase))
@@ -757,6 +834,7 @@ public sealed class MobileFeaturePage : ContentPage
         "polls" => MobileLocalization.Get("polls"),
         "platform" => MobileLocalization.Get("platformOverview"),
         "subscriptions" => MobileLocalization.Get("customerSubscriptions"),
+        "accounts" => "Account management",
         "finance" => MobileLocalization.Get("expenses"),
         "building-management" => "Building management",
         "residents" => MobileLocalization.Get("resident"),

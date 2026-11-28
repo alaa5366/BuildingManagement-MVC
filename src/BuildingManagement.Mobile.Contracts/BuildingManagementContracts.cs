@@ -35,3 +35,15 @@ public sealed record MobileResidentUpdateRequest(
     string Name, string Phone, string? Whatsapp, string? Email, bool IsPrimary, bool IsOwner);
 public sealed record MobileResidentMoveRequest(string TargetApartmentId);
 public sealed record MobileResidentStatusRequest(string Action, string? Reason);
+public sealed record MobileSuperAdminAccountDto(
+    Guid AccountId, Guid PersonId, string Name, string? Phone, string? Email, string Roles,
+    string RoleContexts, byte AccountStatus, string StatusLabel, bool MustChangePin,
+    bool IsArchived, bool IsDuplicatePhone, int ActiveRoleCount, bool CanManagePin,
+    bool RequiresIdentityVerificationForPin, bool CanChangeStatus, DateTime? LastLoginAtUtc);
+public sealed record MobileSuperAdminAccountsResponse(
+    IReadOnlyList<MobileSuperAdminAccountDto> Items, int Total, int Page, int PageSize,
+    int TotalPages, int TotalAccounts, int ActiveAccounts, int InactiveAccounts,
+    int DuplicatePhoneAccounts, int AccountsWithoutActiveRole);
+public sealed record MobileAccountStatusRequest(bool Activate, bool IdentityVerified);
+public sealed record MobileAccountPinResetRequest(bool IdentityVerified);
+public sealed record MobileAccountMutationResponse(bool Success, string Message, string? TemporaryPin = null);

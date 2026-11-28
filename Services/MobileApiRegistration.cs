@@ -53,6 +53,7 @@ services.AddScoped<TargetMaintenanceService>();
 services.AddScoped<TargetWalletReadService>();
 services.AddScoped<TargetDepositWorkflowService>();
 services.AddScoped<TargetAccountIdentityResolver>();
+services.AddScoped<AccountManagementService>();
 services.AddScoped<TargetQrService>();
 services.AddSingleton<QrAuthService>();
 services.AddSingleton<QrGeneratorService>();
@@ -987,6 +988,64 @@ endpoints.MapPost("/api/v1/mobile/settings/mfa/verify", async (
     return Results.NoContent();
 }).RequireAuthorization("MobileBearer").RequireRateLimiting("mobile-login");
 
+endpoints.MapGet("/api/v1/mobile/superadmin/accounts", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access,
+    [FromServices] AccountManagementService accounts, HttpResponse response,
+    string? search, string? role, string? status, int page, int pageSize, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct)) return Results.Forbid();
+    response.Headers.CacheControl = "private, no-store, no-cache, max-age=0";
+    response.Headers.Pragma = "no-cache";
+    response.Headers["Referrer-Policy"] = "no-referrer";
+    search = string.IsNullOrWhiteSpace(search) ? null : search.Trim()[..Math.Min(search.Trim().Length, 128)];
+    role = role is "resident" or "admin" or "building-admin" or "superadmin" ? role : null;
+    status = status is "active" or "inactive" ? status : null;
+    var result = await accounts.GetPageAsync(search, role, status, page, pageSize, ct);
+    var items = result.Rows.Select(row => new MobileSuperAdminAccountDto(
+        row.AccountId, row.PersonId, row.Name, row.Phone, row.Email, row.Roles,
+        row.RoleContexts, row.AccountStatus, row.StatusLabel, row.MustChangePin,
+        row.IsArchived, row.IsDuplicatePhone, row.ActiveRoleCount, row.CanManagePin,
+        row.RequiresIdentityVerificationForPin, row.CanChangeStatus, row.LastLoginAtUtc)).ToArray();
+    return Results.Ok(new MobileSuperAdminAccountsResponse(items, result.Total, result.Page,
+        result.PageSize, result.TotalPages, result.TotalAccounts, result.ActiveAccounts,
+        result.InactiveAccounts, result.DuplicatePhoneAccounts, result.AccountsWithoutActiveRole));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPatch("/api/v1/mobile/superadmin/accounts/{accountId:guid}/status", async (
+    Guid accountId, MobileAccountStatusRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    [FromServices] AccountManagementService accounts, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct)) return Results.Forbid();
+    var actorId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(actorId)) return Results.Forbid();
+    var result = await accounts.SetManagedAccountStatusAsync(accountId, request.Activate,
+        actorId, request.IdentityVerified, ct);
+    return Results.Ok(new MobileAccountMutationResponse(result.Success, result.Message));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/superadmin/accounts/{accountId:guid}/reset-pin", async (
+    Guid accountId, MobileAccountPinResetRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    [FromServices] AccountManagementService accounts, [FromServices] IPasswordHasher hasher,
+    HttpResponse response, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct)) return Results.Forbid();
+    var actorId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(actorId)) return Results.Forbid();
+    var result = await accounts.ResetManagedAccountPinAsync(accountId, actorId, hasher,
+        request.IdentityVerified, ct);
+    if (!result.Success) return Results.Ok(new MobileAccountMutationResponse(false, result.Message));
+    if (string.IsNullOrWhiteSpace(result.TemporaryPin)) return Results.Problem(statusCode: 500);
+    response.Headers.CacheControl = "private, no-store, no-cache, max-age=0";
+    response.Headers.Pragma = "no-cache";
+    response.Headers["Referrer-Policy"] = "no-referrer";
+    return Results.Ok(new MobileAccountMutationResponse(true, result.Message, result.TemporaryPin));
+}).RequireAuthorization("MobileBearer").RequireRateLimiting("mobile-login");
 endpoints.MapGet("/api/v1/mobile/superadmin/overview", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access, IDbContextFactory<AppDbContext> factory,
     CancellationToken ct) =>
