@@ -811,7 +811,8 @@ public sealed class MobileFeaturePage : ContentPage
             }
             var brand = await DisplayPromptAsync("نوع الجهاز", "الشركة (Hikvision / Dahua / ONVIF / Other)", initialValue: "Other");
             var username = await DisplayPromptAsync("بيانات الدخول", "اسم المستخدم (اختياري)");
-            var password = await DisplayPromptAsync("بيانات الدخول", "كلمة المرور (اختياري)", keyboard: Keyboard.Default);
+            var password = await PromptSecureTextAsync("بيانات الدخول", "كلمة المرور (اختياري)");
+            if (password is null) return;
             var created = await _api.CreateDvrAsync(_token, new MobileDvrCreateRequest(
                 name.Trim(), ip.Trim(), port, brand?.Trim() ?? "Other", username?.Trim() ?? "", password ?? ""));
             await DisplayAlertAsync("أجهزة DVR", created is null ? "تعذر إضافة الجهاز. تحقق من العنوان والصلاحيات." : "تمت إضافة جهاز DVR.", "حسناً");
@@ -845,7 +846,8 @@ public sealed class MobileFeaturePage : ContentPage
                 }
                 var brand = await DisplayPromptAsync("تعديل DVR", "الشركة", initialValue: device.Brand);
                 var username = await DisplayPromptAsync("تعديل DVR", "اسم المستخدم", initialValue: device.Username);
-                var newPassword = await DisplayPromptAsync("تغيير كلمة المرور", "اتركه فارغاً للاحتفاظ بكلمة المرور الحالية.");
+                var newPassword = await PromptSecureTextAsync("تغيير كلمة المرور", "اتركه فارغاً للاحتفاظ بكلمة المرور الحالية.");
+                if (newPassword is null) return;
                 var result = await _api.UpdateDvrAsync(_token, device.Id, new MobileDvrUpdateRequest(
                     name.Trim(), ip.Trim(), port, brand?.Trim() ?? device.Brand,
                     username?.Trim() ?? device.Username, string.IsNullOrEmpty(newPassword) ? null : newPassword, device.IsActive));
@@ -905,6 +907,52 @@ public sealed class MobileFeaturePage : ContentPage
                     }, cameraCard);
             }
         }
+    }
+
+    private async Task<string?> PromptSecureTextAsync(string title, string message)
+    {
+        var completion = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var entry = new Entry
+        {
+            IsPassword = true,
+            Placeholder = "••••••••",
+            BackgroundColor = Colors.White,
+            ClearButtonVisibility = ClearButtonVisibility.WhileEditing
+        };
+        var save = new Button { Text = "حفظ", BackgroundColor = Color.FromArgb("#176B5B"), TextColor = Colors.White };
+        var cancel = new Button { Text = "إلغاء", BackgroundColor = Color.FromArgb("#E8ECEA"), TextColor = Color.FromArgb("#344740") };
+        var modal = new ContentPage
+        {
+            Title = title,
+            BackgroundColor = Color.FromArgb("#F3F6F4"),
+            FlowDirection = MobileLocalization.Direction,
+            Content = new VerticalStackLayout
+            {
+                Padding = 24,
+                Spacing = 16,
+                VerticalOptions = LayoutOptions.Center,
+                Children =
+                {
+                    new Label { Text = title, FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#12433C") },
+                    new Label { Text = message, FontSize = 14, TextColor = Color.FromArgb("#66756D") },
+                    entry,
+                    new HorizontalStackLayout { Spacing = 10, Children = { cancel, save } }
+                }
+            }
+        };
+        save.Clicked += async (_, _) =>
+        {
+            completion.TrySetResult(entry.Text ?? "");
+            await Navigation.PopModalAsync();
+        };
+        cancel.Clicked += async (_, _) =>
+        {
+            completion.TrySetResult(null);
+            await Navigation.PopModalAsync();
+        };
+        modal.Disappearing += (_, _) => completion.TrySetResult(null);
+        await Navigation.PushModalAsync(modal);
+        return await completion.Task;
     }
 
     private async Task LoadQrAsync()
