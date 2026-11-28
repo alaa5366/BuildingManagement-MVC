@@ -73,4 +73,5 @@ public sealed record MobileDvrDevicesResponse(IReadOnlyList<MobileDvrDeviceDto> 
 public sealed record MobileDvrCreateRequest(string Name, string IpAddress, int Port, string Brand, string Username, string Password);
 public sealed record MobileDvrUpdateRequest(string Name, string IpAddress, int Port, string Brand, string Username, string? NewPassword, bool IsActive);
 public sealed record MobileCameraCreateRequest(string Name, int Channel, string? RtspPath);
+public sealed record MobileCameraUpdateRequest(string Name, int Channel, string? RtspPath, bool IsActive);
 public sealed record MobileMediaMutationResponse(bool Success, string Message, MobileDvrDeviceDto? Device = null);

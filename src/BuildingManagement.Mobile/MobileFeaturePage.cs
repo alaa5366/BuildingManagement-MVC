@@ -871,7 +871,7 @@ public sealed class MobileFeaturePage : ContentPage
                 await LoadAsync();
             }, card);
 
-            if (canManageCameras)
+            if (canManageCameras && device.IsActive)
                 AddButton("إضافة كاميرا", async () =>
                 {
                     var name = await DisplayPromptAsync("كاميرا جديدة", "اسم الكاميرا");
@@ -898,13 +898,33 @@ public sealed class MobileFeaturePage : ContentPage
                     string.IsNullOrWhiteSpace(camera.RtspPath) ? "المسار الافتراضي للشركة" : camera.RtspPath,
                     camera.IsActive ? "نشطة" : "معطلة");
                 if (canManageCameras)
-                    AddButton("حذف / تعطيل الكاميرا", async () =>
+                {
+                    AddButton("تعديل بيانات الكاميرا وحالتها", async () =>
                     {
-                        var confirm = await DisplayAlertAsync("تأكيد", $"سيتم تعطيل الكاميرا {camera.Name} وإلغاء جلسات الوصول الحالية. متابعة؟", "متابعة", "إلغاء");
-                        if (!confirm) return;
-                        await _api.DeleteCameraAsync(_token, device.Id, camera.Id);
+                        var name = await DisplayPromptAsync("تعديل الكاميرا", "اسم الكاميرا", initialValue: camera.Name);
+                        if (string.IsNullOrWhiteSpace(name)) return;
+                        var channelText = await DisplayPromptAsync("رقم القناة", "رقم القناة من 1 إلى 256",
+                            initialValue: camera.Channel.ToString(CultureInfo.InvariantCulture), keyboard: Keyboard.Numeric);
+                        if (!int.TryParse(channelText, NumberStyles.None, CultureInfo.InvariantCulture, out var channel) ||
+                            channel is < 1 or > 256)
+                        {
+                            await DisplayAlertAsync("رقم القناة", "أدخل رقم قناة صحيحاً.", "حسناً");
+                            return;
+                        }
+                        var path = await DisplayPromptAsync("مسار RTSP", "اتركه فارغاً لاستخدام المسار الافتراضي للشركة.",
+                            initialValue: camera.RtspPath);
+                        var status = await DisplayActionSheet("حالة الكاميرا", "إلغاء", null, "نشطة", "معطلة");
+                        if (status is not ("نشطة" or "معطلة")) return;
+                        var result = await _api.UpdateCameraAsync(_token, device.Id, camera.Id,
+                            new MobileCameraUpdateRequest(name.Trim(), channel, path?.Trim(),
+                                string.Equals(status, "نشطة", StringComparison.Ordinal)));
+                        if (result is null || !result.Success)
+                            await DisplayAlertAsync("الكاميرات", "تم حفظ بيانات الكاميرا، لكن مزامنة البث لم تكتمل. راجع MediaMTX.", "حسناً");
+                        else
+                            await DisplayAlertAsync("الكاميرات", "تم تحديث الكاميرا.", "حسناً");
                         await LoadAsync();
                     }, cameraCard);
+                }
             }
         }
     }

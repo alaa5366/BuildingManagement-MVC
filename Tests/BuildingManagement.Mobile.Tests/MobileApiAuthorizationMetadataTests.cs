@@ -130,7 +130,7 @@ public sealed class MobileApiAuthorizationMetadataTests
             .OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/media/dvrs", StringComparison.OrdinalIgnoreCase) == true)
             .ToArray();
-        Assert.Equal(5, mediaEndpoints.Length);
+        Assert.Equal(6, mediaEndpoints.Length);
         foreach (var endpoint in mediaEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
 

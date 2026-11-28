@@ -244,6 +244,45 @@ public sealed class DvrService
         return channelId.ToString("N");
     }
 
+    /// <summary> Updates a camera's label, channel, RTSP path and active state. </summary>
+    public async Task<bool> UpdateCameraAsync(
+        string cameraId, string dvrId, string name, int channel, string rtspPath, bool isActive)
+    {
+        name = string.IsNullOrWhiteSpace(name) ? $"Camera {channel}" : name.Trim();
+        rtspPath = rtspPath?.Trim() ?? "";
+        if (channel is < 1 or > 256 || !DvrNetworkPolicy.IsSafeRelativeRtspPath(rtspPath))
+            throw new ArgumentException("Camera channel or RTSP path is invalid.");
+        if (!Guid.TryParse(cameraId, out var channelId) || !Guid.TryParse(dvrId, out var deviceId))
+            return false;
+
+        await using var db = await _sqlFactory.CreateDbContextAsync();
+        var camera = await db.MediaDeviceChannels.SingleOrDefaultAsync(item =>
+            item.ChannelId == channelId && item.MediaDeviceId == deviceId);
+        if (camera is null) return false;
+
+        var channelInUse = await db.MediaDeviceChannels.AnyAsync(item =>
+            item.MediaDeviceId == deviceId && item.ChannelNumber == channel && item.ChannelId != channelId);
+        if (channelInUse)
+            throw new InvalidOperationException("camera-channel-already-exists");
+
+        camera.Name = name;
+        camera.ChannelNumber = channel;
+        camera.RtspPath = rtspPath;
+        camera.IsActive = isActive;
+        camera.UpdatedAtUtc = DateTime.UtcNow;
+
+        if (!isActive)
+        {
+            var reference = channelId.ToString("N");
+            var sessions = await db.MediaAccessSessions.Where(item =>
+                item.CameraLegacyId == reference && item.RevokedAtUtc == null).ToListAsync();
+            foreach (var session in sessions) session.RevokedAtUtc = DateTime.UtcNow;
+        }
+
+        await db.SaveChangesAsync();
+        return true;
+    }
+
     /// <summary> Removes or revokes data through DeleteCameraAsync. </summary>
     public async Task<bool> DeleteCameraAsync(string cameraId, string dvrId)
     {

@@ -112,6 +112,12 @@ public sealed class MobileApiClient(HttpClient http)
         SendAuthorizedJsonAsync<MobileMediaMutationResponse>(HttpMethod.Post,
             $"api/v1/mobile/media/dvrs/{Uri.EscapeDataString(dvrId)}/cameras", accessToken, request, ct);
 
+    public Task<MobileMediaMutationResponse?> UpdateCameraAsync(
+        string accessToken, string dvrId, string cameraId, MobileCameraUpdateRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileMediaMutationResponse>(HttpMethod.Put,
+            $"api/v1/mobile/media/dvrs/{Uri.EscapeDataString(dvrId)}/cameras/{Uri.EscapeDataString(cameraId)}",
+            accessToken, request, ct);
+
     public Task<object?> DeleteCameraAsync(string accessToken, string dvrId, string cameraId, CancellationToken ct = default) =>
         SendAuthorizedJsonAsync<object>(HttpMethod.Delete,
             $"api/v1/mobile/media/dvrs/{Uri.EscapeDataString(dvrId)}/cameras/{Uri.EscapeDataString(cameraId)}",

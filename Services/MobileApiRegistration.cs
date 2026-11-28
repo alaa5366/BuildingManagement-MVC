@@ -743,6 +743,77 @@ endpoints.MapPost("/api/v1/mobile/media/dvrs/{id}/cameras", async (
     catch (InvalidOperationException ex) { return Results.Conflict(new { error = ex.Message }); }
 }).RequireAuthorization("MobileBearer");
 
+endpoints.MapPut("/api/v1/mobile/media/dvrs/{id}/cameras/{cameraId}", async (
+    string id, string cameraId, MobileCameraUpdateRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, DvrService dvrs, MediaMtxService media,
+    ILoggerFactory loggerFactory, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessAsync(user, AdminPermissions.ManageCameras, ct) ||
+        !await access.HasFeatureAsync(user, "dvr_cctv", ct)) return Results.Forbid();
+
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    var cameraRecord = await dvrs.GetCameraAsync(cameraId);
+    if (cameraRecord is null ||
+        !string.Equals(cameraRecord.Value.Device.BuildingId, buildingId, StringComparison.Ordinal) ||
+        !string.Equals(cameraRecord.Value.Device.Id, id, StringComparison.Ordinal))
+        return Results.NotFound();
+
+    if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 120 ||
+        request.Channel is < 1 or > 256 || (request.RtspPath?.Length ?? 0) > 256 ||
+        !DvrNetworkPolicy.IsSafeRelativeRtspPath(request.RtspPath))
+        return Results.BadRequest(new { error = "invalid_camera_data" });
+
+    try
+    {
+        if (!await dvrs.UpdateCameraAsync(cameraId, id, request.Name, request.Channel,
+            request.RtspPath ?? "", request.IsActive))
+            return Results.NotFound();
+
+        var updated = await dvrs.GetCameraAsync(cameraId);
+        if (updated is null) return Results.NotFound();
+        var device = updated.Value.Device;
+        var camera = updated.Value.Camera;
+        var mediaSynced = true;
+        try
+        {
+            if (!device.IsActive || !camera.IsActive)
+            {
+                mediaSynced = await media.DeletePathAsync($"cam_{camera.Id}");
+            }
+            else
+            {
+                var password = await dvrs.GetDecryptedPasswordAsync(id);
+                var path = string.IsNullOrWhiteSpace(camera.RtspPath)
+                    ? MediaMtxService.GetDefaultRtspPath(device.Brand, camera.Channel) : camera.RtspPath;
+                var source = MediaMtxService.BuildRtspUrl(device.IpAddress, device.Port,
+                    device.Username, password, path);
+                mediaSynced = await media.AddOrUpdatePathAsync($"cam_{camera.Id}", source);
+            }
+        }
+        catch (Exception ex)
+        {
+            loggerFactory.CreateLogger("MobileCamera").LogWarning(ex,
+                "Mobile camera stream reconciliation failed for {CameraId}", cameraId);
+            mediaSynced = false;
+        }
+
+        var fullDevice = await dvrs.GetByIdAsync(id);
+        if (fullDevice is null) return Results.NotFound();
+        var dto = new MobileDvrDeviceDto(fullDevice.Id, fullDevice.BuildingId, fullDevice.Name,
+            fullDevice.IpAddress, fullDevice.Port, fullDevice.Brand, fullDevice.Username, fullDevice.IsActive,
+            fullDevice.Cameras.Select(item => new MobileCameraDto(item.Id, item.Name,
+                item.Channel, item.RtspPath, item.IsActive)).ToArray());
+        return Results.Ok(new MobileMediaMutationResponse(mediaSynced,
+            mediaSynced ? "camera_updated" : "camera_updated_media_sync_pending", dto));
+    }
+    catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
+    catch (InvalidOperationException ex) { return Results.Conflict(new { error = ex.Message }); }
+}).RequireAuthorization("MobileBearer");
+
 endpoints.MapDelete("/api/v1/mobile/media/dvrs/{id}/cameras/{cameraId}", async (
     string id, string cameraId, ClaimsPrincipal user, MobileRequestAuthorizer access,
     DvrService dvrs, MediaMtxService media, CancellationToken ct) =>
