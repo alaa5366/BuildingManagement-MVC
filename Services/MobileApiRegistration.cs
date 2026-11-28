@@ -3105,7 +3105,7 @@ endpoints.MapPost("/api/v1/mobile/platform/permissions/{adminId}/templates/{temp
             if (person is null || string.IsNullOrWhiteSpace(person.PrimaryPhone))
                 return Results.Conflict(new { error = "registered_phone_unavailable" });
 
-            var submitted = await corrections.SubmitAsync(person.PrimaryPhone, request.RequestedPhone,
+            var submitted = await corrections.SubmitAsync(person.PersonId, person.PrimaryPhone, request.RequestedPhone,
                 buildingId, apartmentId);
             return submitted ? Results.Accepted(value: new { submitted = true, reviewRequired = true })
                 : Results.Conflict(new { error = "phone_correction_request_rejected" });
