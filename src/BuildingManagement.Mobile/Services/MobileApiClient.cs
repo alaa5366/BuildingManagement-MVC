@@ -775,6 +775,10 @@ public sealed class MobileApiClient(HttpClient http)
         return true;
     }
 
+    public Task<object?> DeletePollAsync(string accessToken, string pollId, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Delete,
+            $"api/v1/mobile/polls/{Uri.EscapeDataString(pollId)}", accessToken, null, ct);
+
     public async Task<bool> CancelDepositAsync(string accessToken, string depositId, string reason, CancellationToken ct = default)
     {
         var path = $"api/v1/mobile/deposits/{Uri.EscapeDataString(depositId)}/cancel";

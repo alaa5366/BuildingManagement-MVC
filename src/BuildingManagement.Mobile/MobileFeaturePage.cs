@@ -301,6 +301,21 @@ public sealed class MobileFeaturePage : ContentPage
             if (canManage)
                 AddButton(poll.Closed ? MobileLocalization.Get("reopenPoll") : MobileLocalization.Get("closePoll"),
                     async () => { await _api.SetPollClosedAsync(_token, poll.Id, !poll.Closed); await LoadAsync(); }, card);
+            if (canManage && poll.TotalVotes == 0)
+                AddButton("حذف الاستطلاع", async () =>
+                {
+                    var confirm = await DisplayAlertAsync("حذف الاستطلاع",
+                        "يمكن حذف الاستطلاع فقط قبل تسجيل أي تصويت أو إجراء دورة حياة عليه. هل تريد المتابعة؟",
+                        "حذف", "إلغاء");
+                    if (!confirm) return;
+                    var result = await _api.DeletePollAsync(_token, poll.Id);
+                    if (result is null)
+                    {
+                        await DisplayAlertAsync("الاستطلاعات", "تعذر حذف الاستطلاع؛ قد يكون عليه تصويت أو سجل سابق.", "حسناً");
+                        return;
+                    }
+                    await LoadAsync();
+                }, card);
         }
     }
 

@@ -109,7 +109,7 @@ The following source actions were included in the audit. Actions not already mar
 - [x] ResidentWalletController.Index, CreateDeposit, Receipt (mobile supports deposit, receipt upload/download and wallet read).
 - [ ] ResidentWalletController.ParseReceiptImage; invoice QR/verification and WhatsApp delivery.
 - [x] MaintenanceController.Index, Add, Update, Delete, AddToExpenses (mobile currently supports request/list/status; expense posting/delete remain).
-- [x] PollsController.Index, Create, Close, Reopen, Delete (mobile currently supports list/create/close/reopen; delete remains).
+- [x] PollsController.Index, Create, Close, Reopen, Delete (mobile supports list/create/close/reopen and guarded deletion before voting/lifecycle activity).
 - [x] NotificationsController.Index, Publish, MarkRead, MarkAllRead (mobile supports scoped list, publish and mark one/all read; the web-specific Compose options remain).
 - [ ] ExpensesController.Index, Add, Delete; RevenuesController.Index, Add, Delete; CategoriesController.Index, Manage, Add, Update, Delete, Reorder.
 - [ ] WalletController.Index, AddAdjustment, UpdateDeposit, ConfirmDeposit, CancelDeposit, Receipt (mobile supports read/confirm/cancel/reverse; adjustment/update remain).

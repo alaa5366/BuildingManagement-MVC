@@ -2137,6 +2137,25 @@ endpoints.MapPatch("/api/v1/mobile/polls/{id}/status", async (
     var updated = await polls.SetClosedAsync(buildingId, id, request.Closed, ct);
     return updated ? Results.Ok(new { pollId = id, closed = request.Closed }) : Results.NotFound();
 }).RequireAuthorization("MobileBearer");
+endpoints.MapDelete("/api/v1/mobile/polls/{id}", async (
+    string id, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetPollsService polls, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) ||
+        !await access.HasFeatureAsync(user, "polls", ct) ||
+        !await access.CanAccessAsync(user, "polls.manage", ct))
+        return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(id) || id.Length > 80) return Results.BadRequest();
+    if (await polls.GetAsync(buildingId, id, ct) is null) return Results.NotFound();
+    var deleted = await polls.DeleteAsync(buildingId, id, ct);
+    return deleted
+        ? Results.Ok(new { pollId = id, deleted = true })
+        : Results.Conflict(new { error = "A poll cannot be deleted after voting or lifecycle activity." });
+}).RequireAuthorization("MobileBearer");
+
 endpoints.MapPost("/api/v1/mobile/deposits/{id:guid}/cancel", async (
     Guid id, MobileDepositCancelRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
     TargetDepositWorkflowService deposits, TargetAccountIdentityResolver identities,
