@@ -51,6 +51,8 @@ public sealed class MobileApiAuthorizationMetadataTests
         builder.Services.AddSingleton<CloudinaryService>(_ => null!);
         builder.Services.AddSingleton<WalletReceiptAccessService>(_ => null!);
         builder.Services.AddSingleton<TargetPollsService>(_ => null!);
+        builder.Services.AddSingleton<DvrService>(_ => null!);
+        builder.Services.AddSingleton<MediaMtxService>(_ => null!);
         builder.Services.AddSingleton<TargetFinanceReadService>(_ => null!);
         builder.Services.AddSingleton<TargetExpenseRevenueWorkflowService>(_ => null!);
         builder.Services.AddSingleton<AccountManagementService>(_ => null!);
