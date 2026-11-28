@@ -1,4 +1,5 @@
 ﻿﻿using System.Security.Claims;
+using System.Security.Cryptography;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -32,6 +33,89 @@ public sealed class LanguageManagementController : Controller
         var count=await _service.ScanSourceFilesAsync(_environment.ContentRootPath,actor,ct);
         TempData["Message"]=BuildingManagementMvc.Loc.T("LanguageAdmin_ScanCompleted", count);
         return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>Downloads the editable Excel translation workbook.</summary>
+    [HttpGet]
+    public async Task<IActionResult> ExportExcel(CancellationToken ct)
+    {
+        if (User.HasClaim("impersonated", "true")) return Forbid();
+        var bytes = await _service.ExportExcelAsync(ct);
+        return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "translations-template.xlsx");
+    }
+
+    /// <summary>Validates an uploaded workbook and displays a non-persisting preview.</summary>
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(5 * 1024 * 1024)]
+    public async Task<IActionResult> PreviewExcel(IFormFile? file, CancellationToken ct)
+    {
+        if (User.HasClaim("impersonated", "true")) return Forbid();
+        if (file is null || file.Length is 0 or > 5 * 1024 * 1024)
+        {
+            TempData["Error"] = "ملف Excel غير صالح أو أكبر من 5 ميجابايت.";
+            return RedirectToAction(nameof(Index));
+        }
+        try
+        {
+            await using var input = file.OpenReadStream();
+            using var buffer = new MemoryStream();
+            await input.CopyToAsync(buffer, ct);
+            var bytes = buffer.ToArray();
+            var rows = LanguageAdministrationService.ParseTranslationExcel(bytes);
+            var hash = Convert.ToHexString(SHA256.HashData(bytes));
+            var preview = await _service.PreviewExcelImportAsync(rows, hash, ct);
+            ViewData["UploadFileName"] = Path.GetFileName(file.FileName);
+            return View("ImportExcelPreview", preview);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or ClosedXML.Excel.XLException or FormatException)
+        {
+            TempData["Error"] = "تعذر قراءة ملف Excel: " + ex.Message;
+            return RedirectToAction(nameof(Index));
+        }
+    }
+
+    /// <summary>Imports only after the exact workbook shown in preview is uploaded again.</summary>
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(5 * 1024 * 1024)]
+    public async Task<IActionResult> ImportExcel(IFormFile? file, string? expectedSha256, CancellationToken ct)
+    {
+        if (User.HasClaim("impersonated", "true")) return Forbid();
+        var actor = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(actor)) return Forbid();
+        if (file is null || file.Length is 0 or > 5 * 1024 * 1024 ||
+            string.IsNullOrWhiteSpace(expectedSha256))
+        {
+            TempData["Error"] = "أعد اختيار نفس ملف Excel الذي تمت معاينته.";
+            return RedirectToAction(nameof(Index));
+        }
+        try
+        {
+            await using var input = file.OpenReadStream();
+            using var buffer = new MemoryStream();
+            await input.CopyToAsync(buffer, ct);
+            var bytes = buffer.ToArray();
+            var actualHash = Convert.ToHexString(SHA256.HashData(bytes));
+            if (!CryptographicOperations.FixedTimeEquals(
+                System.Text.Encoding.ASCII.GetBytes(actualHash),
+                System.Text.Encoding.ASCII.GetBytes(expectedSha256.Trim().ToUpperInvariant())))
+            {
+                TempData["Error"] = "الملف مختلف عن الملف الذي تمت معاينته. ابدأ المعاينة من جديد.";
+                return RedirectToAction(nameof(Index));
+            }
+            var rows = LanguageAdministrationService.ParseTranslationExcel(bytes);
+            var preview = await _service.PreviewExcelImportAsync(rows, actualHash, ct);
+            if (preview.InvalidCount > 0)
+            {
+                ViewData["UploadFileName"] = Path.GetFileName(file.FileName);
+                return View("ImportExcelPreview", preview);
+            }
+            var imported = await _service.ImportTranslationsAsync(rows, actor, ct);
+            TempData["Message"] = $"تم استيراد {imported} ترجمة من ملف Excel.";
+            return RedirectToAction(nameof(Index));
+        }
+        catch (Exception ex) when (ex is InvalidDataException or ClosedXML.Excel.XLException or FormatException)
+        {
+            TempData["Error"] = "تعذر استيراد ملف Excel: " + ex.Message;
+            return RedirectToAction(nameof(Index));
+        }
     }
 
     /// <summary>Exports localization data as a CSV file.</summary>
