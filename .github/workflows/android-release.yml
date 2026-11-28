@@ -1,11 +1,7 @@
 name: Android Release APK (signed and production upload)
 
-# Production release is enabled for explicitly approved release commits.
+# Production release is dispatched by the site106727-WebDeploy publish profile.
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/android-release.yml'
   workflow_dispatch:
 
 permissions:
@@ -13,7 +9,7 @@ permissions:
 
 concurrency:
   group: android-release-production
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-sign-upload:
@@ -90,7 +86,7 @@ jobs:
           $env:AndroidSigningKeyPass = $env:ANDROID_KEY_PASSWORD
           $env:AndroidSigningKeyAlias = $env:ANDROID_KEY_ALIAS
           $env:AndroidSigningKeyStore = $env:ANDROID_KEYSTORE_PATH
-          $appVersion = [Math]::Max(58, 57 + [int]$env:GITHUB_RUN_NUMBER)
+          $appVersion = [Math]::Max(126, 125 + [int]$env:GITHUB_RUN_NUMBER)
           dotnet publish src/BuildingManagement.Mobile/BuildingManagement.Mobile.csproj --configuration Release --framework net10.0-android -p:RuntimeIdentifier=android-arm64 -p:ApplicationVersion=$appVersion -p:AndroidKeyStore=true -p:AndroidPackageFormat=apk -p:AndroidSigningKeyStore="$env:ANDROID_KEYSTORE_PATH"
           if ($LASTEXITCODE -ne 0) { throw "Android publish failed with exit code $LASTEXITCODE" }
 
