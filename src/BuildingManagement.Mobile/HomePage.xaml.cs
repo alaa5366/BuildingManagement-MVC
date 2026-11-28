@@ -93,6 +93,7 @@ public partial class HomePage : ContentPage
         PlatformDemosNavButton.Text = "Demo requests";
         CamerasNavButton.Text = MobileLocalization.CurrentLanguage == "ar" ? "الكاميرات و DVR" : "DVR & Cameras";
         ReportsNavButton.Text = MobileLocalization.CurrentLanguage == "ar" ? "التقارير المالية" : "Financial reports";
+        BackupsNavButton.Text = MobileLocalization.CurrentLanguage == "ar" ? "النسخ الاحتياطي" : "Backups";
     }
 
     private async void OnDashboardNavigateClicked(object sender, EventArgs e)
@@ -165,6 +166,7 @@ public partial class HomePage : ContentPage
             PlatformAccountsNavButton.IsVisible = isSuperAdmin;
             PlatformBuildingsNavButton.IsVisible = isSuperAdmin;
             PlatformDemosNavButton.IsVisible = isSuperAdmin;
+            BackupsNavButton.IsVisible = isSuperAdmin && profile.Permissions.Contains("backup.view", StringComparer.OrdinalIgnoreCase);
 
             // Keep the home screen as a lightweight launchpad; feature pages load their own live data.
             SuperAdminPanel.IsVisible = false;
@@ -280,6 +282,7 @@ public partial class HomePage : ContentPage
     private async Task LoadOfflineSnapshotAsync(MobileMeResponse profile)
     {
         CamerasNavButton.IsVisible = false;
+        BackupsNavButton.IsVisible = false;
         ReportsNavButton.IsVisible = false;
         var scope = GetCacheScope(profile);
         var isResident = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
