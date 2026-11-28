@@ -113,8 +113,18 @@ public sealed class MobileApiAuthorizationMetadataTests
             .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/platform/languages", StringComparison.OrdinalIgnoreCase) == true
                 || endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/platform/translations", StringComparison.OrdinalIgnoreCase) == true)
             .ToArray();
-        Assert.Equal(6, languageAdminEndpoints.Length);
+        Assert.Equal(9, languageAdminEndpoints.Length);
         foreach (var endpoint in languageAdminEndpoints)
+            Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
+
+        var excelTranslationEndpoints = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.RoutePattern.RawText?.Contains("/api/v1/mobile/platform/translations/", StringComparison.OrdinalIgnoreCase) == true
+                && endpoint.RoutePattern.RawText.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        Assert.Equal(3, excelTranslationEndpoints.Length);
+        foreach (var endpoint in excelTranslationEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
 
         var permissionAdminEndpoints = ((IEndpointRouteBuilder)app).DataSources
