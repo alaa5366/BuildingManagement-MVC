@@ -2822,6 +2822,101 @@ endpoints.MapGet("/api/v1/mobile/reports/financial/export.csv", async (
         $"report-{report.Building.BuildingNumber}-{DateTime.UtcNow:yyyy-MM-dd}.csv");
 }).RequireAuthorization("MobileBearer");
 
+
+endpoints.MapGet("/api/v1/mobile/platform/languages", async (
+    string? culture, string? category, string? search, bool missingOnly,
+    ClaimsPrincipal user, LanguageAdministrationService languages, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    await languages.RefreshRuntimeAsync(ct);
+    var page = await languages.GetPageAsync(culture, category, search, missingOnly, ct);
+    return Results.Ok(new
+    {
+        page.Culture, page.Category, page.Search, page.MissingOnly, page.TotalKeys, page.MissingCount,
+        languages = page.Languages,
+        groups = page.Groups,
+        translations = page.Entries
+    });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/platform/languages", async (
+    MobileLanguageSaveRequest request, ClaimsPrincipal user,
+    LanguageAdministrationService languages, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    var actor = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(actor)) return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.Culture) || request.Culture.Length > 16 ||
+        string.IsNullOrWhiteSpace(request.EnglishName) || request.EnglishName.Length > 80 ||
+        string.IsNullOrWhiteSpace(request.NativeName) || request.NativeName.Length > 80 ||
+        (request.FallbackCulture?.Length ?? 0) > 16 || (request.Flag?.Length ?? 0) > 32 ||
+        request.SortOrder is < 0 or > 10000)
+        return Results.BadRequest(new { error = "invalid_language" });
+    var result = await languages.SaveLanguageAsync(request.Culture, request.EnglishName,
+        request.NativeName, request.Direction, request.FallbackCulture, request.Flag,
+        request.Enabled, request.IsDefault, request.SortOrder, actor, ct);
+    return result.Success ? Results.Ok(new { result.Message }) : Results.BadRequest(new { result.Message });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/platform/translations", async (
+    MobileTranslationSaveRequest request, ClaimsPrincipal user,
+    LanguageAdministrationService languages, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    var actor = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(actor)) return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.Key) || request.Key.Length > 200 ||
+        string.IsNullOrWhiteSpace(request.Culture) || request.Culture.Length > 16 ||
+        (request.Category?.Length ?? 0) > 100 || (request.SourceGroup?.Length ?? 0) > 160 ||
+        (request.Description?.Length ?? 0) > 500 || request.Value is null || request.Value.Length > 4000)
+        return Results.BadRequest(new { error = "invalid_translation" });
+    var result = await languages.SaveTranslationAsync(request.Key, request.Category ?? "Shared",
+        request.SourceGroup ?? "Shared", request.Description, request.Culture, request.Value, actor, ct);
+    return result.Success ? Results.Ok(new { result.Message }) : Results.BadRequest(new { result.Message });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapGet("/api/v1/mobile/platform/translations/export.csv", async (
+    ClaimsPrincipal user, LanguageAdministrationService languages, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    var csv = await languages.ExportCsvAsync(ct);
+    var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv)).ToArray();
+    return Results.File(bytes, "text/csv; charset=utf-8", "translations.csv");
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/platform/translations/import", async (
+    MobileTranslationImportRequest request, ClaimsPrincipal user,
+    LanguageAdministrationService languages, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    var actor = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(actor)) return Results.Forbid();
+    if (request.Rows is null || request.Rows.Count is 0 or > 2000 ||
+        request.Rows.Any(row => row.Key?.Length > 200 || row.Culture?.Length > 16 ||
+            row.Category?.Length > 100 || row.SourceGroup?.Length > 160 ||
+            row.Description?.Length > 500 || row.Value?.Length > 4000))
+        return Results.BadRequest(new { error = "invalid_translation_import" });
+    var imported = await languages.ImportTranslationsAsync(request.Rows, actor, ct);
+    return Results.Ok(new { imported });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/platform/translations/scan", async (
+    ClaimsPrincipal user, LanguageAdministrationService languages,
+    IWebHostEnvironment environment, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    var actor = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(actor)) return Results.Forbid();
+    var discovered = await languages.ScanSourceFilesAsync(environment.ContentRootPath, actor, ct);
+    return Results.Ok(new { discovered });
+}).RequireAuthorization("MobileBearer");
+
     }
 
     private static MobileContextDto ToContext(AuthResult result, string? building = null, string? apartment = null) =>
@@ -3001,3 +3096,12 @@ public sealed record RefreshSession(Guid SessionId, string AccountId, string Dev
 public sealed record MobileFinanceCategoryRequest(bool IsExpense, string Name, string? Color, bool Active = true);
 /// <summary>Defines the display order for financial categories in the authenticated building context.</summary>
 public sealed record MobileFinanceCategoryOrderRequest(bool IsExpense, List<string> Ids);
+
+/// <summary>Mobile request for creating or updating a platform language.</summary>
+public sealed record MobileLanguageSaveRequest(string Culture, string EnglishName, string NativeName,
+    string Direction, string? FallbackCulture, string? Flag, bool Enabled, bool IsDefault, int SortOrder);
+/// <summary>Mobile request for saving one localized translation.</summary>
+public sealed record MobileTranslationSaveRequest(string Key, string? Category, string? SourceGroup,
+    string? Description, string Culture, string Value);
+/// <summary>Mobile request for importing a bounded batch of translations.</summary>
+public sealed record MobileTranslationImportRequest(List<TranslationImportRow> Rows);
