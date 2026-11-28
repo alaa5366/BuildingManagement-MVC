@@ -821,7 +821,7 @@ public class AccountController : Controller
 
         var mfaEnabledForAccount = await _twoFactor.IsEnabledAsync(result.Uid!);
         if (AdministratorMfaPolicy.RequiresMfa(result.Role) ||
-            ((result.Role is "admin" or "building-admin") && mfaEnabledForAccount))
+            ((result.Role is "admin" or "building-admin" or "superadmin" or "tenantbilling") && mfaEnabledForAccount))
         {
             if (!result.UsesTargetIdentity || !Guid.TryParse(result.Uid, out _))
             {

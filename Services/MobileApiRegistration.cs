@@ -137,19 +137,22 @@ endpoints.MapPost("/api/v1/mobile/auth/login", async (
             !await auth.IsContextStillAuthorizedAsync(superAdmin, ct))
             return Results.Unauthorized();
 
-        // SuperAdmin MFA is mandatory. Never issue a platform token when MFA is not enrolled.
-        if (!await twoFactor.IsEnabledAsync(superAdmin.Uid, ct))
-            return Results.Problem(title: "MFA enrollment required",
-                detail: "A platform SuperAdmin must enroll an authenticator before mobile access is enabled.",
-                statusCode: StatusCodes.Status403Forbidden);
-
         var platformContext = new MobileContextDto("superadmin", superAdmin.Name ?? "", null, null, null,
             superAdmin.Permissions.ToArray());
-        var challengeToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
-        await mfaChallenges.CreateAsync(superAdmin, platformContext, request.DeviceId, challengeToken,
-            DateTimeOffset.UtcNow.AddMinutes(5), ct);
-        return Results.Ok(new MobileLoginResponse("", "", DateTimeOffset.MinValue, platformContext,
-            [platformContext], RequiresContextSelection: false, RequiresMfa: true, MfaChallengeToken: challengeToken));
+        if (await twoFactor.IsEnabledAsync(superAdmin.Uid, ct))
+        {
+            var challengeToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+            await mfaChallenges.CreateAsync(superAdmin, platformContext, request.DeviceId, challengeToken,
+                DateTimeOffset.UtcNow.AddMinutes(5), ct);
+            return Results.Ok(new MobileLoginResponse("", "", DateTimeOffset.MinValue, platformContext,
+                [platformContext], RequiresContextSelection: false, RequiresMfa: true, MfaChallengeToken: challengeToken));
+        }
+
+        var platformTokens = tokens.Create(superAdmin, platformContext);
+        await sessions.CreateAsync(superAdmin, platformContext, request.DeviceId, platformTokens.RefreshToken,
+            DateTimeOffset.UtcNow.AddDays(refreshDays), ct);
+        return Results.Ok(new MobileLoginResponse(platformTokens.AccessToken, platformTokens.RefreshToken,
+            platformTokens.ExpiresAtUtc, platformContext, [platformContext]));
     }
 
     var candidates = matches.SelectMany(match => ToContexts(match).Select(context => (Auth: match, Context: context)));

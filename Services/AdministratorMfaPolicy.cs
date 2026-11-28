@@ -1,9 +1,8 @@
 ﻿namespace BuildingManagementMvc.Services;
 
-/// <summary>Defines the mandatory second-factor policy for privileged administrator roles.</summary>
+/// <summary>Defines whether an administrator role is forced to enroll in a second factor.</summary>
 public static class AdministratorMfaPolicy
 {
-    /// <summary>Returns whether the selected role must enroll in and use MFA.</summary>
-    public static bool RequiresMfa(string? role) =>
-        role is "superadmin" or "tenantbilling";
+    /// <summary>Administrator MFA is optional; enabled accounts must still complete verification.</summary>
+    public static bool RequiresMfa(string? role) => false;
 }

@@ -8,9 +8,11 @@ public sealed class AdministratorMfaPolicyTests
     [Theory]
     [InlineData("superadmin")]
     [InlineData("tenantbilling")]
-    public void Privileged_administrator_roles_require_mfa(string role)
+    [InlineData("admin")]
+    [InlineData("building-admin")]
+    public void Administrator_roles_do_not_require_mandatory_mfa_enrollment(string role)
     {
-        Assert.True(AdministratorMfaPolicy.RequiresMfa(role));
+        Assert.False(AdministratorMfaPolicy.RequiresMfa(role));
     }
 
     [Theory]

@@ -20,7 +20,6 @@ public class SessionRevalidator
     private readonly IDbContextFactory<AppDbContext> _sqlFactory;
     private readonly IMemoryCache _cache;
     private readonly ILogger<SessionRevalidator> _logger;
-    private readonly bool _requireAdministratorMfa;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SessionRevalidator"/> class.
@@ -33,7 +32,6 @@ public class SessionRevalidator
         _sqlFactory = sqlFactory;
         _cache = cache;
         _logger = logger;
-        _requireAdministratorMfa = configuration?.GetValue("Security:RequireAdministratorMfa", true) ?? true;
     }
 
     /// <summary>
@@ -102,7 +100,8 @@ public class SessionRevalidator
 
             var twoFactorEnabled = await db.UserTwoFactorSettings.AsNoTracking()
                 .AnyAsync(item => item.AccountId == accountId && item.IsEnabled);
-            if (!twoFactorEnabled || !user.HasClaim("twoFactorVerified", "true"))
+            // SuperAdmin MFA is optional: enforce verification only when the account explicitly enabled it.
+            if (twoFactorEnabled && !user.HasClaim("twoFactorVerified", "true"))
                 return new Result(false, null);
 
             var permissions = await db.RolePermissions.AsNoTracking()
@@ -353,7 +352,7 @@ public class SessionRevalidator
 
             var twoFactorEnabled = await db.UserTwoFactorSettings.AsNoTracking()
                 .AnyAsync(item => item.AccountId == accountId && item.IsEnabled);
-            if (_requireAdministratorMfa && (!twoFactorEnabled || !user.HasClaim("twoFactorVerified", "true")))
+            if (twoFactorEnabled && !user.HasClaim("twoFactorVerified", "true"))
                 return new Result(false, null);
 
             return new Result(true, new List<string>());

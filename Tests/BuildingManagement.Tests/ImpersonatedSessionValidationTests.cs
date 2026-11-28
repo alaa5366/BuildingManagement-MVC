@@ -178,6 +178,51 @@ public sealed class ImpersonatedSessionValidationTests
     }
 
     [Fact]
+    public async Task Super_admin_session_without_mfa_enrollment_is_accepted_under_optional_policy()
+    {
+        SuperAdminIdentityPolicy.Configure("optional-root@example.test");
+        var factory = new TestDbContextFactory();
+        await using var db = factory.CreateDbContext();
+        var now = DateTime.UtcNow;
+        var personId = Guid.NewGuid();
+        var accountId = Guid.NewGuid();
+        var stamp = Guid.NewGuid().ToString("N");
+        db.Persons.Add(new PersonEntity { PersonId = personId, DisplayName = "Optional Root", CreatedAtUtc = now });
+        db.UserAccounts.Add(new UserAccountEntity
+        {
+            AccountId = accountId, PersonId = personId, AccountStatus = 1,
+            NormalizedEmail = "OPTIONAL-ROOT@EXAMPLE.TEST", SecurityStamp = stamp, CreatedAtUtc = now
+        });
+        db.RoleDefinitions.Add(new RoleDefinitionEntity
+        {
+            RoleKey = "superadmin", DisplayName = "Super Administrator", IsSystemRole = true, IsActive = true
+        });
+        db.RolePermissions.Add(new RolePermissionEntity
+        {
+            RoleKey = "superadmin", PermissionKey = "buildings.manage", Effect = 1
+        });
+        db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+        {
+            RoleAssignmentId = Guid.NewGuid(), AccountId = accountId, RoleKey = "superadmin",
+            ScopeType = 0, ValidFromUtc = now.AddDays(-1), GrantedAtUtc = now.AddDays(-1)
+        });
+        await db.SaveChangesAsync();
+
+        var principal = Principal(
+            new Claim(ClaimTypes.NameIdentifier, accountId.ToString("D")),
+            new Claim(ClaimTypes.Role, "superadmin"),
+            new Claim(ClaimTypes.Email, "optional-root@example.test"),
+            new Claim("targetIdentityAccount", "true"),
+            new Claim("securityStamp", stamp),
+            new Claim("twoFactorVerified", "false"));
+
+        var result = await CreateValidator(factory).ValidateAsync(principal);
+
+        Assert.True(result.Valid);
+        Assert.Contains("buildings.manage", result.Permissions!);
+    }
+
+    [Fact]
     public async Task Super_admin_pending_sign_in_rechecks_allow_list_email_and_active_system_assignment()
     {
         SuperAdminIdentityPolicy.Configure("root-context@example.test");
