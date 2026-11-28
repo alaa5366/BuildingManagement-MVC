@@ -1032,6 +1032,50 @@ public sealed class MobileApiClient(HttpClient http)
             response.Content.Headers.ContentType?.MediaType ?? "text/csv");
     }
 
+    public async Task<JsonElement?> GetFinanceCategoriesAsync(string accessToken, CancellationToken ct = default)
+    {
+        const string path = "api/v1/mobile/finance/categories";
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, path, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            using var retryDocument = await JsonDocument.ParseAsync(await retry.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            return retryDocument.RootElement.Clone();
+        }
+        response.EnsureSuccessStatusCode();
+        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        return document.RootElement.Clone();
+    }
+
+    public Task<JsonElement?> CreateFinanceCategoryAsync(
+        string accessToken, bool isExpense, string name, string? color, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<JsonElement>(HttpMethod.Post, "api/v1/mobile/finance/categories", accessToken,
+            new { isExpense, name, color, active = true }, ct);
+
+    public Task<JsonElement?> UpdateFinanceCategoryAsync(
+        string accessToken, string id, bool isExpense, string name, string? color, bool active, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<JsonElement>(HttpMethod.Put,
+            $"api/v1/mobile/finance/categories/{Uri.EscapeDataString(id)}", accessToken,
+            new { isExpense, name, color, active }, ct);
+
+    public async Task<bool> DeleteFinanceCategoryAsync(
+        string accessToken, string id, bool isExpense, CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/finance/categories/{Uri.EscapeDataString(id)}?isExpense={isExpense.ToString().ToLowerInvariant()}";
+        using var response = await SendAuthorizedAsync(HttpMethod.Delete, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return false;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Delete, path, refreshed, ct);
+            return retry.IsSuccessStatusCode;
+        }
+        return response.IsSuccessStatusCode;
+    }
+
     public async Task<JsonElement?> GetLanguageAdminPageAsync(
         string accessToken, string? culture = null, string? category = null, string? search = null,
         bool missingOnly = false, CancellationToken ct = default)
