@@ -25,7 +25,7 @@ permissions:
 
 concurrency:
   group: web-release-production
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   publish-web:
@@ -58,10 +58,13 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          dotnet publish BuildingManagementMVC.csproj --configuration Release --output publish
+          dotnet publish BuildingManagementMVC.csproj --configuration Release --output publish -p:DebugType=None -p:DebugSymbols=false
           if ($LASTEXITCODE -ne 0) { throw "Web publish failed with exit code $LASTEXITCODE" }
           if (-not (Test-Path 'publish/BuildingManagementMVC.dll')) { throw 'Published web application DLL is missing.' }
           if (-not (Test-Path 'publish/web.config')) { throw 'Published web.config is missing.' }
+          @'
+          The application is temporarily offline while a verified production release is being deployed. Please retry shortly.
+          '@ | Set-Content -Path 'publish/app_offline.htm' -Encoding utf8
 
       - name: Upload web application to Monster ASP.NET
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -94,6 +97,38 @@ jobs:
             wwwroot/downloads/android/**
             wwwroot/uploads/**
             **/uploads/**
+
+      - name: Remove temporary app_offline marker
+        if: always()
+        shell: pwsh
+        env:
+          MONSTER_FTP_SERVER: ${{ secrets.MONSTER_FTP_SERVER }}
+          MONSTER_FTP_USERNAME: ${{ secrets.MONSTER_FTP_USERNAME }}
+          MONSTER_FTP_PASSWORD: ${{ secrets.MONSTER_FTP_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ftpHost = $env:MONSTER_FTP_SERVER -replace '^ftps?://', '' -replace '/.*$', ''
+          $uri = [Uri]::new("ftp://$ftpHost/wwwroot/app_offline.htm")
+          $request = [System.Net.FtpWebRequest]::Create($uri)
+          $request.Method = [System.Net.WebRequestMethods+Ftp]::DeleteFile
+          $request.Credentials = [System.Net.NetworkCredential]::new($env:MONSTER_FTP_USERNAME, $env:MONSTER_FTP_PASSWORD)
+          $request.EnableSsl = $true
+          $request.UsePassive = $true
+          $request.UseBinary = $true
+          $request.KeepAlive = $false
+          $request.Timeout = 30000
+          try {
+            $response = $request.GetResponse()
+            $response.Close()
+            Write-Host 'Temporary app_offline marker removed; IIS can start the application.'
+          }
+          catch [System.Net.WebException] {
+            $ftpResponse = $_.Exception.Response
+            if ($ftpResponse -and [int]$ftpResponse.StatusCode -eq 550 -and $ftpResponse.StatusDescription -match '(?i)not found|no such file|does not exist') {
+              Write-Host 'No app_offline marker remains on the FTP server.'
+            }
+            else { throw }
+          }
 
       - name: Verify production website
         shell: pwsh
