@@ -49,6 +49,22 @@ public sealed class PersonPhoneCorrectionServiceTests
     }
 
     [Fact]
+    public async Task SubmitAsync_PublicRequestResolvesSharedPhoneByActiveApartment()
+    {
+        var harness = new Harness();
+        var targetPersonId = await harness.SeedPersonAsync("01000000099", "building-1", "apt-1");
+        await harness.SeedPersonAsync("01000000099", "building-1", "apt-2");
+
+        var accepted = await harness.Service.SubmitAsync(
+            "01000000099", "01200000099", "building-1", "apt-1");
+
+        Assert.True(accepted);
+        await using var db = await harness.Factory.CreateDbContextAsync();
+        var request = await db.PersonPhoneChangeRequests.SingleAsync();
+        Assert.Equal(targetPersonId, request.PersonId);
+    }
+
+    [Fact]
     public async Task SubmitAsync_RejectsPhoneAlreadyAssignedToAnotherPerson()
     {
         var harness = new Harness();
