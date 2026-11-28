@@ -166,7 +166,55 @@ public class DvrsController : Controller
         }
 
         await _dvrs.UpdateAsync(id, name, ip, port, brand, username, newPassword, isActive);
-        TempData["Success"] = Loc.T("Dvr_Updated_Successfully");
+
+        // Reconcile every active camera path after connection settings or credentials change.
+        // The SQL update is already committed, so report partial media-server failures explicitly
+        // instead of claiming that the live streams were updated successfully.
+        var updatedDvr = await _dvrs.GetByIdAsync(id);
+        if (updatedDvr is null) return NotFound();
+
+        var mediaSyncSucceeded = true;
+        if (!updatedDvr.IsActive)
+        {
+            foreach (var camera in updatedDvr.Cameras)
+            {
+                if (!await _mediamtx.DeletePathAsync($"cam_{camera.Id}"))
+                    mediaSyncSucceeded = false;
+            }
+        }
+        else
+        {
+            var activeCameras = updatedDvr.Cameras.Where(camera => camera.IsActive).ToArray();
+            if (activeCameras.Length > 0)
+            {
+                try
+                {
+                    var password = await _dvrs.GetDecryptedPasswordAsync(id);
+                    foreach (var camera in activeCameras)
+                    {
+                        var rtspPath = string.IsNullOrWhiteSpace(camera.RtspPath)
+                            ? MediaMtxService.GetDefaultRtspPath(updatedDvr.Brand, camera.Channel)
+                            : camera.RtspPath;
+                        var rtspUrl = MediaMtxService.BuildRtspUrl(
+                            updatedDvr.IpAddress, updatedDvr.Port, updatedDvr.Username, password, rtspPath);
+                        if (!await _mediamtx.AddOrUpdatePathAsync($"cam_{camera.Id}", rtspUrl))
+                            mediaSyncSucceeded = false;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // Do not include connection strings or RTSP URLs in the log.
+                    _log.LogWarning(ex, "DVR stream reconciliation failed for device {DvrId}", id);
+                    mediaSyncSucceeded = false;
+                }
+            }
+        }
+
+        if (!mediaSyncSucceeded)
+            TempData["Error"] = "تم حفظ إعدادات جهاز DVR، لكن تعذرت مزامنة بعض مسارات البث. راجع اتصال MediaMTX وأعد حفظ إعدادات الجهاز.";
+        else
+            TempData["Success"] = Loc.T("Dvr_Updated_Successfully");
+
         return RedirectToAction(nameof(Details), new { id });
     }
 
