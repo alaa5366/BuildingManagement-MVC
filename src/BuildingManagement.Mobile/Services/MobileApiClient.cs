@@ -1132,6 +1132,119 @@ public sealed class MobileApiClient(HttpClient http)
         return response.IsSuccessStatusCode || response.StatusCode == System.Net.HttpStatusCode.NoContent;
     }
 
+    public async Task SaveBackupScheduleAsync(string accessToken, JsonElement schedule, CancellationToken ct = default)
+    {
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Put, "api/v1/mobile/platform/backups/schedule")
+            {
+                Content = JsonContent.Create(schedule)
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(request, ct);
+        }
+
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) throw new UnauthorizedAccessException("The mobile session has expired.");
+            using var retry = await SendAsync(refreshed);
+            retry.EnsureSuccessStatusCode();
+            return;
+        }
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task RunScheduledBackupNowAsync(string accessToken, CancellationToken ct = default)
+    {
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/platform/backups/schedule/run")
+            {
+                Content = JsonContent.Create(new { })
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(request, ct);
+        }
+
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) throw new UnauthorizedAccessException("The mobile session has expired.");
+            using var retry = await SendAsync(refreshed);
+            retry.EnsureSuccessStatusCode();
+            return;
+        }
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<JsonElement?> PreviewBackupRestoreAsync(
+        string accessToken, string fileName, byte[] bytes, CancellationToken ct = default)
+    {
+        if (bytes.Length is <= 0 or > 100 * 1024 * 1024 ||
+            !string.Equals(Path.GetExtension(fileName), ".zip", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Choose a ZIP backup no larger than 100 MB.", nameof(bytes));
+
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var form = new MultipartFormDataContent();
+            using var file = new ByteArrayContent(bytes);
+            file.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
+            form.Add(file, "backupFile", Path.GetFileName(fileName));
+            using var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/platform/backups/restore/preview")
+            {
+                Content = form
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        }
+
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAsync(refreshed);
+            retry.EnsureSuccessStatusCode();
+            using var retryDocument = await JsonDocument.ParseAsync(await retry.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            return retryDocument.RootElement.Clone();
+        }
+        response.EnsureSuccessStatusCode();
+        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        return document.RootElement.Clone();
+    }
+
+    public async Task<JsonElement?> ExecuteBackupRestoreAsync(
+        string accessToken, string restoreSessionId, IReadOnlyList<string> collections, bool overwrite,
+        CancellationToken ct = default)
+    {
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/platform/backups/restore/execute")
+            {
+                Content = JsonContent.Create(new { restoreSessionId, collections, overwrite })
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(request, ct);
+        }
+
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAsync(refreshed);
+            retry.EnsureSuccessStatusCode();
+            using var retryDocument = await JsonDocument.ParseAsync(await retry.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            return retryDocument.RootElement.Clone();
+        }
+        response.EnsureSuccessStatusCode();
+        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        return document.RootElement.Clone();
+    }
+
     private async Task<string?> RefreshStoredSessionAsync(CancellationToken ct)
     {
         var refresh = await MobileSessionStorage.GetRefreshTokenAsync();
