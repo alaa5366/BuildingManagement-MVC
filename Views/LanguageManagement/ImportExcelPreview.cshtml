@@ -1,0 +1,46 @@
+@model BuildingManagementMvc.Services.TranslationExcelPreview
+@{
+    ViewData["Title"] = "معاينة استيراد الترجمات";
+    Layout = "_Layout";
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>معاينة استيراد الترجمات من Excel</h2>
+        <a asp-action="Index" class="btn btn-outline-secondary">العودة لإدارة اللغات</a>
+    </div>
+    <p class="text-muted">الملف: @ViewData["UploadFileName"] — لم يتم حفظ أي تغيير حتى الآن.</p>
+    <div class="row g-3 mb-4">
+        <div class="col"><div class="card card-body"><small>إجمالي الصفوف</small><strong class="fs-4">@Model.TotalRows</strong></div></div>
+        <div class="col"><div class="card card-body"><small>إضافات</small><strong class="fs-4 text-success">@Model.CreateCount</strong></div></div>
+        <div class="col"><div class="card card-body"><small>تحديثات</small><strong class="fs-4 text-primary">@Model.UpdateCount</strong></div></div>
+        <div class="col"><div class="card card-body"><small>بدون تغيير</small><strong class="fs-4">@Model.UnchangedCount</strong></div></div>
+        <div class="col"><div class="card card-body"><small>أخطاء</small><strong class="fs-4 text-danger">@Model.InvalidCount</strong></div></div>
+    </div>
+    @if (Model.InvalidCount > 0)
+    {
+        <div class="alert alert-danger">يوجد صفوف غير صالحة. صحح الأخطاء في ملف Excel ثم ارفعه للمعاينة مرة أخرى.</div>
+    }
+    <div class="table-responsive mb-4">
+        <table class="table table-sm table-striped">
+            <thead><tr><th>المفتاح</th><th>اللغة</th><th>الإجراء</th><th>الخطأ</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr><td><code>@item.Key</code></td><td>@item.Culture</td><td>@item.Action</td><td class="text-danger">@item.Error</td></tr>
+            }
+            </tbody>
+        </table>
+        @if (Model.TotalRows > Model.Items.Count) { <small class="text-muted">يتم عرض أول @Model.Items.Count صف فقط من المعاينة.</small> }
+    </div>
+    @if (Model.InvalidCount == 0)
+    {
+        <div class="alert alert-warning">للتأكيد، اختر نفس ملف Excel مرة أخرى. لن يتم الاستيراد إذا اختلف الملف عن النسخة التي تمت معاينتها.</div>
+        <form asp-action="ImportExcel" method="post" enctype="multipart/form-data" class="card card-body">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="expectedSha256" value="@Model.Sha256" />
+            <label class="form-label">إعادة اختيار نفس الملف</label>
+            <input type="file" name="file" accept=".xlsx" class="form-control mb-3" required />
+            <button type="submit" class="btn btn-success">تأكيد الاستيراد والحفظ</button>
+        </form>
+    }
+</div>
