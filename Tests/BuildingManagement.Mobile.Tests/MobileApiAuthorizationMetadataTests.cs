@@ -237,6 +237,17 @@ public sealed class MobileApiAuthorizationMetadataTests
         Assert.Contains(walletEndpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
 
 
+
+        var phoneCorrectionEndpoints = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.RoutePattern.RawText?.Contains("/phone-corrections", StringComparison.OrdinalIgnoreCase) == true
+                || endpoint.RoutePattern.RawText?.EndsWith("/resident/phone-correction", StringComparison.OrdinalIgnoreCase) == true)
+            .ToArray();
+        Assert.Equal(3, phoneCorrectionEndpoints.Length);
+        foreach (var endpoint in phoneCorrectionEndpoints)
+            Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
+
         var backupEndpoints = ((IEndpointRouteBuilder)app).DataSources
             .SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>()
