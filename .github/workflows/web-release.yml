@@ -78,6 +78,14 @@ jobs:
             **/.git*
             **/.git*/**
             **/node_modules/**
+            **/*.pdb
+            **/*.map
+            BuildHost-net472/**
+            BuildHost-netcore/**
+            runtimes/linux-*/**
+            runtimes/osx/**
+            runtimes/win-x86/**
+            runtimes/win-arm64/**
             App_Data/**
             logs/**
             artifacts/**
