@@ -71,6 +71,7 @@ public sealed class MobileFeaturePage : ContentPage
                 case "resident-home": await LoadResidentHomeSummaryAsync(); break;
                 case "backups": await LoadBackupsAsync(); break;
                 case "languages": await LoadLanguageManagementAsync(); break;
+                case "phone-corrections": await LoadPhoneCorrectionsAsync(); break;
                 default: AddText("This section is not available.", 14); break;
             }
         }
@@ -90,6 +91,89 @@ public sealed class MobileFeaturePage : ContentPage
         }
     }
 
+
+    private async Task LoadPhoneCorrectionsAsync()
+    {
+        if (IsResident)
+        {
+            AddCard("طلب تصحيح رقم الهاتف",
+                "يمكنك إرسال رقم جديد بصيغة دولية مثل +201xxxxxxxxx. لن يتغير رقمك فورًا؛ يجب أن يراجعه مسؤول المبنى أو مسؤول المنصة.");
+            AddButton("إرسال طلب تصحيح الرقم", async () =>
+            {
+                var phone = await DisplayPromptAsync("تصحيح رقم الهاتف",
+                    "أدخل الرقم الجديد بصيغة دولية تبدأ بعلامة +.", keyboard: Keyboard.Telephone);
+                if (string.IsNullOrWhiteSpace(phone)) return;
+                phone = phone.Trim().Replace(" ", "").Replace("-", "").Replace("(", "").Replace(")", "");
+                if (phone.Length is < 9 or > 16 || phone[0] != '+' || phone.Skip(1).Any(ch => !char.IsDigit(ch)))
+                {
+                    await DisplayAlertAsync("رقم الهاتف", "أدخل رقمًا دوليًا صحيحًا مثل +201xxxxxxxxx.", "حسناً");
+                    return;
+                }
+                if (!await DisplayAlertAsync("تأكيد الطلب",
+                    $"سيتم إرسال الرقم {phone} للمراجعة، ولن يتغير رقم الحساب قبل الموافقة. متابعة؟",
+                    "إرسال", "إلغاء")) return;
+                var result = await _api.SubmitResidentPhoneCorrectionAsync(_token, phone);
+                await DisplayAlertAsync("طلب تصحيح الرقم",
+                    result?.ToString() ?? "تعذر إرسال الطلب. قد يكون هناك طلب سابق قيد المراجعة أو تعارض في رقم الهاتف.",
+                    "حسناً");
+            });
+            return;
+        }
+
+        if ((!IsAdmin && !IsSuperAdmin) ||
+            (IsAdmin && !_profile!.Permissions.Contains("residents.manage", StringComparer.OrdinalIgnoreCase)))
+        {
+            AddText("مراجعة طلبات تصحيح الهاتف تتطلب صلاحية إدارة السكان.", 14, "#B42318");
+            return;
+        }
+
+        AddText("طلبات تصحيح أرقام الهواتف قيد المراجعة", 16, "#12433C", true);
+        AddText("تأكد من هوية الساكن والرقم الجديد قبل الموافقة. الموافقة تغيّر رقم الشخص وتدوّر Security Stamp للحساب المرتبط.", 13, "#66756D");
+        var queue = await _api.GetPhoneCorrectionQueueAsync(_token);
+        if (queue is null) throw new UnauthorizedAccessException();
+        if (queue.Value.ValueKind != JsonValueKind.Array || queue.Value.GetArrayLength() == 0)
+        {
+            AddEmpty("لا توجد طلبات معلقة حاليًا.");
+            return;
+        }
+
+        foreach (var request in queue.Value.EnumerateArray())
+        {
+            var idText = request.TryGetProperty("requestId", out var idValue) ? idValue.GetString() : null;
+            if (!Guid.TryParse(idText, out var requestId)) continue;
+            var person = request.TryGetProperty("personName", out var personValue) ? personValue.GetString() : "ساكن";
+            var building = request.TryGetProperty("buildingId", out var buildingValue) ? buildingValue.GetString() : "";
+            var apartment = request.TryGetProperty("apartmentId", out var apartmentValue) ? apartmentValue.GetString() : "";
+            var previous = request.TryGetProperty("previousPhone", out var oldValue) ? oldValue.GetString() : "";
+            var requested = request.TryGetProperty("requestedPhone", out var newValue) ? newValue.GetString() : "";
+            var date = request.TryGetProperty("requestedAtUtc", out var dateValue) && dateValue.TryGetDateTime(out var requestedAt)
+                ? requestedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) : "";
+            var card = AddCard(person ?? "ساكن",
+                $"الرقم الحالي: {previous}\nالرقم المطلوب: {requested}\nالشقة: {apartment}\nالمبنى: {building}",
+                $"تاريخ الطلب: {date}");
+            AddButton("موافقة على تغيير الرقم", async () =>
+            {
+                var reason = await DisplayPromptAsync("موافقة على الطلب",
+                    "اكتب سبب المراجعة أو مستند التحقق (مطلوب).", maxLength: 500);
+                if (string.IsNullOrWhiteSpace(reason)) return;
+                if (!await DisplayAlertAsync("تأكيد تغيير الهوية",
+                    $"سيتم تغيير رقم {person} من {previous} إلى {requested}، وقد تُطلب إعادة تسجيل الدخول للحساب المرتبط. هل تحققت من ملكية الرقم؟",
+                    "موافقة وتغيير", "إلغاء")) return;
+                var reviewed = await _api.ReviewPhoneCorrectionAsync(_token, requestId, true, reason.Trim());
+                await DisplayAlertAsync("مراجعة الطلب", reviewed?.ToString() ?? "تعذر اعتماد الطلب.", "حسناً");
+                await LoadAsync();
+            }, card);
+            AddButton("رفض الطلب", async () =>
+            {
+                var reason = await DisplayPromptAsync("رفض طلب تصحيح الرقم", "سبب الرفض (مطلوب).", maxLength: 500);
+                if (string.IsNullOrWhiteSpace(reason)) return;
+                if (!await DisplayAlertAsync("تأكيد الرفض", "هل تريد رفض طلب تغيير رقم الهاتف؟", "رفض", "إلغاء")) return;
+                var reviewed = await _api.ReviewPhoneCorrectionAsync(_token, requestId, false, reason.Trim());
+                await DisplayAlertAsync("مراجعة الطلب", reviewed?.ToString() ?? "تعذر رفض الطلب.", "حسناً");
+                await LoadAsync();
+            }, card);
+        }
+    }
 
     private async Task LoadLanguageManagementAsync()
     {
