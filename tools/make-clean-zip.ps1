@@ -116,6 +116,12 @@ try {
             continue
         }
 
+        # Exclude diagnostic captures, profiling output and historical reviews from source ZIPs.
+        if ($relative -match '^Database[\\/]Diagnostics([\\/]|$)') {
+            $excludedCount++
+            continue
+        }
+
         # Exclude publish profiles wherever they occur.
         if ($relative -match '(^|[\\/])Properties[\\/]PublishProfiles([\\/]|$)') {
             $excludedCount++
