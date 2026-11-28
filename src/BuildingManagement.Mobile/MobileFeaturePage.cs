@@ -182,6 +182,31 @@ public sealed class MobileFeaturePage : ContentPage
             {
                 AddButton(MobileLocalization.Get("startWork"), async () => { await _api.UpdateMaintenanceStatusAsync(_token, item.Id, "inprogress"); await LoadAsync(); }, card);
                 AddButton(MobileLocalization.Get("completeWork"), async () => { await _api.UpdateMaintenanceStatusAsync(_token, item.Id, "done"); await LoadAsync(); }, card);
+                if (!item.AddedToExpense && !string.Equals(item.Status, "cancelled", StringComparison.OrdinalIgnoreCase) &&
+                    _profile!.Permissions.Contains("expense.post", StringComparer.OrdinalIgnoreCase))
+                {
+                    AddButton("إضافة التكلفة للمصروفات", async () =>
+                    {
+                        var amountText = await DisplayPromptAsync("تسجيل تكلفة الصيانة",
+                            "أدخل التكلفة بالجنيه (حتى منزلتين عشريتين)", keyboard: Keyboard.Numeric);
+                        if (!decimal.TryParse(amountText, System.Globalization.NumberStyles.Number,
+                            System.Globalization.CultureInfo.InvariantCulture, out var amount) || amount <= 0m)
+                            return;
+                        var confirm = await DisplayAlertAsync("تأكيد تسجيل المصروف",
+                            $"سيتم ترحيل {amount:N2} إلى مصروفات شهر {item.Date[..7]} وإشعار السكان. هل تريد المتابعة؟",
+                            "تسجيل", "إلغاء");
+                        if (!confirm) return;
+                        var posted = await _api.PostMaintenanceExpenseAsync(_token, item.Id, amount);
+                        if (posted is null)
+                        {
+                            await DisplayAlertAsync("المصروفات",
+                                "تعذر ترحيل التكلفة. راجع صلاحية expense.post وفئة المصروفات وحالة الطلب.",
+                                "حسناً");
+                            return;
+                        }
+                        await LoadAsync();
+                    }, card);
+                }
                 AddButton("حذف الطلب", async () =>
                 {
                     var confirm = await DisplayAlertAsync("حذف طلب الصيانة",

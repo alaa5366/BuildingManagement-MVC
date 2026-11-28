@@ -19,3 +19,5 @@ public sealed record MobileMaintenancePageResponse(
 
 public sealed record MobileMaintenanceCreateRequest(string Title, string? Description, string? Category);
 public sealed record MobileMaintenanceStatusRequest(string Status, string? Reason);
+
+public sealed record MobileMaintenancePostExpenseRequest(decimal Amount);

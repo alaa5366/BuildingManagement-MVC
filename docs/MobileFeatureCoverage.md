@@ -108,7 +108,7 @@ The following source actions were included in the audit. Actions not already mar
 - [x] ResidentPollsController.Index, Vote plus mobile vote.
 - [x] ResidentWalletController.Index, CreateDeposit, Receipt (mobile supports deposit, receipt upload/download and wallet read).
 - [ ] ResidentWalletController.ParseReceiptImage; invoice QR/verification and WhatsApp delivery.
-- [x] MaintenanceController.Index, Add, Update, Delete, AddToExpenses (mobile supports request/list/status and guarded delete; expense posting remains).
+- [x] MaintenanceController.Index, Add, Update, Delete, AddToExpenses (mobile supports request/list/status, guarded delete, and posting maintenance costs to the expense ledger with idempotency, audit, tenant scope and resident notifications).
 - [x] PollsController.Index, Create, Close, Reopen, Delete (mobile supports list/create/close/reopen and guarded deletion before voting/lifecycle activity).
 - [x] NotificationsController.Index, Publish, MarkRead, MarkAllRead (mobile supports scoped list, publish and mark one/all read; the web-specific Compose options remain).
 - [ ] ExpensesController.Index, Add, Delete; RevenuesController.Index, Add, Delete; CategoriesController.Index, Manage, Add, Update, Delete, Reorder.

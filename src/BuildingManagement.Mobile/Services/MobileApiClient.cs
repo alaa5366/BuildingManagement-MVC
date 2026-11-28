@@ -432,6 +432,12 @@ public sealed class MobileApiClient(HttpClient http)
         SendAuthorizedJsonAsync<object>(HttpMethod.Delete,
             $"api/v1/mobile/maintenance/{Uri.EscapeDataString(requestId)}", accessToken, null, ct);
 
+    public Task<MobileFinanceRecordMutationResponse?> PostMaintenanceExpenseAsync(
+        string accessToken, string requestId, decimal amount, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileFinanceRecordMutationResponse>(HttpMethod.Post,
+            $"api/v1/mobile/maintenance/{Uri.EscapeDataString(requestId)}/post-expense",
+            accessToken, new MobileMaintenancePostExpenseRequest(amount), ct);
+
     public async Task<MobileMaintenanceDto?> UpdateMaintenanceStatusAsync(
         string accessToken, string id, string status, string? reason = null, CancellationToken ct = default)
     {
