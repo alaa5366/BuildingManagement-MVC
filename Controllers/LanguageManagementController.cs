@@ -66,7 +66,7 @@ public sealed class LanguageManagementController : Controller
             ViewData["UploadFileName"] = Path.GetFileName(file.FileName);
             return View("ImportExcelPreview", preview);
         }
-        catch (Exception ex) when (ex is InvalidDataException or ClosedXML.Excel.XLException or FormatException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             TempData["Error"] = "تعذر قراءة ملف Excel: " + ex.Message;
             return RedirectToAction(nameof(Index));
@@ -111,7 +111,7 @@ public sealed class LanguageManagementController : Controller
             TempData["Message"] = $"تم استيراد {imported} ترجمة من ملف Excel.";
             return RedirectToAction(nameof(Index));
         }
-        catch (Exception ex) when (ex is InvalidDataException or ClosedXML.Excel.XLException or FormatException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             TempData["Error"] = "تعذر استيراد ملف Excel: " + ex.Message;
             return RedirectToAction(nameof(Index));

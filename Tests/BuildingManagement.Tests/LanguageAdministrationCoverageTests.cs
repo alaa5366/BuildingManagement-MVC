@@ -167,6 +167,47 @@ public sealed class LanguageAdministrationCoverageTests
         Assert.False(LanguageAdministrationService.IsDynamicLocalizationPrefixPlaceholder(key + "active"));
     }
 
+    [Fact]
+    public void ParseTranslationExcel_ReadsTheSixColumnWorkbook()
+    {
+        using var workbook = new ClosedXML.Excel.XLWorkbook();
+        var sheet = workbook.Worksheets.Add("Translations");
+        var headers = new[] { "Key", "Category", "SourceGroup", "Description", "Culture", "Value" };
+        for (var column = 1; column <= headers.Length; column++) sheet.Cell(1, column).Value = headers[column - 1];
+        sheet.Cell(2, 1).Value = "Dashboard_Welcome";
+        sheet.Cell(2, 2).Value = "Views";
+        sheet.Cell(2, 3).Value = "Home";
+        sheet.Cell(2, 4).Value = "Welcome text";
+        sheet.Cell(2, 5).Value = "ar";
+        sheet.Cell(2, 6).Value = "أهلاً بك";
+        using var output = new MemoryStream();
+        workbook.SaveAs(output);
+
+        var rows = LanguageAdministrationService.ParseTranslationExcel(output.ToArray());
+
+        var row = Assert.Single(rows);
+        Assert.Equal("Dashboard_Welcome", row.Key);
+        Assert.Equal("ar", row.Culture);
+        Assert.Equal("أهلاً بك", row.Value);
+    }
+
+    [Fact]
+    public void ParseTranslationExcel_RejectsFormulaCells()
+    {
+        using var workbook = new ClosedXML.Excel.XLWorkbook();
+        var sheet = workbook.Worksheets.Add("Translations");
+        var headers = new[] { "Key", "Category", "SourceGroup", "Description", "Culture", "Value" };
+        for (var column = 1; column <= headers.Length; column++) sheet.Cell(1, column).Value = headers[column - 1];
+        sheet.Cell(2, 1).Value = "Dashboard_Welcome";
+        sheet.Cell(2, 5).Value = "ar";
+        sheet.Cell(2, 6).FormulaA1 = "1+1";
+        using var output = new MemoryStream();
+        workbook.SaveAs(output);
+
+        Assert.Throws<InvalidDataException>(() =>
+            LanguageAdministrationService.ParseTranslationExcel(output.ToArray()));
+    }
+
     private static LanguageAdministrationService CreateService(TestContextFactory factory) =>
         new(factory, new Mock<IAuditLogger>().Object, NullLogger<LanguageAdministrationService>.Instance);
 

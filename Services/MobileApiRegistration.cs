@@ -2913,7 +2913,7 @@ endpoints.MapPost("/api/v1/mobile/platform/translations/import/preview.xlsx", as
         return Results.Ok(new { preview.TotalRows, preview.CreateCount, preview.UpdateCount,
             preview.UnchangedCount, preview.InvalidCount, preview.Sha256, preview.Items });
     }
-    catch (Exception ex) when (ex is InvalidDataException or ClosedXML.Excel.XLException or FormatException)
+    catch (Exception ex) when (ex is not OperationCanceledException)
     {
         return Results.BadRequest(new { error = "invalid_translation_workbook", detail = ex.Message });
     }
@@ -2948,7 +2948,7 @@ endpoints.MapPost("/api/v1/mobile/platform/translations/import/confirm.xlsx", as
         var imported = await languages.ImportTranslationsAsync(rows, actor, ct);
         return Results.Ok(new { imported, preview.CreateCount, preview.UpdateCount, preview.UnchangedCount });
     }
-    catch (Exception ex) when (ex is InvalidDataException or ClosedXML.Excel.XLException or FormatException)
+    catch (Exception ex) when (ex is not OperationCanceledException)
     {
         return Results.BadRequest(new { error = "invalid_translation_workbook", detail = ex.Message });
     }
