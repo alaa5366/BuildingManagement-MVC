@@ -23,3 +23,16 @@ public sealed record MobileSuperAdminSubscriptionDto(
 
 public sealed record MobileSuperAdminSubscriptionsResponse(
     IReadOnlyList<MobileSuperAdminSubscriptionDto> Items);
+
+public sealed record MobileManagedAdminDto(
+    string AccountId, string Name, string Phone, IReadOnlyList<string> BuildingIds,
+    bool IsActive, IReadOnlyList<string> Permissions, string? CreatedAt);
+public sealed record MobileManagedAdminsResponse(IReadOnlyList<MobileManagedAdminDto> Items, int Total);
+public sealed record MobileManagedAdminCreateRequest(
+    string Name, string Phone, string BuildingId, string? Pin,
+    IReadOnlyList<string> Permissions, bool LinkExistingResident = false);
+public sealed record MobileManagedAdminUpdateRequest(
+    string Name, string Phone, IReadOnlyList<string> Permissions, bool IsActive);
+public sealed record MobileManagedAdminStatusRequest(bool Activate);
+public sealed record MobileManagedAdminPinRequest(string NewPin);
+public sealed record MobileManagedAdminMutationResponse(bool Success, string Message, string? AccountId = null);

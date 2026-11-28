@@ -660,6 +660,7 @@ public sealed class MobileFeaturePage : ContentPage
         var result = await _api.GetSuperAdminAccountsAsync(_token, search, page: pageNumber, pageSize: 25);
         if (result is null) { AddEmpty("تعذر تحميل الحسابات."); return; }
         AddCard("ملخص الحسابات", $"الإجمالي: {result.TotalAccounts} • نشط: {result.ActiveAccounts} • غير نشط: {result.InactiveAccounts}\nأرقام مكررة: {result.DuplicatePhoneAccounts} • بلا دور نشط: {result.AccountsWithoutActiveRole}");
+        AddButton("إدارة مسؤولي المباني", async () => await LoadSuperAdminAdminsAsync());
         AddButton("بحث عن حساب", async () =>
         {
             var term = await DisplayPromptAsync("بحث الحسابات", "الاسم أو الهاتف أو البريد أو Account ID", initialValue: search);
@@ -726,6 +727,95 @@ public sealed class MobileFeaturePage : ContentPage
         if (result.Page < result.TotalPages)
             AddButton("الصفحة التالية", () => LoadSuperAdminAccountsAsync(result.Page + 1, search));
     }
+
+    private async Task LoadSuperAdminAdminsAsync()
+    {
+        if (!IsSuperAdmin) { AddText("هذه الوظيفة متاحة لمسؤول المنصة فقط.", 14, "#B42318"); return; }
+        var buildings = await _api.GetSuperAdminBuildingsAsync(_token, 1, 50);
+        var result = await _api.GetSuperAdminManagedAdminsAsync(_token);
+        if (result is null) { AddEmpty("تعذر تحميل مسؤولي المباني."); return; }
+        AddText($"مسؤولو المباني: {result.Total}", 13, "#66756D");
+        var permissionKeys = new[]
+        {
+            "buildings.manage","admins.manage","residents.manage","apartment.disable",
+            "dvrs.manage","cameras.view","cameras.manage","template.import",
+            "wallet.manage","expenses.manage","revenues.manage","categories.manage","reports.view",
+            "polls.manage","maintenance.manage","notifications.send","whatsapp.use",
+            "audit.view.all","audit.view.building","audit.view.own","system.logs.view","system.health.view",
+            "settings.manage.global","settings.manage.building","settings.manage.own",
+            "tools.manage","backup.manage","backup.view","backup.create","backup.download","backup.restore","backup.delete","sync.manage"
+        };
+        AddButton("إنشاء مسؤول مبنى", async () =>
+        {
+            if (buildings?.Items is null || buildings.Items.Count == 0)
+            { await DisplayAlertAsync("إدارة المسؤولين", "أنشئ مبنى أولاً من شاشة إدارة المباني.", "حسناً"); return; }
+            var options = buildings.Items.Select(item => $"{item.Name} ({item.BuildingNumber})").ToArray();
+            var selected = await DisplayActionSheet("اختر المبنى", "إلغاء", null, options);
+            var selectedIndex = Array.IndexOf(options, selected);
+            if (selectedIndex < 0) return;
+            var name = await DisplayPromptAsync("مسؤول جديد", "الاسم الكامل");
+            if (string.IsNullOrWhiteSpace(name)) return;
+            var phone = await DisplayPromptAsync("مسؤول جديد", "رقم الهاتف بصيغة دولية");
+            if (string.IsNullOrWhiteSpace(phone)) return;
+            var pin = await DisplayPromptAsync("PIN", "أدخل PIN من 4 إلى 12 رقمًا", keyboard: Keyboard.Numeric);
+            if (string.IsNullOrWhiteSpace(pin)) return;
+            var permissionsText = await DisplayPromptAsync("الصلاحيات", "اكتب مفاتيح الصلاحيات مفصولة بفاصلة. اتركها فارغة لأقل صلاحيات.", initialValue: "");
+            if (permissionsText is null) return;
+            var permissions = permissionsText.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(permission => permissionKeys.Contains(permission, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal).ToArray();
+            var request = new MobileManagedAdminCreateRequest(name.Trim(), phone.Trim(),
+                buildings.Items[selectedIndex].Id, pin, permissions);
+            var created = await _api.CreateSuperAdminManagedAdminAsync(_token, request);
+            await DisplayAlertAsync("إدارة المسؤولين", created?.Message ?? "تعذر إنشاء المسؤول.", "حسناً");
+            await LoadAsync();
+        });
+        foreach (var admin in result.Items)
+        {
+            var card = AddCard(admin.Name, $"{admin.Phone}\nالمباني: {string.Join(", ", admin.BuildingIds)}\nالحالة: {(admin.IsActive ? "نشط" : "متوقف")}\nالصلاحيات: {string.Join(", ", admin.Permissions)}",
+                $"Account: {admin.AccountId}");
+            AddButton("تعديل البيانات والصلاحيات", async () =>
+            {
+                var name = await DisplayPromptAsync("تعديل المسؤول", "الاسم", initialValue: admin.Name);
+                if (name is null) return;
+                var phone = await DisplayPromptAsync("تعديل المسؤول", "الهاتف", initialValue: admin.Phone);
+                if (phone is null) return;
+                var currentPermissions = string.Join(",", admin.Permissions);
+                var permissionText = await DisplayPromptAsync("الصلاحيات", "مفاتيح الصلاحيات مفصولة بفاصلة", initialValue: currentPermissions);
+                if (permissionText is null) return;
+                var selected = permissionText.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Where(permission => permissionKeys.Contains(permission, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal).ToArray();
+                var updated = await _api.UpdateSuperAdminManagedAdminAsync(_token, Guid.Parse(admin.AccountId),
+                    new MobileManagedAdminUpdateRequest(name, phone, selected, admin.IsActive));
+                await DisplayAlertAsync("إدارة المسؤولين", updated?.Message ?? "تعذر تحديث البيانات.", "حسناً");
+                await LoadAsync();
+            }, card);
+            AddButton(admin.IsActive ? "إيقاف المسؤول" : "تفعيل المسؤول", async () =>
+            {
+                if (!await DisplayAlertAsync("تأكيد", admin.IsActive ? "إيقاف دخول المسؤول؟" : "إعادة تفعيل المسؤول؟", "تأكيد", "إلغاء")) return;
+                var updated = await _api.SetSuperAdminManagedAdminStatusAsync(_token, Guid.Parse(admin.AccountId),
+                    new MobileManagedAdminStatusRequest(!admin.IsActive));
+                await DisplayAlertAsync("إدارة المسؤولين", updated?.Message ?? "تعذر تغيير الحالة.", "حسناً");
+                await LoadAsync();
+            }, card);
+            AddButton("تغيير PIN", async () =>
+            {
+                var pin = await DisplayPromptAsync("تغيير PIN", "PIN جديد من 4 إلى 12 رقمًا", keyboard: Keyboard.Numeric);
+                if (string.IsNullOrWhiteSpace(pin)) return;
+                if (!await DisplayAlertAsync("تأكيد PIN", "سيتم إلغاء PIN السابق فورًا. متابعة؟", "تأكيد", "إلغاء")) return;
+                var updated = await _api.ChangeSuperAdminManagedAdminPinAsync(_token, Guid.Parse(admin.AccountId),
+                    new MobileManagedAdminPinRequest(pin));
+                await DisplayAlertAsync("إدارة PIN", updated?.Message ?? "تعذر تغيير PIN.", "حسناً");
+            }, card);
+            AddButton("إلغاء إسناد المسؤول", async () =>
+            {
+                if (!await DisplayAlertAsync("تأكيد الإلغاء", "سيتم سحب صلاحيات المسؤول وإلغاء وصوله دون حذف بيانات الهوية. متابعة؟", "سحب الوصول", "إلغاء")) return;
+                var deleted = await _api.DeleteSuperAdminManagedAdminAsync(_token, Guid.Parse(admin.AccountId));
+                await DisplayAlertAsync("إدارة المسؤولين", deleted ? "تم سحب وصول المسؤول." : "تعذر سحب الوصول.", "حسناً");
+                await LoadAsync();
+            }, card);
+        }
+    }
+
     private async Task LoadManagedResidentsAsync()
     {
         if (!IsAdmin || !_profile!.Permissions.Contains("residents.manage", StringComparer.OrdinalIgnoreCase))

@@ -44,7 +44,7 @@ This checklist is the source-of-truth inventory for the single Android/iOS app. 
 - [x] Building administrator mobile inventory: current building, ordered floors, apartment counts, owner/contact, monthly fee and active/closed/disabled state; protected by MobileBearer, live role/tenant validation, resident-management permission and both plan entitlements.
 - [x] Resident list/create/edit, move/transfer, and scoped enable/disable for active resident accounts; account status is distinguished from pending PIN enrollment and locked accounts.
 - [ ] Verified individual PIN issuance/reset, account recovery and account migration.
-- [ ] Building administrator CRUD and status/PIN management.
+- [x] SuperAdmin mobile building-administrator CRUD, activation/deactivation, PIN change, and permission-profile management with MobileBearer + system permission checks and audit-backed service operations.
 - [x] Expenses and revenues: scoped list, create and audited reversal workflows in the mobile finance page.
 - [ ] Categories, allocations, invoice browsing/download beyond the resident's monthly invoice, and complete finance workflows.
 - [ ] Full notifications compose/publish/mark-all-read.
@@ -98,7 +98,7 @@ The following source actions were included in the audit. Actions not already mar
 - [ ] AdminAptsController.Index, GenerateQuickQr, GenerateRecoveryQr, CancelRecoveryQr, GenerateWelcome.
 - [x] AdminResidentsController.Index, Create, Edit, Disable, Enable, Move (mobile endpoints use ResidentsService and enforce current building scope).
 - [ ] AdminResidentsController.Details, Delete, Migrate, RunMigration, ChangePin (direct PIN changes remain intentionally disabled; use verified individual enrollment).
-- [ ] AdminsController.Index, Create, Edit, Activate, Deactivate, Delete, ChangePin.
+- [x] AdminsController.Create, Edit, Activate, Deactivate, Delete, ChangePin (mobile SuperAdmin API/UI uses AdminManagementService; legacy MVC index redirects to unified identity inventory).
 - [ ] AdminHomeController.Index, ApartmentDetails.
 - [ ] IdentityGovernanceController.Index, CreatePerson, UpdatePerson, CreatePendingAccount, CreateOccupancy, EndOccupancy, GrantRole, RevokeRole, SetPersonArchived.
 

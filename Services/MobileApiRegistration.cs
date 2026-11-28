@@ -1327,6 +1327,144 @@ endpoints.MapPost("/api/v1/mobile/superadmin/accounts/{accountId:guid}/reset-pin
     response.Headers["Referrer-Policy"] = "no-referrer";
     return Results.Ok(new MobileAccountMutationResponse(true, result.Message, result.TemporaryPin));
 }).RequireAuthorization("MobileBearer").RequireRateLimiting("mobile-login");
+
+endpoints.MapGet("/api/v1/mobile/superadmin/admins", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, [FromServices] AdminManagementService admins,
+    string? buildingId, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct)) return Results.Forbid();
+    var rows = await admins.GetAdminsAsync(string.IsNullOrWhiteSpace(buildingId) ? null : buildingId.Trim());
+    var items = rows.Select(row => new MobileManagedAdminDto(row.Uid, row.Name, row.Phone,
+        row.BuildingIds, row.IsActive, row.Permissions, row.CreatedAt)).ToArray();
+    return Results.Ok(new MobileManagedAdminsResponse(items, items.Length));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/superadmin/admins", async (
+    MobileManagedAdminCreateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    [FromServices] AdminManagementService admins, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct)) return Results.Forbid();
+    var actorId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(actorId)) return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length is < 2 or > 160 ||
+        string.IsNullOrWhiteSpace(request.Phone) || string.IsNullOrWhiteSpace(request.BuildingId) ||
+        (!request.LinkExistingResident && !ValidMobileAdminPin(request.Pin)) ||
+        request.Permissions is null || request.Permissions.Any(permission => !AdminPermissions.All.Contains(permission, StringComparer.Ordinal)))
+        return Results.BadRequest(new { error = "invalid_admin_data" });
+    try
+    {
+        var id = await admins.CreateAdminAsync(request.Name, request.Phone, request.BuildingId,
+            request.Pin ?? "", request.Permissions, actorId, request.LinkExistingResident);
+        return Results.Created($"/api/v1/mobile/superadmin/admins/{id}", new MobileManagedAdminMutationResponse(true, "تم إنشاء حساب المسؤول.", id));
+    }
+    catch (ArgumentException)
+    {
+        return Results.BadRequest(new { error = "invalid_admin_data" });
+    }
+    catch (InvalidOperationException)
+    {
+        return Results.Conflict(new { error = "admin_creation_conflict" });
+    }
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPut("/api/v1/mobile/superadmin/admins/{accountId:guid}", async (
+    Guid accountId, MobileManagedAdminUpdateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    [FromServices] AdminManagementService admins, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct)) return Results.Forbid();
+    var actorId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(actorId)) return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length is < 2 or > 160 ||
+        string.IsNullOrWhiteSpace(request.Phone) || request.Permissions is null ||
+        request.Permissions.Any(permission => !AdminPermissions.All.Contains(permission, StringComparer.Ordinal)))
+        return Results.BadRequest(new { error = "invalid_admin_data" });
+    try
+    {
+        await admins.UpdateAdminAsync(accountId.ToString("D"), request.Name, request.Phone,
+            request.Permissions, request.IsActive, actorId);
+        return Results.Ok(new MobileManagedAdminMutationResponse(true, "تم تحديث بيانات وصلاحيات المسؤول.", accountId.ToString("D")));
+    }
+    catch (ArgumentException)
+    {
+        return Results.BadRequest(new { error = "invalid_admin_data" });
+    }
+    catch (InvalidOperationException)
+    {
+        return Results.NotFound(new { error = "admin_not_found" });
+    }
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPatch("/api/v1/mobile/superadmin/admins/{accountId:guid}/status", async (
+    Guid accountId, MobileManagedAdminStatusRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    [FromServices] AdminManagementService admins, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct)) return Results.Forbid();
+    var actorId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(actorId)) return Results.Forbid();
+    try
+    {
+        if (request.Activate) await admins.ActivateAsync(accountId.ToString("D"), actorId);
+        else await admins.DeactivateAsync(accountId.ToString("D"), actorId);
+        return Results.Ok(new MobileManagedAdminMutationResponse(true, request.Activate ? "تم تفعيل المسؤول." : "تم إيقاف المسؤول.", accountId.ToString("D")));
+    }
+    catch (InvalidOperationException)
+    {
+        return Results.NotFound(new { error = "admin_not_found" });
+    }
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/superadmin/admins/{accountId:guid}/change-pin", async (
+    Guid accountId, MobileManagedAdminPinRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    [FromServices] AdminManagementService admins, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct)) return Results.Forbid();
+    var actorId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(actorId)) return Results.Forbid();
+    if (!ValidMobileAdminPin(request.NewPin)) return Results.BadRequest(new { error = "invalid_pin" });
+    try
+    {
+        await admins.ChangePinAsync(accountId.ToString("D"), request.NewPin, actorId);
+        return Results.Ok(new MobileManagedAdminMutationResponse(true, "تم تغيير PIN المسؤول.", accountId.ToString("D")));
+    }
+    catch (InvalidOperationException)
+    {
+        return Results.NotFound(new { error = "admin_not_found" });
+    }
+}).RequireAuthorization("MobileBearer").RequireRateLimiting("mobile-login");
+
+endpoints.MapDelete("/api/v1/mobile/superadmin/admins/{accountId:guid}", async (
+    Guid accountId, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    [FromServices] AdminManagementService admins, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct)) return Results.Forbid();
+    var actorId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(actorId)) return Results.Forbid();
+    try
+    {
+        await admins.DeleteAsync(accountId.ToString("D"), actorId);
+        return Results.NoContent();
+    }
+    catch (InvalidOperationException)
+    {
+        return Results.NotFound(new { error = "admin_not_found" });
+    }
+}).RequireAuthorization("MobileBearer");
+
+static bool ValidMobileAdminPin(string? pin) =>
+    !string.IsNullOrWhiteSpace(pin) && pin.Length is >= 4 and <= 12 && pin.All(char.IsDigit);
+
 endpoints.MapPost("/api/v1/mobile/superadmin/buildings", async (
     MobileSuperAdminBuildingCreateRequest request, ClaimsPrincipal user,
     MobileRequestAuthorizer access, BuildingsService buildings, IAuditLogger audit, CancellationToken ct) =>

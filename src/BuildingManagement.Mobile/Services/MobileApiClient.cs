@@ -507,6 +507,38 @@ public sealed class MobileApiClient(HttpClient http)
         string accessToken, Guid accountId, MobileAccountPinResetRequest request, CancellationToken ct = default) =>
         SendAuthorizedJsonAsync<MobileAccountMutationResponse>(HttpMethod.Post,
             $"api/v1/mobile/superadmin/accounts/{accountId:D}/reset-pin", accessToken, request, ct);
+
+    public Task<MobileManagedAdminsResponse?> GetSuperAdminManagedAdminsAsync(string accessToken, string? buildingId = null, CancellationToken ct = default)
+    {
+        var query = string.IsNullOrWhiteSpace(buildingId) ? "" : "?buildingId=" + Uri.EscapeDataString(buildingId);
+        return SendAuthorizedJsonAsync<MobileManagedAdminsResponse>(HttpMethod.Get,
+            "api/v1/mobile/superadmin/admins" + query, accessToken, null, ct);
+    }
+
+    public Task<MobileManagedAdminMutationResponse?> CreateSuperAdminManagedAdminAsync(
+        string accessToken, MobileManagedAdminCreateRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileManagedAdminMutationResponse>(HttpMethod.Post,
+            "api/v1/mobile/superadmin/admins", accessToken, request, ct);
+
+    public Task<MobileManagedAdminMutationResponse?> UpdateSuperAdminManagedAdminAsync(
+        string accessToken, Guid accountId, MobileManagedAdminUpdateRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileManagedAdminMutationResponse>(HttpMethod.Put,
+            $"api/v1/mobile/superadmin/admins/{accountId:D}", accessToken, request, ct);
+
+    public Task<MobileManagedAdminMutationResponse?> SetSuperAdminManagedAdminStatusAsync(
+        string accessToken, Guid accountId, MobileManagedAdminStatusRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileManagedAdminMutationResponse>(HttpMethod.Patch,
+            $"api/v1/mobile/superadmin/admins/{accountId:D}/status", accessToken, request, ct);
+
+    public Task<MobileManagedAdminMutationResponse?> ChangeSuperAdminManagedAdminPinAsync(
+        string accessToken, Guid accountId, MobileManagedAdminPinRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileManagedAdminMutationResponse>(HttpMethod.Post,
+            $"api/v1/mobile/superadmin/admins/{accountId:D}/change-pin", accessToken, request, ct);
+
+    public Task<bool> DeleteSuperAdminManagedAdminAsync(string accessToken, Guid accountId, CancellationToken ct = default) =>
+        SendAuthorizedNoContentAsync(HttpMethod.Delete,
+            $"api/v1/mobile/superadmin/admins/{accountId:D}", accessToken, ct);
+
     public Task<MobileDemoRequestsResponse?> GetSuperAdminDemoRequestsAsync(string accessToken, byte? status = null, int page = 1, int pageSize = 25, CancellationToken ct = default)
     {
         var query = $"api/v1/mobile/superadmin/demo-requests?page={page}&pageSize={pageSize}" + (status.HasValue ? $"&status={status.Value}" : "");
