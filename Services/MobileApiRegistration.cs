@@ -2825,10 +2825,11 @@ endpoints.MapGet("/api/v1/mobile/reports/financial/export.csv", async (
 
 endpoints.MapGet("/api/v1/mobile/platform/languages", async (
     string? culture, string? category, string? search, bool missingOnly,
-    ClaimsPrincipal user, LanguageAdministrationService languages, CancellationToken ct) =>
+    ClaimsPrincipal user, MobileRequestAuthorizer access, LanguageAdministrationService languages, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
-        user.HasClaim("impersonated", "true")) return Results.Forbid();
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsGlobal, ct)) return Results.Forbid();
     await languages.RefreshRuntimeAsync(ct);
     var page = await languages.GetPageAsync(culture, category, search, missingOnly, ct);
     return Results.Ok(new
@@ -2845,7 +2846,8 @@ endpoints.MapPost("/api/v1/mobile/platform/languages", async (
     LanguageAdministrationService languages, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
-        user.HasClaim("impersonated", "true")) return Results.Forbid();
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsGlobal, ct)) return Results.Forbid();
     var actor = user.FindFirstValue(ClaimTypes.NameIdentifier);
     if (string.IsNullOrWhiteSpace(actor)) return Results.Forbid();
     if (string.IsNullOrWhiteSpace(request.Culture) || request.Culture.Length > 16 ||
@@ -2865,7 +2867,8 @@ endpoints.MapPost("/api/v1/mobile/platform/translations", async (
     LanguageAdministrationService languages, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
-        user.HasClaim("impersonated", "true")) return Results.Forbid();
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsGlobal, ct)) return Results.Forbid();
     var actor = user.FindFirstValue(ClaimTypes.NameIdentifier);
     if (string.IsNullOrWhiteSpace(actor)) return Results.Forbid();
     if (string.IsNullOrWhiteSpace(request.Key) || request.Key.Length > 200 ||
@@ -2879,10 +2882,11 @@ endpoints.MapPost("/api/v1/mobile/platform/translations", async (
 }).RequireAuthorization("MobileBearer");
 
 endpoints.MapGet("/api/v1/mobile/platform/translations/export.csv", async (
-    ClaimsPrincipal user, LanguageAdministrationService languages, CancellationToken ct) =>
+    ClaimsPrincipal user, MobileRequestAuthorizer access, LanguageAdministrationService languages, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
-        user.HasClaim("impersonated", "true")) return Results.Forbid();
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsGlobal, ct)) return Results.Forbid();
     var csv = await languages.ExportCsvAsync(ct);
     var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv)).ToArray();
     return Results.File(bytes, "text/csv; charset=utf-8", "translations.csv");
@@ -2893,7 +2897,8 @@ endpoints.MapPost("/api/v1/mobile/platform/translations/import", async (
     LanguageAdministrationService languages, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
-        user.HasClaim("impersonated", "true")) return Results.Forbid();
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsGlobal, ct)) return Results.Forbid();
     var actor = user.FindFirstValue(ClaimTypes.NameIdentifier);
     if (string.IsNullOrWhiteSpace(actor)) return Results.Forbid();
     if (request.Rows is null || request.Rows.Count is 0 or > 2000 ||
@@ -2903,26 +2908,28 @@ endpoints.MapPost("/api/v1/mobile/platform/translations/import", async (
         return Results.BadRequest(new { error = "invalid_translation_import" });
     var imported = await languages.ImportTranslationsAsync(request.Rows, actor, ct);
     return Results.Ok(new { imported });
-}).RequireAuthorization("MobileBearer");
+}).RequireAuthorization("MobileBearer").RequireRateLimiting("mobile-login");
 
 endpoints.MapPost("/api/v1/mobile/platform/translations/scan", async (
-    ClaimsPrincipal user, LanguageAdministrationService languages,
+    ClaimsPrincipal user, MobileRequestAuthorizer access, LanguageAdministrationService languages,
     IWebHostEnvironment environment, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
-        user.HasClaim("impersonated", "true")) return Results.Forbid();
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsGlobal, ct)) return Results.Forbid();
     var actor = user.FindFirstValue(ClaimTypes.NameIdentifier);
     if (string.IsNullOrWhiteSpace(actor)) return Results.Forbid();
     var discovered = await languages.ScanSourceFilesAsync(environment.ContentRootPath, actor, ct);
     return Results.Ok(new { discovered });
-}).RequireAuthorization("MobileBearer");
+}).RequireAuthorization("MobileBearer").RequireRateLimiting("mobile-login");
 
 
 endpoints.MapGet("/api/v1/mobile/platform/permissions", (
-    ClaimsPrincipal user) =>
+    ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
-        user.HasClaim("impersonated", "true")) return Results.Forbid();
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsGlobal, ct)) return Results.Forbid();
     var catalog = AdminPermissions.All.Select(key => new
     {
         key,
@@ -2941,10 +2948,11 @@ endpoints.MapGet("/api/v1/mobile/platform/permissions", (
 }).RequireAuthorization("MobileBearer");
 
 endpoints.MapGet("/api/v1/mobile/platform/permissions/{adminId}", async (
-    string adminId, ClaimsPrincipal user, AdminManagementService admins) =>
+    string adminId, ClaimsPrincipal user, MobileRequestAuthorizer access, AdminManagementService admins, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
-        user.HasClaim("impersonated", "true")) return Results.Forbid();
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsGlobal, ct)) return Results.Forbid();
     if (!Guid.TryParse(adminId, out _)) return Results.BadRequest(new { error = "invalid_admin_id" });
     var admin = await admins.GetAdminAsync(adminId);
     if (admin is null) return Results.NotFound();
@@ -2952,11 +2960,12 @@ endpoints.MapGet("/api/v1/mobile/platform/permissions/{adminId}", async (
 }).RequireAuthorization("MobileBearer");
 
 endpoints.MapPut("/api/v1/mobile/platform/permissions/{adminId}", async (
-    string adminId, MobilePermissionUpdateRequest request, ClaimsPrincipal user,
+    string adminId, MobilePermissionUpdateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
     AdminManagementService admins, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
-        user.HasClaim("impersonated", "true")) return Results.Forbid();
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsGlobal, ct)) return Results.Forbid();
     var actor = user.FindFirstValue(ClaimTypes.NameIdentifier);
     if (string.IsNullOrWhiteSpace(actor)) return Results.Forbid();
     if (!Guid.TryParse(adminId, out _) || request.Permissions is null ||
@@ -2970,11 +2979,12 @@ endpoints.MapPut("/api/v1/mobile/platform/permissions/{adminId}", async (
 }).RequireAuthorization("MobileBearer");
 
 endpoints.MapPost("/api/v1/mobile/platform/permissions/{adminId}/templates/{template}", async (
-    string adminId, string template, ClaimsPrincipal user,
+    string adminId, string template, ClaimsPrincipal user, MobileRequestAuthorizer access,
     AdminManagementService admins, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
-        user.HasClaim("impersonated", "true")) return Results.Forbid();
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageSettingsGlobal, ct)) return Results.Forbid();
     var actor = user.FindFirstValue(ClaimTypes.NameIdentifier);
     if (string.IsNullOrWhiteSpace(actor)) return Results.Forbid();
     if (!Guid.TryParse(adminId, out _)) return Results.BadRequest(new { error = "invalid_admin_id" });
