@@ -57,6 +57,7 @@ public sealed class MobileApiAuthorizationMetadataTests
         builder.Services.AddSingleton<TargetExpenseRevenueWorkflowService>(_ => null!);
         builder.Services.AddSingleton<AccountManagementService>(_ => null!);
         builder.Services.AddSingleton<AdminManagementService>(_ => null!);
+        builder.Services.AddSingleton<LanguageAdministrationService>(_ => null!);
         builder.Services.AddSingleton<IPasswordHasher>(_ => null!);
         builder.Services.AddSingleton<IAuditLogger>(_ => null!);
         builder.Services.AddMemoryCache();
@@ -104,6 +105,16 @@ public sealed class MobileApiAuthorizationMetadataTests
             .ToArray();
         Assert.Equal(2, financialReportEndpoints.Length);
         foreach (var endpoint in financialReportEndpoints)
+            Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
+
+        var languageAdminEndpoints = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/platform/languages", StringComparison.OrdinalIgnoreCase) == true
+                || endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/platform/translations", StringComparison.OrdinalIgnoreCase) == true)
+            .ToArray();
+        Assert.Equal(6, languageAdminEndpoints.Length);
+        foreach (var endpoint in languageAdminEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
 
         var qrEndpoints = ((IEndpointRouteBuilder)app).DataSources
