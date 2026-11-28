@@ -157,7 +157,6 @@ public partial class HomePage : ContentPage
             QrNavButton.IsVisible = isResident || (isAdmin &&
                 profile.Permissions.Any(permission => string.Equals(permission, "residents.manage", StringComparison.OrdinalIgnoreCase)));
             ResidentHomeSummaryNavButton.IsVisible = isResident;
-        CamerasNavButton.IsVisible = false;
             BuildingManagementNavButton.IsVisible = isAdmin && profile.Permissions.Contains("residents.manage", StringComparer.OrdinalIgnoreCase);
             ResidentsNavButton.IsVisible = BuildingManagementNavButton.IsVisible;
             CamerasNavButton.IsVisible = isAdmin && profile.Permissions.Contains("dvrs.manage", StringComparer.OrdinalIgnoreCase);
@@ -278,6 +277,7 @@ public partial class HomePage : ContentPage
 
     private async Task LoadOfflineSnapshotAsync(MobileMeResponse profile)
     {
+        CamerasNavButton.IsVisible = false;
         var scope = GetCacheScope(profile);
         var isResident = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
         var isAdmin = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase);
