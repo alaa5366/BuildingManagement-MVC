@@ -50,7 +50,8 @@ This checklist is the source-of-truth inventory for the single Android/iOS app. 
 - [ ] Full notifications compose/publish/mark-all-read.
 - [x] QR apartment list, badge generation/download, and short-lived one-time or multi-use access-link generation; strict building scope, `residents.manage` permission and `qr_access` plan feature are enforced.
 - [ ] QR entry confirmation and visitor lifecycle.
-- [ ] Cameras live view, HLS stream and DVR/camera configuration.
+- [x] DVR inventory and configuration: list devices per authorized building, create/update/deactivate DVRs, add/update/remove cameras; credentials remain protected and RTSP sources are restricted by server policy.
+- [ ] Cameras live view and authenticated HLS playback in the mobile client.
 - [x] Financial reports summary, period selection and CSV export; [ ] audit log.
 - [ ] Backup scheduling, manual backup, download/delete, restore preview/execute, Excel/JSON import/export.
 - [ ] WhatsApp templates, message generation and delivery workflow.
@@ -115,7 +116,8 @@ The following source actions were included in the audit. Actions not already mar
 - [ ] WalletController.Index, AddAdjustment, UpdateDeposit, ConfirmDeposit, CancelDeposit, Receipt (mobile supports read/confirm/cancel/reverse; adjustment/update remain).
 - [ ] InvoiceController.Download, Qr, Verify, WhatsApp.
 - [x] QrController.ApartmentBadge and GenerateAccessLink (mobile badge and access-link endpoints); [ ] QrController.Index, QrAccessController.Enter, Confirm; QrImageController.Png.
-- [ ] CamerasController.Live, GetHlsUrl, Stream; DvrsController.Index, Create, Details, Edit, Delete, AddCamera, DeleteCamera.
+- [ ] CamerasController.Live, GetHlsUrl, Stream.
+- [x] DvrsController.Index, Create, Details, Edit, Delete, AddCamera, DeleteCamera (mobile DVR inventory and camera configuration APIs are available).
 - [x] ReportsController.Index, ExportCsv (financial report and CSV export are available in the mobile report page); [ ] PresenceController.Heartbeat.
 
 ### SaaS and platform administration
@@ -157,4 +159,4 @@ The following source actions were included in the audit. Actions not already mar
 
 ## Current implementation note
 
-The mobile API supports authentication/context/MFA challenge, profile, building inventory and apartment state actions, resident list/create/edit/move/status (PIN remains on verified individual enrollment), notifications (including mark-all-read), announcement publishing and resident announcement history, maintenance, wallet/deposit/invoice, polls, finance expense/revenue workflows, QR apartment badges and temporary access links, resident home summary, settings/MFA management, SuperAdmin overview/subscription reads, SuperAdmin account management with verified one-time PIN reset, SuperAdmin building/floor/apartment management, and SuperAdmin demo request review. The home launchpad remains lightweight; resident summary and each feature load on demand. The remaining unchecked items are explicitly not represented as completed.
+The mobile API supports authentication/context/MFA challenge, profile, building inventory and apartment state actions, resident list/create/edit/move/status (PIN remains on verified individual enrollment), notifications (including mark-all-read), announcement publishing and resident announcement history, maintenance, wallet/deposit/invoice, polls, finance expense/revenue workflows, QR apartment badges and temporary access links, resident home summary, settings/MFA management, SuperAdmin overview/subscription reads, SuperAdmin account management with verified one-time PIN reset, SuperAdmin building/floor/apartment management, SuperAdmin demo request review, and authorized DVR/camera inventory and configuration. The home launchpad remains lightweight; resident summary and each feature load on demand. The remaining unchecked items are explicitly not represented as completed.
