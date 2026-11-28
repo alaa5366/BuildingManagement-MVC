@@ -4,6 +4,7 @@ using BuildingManagement.Mobile.Contracts;
 using BuildingManagement.Mobile.Services;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Controls.Shapes;
+using Microsoft.Maui.ApplicationModel.DataTransfer;
 
 namespace BuildingManagement.Mobile;
 
