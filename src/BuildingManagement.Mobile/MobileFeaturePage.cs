@@ -1035,7 +1035,7 @@ public sealed class MobileFeaturePage : ContentPage
                 if (state == "إلغاء" || string.IsNullOrWhiteSpace(state)) return;
                 var updated = await _api.UpdateFinanceCategoryAsync(_token, category.Id, isExpense,
                     name.Trim(), color, state == "نشطة");
-                if (updated is null) throw new InvalidOperationException("تعذر تحديث الفئة.");
+                if (!updated) throw new InvalidOperationException("تعذر تحديث الفئة.");
                 await LoadAsync();
             }, card);
 
