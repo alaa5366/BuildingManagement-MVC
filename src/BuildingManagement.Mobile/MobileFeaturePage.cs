@@ -919,6 +919,9 @@ public sealed class MobileFeaturePage : ContentPage
             return;
         }
 
+        if (_profile!.Permissions.Contains("categories.manage", StringComparer.OrdinalIgnoreCase))
+            AddButton($"إدارة فئات {title}", () => LoadFinanceCategoriesAsync(isExpense));
+
         AddMetric($"إجمالي {title} • {page.Month}", page.Total.ToString("N2", CultureInfo.CurrentCulture));
         var canPost = _profile!.Permissions.Contains(isExpense ? "expense.post" : "revenue.post", StringComparer.OrdinalIgnoreCase);
         var canReverse = _profile.Permissions.Contains(isExpense ? "expense.reverse" : "revenue.reverse", StringComparer.OrdinalIgnoreCase);
@@ -975,6 +978,81 @@ public sealed class MobileFeaturePage : ContentPage
                 }, card);
         }
     }
+    private async Task LoadFinanceCategoriesAsync(bool isExpense)
+    {
+        if (!IsAdmin || !_profile!.Permissions.Contains("categories.manage", StringComparer.OrdinalIgnoreCase))
+        {
+            await DisplayAlertAsync("الفئات المالية", "لا تملك صلاحية إدارة الفئات المالية.", "حسناً");
+            return;
+        }
+
+        var result = await _api.GetFinanceCategoriesAsync(_token);
+        if (result is null) throw new UnauthorizedAccessException();
+        var propertyName = isExpense ? "expenses" : "revenues";
+        if (!result.Value.TryGetProperty(propertyName, out var categoryArray) || categoryArray.ValueKind != JsonValueKind.Array)
+            throw new InvalidOperationException("تعذر قراءة فئات المبنى.");
+
+        var categories = categoryArray.EnumerateArray().Select(item => new
+        {
+            Id = item.TryGetProperty("id", out var id) ? id.GetString() ?? "" : "",
+            Name = item.TryGetProperty("name", out var name) ? name.GetString() ?? "" : "",
+            Color = item.TryGetProperty("color", out var color) ? color.GetString() ?? "#888888" : "#888888",
+            Active = item.TryGetProperty("active", out var active) && active.ValueKind == JsonValueKind.True,
+            Order = item.TryGetProperty("order", out var order) && order.TryGetInt32(out var orderValue) ? orderValue : 0
+        }).Where(item => !string.IsNullOrWhiteSpace(item.Id)).OrderBy(item => item.Order).ToArray();
+
+        var title = isExpense ? "فئات المصروفات" : "فئات الإيرادات";
+        var panel = AddCard(title, $"عدد الفئات: {categories.Length} • النشطة: {categories.Count(item => item.Active)}");
+        AddButton("إضافة فئة جديدة", async () =>
+        {
+            var name = await DisplayPromptAsync(title, "اسم الفئة");
+            if (string.IsNullOrWhiteSpace(name)) return;
+            var color = await DisplayPromptAsync(title, "لون الفئة بصيغة #RRGGBB (اختياري)", initialValue: "#888888");
+            if (color is null) return;
+            var created = await _api.CreateFinanceCategoryAsync(_token, isExpense, name.Trim(), color);
+            if (created is null) throw new InvalidOperationException("تعذر إنشاء الفئة.");
+            await DisplayAlertAsync(title, "تم إنشاء الفئة.", "حسناً");
+            await LoadAsync();
+        }, panel);
+
+        foreach (var category in categories)
+        {
+            var card = AddCard(category.Name,
+                $"{(category.Active ? "نشطة" : "متوقفة")} • الترتيب: {category.Order}",
+                $"ID: {category.Id} • اللون: {category.Color}");
+            AddButton("تعديل الاسم واللون والحالة", async () =>
+            {
+                var name = await DisplayPromptAsync("تعديل الفئة", "اسم الفئة", initialValue: category.Name);
+                if (name is null) return;
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    await DisplayAlertAsync("تعديل الفئة", "اسم الفئة مطلوب.", "حسناً");
+                    return;
+                }
+                var color = await DisplayPromptAsync("تعديل الفئة", "اللون بصيغة #RRGGBB", initialValue: category.Color);
+                if (color is null) return;
+                var state = await DisplayActionSheet("حالة الفئة", "إلغاء", null, "نشطة", "متوقفة");
+                if (state == "إلغاء" || string.IsNullOrWhiteSpace(state)) return;
+                var updated = await _api.UpdateFinanceCategoryAsync(_token, category.Id, isExpense,
+                    name.Trim(), color, state == "نشطة");
+                if (updated is null) throw new InvalidOperationException("تعذر تحديث الفئة.");
+                await LoadAsync();
+            }, card);
+
+            AddButton("حذف أو إيقاف الفئة", async () =>
+            {
+                var confirmed = await DisplayAlertAsync("حذف الفئة",
+                    "إذا كانت الفئة مستخدمة في عمليات سابقة فسيتم إيقافها مع الاحتفاظ بالسجلات التاريخية. إذا لم تكن مستخدمة فسيتم حذفها. متابعة؟",
+                    "متابعة", "إلغاء");
+                if (!confirmed) return;
+                if (!await _api.DeleteFinanceCategoryAsync(_token, category.Id, isExpense))
+                    throw new InvalidOperationException("تعذر حذف أو إيقاف الفئة.");
+                await DisplayAlertAsync("الفئات المالية", "تم تنفيذ الإجراء مع الحفاظ على العمليات التاريخية.", "حسناً");
+                await LoadAsync();
+            }, card);
+        }
+    }
+
     private async Task LoadFinancialReportsAsync(string range = "6m")
     {
         if (!IsAdmin || !_profile!.Permissions.Contains("reports.view", StringComparer.OrdinalIgnoreCase))
