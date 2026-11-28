@@ -11,14 +11,14 @@ namespace BuildingManagement.Tests;
 public sealed class PersonPhoneCorrectionServiceTests
 {
     [Fact]
-    public async Task SubmitAsync_RequiresUniqueCurrentPhoneAndActiveOccupancy()
+    public async Task SubmitAsync_UsesPersonIdentityAndRequiresActiveOccupancy()
     {
         var harness = new Harness();
-        await harness.SeedPersonAsync("01000000099", "building-1", "apt-1");
+        var personId = await harness.SeedPersonAsync("01000000099", "building-1", "apt-1");
 
-        var accepted = await harness.Service.SubmitAsync(
+        var accepted = await harness.Service.SubmitAsync(personId,
             "01000000099", "01100000099", "building-1", "apt-1");
-        var rejectedWrongApartment = await harness.Service.SubmitAsync(
+        var rejectedWrongApartment = await harness.Service.SubmitAsync(personId,
             "01000000099", "01200000099", "building-1", "apt-2");
 
         Assert.True(accepted);
@@ -31,13 +31,31 @@ public sealed class PersonPhoneCorrectionServiceTests
     }
 
     [Fact]
+    public async Task SubmitAsync_AllowsChangingOnePersonWhenOldPhoneIsShared()
+    {
+        var harness = new Harness();
+        var targetPersonId = await harness.SeedPersonAsync("01000000099", "building-1", "apt-1");
+        await harness.SeedPersonAsync("01000000099", "building-1", "apt-2");
+
+        var accepted = await harness.Service.SubmitAsync(targetPersonId,
+            "01000000099", "01200000099", "building-1", "apt-1");
+
+        Assert.True(accepted);
+        await using var db = await harness.Factory.CreateDbContextAsync();
+        var request = await db.PersonPhoneChangeRequests.SingleAsync();
+        Assert.Equal(targetPersonId, request.PersonId);
+        Assert.Equal("+201000000099", request.PreviousPhone);
+        Assert.Equal("+201200000099", request.RequestedPhone);
+    }
+
+    [Fact]
     public async Task SubmitAsync_RejectsPhoneAlreadyAssignedToAnotherPerson()
     {
         var harness = new Harness();
-        await harness.SeedPersonAsync("01000000099", "building-1", "apt-1");
+        var personId = await harness.SeedPersonAsync("01000000099", "building-1", "apt-1");
         await harness.SeedPersonAsync("01100000099", "building-1", "apt-2");
 
-        var accepted = await harness.Service.SubmitAsync(
+        var accepted = await harness.Service.SubmitAsync(personId,
             "01000000099", "01100000099", "building-1", "apt-1");
 
         Assert.False(accepted);
@@ -50,7 +68,7 @@ public sealed class PersonPhoneCorrectionServiceTests
     {
         var harness = new Harness();
         var personId = await harness.SeedPersonAsync("01000000099", "building-1", "apt-1", withAccount: true);
-        Assert.True(await harness.Service.SubmitAsync(
+        Assert.True(await harness.Service.SubmitAsync(personId,
             "01000000099", "01100000099", "building-1", "apt-1"));
 
         await using var db = await harness.Factory.CreateDbContextAsync();
@@ -78,8 +96,8 @@ public sealed class PersonPhoneCorrectionServiceTests
     public async Task ReviewAsync_AdminCannotReviewAnotherBuildingRequest()
     {
         var harness = new Harness();
-        await harness.SeedPersonAsync("01000000099", "building-1", "apt-1");
-        Assert.True(await harness.Service.SubmitAsync(
+        var personId = await harness.SeedPersonAsync("01000000099", "building-1", "apt-1");
+        Assert.True(await harness.Service.SubmitAsync(personId,
             "01000000099", "01100000099", "building-1", "apt-1"));
         await using var db = await harness.Factory.CreateDbContextAsync();
         var requestId = await db.PersonPhoneChangeRequests.Select(x => x.RequestId).SingleAsync();
