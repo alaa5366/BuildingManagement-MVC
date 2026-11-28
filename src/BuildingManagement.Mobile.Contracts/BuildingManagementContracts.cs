@@ -21,3 +21,6 @@ public sealed record MobileApartmentManagementDto(
     bool IsClosed,
     bool IsDisabled,
     string DisabledReason);
+
+public sealed record MobileApartmentStatusRequest(string Action, string? Reason);
+public sealed record MobileApartmentStatusResponse(string ApartmentId, bool IsClosed, bool IsDisabled, string DisabledReason);

@@ -1,4 +1,4 @@
-﻿using BuildingManagement.Mobile.Application;
+using BuildingManagement.Mobile.Application;
 using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -107,12 +107,14 @@ public sealed class MobileApiAuthorizationMetadataTests
         foreach (var endpoint in announcementEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
 
-        var buildingManagementEndpoint = ((IEndpointRouteBuilder)app).DataSources
+        var buildingManagementEndpoints = ((IEndpointRouteBuilder)app).DataSources
             .SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>()
-            .Single(endpoint => endpoint.RoutePattern.RawText?.Contains("/building-management", StringComparison.OrdinalIgnoreCase) == true);
-        Assert.Contains(buildingManagementEndpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(),
-            metadata => metadata.Policy == "MobileBearer");
+            .Where(endpoint => endpoint.RoutePattern.RawText?.Contains("/building-management", StringComparison.OrdinalIgnoreCase) == true)
+            .ToArray();
+        Assert.Equal(2, buildingManagementEndpoints.Length);
+        foreach (var endpoint in buildingManagementEndpoints)
+            Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
         var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
         var policy = await policyProvider.GetPolicyAsync("MobileBearer");
         Assert.NotNull(policy);

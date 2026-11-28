@@ -459,8 +459,22 @@ public sealed class MobileFeaturePage : ContentPage
                 $"Monthly fee: {apartment.MonthlyFee.ToString("N2", CultureInfo.CurrentCulture)}",
                 state
             });
-            AddCard($"Apartment {apartment.Number}{(string.IsNullOrWhiteSpace(apartment.Label) ? "" : " — " + apartment.Label)}", details,
+            var card = AddCard($"Apartment {apartment.Number}{(string.IsNullOrWhiteSpace(apartment.Label) ? "" : " — " + apartment.Label)}", details,
                 string.IsNullOrWhiteSpace(apartment.DisabledReason) ? null : apartment.DisabledReason);
+            AddButton(apartment.IsClosed ? "فتح الشقة" : "إغلاق الشقة", async () =>
+            {
+                var reason = apartment.IsClosed ? null : await DisplayPromptAsync("إغلاق الشقة", "سبب الإغلاق (اختياري)");
+                if (!apartment.IsClosed && reason is null) return;
+                await _api.SetApartmentStatusAsync(_token, apartment.Id, apartment.IsClosed ? "open" : "close", reason);
+                await LoadAsync();
+            }, card);
+            AddButton(apartment.IsDisabled ? "إعادة تفعيل الحساب" : "تعطيل الحساب", async () =>
+            {
+                var reason = await DisplayPromptAsync(apartment.IsDisabled ? "إعادة التفعيل" : "تعطيل الحساب", "السبب (اختياري)");
+                if (reason is null) return;
+                await _api.SetApartmentStatusAsync(_token, apartment.Id, apartment.IsDisabled ? "enable" : "disable", reason);
+                await LoadAsync();
+            }, card);
         }
     }
     private async Task LoadQrAsync()

@@ -315,6 +315,84 @@ endpoints.MapGet("/api/v1/mobile/me", async (ClaimsPrincipal user, MobileRequest
         user.FindAll("perm").Select(x => x.Value).ToArray()));
 }).RequireAuthorization("MobileBearer");
 
+endpoints.MapPatch("/api/v1/mobile/building-management/apartments/{apartmentId}/status", async (
+    string apartmentId, MobileApartmentStatusRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, BuildingsService buildings, IServiceProvider services,
+    TargetNotificationsService notifications, IAuditLogger audit, ILoggerFactory logger,
+    CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessAsync(user, AdminPermissions.ManageResidents, ct) ||
+        !await access.HasFeatureAsync(user, "building_management", ct) ||
+        !await access.HasFeatureAsync(user, "resident_management", ct))
+        return Results.Forbid();
+
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    var building = await buildings.GetByIdAsync(buildingId);
+    if (building is null) return Results.NotFound();
+    var apartment = building.Apartments.SingleOrDefault(item => item.Id == apartmentId);
+    if (apartment is null) return Results.NotFound();
+
+    var action = request.Action?.Trim().ToLowerInvariant();
+    var reason = request.Reason?.Trim();
+    string auditAction;
+    string title;
+    string body;
+    string notificationType;
+    string icon;
+    string severity;
+    switch (action)
+    {
+        case "open" when apartment.Closed:
+            apartment.Closed = false;
+            apartment.OpenDate = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+            apartment.CloseDate = null;
+            auditAction = "apartment.opened"; title = "Apartment status updated";
+            body = $"Apartment {apartment.Number} status changed in {building.Name}. {reason}".Trim();
+            notificationType = "apartment_reopened"; icon = "info"; severity = "warning";
+            break;
+        case "close" when !apartment.Closed:
+            apartment.Closed = true;
+            apartment.CloseDate = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+            if (!string.IsNullOrWhiteSpace(reason))
+                apartment.Notes = string.IsNullOrWhiteSpace(apartment.Notes) ? reason : $"{apartment.Notes}\n{reason}";
+            var month = WalletService.CurrentMonthKey();
+            var wallet = services.GetRequiredService<WalletService>();
+            wallet.RecalculateDistribution(building, month);
+            wallet.RecalculateRevenueDistribution(building, month);
+            auditAction = "apartment.closed"; title = "Apartment status updated";
+            body = $"Apartment {apartment.Number} status changed in {building.Name}. {reason}".Trim();
+            notificationType = "apartment_closed"; icon = "info"; severity = "warning";
+            break;
+        case "disable" when !apartment.Disabled:
+            apartment.Disabled = true; apartment.DisabledReason = reason ?? "";
+            auditAction = "apartment.disabled"; title = "Apartment status updated";
+            body = $"Apartment {apartment.Number} status changed in {building.Name}. {reason}".Trim();
+            notificationType = "apartment_disabled"; icon = "info"; severity = "warning";
+            break;
+        case "enable" when apartment.Disabled:
+            apartment.Disabled = false; apartment.DisabledReason = "";
+            auditAction = "apartment.enabled"; title = "Apartment status updated";
+            body = $"Apartment {apartment.Number} status changed in {building.Name}. {reason}".Trim();
+            notificationType = "apartment_enabled"; icon = "info"; severity = "info";
+            break;
+        case "open" or "close" or "disable" or "enable":
+            return Results.Conflict(new { error = "apartment_state_unchanged" });
+        default:
+            return Results.BadRequest(new { error = "invalid_apartment_action" });
+    }
+
+    await buildings.SaveFullAsync(building);
+    try { await notifications.CreateResidentDepositNoticeAsync(building.Id, apartment.Id, title, body, ct, notificationType, icon); }
+    catch (Exception ex) { logger.CreateLogger("MobileApartmentStatus").LogError(ex, "Mobile apartment status notification failed for {BuildingId}/{ApartmentId}", building.Id, apartment.Id); }
+    await audit.LogAsync(auditAction, building.Id, apartment.Id,
+        user.FindFirstValue(ClaimTypes.NameIdentifier), "admin",
+        new { aptNumber = apartment.Number, aptOwner = apartment.Owner, reason = reason ?? "" }, severity);
+    return Results.Ok(new { apartmentId = apartment.Id, isClosed = apartment.Closed, isDisabled = apartment.Disabled, disabledReason = apartment.DisabledReason });
+}).RequireAuthorization("MobileBearer");
 endpoints.MapGet("/api/v1/mobile/building-management", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access, BuildingsService buildings,
     CancellationToken ct) =>

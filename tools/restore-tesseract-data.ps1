@@ -1,6 +1,15 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param([string]$Destination = (Join-Path $PSScriptRoot '..\App_Data\tessdata'))
 $ErrorActionPreference = 'Stop'
+function Get-Sha256Hex([string]$Path) {
+    $stream = [System.IO.File]::OpenRead($Path)
+    try {
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        try { return ([System.BitConverter]::ToString($sha.ComputeHash($stream))).Replace('-', '') }
+        finally { $sha.Dispose() }
+    }
+    finally { $stream.Dispose() }
+}
 $bestCommit = 'e12c65a915945e4c28e237a9b52bc4a8f39a0cec'
 $fastCommit = '87416418657359cb625c412a48b6e1d6d41c29bd'
 $models = @(
@@ -16,7 +25,7 @@ foreach ($model in $models) {
     New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
     $target = Join-Path $targetDir $model.Name
     if (Test-Path $target) {
-        $existing = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
+        $existing = (Get-Sha256Hex -Path $target)
         if ($existing -eq $model.Hash) { continue }
         throw "Existing Tesseract model hash mismatch: $target"
     }
@@ -24,7 +33,7 @@ foreach ($model in $models) {
     $temporary = "$target.download"
     try {
         Invoke-WebRequest -Uri $url -OutFile $temporary -UseBasicParsing
-        $actual = (Get-FileHash -LiteralPath $temporary -Algorithm SHA256).Hash
+        $actual = (Get-Sha256Hex -Path $temporary)
         if ($actual -ne $model.Hash) { throw "SHA-256 mismatch for $url. Expected $($model.Hash), received $actual" }
         Move-Item -LiteralPath $temporary -Destination $target -Force
         Write-Host "Restored verified Tesseract model: $($model.Subdir)/$($model.Name)"
@@ -36,4 +45,4 @@ foreach ($model in $models) {
 $fastOsd = Join-Path (Join-Path $Destination 'fast') 'osd.traineddata'
 $bestOsd = Join-Path $Destination 'osd.traineddata'
 if (-not (Test-Path $fastOsd)) { Copy-Item -LiteralPath $bestOsd -Destination $fastOsd }
-if ((Get-FileHash -LiteralPath $fastOsd -Algorithm SHA256).Hash -ne $models[2].Hash) { throw 'Fast OSD model hash mismatch.' }
+if ((Get-Sha256Hex -Path $fastOsd) -ne $models[2].Hash) { throw 'Fast OSD model hash mismatch.' }
