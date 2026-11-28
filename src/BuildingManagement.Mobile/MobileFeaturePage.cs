@@ -94,9 +94,13 @@ public sealed class MobileFeaturePage : ContentPage
     {
         if (!IsSuperAdmin)
         {
-            AddText("Backup management is available to SuperAdmin only.", 14, "#B42318");
+            AddText("إدارة النسخ الاحتياطي متاحة للسوبر أدمن فقط.", 14, "#B42318");
             return;
         }
+
+        var permissions = _profile!.Permissions;
+        var canCreate = permissions.Contains("backup.create", StringComparer.OrdinalIgnoreCase);
+        var canRestore = permissions.Contains("backup.restore", StringComparer.OrdinalIgnoreCase);
         var inventory = await _api.GetBackupInventoryAsync(_token);
         if (inventory is null)
         {
@@ -106,6 +110,7 @@ public sealed class MobileFeaturePage : ContentPage
 
         if (inventory.Value.TryGetProperty("stats", out var stats))
             AddCard("حالة النسخ الاحتياطي", stats.ToString());
+
         var collections = new List<string>();
         if (inventory.Value.TryGetProperty("collections", out var known) && known.ValueKind == JsonValueKind.Array)
         {
@@ -115,18 +120,183 @@ public sealed class MobileFeaturePage : ContentPage
                     collections.Add(name.GetString()!);
         }
 
-        if (_profile!.Permissions.Contains("backup.create", StringComparer.OrdinalIgnoreCase) && collections.Count > 0)
+        if (canCreate && collections.Count > 0)
         {
-            AddText($"سيتم تضمين {collections.Count} مجموعة بيانات في النسخة الكاملة.", 13, "#66756D");
+            AddText($"مجموعات البيانات المتاحة: {collections.Count}", 13, "#66756D");
             AddButton("إنشاء نسخة احتياطية كاملة ومشاركتها", async () =>
             {
                 var confirmed = await DisplayAlertAsync("إنشاء نسخة احتياطية",
                     "سيتم إنشاء ملف ZIP يحتوي على كل مجموعات البيانات المتاحة. هل تريد المتابعة؟", "إنشاء", "إلغاء");
                 if (!confirmed) return;
                 var backup = await _api.CreateFullBackupAsync(_token, collections);
-                if (backup is null || backup.Bytes.Length == 0) throw new InvalidOperationException("لم يتم إنشاء ملف النسخة الاحتياطية.");
+                if (backup is null || backup.Bytes.Length == 0)
+                    throw new InvalidOperationException("لم يتم إنشاء ملف النسخة الاحتياطية.");
                 await ShareBackupAsync(backup.Bytes, "building-management-backup.zip");
                 await DisplayAlertAsync("النسخ الاحتياطي", "تم إنشاء الملف وتجهيزه للمشاركة.", "حسناً");
+            });
+
+            if (inventory.Value.TryGetProperty("schedule", out var schedule) && schedule.ValueKind == JsonValueKind.Object)
+            {
+                var enabled = schedule.TryGetProperty("enabled", out var enabledValue) && enabledValue.ValueKind == JsonValueKind.True;
+                var frequency = schedule.TryGetProperty("frequency", out var frequencyValue) ? frequencyValue.GetString() ?? "daily" : "daily";
+                var hour = schedule.TryGetProperty("hour", out var hourValue) && hourValue.TryGetInt32(out var parsedHour) ? parsedHour : 2;
+                var retention = schedule.TryGetProperty("maxBackupsToKeep", out var retentionValue) && retentionValue.TryGetInt32(out var parsedRetention) ? parsedRetention : 7;
+                var currentCollections = schedule.TryGetProperty("collections", out var savedCollections) && savedCollections.ValueKind == JsonValueKind.Array
+                    ? savedCollections.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToList()
+                    : new List<string>();
+                if (currentCollections.Count == 0) currentCollections = collections.ToList();
+                var dayOfWeek = schedule.TryGetProperty("dayOfWeek", out var dow) && dow.ValueKind == JsonValueKind.Number && dow.TryGetInt32(out var dowValue) ? dowValue : (int?)null;
+                var dayOfMonth = schedule.TryGetProperty("dayOfMonth", out var dom) && dom.ValueKind == JsonValueKind.Number && dom.TryGetInt32(out var domValue) ? domValue : (int?)null;
+
+                var scheduleCard = AddCard("النسخ الاحتياطي التلقائي",
+                    $"الحالة: {(enabled ? "مفعّل" : "متوقف")}\nالتكرار: {frequency}\nالساعة UTC: {hour:00}:00\nالاحتفاظ: {retention} نسخة\nمجموعات البيانات: {currentCollections.Count}");
+                AddButton("تعديل الجدولة", async () =>
+                {
+                    var enabledChoice = await DisplayActionSheet("حالة الجدولة", "إلغاء", null, "مفعّل", "متوقف");
+                    if (enabledChoice == "إلغاء" || string.IsNullOrWhiteSpace(enabledChoice)) return;
+                    var frequencyChoice = await DisplayActionSheet("تكرار النسخ", "إلغاء", null, "يومي", "أسبوعي", "شهري");
+                    if (frequencyChoice == "إلغاء" || string.IsNullOrWhiteSpace(frequencyChoice)) return;
+                    var frequencyValueText = frequencyChoice switch { "أسبوعي" => "weekly", "شهري" => "monthly", _ => "daily" };
+                    var hourText = await DisplayPromptAsync("ساعة النسخ", "أدخل الساعة بتوقيت UTC من 0 إلى 23.", "حفظ", "إلغاء",
+                        initialValue: hour.ToString(CultureInfo.InvariantCulture), keyboard: Keyboard.Numeric);
+                    if (!int.TryParse(hourText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var newHour) || newHour is < 0 or > 23) return;
+                    var retentionText = await DisplayPromptAsync("الاحتفاظ بالنسخ", "عدد النسخ المطلوب الاحتفاظ بها (1 إلى 30).", "حفظ", "إلغاء",
+                        initialValue: retention.ToString(CultureInfo.InvariantCulture), keyboard: Keyboard.Numeric);
+                    if (!int.TryParse(retentionText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var newRetention) || newRetention is < 1 or > 30) return;
+
+                    var newDayOfWeek = dayOfWeek;
+                    var newDayOfMonth = dayOfMonth;
+                    if (frequencyValueText == "weekly")
+                    {
+                        var dayText = await DisplayPromptAsync("يوم الأسبوع", "أدخل رقم اليوم: الأحد 0 إلى السبت 6.", "حفظ", "إلغاء",
+                            initialValue: (dayOfWeek ?? 0).ToString(CultureInfo.InvariantCulture), keyboard: Keyboard.Numeric);
+                        if (!int.TryParse(dayText, out var parsedDay) || parsedDay is < 0 or > 6) return;
+                        newDayOfWeek = parsedDay;
+                    }
+                    if (frequencyValueText == "monthly")
+                    {
+                        var dayText = await DisplayPromptAsync("يوم الشهر", "أدخل يوم الشهر من 1 إلى 31.", "حفظ", "إلغاء",
+                            initialValue: (dayOfMonth ?? 1).ToString(CultureInfo.InvariantCulture), keyboard: Keyboard.Numeric);
+                        if (!int.TryParse(dayText, out var parsedDay) || parsedDay is < 1 or > 31) return;
+                        newDayOfMonth = parsedDay;
+                    }
+
+                    var payload = JsonSerializer.SerializeToElement(new
+                    {
+                        enabled = enabledChoice == "مفعّل",
+                        frequency = frequencyValueText,
+                        hour = newHour,
+                        dayOfWeek = newDayOfWeek,
+                        dayOfMonth = newDayOfMonth,
+                        collections = currentCollections,
+                        maxBackupsToKeep = newRetention
+                    });
+                    await _api.SaveBackupScheduleAsync(_token, payload);
+                    await DisplayAlertAsync("النسخ الاحتياطي", "تم حفظ إعدادات الجدولة.", "حسناً");
+                    await LoadAsync();
+                }, scheduleCard);
+
+                AddButton("تشغيل النسخ المجدول الآن", async () =>
+                {
+                    var confirmed = await DisplayAlertAsync("تشغيل نسخة احتياطية",
+                        "سيبدأ إنشاء نسخة باستخدام مجموعات البيانات المحفوظة في إعدادات الجدولة. متابعة؟", "تشغيل", "إلغاء");
+                    if (!confirmed) return;
+                    await _api.RunScheduledBackupNowAsync(_token);
+                    await DisplayAlertAsync("النسخ الاحتياطي", "تم إرسال طلب تشغيل النسخة المجدولة.", "حسناً");
+                    await LoadAsync();
+                }, scheduleCard);
+            }
+        }
+
+        if (canRestore)
+        {
+            AddText("استعادة نسخة احتياطية", 16, "#12433C", true);
+            AddText("اختر ملف ZIP لمعاينته أولاً. لن يتم تعديل البيانات قبل اختيار المجموعات وتأكيد الاستعادة.", 13, "#66756D");
+            AddButton("اختيار ملف ومعاينة محتوياته", async () =>
+            {
+                var picked = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = "اختر نسخة ZIP الاحتياطية" });
+                if (picked is null) return;
+                if (!string.Equals(Path.GetExtension(picked.FileName), ".zip", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("يجب اختيار ملف ZIP.");
+                await using var source = await picked.OpenReadAsync();
+                using var memory = new MemoryStream();
+                var buffer = new byte[81920];
+                int read;
+                while ((read = await source.ReadAsync(buffer)) > 0)
+                {
+                    if (memory.Length + read > 100L * 1024 * 1024)
+                        throw new InvalidOperationException("حجم ملف النسخة يجب ألا يتجاوز 100 ميجابايت.");
+                    await memory.WriteAsync(buffer.AsMemory(0, read));
+                }
+                var preview = await _api.PreviewBackupRestoreAsync(_token, picked.FileName, memory.ToArray());
+                if (preview is null) throw new UnauthorizedAccessException();
+                if (!preview.Value.TryGetProperty("restoreSessionId", out var sessionValue) ||
+                    string.IsNullOrWhiteSpace(sessionValue.GetString()))
+                    throw new InvalidOperationException("لم يرجع الخادم جلسة معاينة صالحة.");
+                var sessionId = sessionValue.GetString()!;
+                var selected = new List<(string Name, CheckBox Check)>();
+                var previewName = preview.Value.TryGetProperty("fileName", out var nameValue) ? nameValue.GetString() : picked.FileName;
+                var previewSize = preview.Value.TryGetProperty("fileSize", out var sizeValue) ? sizeValue.ToString() : "";
+                var previewCard = AddCard("نتيجة المعاينة", $"{previewName}\nالحجم: {previewSize}\nلم يتم تنفيذ الاستعادة بعد.");
+                if (preview.Value.TryGetProperty("collections", out var previewCollections) && previewCollections.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in previewCollections.EnumerateArray())
+                    {
+                        var collectionName = item.TryGetProperty("collection", out var collectionValue) ? collectionValue.GetString() : null;
+                        if (string.IsNullOrWhiteSpace(collectionName)) continue;
+                        var count = item.TryGetProperty("docCount", out var countValue) ? countValue.ToString() : "—";
+                        var label = item.TryGetProperty("labelAr", out var labelValue) ? labelValue.GetString() : collectionName;
+                        var isSelected = item.TryGetProperty("selected", out var selectedValue) && selectedValue.ValueKind == JsonValueKind.True;
+                        var check = new CheckBox { IsChecked = isSelected, VerticalOptions = LayoutOptions.Center };
+                        selected.Add((collectionName, check));
+                        if (previewCard.Content is VerticalStackLayout stack)
+                        {
+                            stack.Children.Add(new HorizontalStackLayout
+                            {
+                                Spacing = 8,
+                                Children =
+                                {
+                                    check,
+                                    new Label { Text = $"{label} ({collectionName}) — {count} سجل", VerticalOptions = LayoutOptions.Center, FontSize = 13, TextColor = Color.FromArgb("#344740") }
+                                }
+                            });
+                        }
+                    }
+                }
+                if (selected.Count == 0) throw new InvalidOperationException("ملف النسخة لا يحتوي على مجموعات بيانات قابلة للاستعادة.");
+                AddButton("تنفيذ الاستعادة للمجموعات المحددة", async () =>
+                {
+                    var chosen = selected.Where(x => x.Check.IsChecked).Select(x => x.Name).ToList();
+                    if (chosen.Count == 0)
+                    {
+                        await DisplayAlertAsync("استعادة النسخة", "حدد مجموعة بيانات واحدة على الأقل.", "حسناً");
+                        return;
+                    }
+                    var mode = await DisplayActionSheet("طريقة الاستعادة", "إلغاء", null,
+                        "دمج مع البيانات الحالية دون استبدال", "استبدال البيانات الموجودة");
+                    if (mode == "إلغاء" || string.IsNullOrWhiteSpace(mode)) return;
+                    var overwrite = mode == "استبدال البيانات الموجودة";
+                    if (overwrite)
+                    {
+                        var destructiveConfirmed = await DisplayAlertAsync("تأكيد الاستبدال",
+                            "تحذير: قد يؤدي الاستبدال إلى تغيير بيانات موجودة. هل راجعت المجموعات المحددة وتريد الاستمرار؟",
+                            "نعم، استبدال", "إلغاء");
+                        if (!destructiveConfirmed) return;
+                    }
+                    else
+                    {
+                        var mergeConfirmed = await DisplayAlertAsync("تأكيد الاستعادة",
+                            $"سيتم استعادة {chosen.Count} مجموعة دون طلب استبدال البيانات الموجودة. هل تريد المتابعة؟",
+                            "تنفيذ الاستعادة", "إلغاء");
+                        if (!mergeConfirmed) return;
+                    }
+
+                    var result = await _api.ExecuteBackupRestoreAsync(_token, sessionId, chosen, overwrite);
+                    if (result is null) throw new UnauthorizedAccessException();
+                    var summary = result.Value.ToString();
+                    await DisplayAlertAsync("نتيجة الاستعادة", summary, "حسناً");
+                    await LoadAsync();
+                }, previewCard);
             });
         }
 
@@ -139,14 +309,15 @@ public sealed class MobileFeaturePage : ContentPage
                 if (string.IsNullOrWhiteSpace(fileName)) continue;
                 var size = file.TryGetProperty("fileSize", out var fs) ? fs.ToString() : "";
                 var card = AddCard(fileName, $"الحجم: {size}");
-                if (_profile.Permissions.Contains("backup.download", StringComparer.OrdinalIgnoreCase))
+                if (permissions.Contains("backup.download", StringComparer.OrdinalIgnoreCase))
                     AddButton("تنزيل ومشاركة", async () =>
                     {
                         var downloaded = await _api.DownloadBackupAsync(_token, fileName);
-                        if (downloaded is null || downloaded.Bytes.Length == 0) throw new InvalidOperationException("ملف النسخة غير متاح.");
+                        if (downloaded is null || downloaded.Bytes.Length == 0)
+                            throw new InvalidOperationException("ملف النسخة غير متاح.");
                         await ShareBackupAsync(downloaded.Bytes, fileName);
                     }, card);
-                if (_profile.Permissions.Contains("backup.delete", StringComparer.OrdinalIgnoreCase))
+                if (permissions.Contains("backup.delete", StringComparer.OrdinalIgnoreCase))
                     AddButton("حذف النسخة", async () =>
                     {
                         var confirmed = await DisplayAlertAsync("حذف نسخة احتياطية", $"هل تريد حذف {fileName}؟", "حذف", "إلغاء");
