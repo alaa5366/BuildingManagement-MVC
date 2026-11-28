@@ -2911,7 +2911,7 @@ endpoints.MapPost("/api/v1/mobile/platform/translations/import/preview.xlsx", as
         var hash = Convert.ToHexString(SHA256.HashData(bytes));
         var preview = await languages.PreviewExcelImportAsync(rows, hash, ct);
         return Results.Ok(new { preview.TotalRows, preview.CreateCount, preview.UpdateCount,
-            preview.UnchangedCount, preview.InvalidCount, preview.Sha256, preview.Items });
+            preview.UnchangedCount, preview.SkippedCount, preview.InvalidCount, preview.Sha256, preview.Items });
     }
     catch (Exception ex) when (ex is not OperationCanceledException)
     {
@@ -2946,7 +2946,7 @@ endpoints.MapPost("/api/v1/mobile/platform/translations/import/confirm.xlsx", as
         if (preview.InvalidCount > 0)
             return Results.BadRequest(new { error = "workbook_contains_invalid_rows", preview.InvalidCount, preview.Items });
         var imported = await languages.ImportTranslationsAsync(rows, actor, ct);
-        return Results.Ok(new { imported, preview.CreateCount, preview.UpdateCount, preview.UnchangedCount });
+        return Results.Ok(new { imported, preview.CreateCount, preview.UpdateCount, preview.UnchangedCount, preview.SkippedCount });
     }
     catch (Exception ex) when (ex is not OperationCanceledException)
     {

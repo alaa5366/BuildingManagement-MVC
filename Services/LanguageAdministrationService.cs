@@ -24,7 +24,7 @@ public sealed record LanguageAdminPage(IReadOnlyList<LanguageAdminRow> Languages
 /// <summary>One row in an Excel translation import preview.</summary>
 public sealed record TranslationExcelPreviewItem(string Key, string Culture, string Action, string? Error);
 /// <summary>Validated summary of an uploaded translation workbook.</summary>
-public sealed record TranslationExcelPreview(int TotalRows, int CreateCount, int UpdateCount, int UnchangedCount,
+public sealed record TranslationExcelPreview(int TotalRows, int CreateCount, int UpdateCount, int UnchangedCount, int SkippedCount,
     int InvalidCount, string Sha256, IReadOnlyList<TranslationExcelPreviewItem> Items);
 
 /// <summary>LanguageAdministrationService coordinates the corresponding application functionality.</summary>
@@ -525,8 +525,8 @@ public sealed class LanguageAdministrationService
                 throw new InvalidDataException("The workbook columns do not match the translation template.");
         }
         var lastRow = sheet.LastRowUsed()?.RowNumber() ?? 1;
-        if (lastRow < 2 || lastRow > 2001)
-            throw new InvalidDataException("The workbook must contain between 1 and 2000 translation rows.");
+        if (lastRow < 2 || lastRow > 50001)
+            throw new InvalidDataException("The workbook must contain between 1 and 50000 translation rows.");
         var rows = new List<TranslationImportRow>();
         for (var row = 2; row <= lastRow; row++)
         {
@@ -540,8 +540,8 @@ public sealed class LanguageAdministrationService
                 throw new InvalidDataException($"A field exceeds its allowed length (row {row}).");
             rows.Add(new TranslationImportRow(fields[0], fields[1], fields[2], fields[3], fields[4], fields[5]));
         }
-        if (rows.Count == 0 || rows.Count > 2000)
-            throw new InvalidDataException("The workbook must contain between 1 and 2000 translation rows.");
+        if (rows.Count == 0 || rows.Count > 50000)
+            throw new InvalidDataException("The workbook must contain between 1 and 50000 translation rows.");
         return rows;
     }
 
@@ -557,7 +557,7 @@ public sealed class LanguageAdministrationService
             .ToDictionaryAsync(x => (x.Key, x.CultureCode), x => x.Value, ct);
         var seen = new HashSet<(string Key, string Culture)>();
         var items = new List<TranslationExcelPreviewItem>();
-        var create = 0; var update = 0; var unchanged = 0; var invalid = 0;
+        var create = 0; var update = 0; var unchanged = 0; var skipped = 0; var invalid = 0;
         foreach (var row in rows)
         {
             var key = row.Key?.Trim() ?? string.Empty;
@@ -568,15 +568,22 @@ public sealed class LanguageAdministrationService
                 error = "Invalid translation key.";
             else if (!cultureLookup.Contains(culture))
                 error = "Culture is not enabled.";
-            else if (string.IsNullOrWhiteSpace(row.Value) || row.Value.Trim().Length > 4000 ||
-                !BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key, row.Value.Trim()))
-                error = "Translation value is empty or invalid.";
             else if (!seen.Add((key, culture)))
                 error = "Duplicate key and culture in workbook.";
+            else if ((row.Value?.Trim().Length ?? 0) > 4000 ||
+                (!string.IsNullOrWhiteSpace(row.Value) &&
+                 !BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key, row.Value.Trim())))
+                error = "Translation value is invalid.";
             if (error is not null)
             {
                 invalid++;
                 items.Add(new(key, culture, "Invalid", error));
+                continue;
+            }
+            if (string.IsNullOrWhiteSpace(row.Value))
+            {
+                skipped++;
+                items.Add(new(key, culture, "Skip", null));
                 continue;
             }
             var action = !existing.TryGetValue((key, culture), out var oldValue) ? "Create"
@@ -586,7 +593,7 @@ public sealed class LanguageAdministrationService
             else unchanged++;
             items.Add(new(key, culture, action, null));
         }
-        return new(rows.Count, create, update, unchanged, invalid, sha256,
+        return new(rows.Count, create, update, unchanged, skipped, invalid, sha256,
             items.Take(250).ToArray());
     }
 

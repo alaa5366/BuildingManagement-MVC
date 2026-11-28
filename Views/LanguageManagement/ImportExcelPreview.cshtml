@@ -14,6 +14,7 @@
         <div class="col"><div class="card card-body"><small>إضافات</small><strong class="fs-4 text-success">@Model.CreateCount</strong></div></div>
         <div class="col"><div class="card card-body"><small>تحديثات</small><strong class="fs-4 text-primary">@Model.UpdateCount</strong></div></div>
         <div class="col"><div class="card card-body"><small>بدون تغيير</small><strong class="fs-4">@Model.UnchangedCount</strong></div></div>
+        <div class="col"><div class="card card-body"><small>فارغ / متروك</small><strong class="fs-4">@Model.SkippedCount</strong></div></div>
         <div class="col"><div class="card card-body"><small>أخطاء</small><strong class="fs-4 text-danger">@Model.InvalidCount</strong></div></div>
     </div>
     @if (Model.InvalidCount > 0)
