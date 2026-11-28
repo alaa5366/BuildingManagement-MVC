@@ -116,17 +116,17 @@ public sealed class MobileFeaturePage : ContentPage
         var templates = catalog.Value.TryGetProperty("templates", out var templateArray) &&
             templateArray.ValueKind == JsonValueKind.Array ? templateArray.EnumerateArray().ToArray() : [];
 
+        var current = await _api.GetPlatformAdminPermissionsAsync(_token, adminId);
+        if (current is null || !current.Value.TryGetProperty("permissions", out var selectedArray) ||
+            selectedArray.ValueKind != JsonValueKind.Array)
+            throw new InvalidOperationException("تعذر تحميل صلاحيات المسؤول.");
+        var selected = selectedArray.EnumerateArray()
+            .Select(item => item.GetString() ?? "")
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .ToHashSet(StringComparer.Ordinal);
+
         async Task RenderAsync()
         {
-            var current = await _api.GetPlatformAdminPermissionsAsync(_token, adminId);
-            if (current is null || !current.Value.TryGetProperty("permissions", out var selectedArray) ||
-                selectedArray.ValueKind != JsonValueKind.Array)
-                throw new InvalidOperationException("تعذر تحميل صلاحيات المسؤول.");
-            var selected = selectedArray.EnumerateArray()
-                .Select(item => item.GetString() ?? "")
-                .Where(value => !string.IsNullOrWhiteSpace(value))
-                .ToHashSet(StringComparer.Ordinal);
-
             _content.Children.Clear();
             AddHeader("صلاحيات مسؤول المبنى");
             AddCard(adminName, $"الصلاحيات المفعّلة حاليًا: {selected.Count} من {entries.Length}\nاختر صلاحيات المسؤول حسب مهامه الفعلية، ثم احفظ التغييرات.");
@@ -136,7 +136,6 @@ public sealed class MobileFeaturePage : ContentPage
                 if (!await _api.SavePlatformAdminPermissionsAsync(_token, adminId, selected))
                     throw new InvalidOperationException("تعذر حفظ الصلاحيات.");
                 await DisplayAlertAsync("الصلاحيات", "تم حفظ الصلاحيات بنجاح.", "حسناً");
-                await RenderAsync();
             });
             AddButton("تطبيق قالب جاهز", async () =>
             {
@@ -161,6 +160,15 @@ public sealed class MobileFeaturePage : ContentPage
                 if (!await DisplayAlertAsync("تطبيق القالب", "سيتم استبدال جميع الصلاحيات الحالية بالقالب المختار. متابعة؟", "تطبيق", "إلغاء")) return;
                 var applied = await _api.ApplyPlatformPermissionTemplateAsync(_token, adminId, chosen.Key);
                 if (applied is null) throw new InvalidOperationException("تعذر تطبيق قالب الصلاحيات.");
+                if (!applied.Value.TryGetProperty("permissions", out var appliedPermissions) ||
+                    appliedPermissions.ValueKind != JsonValueKind.Array)
+                    throw new InvalidOperationException("لم يرجع الخادم قائمة الصلاحيات الجديدة.");
+                selected.Clear();
+                foreach (var item in appliedPermissions.EnumerateArray())
+                {
+                    var key = item.GetString();
+                    if (!string.IsNullOrWhiteSpace(key)) selected.Add(key);
+                }
                 await RenderAsync();
             });
             AddButton("العودة إلى مسؤولي المباني", LoadSuperAdminAdminsAsync);
