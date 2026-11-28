@@ -155,6 +155,7 @@ public sealed class MobileApiAuthorizationMetadataTests
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
 
 
+        var superAdminAccountEndpoints = ((IEndpointRouteBuilder)app).DataSources
             .SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/superadmin/accounts", StringComparison.OrdinalIgnoreCase) == true)
