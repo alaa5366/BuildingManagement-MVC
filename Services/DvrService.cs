@@ -108,7 +108,7 @@ public sealed class DvrService
     /// <summary> Creates or saves data through CreateAsync. </summary>
     public async Task<string> CreateAsync(
         string buildingId, string name, string ip, int port,
-        string brand, string username, string password)
+        string? brand, string? username, string? password)
     {
         name = string.IsNullOrWhiteSpace(name) ? "DVR" : name.Trim();
         ip = ip?.Trim() ?? "";
@@ -160,7 +160,7 @@ public sealed class DvrService
     /// <summary> Updates account or operational data through UpdateAsync. </summary>
     public async Task UpdateAsync(
         string id, string name, string ip, int port,
-        string brand, string username, string? newPassword, bool isActive)
+        string? brand, string? username, string? newPassword, bool isActive)
     {
         if (!Guid.TryParse(id, out var deviceId)) throw new KeyNotFoundException($"DVR {id} not found");
         name = string.IsNullOrWhiteSpace(name) ? "DVR" : name.Trim();
