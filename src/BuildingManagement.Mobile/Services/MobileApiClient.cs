@@ -1061,6 +1061,31 @@ public sealed class MobileApiClient(HttpClient http)
             $"api/v1/mobile/admin/phone-corrections/{requestId:D}/review", accessToken,
             new { approve, reason }, ct);
 
+    public async Task<bool> ReorderFinanceCategoriesAsync(
+        string accessToken, bool isExpense, IReadOnlyList<string> ids, CancellationToken ct = default)
+    {
+        var body = new { isExpense, ids };
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Put, "api/v1/mobile/finance/categories/order")
+            {
+                Content = JsonContent.Create(body)
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(request, ct);
+        }
+
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return false;
+            using var retry = await SendAsync(refreshed);
+            return retry.IsSuccessStatusCode;
+        }
+        return response.IsSuccessStatusCode;
+    }
+
     public async Task<JsonElement?> GetFinanceCategoriesAsync(string accessToken, CancellationToken ct = default)
     {
         const string path = "api/v1/mobile/finance/categories";
