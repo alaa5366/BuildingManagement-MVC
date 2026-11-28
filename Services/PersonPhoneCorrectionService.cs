@@ -20,6 +20,39 @@ public sealed class PersonPhoneCorrectionService
         => value.Length is >= 9 and <= 16 && value[0] == '+' &&
            value.Skip(1).All(char.IsDigit) && value[1] != '0';
 
+    /// <summary>Resolves an anonymous request to one person using the supplied active apartment occupancy.</summary>
+    public async Task<bool> SubmitAsync(string previousPhone, string requestedPhone, string buildingId, string apartmentId)
+    {
+        var oldPhone = AuthHelpers.NormalizePhone(previousPhone);
+        if (!IsPlausibleE164(oldPhone) || string.IsNullOrWhiteSpace(buildingId) || string.IsNullOrWhiteSpace(apartmentId))
+            return false;
+
+        await using var db = await _factory.CreateDbContextAsync();
+        var matchingPersonIds = (await db.Persons.AsNoTracking()
+                .Where(person => !person.IsArchived && person.PrimaryPhone != null)
+                .ToListAsync())
+            .Where(person => AuthHelpers.NormalizePhone(person.PrimaryPhone) == oldPhone)
+            .Select(person => person.PersonId)
+            .ToArray();
+        if (matchingPersonIds.Length == 0) return false;
+
+        var now = DateTime.UtcNow;
+        var occupants = await db.ApartmentOccupancies.AsNoTracking()
+            .Where(occupancy => matchingPersonIds.Contains(occupancy.PersonId) &&
+                occupancy.BuildingId == buildingId && occupancy.ApartmentId == apartmentId &&
+                occupancy.ValidFromUtc <= now &&
+                (occupancy.ValidToUtc == null || occupancy.ValidToUtc > now))
+            .Select(occupancy => occupancy.PersonId)
+            .Distinct()
+            .Take(2)
+            .ToListAsync();
+        if (occupants.Count != 1) return false;
+
+        // The public MVC form has no authenticated account ID, so resolve by the
+        // unique active occupancy instead of assuming the phone is globally unique.
+        return await SubmitAsync(occupants[0], previousPhone, requestedPhone, buildingId, apartmentId);
+    }
+
     /// <summary>Submits a resident phone correction request.</summary>
     public async Task<bool> SubmitAsync(Guid personId, string previousPhone, string requestedPhone, string buildingId, string apartmentId)
     {
