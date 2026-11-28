@@ -1032,6 +1032,35 @@ public sealed class MobileApiClient(HttpClient http)
             response.Content.Headers.ContentType?.MediaType ?? "text/csv");
     }
 
+    public Task<JsonElement?> SubmitResidentPhoneCorrectionAsync(
+        string accessToken, string requestedPhone, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<JsonElement>(HttpMethod.Post, "api/v1/mobile/resident/phone-correction",
+            accessToken, new { requestedPhone }, ct);
+
+    public async Task<JsonElement?> GetPhoneCorrectionQueueAsync(string accessToken, CancellationToken ct = default)
+    {
+        const string path = "api/v1/mobile/admin/phone-corrections";
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, path, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            using var retryDocument = await JsonDocument.ParseAsync(await retry.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            return retryDocument.RootElement.Clone();
+        }
+        response.EnsureSuccessStatusCode();
+        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        return document.RootElement.Clone();
+    }
+
+    public Task<JsonElement?> ReviewPhoneCorrectionAsync(
+        string accessToken, Guid requestId, bool approve, string reason, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<JsonElement>(HttpMethod.Post,
+            $"api/v1/mobile/admin/phone-corrections/{requestId:D}/review", accessToken,
+            new { approve, reason }, ct);
+
     public async Task<JsonElement?> GetFinanceCategoriesAsync(string accessToken, CancellationToken ct = default)
     {
         const string path = "api/v1/mobile/finance/categories";
