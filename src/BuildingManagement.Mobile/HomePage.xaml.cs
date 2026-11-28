@@ -91,6 +91,7 @@ public partial class HomePage : ContentPage
         PlatformAccountsNavButton.Text = "Accounts";
         PlatformBuildingsNavButton.Text = "Buildings";
         PlatformDemosNavButton.Text = "Demo requests";
+        CamerasNavButton.Text = MobileLocalization.CurrentLanguage == "ar" ? "الكاميرات و DVR" : "DVR & Cameras";
     }
 
     private async void OnDashboardNavigateClicked(object sender, EventArgs e)
@@ -156,8 +157,10 @@ public partial class HomePage : ContentPage
             QrNavButton.IsVisible = isResident || (isAdmin &&
                 profile.Permissions.Any(permission => string.Equals(permission, "residents.manage", StringComparison.OrdinalIgnoreCase)));
             ResidentHomeSummaryNavButton.IsVisible = isResident;
+        CamerasNavButton.IsVisible = false;
             BuildingManagementNavButton.IsVisible = isAdmin && profile.Permissions.Contains("residents.manage", StringComparer.OrdinalIgnoreCase);
             ResidentsNavButton.IsVisible = BuildingManagementNavButton.IsVisible;
+            CamerasNavButton.IsVisible = isAdmin && profile.Permissions.Contains("dvrs.manage", StringComparer.OrdinalIgnoreCase);
             PlatformAccountsNavButton.IsVisible = isSuperAdmin;
             PlatformBuildingsNavButton.IsVisible = isSuperAdmin;
             PlatformDemosNavButton.IsVisible = isSuperAdmin;
