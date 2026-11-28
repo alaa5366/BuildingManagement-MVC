@@ -46,4 +46,11 @@ public sealed record MobileSuperAdminAccountsResponse(
     int DuplicatePhoneAccounts, int AccountsWithoutActiveRole);
 public sealed record MobileAccountStatusRequest(bool Activate, bool IdentityVerified);
 public sealed record MobileAccountPinResetRequest(bool IdentityVerified);
-public sealed record MobileAccountMutationResponse(bool Success, string Message, string? TemporaryPin = null);
+public sealed record MobileAccountMutationResponse(bool Success, string Message, string? TemporaryPin = null);public sealed record MobileSuperAdminBuildingSummary(
+    string Id, string BuildingNumber, string Name, int FloorsCount, int ApartmentsCount, string AdminWhatsapp);
+public sealed record MobileSuperAdminBuildingsResponse(
+    IReadOnlyList<MobileSuperAdminBuildingSummary> Items, int Total, int Page, int PageSize, int TotalPages);
+public sealed record MobileSuperAdminFloorCreateRequest(string Label);
+public sealed record MobileSuperAdminApartmentCreateRequest(string FloorId);
+public sealed record MobileSuperAdminApartmentUpdateRequest(
+    string Owner, string Label, decimal MonthlyFee, string? Notes, string? Email);

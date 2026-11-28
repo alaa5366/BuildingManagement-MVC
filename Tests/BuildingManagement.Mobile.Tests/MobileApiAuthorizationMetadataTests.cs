@@ -133,6 +133,14 @@ public sealed class MobileApiAuthorizationMetadataTests
         Assert.Equal(3, superAdminAccountEndpoints.Length);
         foreach (var endpoint in superAdminAccountEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
+        var superAdminBuildingEndpoints = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/superadmin/buildings", StringComparison.OrdinalIgnoreCase) == true)
+            .ToArray();
+        Assert.Equal(5, superAdminBuildingEndpoints.Length);
+        foreach (var endpoint in superAdminBuildingEndpoints)
+            Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
         var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
         var policy = await policyProvider.GetPolicyAsync("MobileBearer");
         Assert.NotNull(policy);

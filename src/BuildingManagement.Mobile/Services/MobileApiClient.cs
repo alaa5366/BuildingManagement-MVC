@@ -414,6 +414,25 @@ public sealed class MobileApiClient(HttpClient http)
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<MobileMaintenanceDto>(cancellationToken: ct);
     }
+    public Task<MobileSuperAdminBuildingsResponse?> GetSuperAdminBuildingsAsync(string accessToken, int page = 1, int pageSize = 25, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileSuperAdminBuildingsResponse>(HttpMethod.Get,
+            $"api/v1/mobile/superadmin/buildings?page={page}&pageSize={pageSize}", accessToken, null, ct);
+
+    public Task<MobileBuildingManagementResponse?> GetSuperAdminBuildingAsync(string accessToken, string buildingId, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileBuildingManagementResponse>(HttpMethod.Get,
+            $"api/v1/mobile/superadmin/buildings/{Uri.EscapeDataString(buildingId)}", accessToken, null, ct);
+
+    public Task<object?> CreateSuperAdminFloorAsync(string accessToken, string buildingId, MobileSuperAdminFloorCreateRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Post,
+            $"api/v1/mobile/superadmin/buildings/{Uri.EscapeDataString(buildingId)}/floors", accessToken, request, ct);
+
+    public Task<object?> CreateSuperAdminApartmentAsync(string accessToken, string buildingId, MobileSuperAdminApartmentCreateRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Post,
+            $"api/v1/mobile/superadmin/buildings/{Uri.EscapeDataString(buildingId)}/apartments", accessToken, request, ct);
+
+    public Task<object?> UpdateSuperAdminApartmentAsync(string accessToken, string buildingId, string apartmentId, MobileSuperAdminApartmentUpdateRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Put,
+            $"api/v1/mobile/superadmin/buildings/{Uri.EscapeDataString(buildingId)}/apartments/{Uri.EscapeDataString(apartmentId)}", accessToken, request, ct);
     public Task<MobileSuperAdminAccountsResponse?> GetSuperAdminAccountsAsync(
         string accessToken, string? search = null, string? role = null, string? status = null,
         int page = 1, int pageSize = 25, CancellationToken ct = default)

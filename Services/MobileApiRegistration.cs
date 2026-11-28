@@ -1046,6 +1046,119 @@ endpoints.MapPost("/api/v1/mobile/superadmin/accounts/{accountId:guid}/reset-pin
     response.Headers["Referrer-Policy"] = "no-referrer";
     return Results.Ok(new MobileAccountMutationResponse(true, result.Message, result.TemporaryPin));
 }).RequireAuthorization("MobileBearer").RequireRateLimiting("mobile-login");
+endpoints.MapGet("/api/v1/mobile/superadmin/buildings", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, BuildingsService buildings,
+    int page, int pageSize, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    var result = await buildings.GetSummariesPagedAsync(Math.Max(1, page), Math.Clamp(pageSize, 1, 50));
+    var items = result.Items.Select(building => new MobileSuperAdminBuildingSummary(
+        building.Id, building.BuildingNumber, building.Name, building.FloorsCount,
+        building.ApartmentsCount, building.AdminWhatsapp)).ToArray();
+    return Results.Ok(new MobileSuperAdminBuildingsResponse(items, result.TotalItems,
+        result.CurrentPage, result.PageSize, result.TotalPages));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapGet("/api/v1/mobile/superadmin/buildings/{buildingId}", async (
+    string buildingId, ClaimsPrincipal user, MobileRequestAuthorizer access, BuildingsService buildings,
+    CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    var building = await buildings.GetByIdAsync(buildingId);
+    if (building is null) return Results.NotFound();
+    var floorLabels = building.Floors.ToDictionary(floor => floor.Id, floor => floor.Label);
+    var floors = building.Floors.OrderBy(floor => floor.Order)
+        .Select(floor => new MobileFloorManagementDto(floor.Id, floor.Label, floor.Order,
+            building.Apartments.Count(apartment => apartment.FloorId == floor.Id))).ToArray();
+    var apartments = building.Apartments.OrderBy(apartment => floorLabels.GetValueOrDefault(apartment.FloorId, ""))
+        .ThenBy(apartment => apartment.Number)
+        .Select(apartment => new MobileApartmentManagementDto(apartment.Id, apartment.FloorId,
+            floorLabels.GetValueOrDefault(apartment.FloorId, ""), apartment.Number, apartment.Label,
+            apartment.Owner, apartment.Phone, apartment.MonthlyFee, apartment.Closed,
+            apartment.Disabled, apartment.DisabledReason)).ToArray();
+    return Results.Ok(new MobileBuildingManagementResponse(building.Id, building.Name,
+        building.BuildingNumber, floors, apartments));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/superadmin/buildings/{buildingId}/floors", async (
+    string buildingId, MobileSuperAdminFloorCreateRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, BuildingsService buildings, IAuditLogger audit, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    var label = request.Label?.Trim();
+    if (string.IsNullOrWhiteSpace(label) || label.Length > 80) return Results.BadRequest(new { error = "invalid_floor_label" });
+    var building = await buildings.GetByIdAsync(buildingId);
+    if (building is null) return Results.NotFound();
+    try
+    {
+        var floorId = await buildings.AddFloorAsync(buildingId, label, []);
+        await audit.LogAsync("floor.created", buildingId, null,
+            user.FindFirstValue(ClaimTypes.NameIdentifier), "superadmin", new { floorId, label }, "info");
+        return Results.Ok(new { floorId, label });
+    }
+    catch (DbUpdateConcurrencyException) { return Results.Conflict(new { error = "building_changed_retry" }); }
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/superadmin/buildings/{buildingId}/apartments", async (
+    string buildingId, MobileSuperAdminApartmentCreateRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, BuildingsService buildings, IAuditLogger audit, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.FloorId) || request.FloorId.Length > 128) return Results.BadRequest(new { error = "invalid_floor_id" });
+    var building = await buildings.GetByIdAsync(buildingId);
+    if (building is null) return Results.NotFound();
+    if (!building.Floors.Any(floor => floor.Id == request.FloorId)) return Results.NotFound();
+    try
+    {
+        await buildings.AddApartmentAsync(buildingId, request.FloorId, "", "");
+        var updated = await buildings.GetByIdAsync(buildingId);
+        var apartment = updated?.Apartments.OrderByDescending(item => item.Number).FirstOrDefault();
+        if (apartment is null) return Results.Problem(statusCode: 500);
+        await audit.LogAsync("apartment.created", buildingId, apartment.Id,
+            user.FindFirstValue(ClaimTypes.NameIdentifier), "superadmin",
+            new { apartmentId = apartment.Id, aptNumber = apartment.Number, floorId = apartment.FloorId }, "info");
+        return Results.Ok(new { apartment.Id, apartment.Number, apartment.FloorId });
+    }
+    catch (DbUpdateConcurrencyException) { return Results.Conflict(new { error = "building_changed_retry" }); }
+    catch (InvalidOperationException) { return Results.NotFound(); }
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPut("/api/v1/mobile/superadmin/buildings/{buildingId}/apartments/{apartmentId}", async (
+    string buildingId, string apartmentId, MobileSuperAdminApartmentUpdateRequest request,
+    ClaimsPrincipal user, MobileRequestAuthorizer access, BuildingsService buildings,
+    IAuditLogger audit, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.Owner) || request.Owner.Trim().Length > 160 ||
+        (request.Label?.Length ?? 0) > 120 || request.MonthlyFee < 0 || request.MonthlyFee > 100000000 ||
+        (request.Notes?.Length ?? 0) > 2000 || (request.Email?.Length ?? 0) > 254)
+        return Results.BadRequest(new { error = "invalid_apartment_data" });
+    var building = await buildings.GetByIdAsync(buildingId);
+    if (building is null) return Results.NotFound();
+    var apartment = building.Apartments.SingleOrDefault(item => item.Id == apartmentId);
+    if (apartment is null) return Results.NotFound();
+    try
+    {
+        await buildings.UpdateApartmentAsync(buildingId, apartmentId, request.Owner.Trim(),
+            request.Label?.Trim() ?? "", apartment.Phone, "", request.MonthlyFee,
+            request.Notes ?? "", request.Email);
+        await audit.LogAsync("apartment.updated", buildingId, apartmentId,
+            user.FindFirstValue(ClaimTypes.NameIdentifier), "superadmin",
+            new { aptNumber = apartment.Number, owner = request.Owner.Trim() }, "info");
+        return Results.Ok(new { apartmentId, updated = true });
+    }
+    catch (DbUpdateConcurrencyException) { return Results.Conflict(new { error = "building_changed_retry" }); }
+}).RequireAuthorization("MobileBearer");
 endpoints.MapGet("/api/v1/mobile/superadmin/overview", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access, IDbContextFactory<AppDbContext> factory,
     CancellationToken ct) =>

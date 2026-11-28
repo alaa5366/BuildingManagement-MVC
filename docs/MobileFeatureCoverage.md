@@ -7,7 +7,8 @@ This checklist is the source-of-truth inventory for the single Android/iOS app. 
 - [x] Sign-in for Resident, Building Admin and SuperAdmin; role/context selection for accounts with multiple contexts.
 - [x] MFA challenge during sign-in (SuperAdmin mandatory; administrator MFA conditional on account policy).
 - [x] Readable account identity; resident is identified by apartment label/number, administrators by real display name; GUID values are filtered.
-- [ ] Complete account recovery, quick login, PIN setup/change/recovery flows and managed-account reset.
+- [x] SuperAdmin managed-account status and PIN reset; resident identity verification is required and temporary PIN is displayed once.
+- [ ] Complete self-service account recovery, quick login, PIN setup/change and resident profile recovery.
 - [x] Personal settings API/UI: profile identity/contact fields, language, preferred payment method, notification channels, PIN change and MFA state.
 - [x] Optional administrator MFA setup/enable/disable flow with one-time recovery codes; SuperAdmin MFA remains mandatory.
 - [x] Building settings API/UI: display name, address, WhatsApp number, invoice day, currency, expense allocation and voting quorum.
@@ -60,7 +61,8 @@ This checklist is the source-of-truth inventory for the single Android/iOS app. 
 
 - [x] Platform overview KPIs and subscription read list.
 - [x] Global settings and building settings selection.
-- [ ] Tenant/building onboarding, details, status, members and member roles.
+- [x] SuperAdmin building list/details, floor creation, apartment creation and apartment metadata updates.
+- [ ] Tenant onboarding/status, building create/delete, member management and member roles.
 - [ ] Plans CRUD/clone/enable-disable, pricing and feature configuration.
 - [ ] Trial duration/end-date controls and subscription extension/change.
 - [ ] Subscription payments, proof download and payment review.
@@ -82,13 +84,15 @@ The following source actions were included in the audit. Actions not already mar
 ### Authentication and account operations
 - [x] AccountController: UnifiedLogin, LoginAdmin, LoginResident, LoginSuperAdmin, LoginChoice, SelectRoleContext, ChooseContext, Logout, VerifyTwoFactor (mobile MFA challenge), TwoFactorSetup (mobile setup), EnableTwoFactor (mobile MFA enable), DisableTwoFactor (optional administrator MFA), TwoFactorRecoveryCodes (one-time recovery codes).
 - [ ] AccountController: QuickLogin, QuickLoginConfirm, SetPin, ChangePin, GetFloors, GetApartments, CancelTwoFactor (full mobile parity not yet complete).
-- [ ] AccountLookupController.Search; AccountManagementController.Index, ResetManagedAccountPin, ResetResidentPin, SetManagedAccountStatus, SetResidentStatus.
+- [x] AccountManagementController.Index, ResetManagedAccountPin, SetManagedAccountStatus (mobile SuperAdmin account screen uses the same service and one-time no-store PIN response).
+- [ ] AccountLookupController.Search; ResetResidentPin and SetResidentStatus as separate endpoints (eligible actions are covered by the managed-account flow).
 - [ ] PhoneCorrectionController.GetRequestPage, SubmitRequest, Index, Review.
 - [ ] ResidentAccountProvisioningController.Index, Provision.
 - [ ] ImpersonationController.EnterBuildingAdmin, EnterResidentHome, EnterResidentWallet, Exit (existing MVC behavior must be reproduced through secure mobile API endpoints; supports nested SuperAdmin → Admin → Resident and Admin → Resident, with stack-based return).
 
 ### Buildings, apartments, residents and administrators
-- [ ] BuildingsController.Index, Create, Details, Delete, AddFloor, AddApartment, GenerateQuickQr, QrCodes, QrCodesPdf.
+- [x] BuildingsController.Index, Details, AddFloor, AddApartment (mobile SuperAdmin supports building list/details, floor and apartment creation, and apartment metadata update).
+- [ ] BuildingsController.Create, Delete, GenerateQuickQr, QrCodes, QrCodesPdf; floor deletion/reordering and apartment deletion are not implemented in the web workflow.
 - [ ] AdminAptsController.Index, Edit, CloseApartment, OpenApartment, DisableApartment, EnableApartment, GenerateQuickQr, GenerateRecoveryQr, CancelRecoveryQr, GenerateWelcome.
 - [x] AdminResidentsController.Index, Create, Edit, Disable, Enable, Move (mobile endpoints use ResidentsService and enforce current building scope).
 - [ ] AdminResidentsController.Details, Delete, Migrate, RunMigration, ChangePin (direct PIN changes remain intentionally disabled; use verified individual enrollment).
@@ -135,7 +139,7 @@ The following source actions were included in the audit. Actions not already mar
 - [x] Mobile refresh-session and MFA-challenge schema is represented by EF migration `20261127150000_AddMobileApiSessionStorage`; the migration script was generated and inspected without applying it to production.
 - [x] Web CSP no longer uses `unsafe-inline` for scripts; rendered inline scripts receive per-response nonces, legacy event handlers are allowed only by response-specific hashes, and `connect-src`/`frame-src` are restricted to same-origin.
 - [x] AllowedHosts uses explicit application and local development hosts instead of `*`.
-- [x] Signed Android APK workflow runs for `android-v*` tags or manually, not on every push to `main`.
+- [x] Signed Android APK workflow is triggered on pushes to `main` and can also be manually dispatched; release signing and public download hash verification are enforced.
 - [x] Tesseract language models are restored from pinned upstream commits and SHA-256 verified during build; the large binary models are no longer tracked in Git.
 - [x] Independent pages for the API-backed modules currently available: settings, notifications, announcements, maintenance, wallet, polls, finance expenses/revenues, QR access, platform overview and subscriptions.
 - [x] Lightweight role-aware home launchpad: loads and validates the current profile only; feature data is fetched when the user opens its independent page to avoid serial dashboard loading.
@@ -150,4 +154,4 @@ The following source actions were included in the audit. Actions not already mar
 
 ## Current implementation note
 
-The mobile API supports authentication/context/MFA challenge, profile, building inventory and apartment state actions, resident list/create/edit/move/status (PIN remains on verified individual enrollment), notifications (including mark-all-read), announcement publishing and resident announcement history, maintenance, wallet/deposit/invoice, polls, finance expense/revenue workflows, QR apartment badges and temporary access links, resident home summary, settings/MFA management, and SuperAdmin overview/subscription reads. The home launchpad remains lightweight; resident summary and each feature load on demand. The remaining unchecked items are explicitly not represented as completed.
+The mobile API supports authentication/context/MFA challenge, profile, building inventory and apartment state actions, resident list/create/edit/move/status (PIN remains on verified individual enrollment), notifications (including mark-all-read), announcement publishing and resident announcement history, maintenance, wallet/deposit/invoice, polls, finance expense/revenue workflows, QR apartment badges and temporary access links, resident home summary, settings/MFA management, SuperAdmin overview/subscription reads, SuperAdmin account management with verified one-time PIN reset, and SuperAdmin building/floor/apartment management. The home launchpad remains lightweight; resident summary and each feature load on demand. The remaining unchecked items are explicitly not represented as completed.

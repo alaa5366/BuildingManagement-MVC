@@ -58,6 +58,7 @@ public sealed class MobileFeaturePage : ContentPage
                 case "platform": await LoadPlatformAsync(); break;
                 case "subscriptions": await LoadSubscriptionsAsync(); break;
                 case "accounts": await LoadSuperAdminAccountsAsync(); break;
+                case "buildings": await LoadSuperAdminBuildingsAsync(); break;
                 case "finance": await LoadFinanceAsync(); break;
                 case "qr": await LoadQrAsync(); break;
                 case "building-management": await LoadBuildingManagementAsync(); break;
@@ -424,6 +425,90 @@ public sealed class MobileFeaturePage : ContentPage
             AddCard(item.Type, $"{item.Note} • {item.Status}", $"{item.Amount:N2} • {item.CreatedAt}");
     }
 
+    private async Task LoadSuperAdminBuildingsAsync(int pageNumber = 1)
+    {
+        _content.Children.Clear();
+        AddHeader(GetTitle(_section));
+        AddButton(MobileLocalization.Get("refresh"), () => LoadSuperAdminBuildingsAsync(pageNumber));
+        if (!IsSuperAdmin) { AddText("هذه الوظيفة متاحة لمسؤول المنصة فقط.", 14, "#B42318"); return; }
+        var result = await _api.GetSuperAdminBuildingsAsync(_token, pageNumber, 25);
+        if (result is null) { AddEmpty("تعذر تحميل قائمة العمارات."); return; }
+        AddCard("إجمالي العمارات", $"{result.Total} عمارة • الصفحة {result.Page} من {Math.Max(1, result.TotalPages)}");
+        if (result.Items.Count == 0) { AddEmpty("لا توجد عمارات مسجلة."); return; }
+        foreach (var building in result.Items)
+        {
+            var card = AddCard(building.Name, $"رقم العمارة: {building.BuildingNumber}\nالأدوار: {building.FloorsCount} • الشقق: {building.ApartmentsCount}",
+                string.IsNullOrWhiteSpace(building.AdminWhatsapp) ? null : $"واتساب الإدارة: {building.AdminWhatsapp}");
+            AddButton("إدارة العمارة والأدوار والشقق", () => LoadSuperAdminBuildingDetailsAsync(building.Id), card);
+        }
+        if (result.Page > 1) AddButton("الصفحة السابقة", () => LoadSuperAdminBuildingsAsync(result.Page - 1));
+        if (result.Page < result.TotalPages) AddButton("الصفحة التالية", () => LoadSuperAdminBuildingsAsync(result.Page + 1));
+    }
+
+    private async Task LoadSuperAdminBuildingDetailsAsync(string buildingId)
+    {
+        _content.Children.Clear();
+        AddHeader("إدارة العمارة");
+        AddButton("العودة لقائمة العمارات", () => LoadSuperAdminBuildingsAsync());
+        AddButton(MobileLocalization.Get("refresh"), () => LoadSuperAdminBuildingDetailsAsync(buildingId));
+        if (!IsSuperAdmin) { AddText("هذه الوظيفة متاحة لمسؤول المنصة فقط.", 14, "#B42318"); return; }
+        var building = await _api.GetSuperAdminBuildingAsync(_token, buildingId);
+        if (building is null) { AddEmpty("العمارة غير موجودة أو تعذر تحميلها."); return; }
+        AddCard(building.BuildingName, $"رقم العمارة: {building.BuildingNumber}\nالأدوار: {building.Floors.Count} • الشقق: {building.Apartments.Count}");
+        AddButton("إضافة دور", async () =>
+        {
+            var label = await DisplayPromptAsync("إضافة دور", "اسم أو وصف الدور");
+            if (string.IsNullOrWhiteSpace(label)) return;
+            var result = await _api.CreateSuperAdminFloorAsync(_token, buildingId, new MobileSuperAdminFloorCreateRequest(label.Trim()));
+            if (result is null) await DisplayAlertAsync("إضافة دور", "تعذر إضافة الدور.", "حسناً");
+            await LoadSuperAdminBuildingDetailsAsync(buildingId);
+        });
+        AddButton("إضافة شقة", async () =>
+        {
+            if (building.Floors.Count == 0) { await DisplayAlertAsync("إضافة شقة", "أضف دوراً أولاً.", "حسناً"); return; }
+            var floors = building.Floors.OrderBy(floor => floor.Order).ToArray();
+            var choices = floors.Select(floor => $"{floor.Label} • {floor.ApartmentCount} شقة").ToArray();
+            var selected = await DisplayActionSheetAsync("اختر الدور", "إلغاء", null, choices);
+            var index = Array.IndexOf(choices, selected);
+            if (index < 0) return;
+            var result = await _api.CreateSuperAdminApartmentAsync(_token, buildingId,
+                new MobileSuperAdminApartmentCreateRequest(floors[index].Id));
+            if (result is null) await DisplayAlertAsync("إضافة شقة", "تعذر إضافة الشقة.", "حسناً");
+            await LoadSuperAdminBuildingDetailsAsync(buildingId);
+        });
+
+        foreach (var floor in building.Floors.OrderBy(item => item.Order))
+        {
+            var floorCard = AddCard(floor.Label, $"الدور رقم {floor.Order + 1} • {floor.ApartmentCount} شقة");
+            var apartments = building.Apartments.Where(item => item.FloorId == floor.Id).OrderBy(item => item.Number).ToArray();
+            foreach (var apartment in apartments)
+            {
+                var card = AddCard($"شقة {apartment.Number}",
+                    $"{apartment.Owner}\n{(apartment.IsClosed ? "مغلقة" : "مفتوحة")} • {(apartment.IsDisabled ? "الحساب معطل" : "الحساب متاح")}\nالرسوم الشهرية: {apartment.MonthlyFee:N2}",
+                    string.IsNullOrWhiteSpace(apartment.Label) ? null : apartment.Label);
+                AddButton("تعديل بيانات الشقة", async () =>
+                {
+                    var owner = await DisplayPromptAsync("تعديل الشقة", "اسم المالك أو المسؤول", initialValue: apartment.Owner);
+                    if (string.IsNullOrWhiteSpace(owner)) return;
+                    var label = await DisplayPromptAsync("تعديل الشقة", "وصف الشقة (اختياري)", initialValue: apartment.Label);
+                    var feeText = await DisplayPromptAsync("الرسوم الشهرية", "المبلغ", initialValue: apartment.MonthlyFee.ToString(CultureInfo.CurrentCulture));
+                    if (!decimal.TryParse(feeText, NumberStyles.Number, CultureInfo.CurrentCulture, out var fee) || fee < 0)
+                    {
+                        await DisplayAlertAsync("الرسوم الشهرية", "أدخل مبلغاً صحيحاً غير سالب.", "حسناً");
+                        return;
+                    }
+                    var notes = await DisplayPromptAsync("ملاحظات", "ملاحظات الشقة (اختياري)");
+                    var email = await DisplayPromptAsync("البريد الإلكتروني", "بريد المالك أو المسؤول (اختياري)");
+                    var updated = await _api.UpdateSuperAdminApartmentAsync(_token, buildingId, apartment.Id,
+                        new MobileSuperAdminApartmentUpdateRequest(owner.Trim(), label ?? "", fee, notes, email));
+                    if (updated is null) await DisplayAlertAsync("تعديل الشقة", "تعذر حفظ التعديلات.", "حسناً");
+                    await LoadSuperAdminBuildingDetailsAsync(buildingId);
+                }, card);
+            }
+            if (apartments.Length == 0) AddText("لا توجد شقق في هذا الدور بعد.", 12, "#66756D", parent: floorCard);
+        }
+        AddText("إضافة الشقة لا تنشئ حساب ساكن أو PIN. تتم إدارة السكان وبيانات دخولهم من شاشة إدارة السكان والحسابات.", 12, "#66756D");
+    }
     private async Task LoadSuperAdminAccountsAsync(int pageNumber = 1, string? search = null)
     {
         if (!IsSuperAdmin)
@@ -835,6 +920,7 @@ public sealed class MobileFeaturePage : ContentPage
         "platform" => MobileLocalization.Get("platformOverview"),
         "subscriptions" => MobileLocalization.Get("customerSubscriptions"),
         "accounts" => "Account management",
+        "buildings" => "Buildings",
         "finance" => MobileLocalization.Get("expenses"),
         "building-management" => "Building management",
         "residents" => MobileLocalization.Get("resident"),
