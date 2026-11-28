@@ -1881,8 +1881,8 @@ endpoints.MapPost("/api/v1/mobile/maintenance/{id}/post-expense", async (
 
 endpoints.MapGet("/api/v1/mobile/wallet", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access, TargetWalletReadService wallet,
-    string? fromMonth = null, string? toMonth = null, string? type = null, string? status = null, int page = 1, int pageSize = 20,
-    CancellationToken ct) =>
+    CancellationToken ct, string? fromMonth = null, string? toMonth = null,
+    string? type = null, string? status = null, int page = 1, int pageSize = 20) =>
 {
     var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
     var buildingId = user.FindFirstValue("building_id");
