@@ -57,6 +57,8 @@ public sealed record MobileSuperAdminBuildingSummary(
     string Id, string BuildingNumber, string Name, int FloorsCount, int ApartmentsCount, string AdminWhatsapp);
 public sealed record MobileSuperAdminBuildingsResponse(
     IReadOnlyList<MobileSuperAdminBuildingSummary> Items, int Total, int Page, int PageSize, int TotalPages);
+public sealed record MobileSuperAdminBuildingCreateRequest(string Name, string? BuildingNumber, string AdminWhatsapp, string? LogoUrl, bool AddDefaultExpenseCategories, bool AddDefaultRevenueCategories);
+public sealed record MobileSuperAdminBuildingCreateResponse(string Id, string BuildingNumber, string Name);
 public sealed record MobileSuperAdminFloorCreateRequest(string Label);
 public sealed record MobileSuperAdminApartmentCreateRequest(string FloorId);
 public sealed record MobileSuperAdminApartmentUpdateRequest(

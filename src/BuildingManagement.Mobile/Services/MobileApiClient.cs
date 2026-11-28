@@ -417,6 +417,9 @@ public sealed class MobileApiClient(HttpClient http)
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<MobileMaintenanceDto>(cancellationToken: ct);
     }
+    public Task<MobileSuperAdminBuildingCreateResponse?> CreateSuperAdminBuildingAsync(string accessToken, MobileSuperAdminBuildingCreateRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileSuperAdminBuildingCreateResponse>(HttpMethod.Post,
+            "api/v1/mobile/superadmin/buildings", accessToken, request, ct);
     public Task<MobileSuperAdminBuildingsResponse?> GetSuperAdminBuildingsAsync(string accessToken, int page = 1, int pageSize = 25, CancellationToken ct = default) =>
         SendAuthorizedJsonAsync<MobileSuperAdminBuildingsResponse>(HttpMethod.Get,
             $"api/v1/mobile/superadmin/buildings?page={page}&pageSize={pageSize}", accessToken, null, ct);

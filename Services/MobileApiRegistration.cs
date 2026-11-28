@@ -1078,6 +1078,37 @@ endpoints.MapPost("/api/v1/mobile/superadmin/accounts/{accountId:guid}/reset-pin
     response.Headers["Referrer-Policy"] = "no-referrer";
     return Results.Ok(new MobileAccountMutationResponse(true, result.Message, result.TemporaryPin));
 }).RequireAuthorization("MobileBearer").RequireRateLimiting("mobile-login");
+endpoints.MapPost("/api/v1/mobile/superadmin/buildings", async (
+    MobileSuperAdminBuildingCreateRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, BuildingsService buildings, IAuditLogger audit, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    var name = request.Name?.Trim();
+    var whatsapp = request.AdminWhatsapp?.Trim();
+    var buildingNumber = request.BuildingNumber?.Trim();
+    if (string.IsNullOrWhiteSpace(name) || name.Length is < 2 or > 100 ||
+        string.IsNullOrWhiteSpace(whatsapp) || !System.Text.RegularExpressions.Regex.IsMatch(whatsapp, @"^\+?\d{7,20}$") ||
+        (!string.IsNullOrWhiteSpace(buildingNumber) && !System.Text.RegularExpressions.Regex.IsMatch(buildingNumber, @"^BLD-\d{3}$")) ||
+        (request.LogoUrl?.Length ?? 0) > 2048)
+        return Results.BadRequest(new { error = "invalid_building_data" });
+    try
+    {
+        var created = await buildings.CreateAsync(name, "", whatsapp, request.LogoUrl?.Trim(),
+            string.IsNullOrWhiteSpace(buildingNumber) ? null : buildingNumber,
+            request.AddDefaultExpenseCategories, request.AddDefaultRevenueCategories);
+        await audit.LogAsync("building.created", created.Id, null,
+            user.FindFirstValue(ClaimTypes.NameIdentifier), "superadmin",
+            new { created.BuildingNumber, Name = name }, "info");
+        return Results.Created($"/api/v1/mobile/superadmin/buildings/{created.Id}",
+            new MobileSuperAdminBuildingCreateResponse(created.Id, created.BuildingNumber, name));
+    }
+    catch (InvalidOperationException)
+    {
+        return Results.Conflict(new { error = "building_number_already_exists" });
+    }
+}).RequireAuthorization("MobileBearer");
 endpoints.MapGet("/api/v1/mobile/superadmin/buildings", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access, BuildingsService buildings,
     int page, int pageSize, CancellationToken ct) =>

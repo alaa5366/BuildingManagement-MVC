@@ -429,7 +429,27 @@ public sealed class MobileFeaturePage : ContentPage
     {
         _content.Children.Clear();
         AddHeader(GetTitle(_section));
-        AddButton(MobileLocalization.Get("refresh"), () => LoadSuperAdminBuildingsAsync(pageNumber));
+        AddButton("إنشاء عمارة جديدة", async () =>
+        {
+            if (!IsSuperAdmin) return;
+            var name = await DisplayPromptAsync("إنشاء عمارة", "اسم العمارة");
+            if (string.IsNullOrWhiteSpace(name)) return;
+            var number = await DisplayPromptAsync("رقم العمارة", "اختياري بصيغة BLD-001");
+            var whatsapp = await DisplayPromptAsync("واتساب الإدارة", "رقم دولي بالأرقام مع + اختياري");
+            if (string.IsNullOrWhiteSpace(whatsapp)) return;
+            var logo = await DisplayPromptAsync("شعار العمارة", "رابط صورة اختياري");
+            var expenses = await DisplayAlertAsync("التصنيفات الافتراضية", "إنشاء تصنيفات المصروفات الافتراضية؟", "نعم", "لا");
+            var revenues = await DisplayAlertAsync("التصنيفات الافتراضية", "إنشاء تصنيفات الإيرادات الافتراضية؟", "نعم", "لا");
+            var created = await _api.CreateSuperAdminBuildingAsync(_token,
+                new MobileSuperAdminBuildingCreateRequest(name.Trim(), number, whatsapp.Trim(), logo, expenses, revenues));
+            if (created is null)
+            {
+                await DisplayAlertAsync("إنشاء العمارة", "تعذر إنشاء العمارة. راجع الاسم ورقم العمارة وواتساب الإدارة.", "حسناً");
+                return;
+            }
+            await DisplayAlertAsync("تم إنشاء العمارة", $"{created.Name}\nرقم العمارة: {created.BuildingNumber}\n\nيتم إنشاء حساب مسؤول العمارة وإسناد صلاحياته من إدارة الحسابات بشكل منفصل.", "حسناً");
+            await LoadSuperAdminBuildingsAsync();
+        });        AddButton(MobileLocalization.Get("refresh"), () => LoadSuperAdminBuildingsAsync(pageNumber));
         if (!IsSuperAdmin) { AddText("هذه الوظيفة متاحة لمسؤول المنصة فقط.", 14, "#B42318"); return; }
         var result = await _api.GetSuperAdminBuildingsAsync(_token, pageNumber, 25);
         if (result is null) { AddEmpty("تعذر تحميل قائمة العمارات."); return; }
