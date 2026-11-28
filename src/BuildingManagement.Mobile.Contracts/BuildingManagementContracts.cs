@@ -65,3 +65,12 @@ public sealed record MobileSuperAdminApartmentUpdateRequest(
     string Owner, string Label, decimal MonthlyFee, string? Notes, string? Email);public sealed record MobileDemoRequestDto(Guid Id, string Name, string Organization, string Email, string? Phone, string? BuildingCountRange, string? Message, byte Status, DateTime SubmittedAtUtc);
 public sealed record MobileDemoRequestsResponse(IReadOnlyList<MobileDemoRequestDto> Items, int Total, int Page, int PageSize);
 public sealed record MobileDemoRequestStatusRequest(byte Status);
+public sealed record MobileCameraDto(string Id, string Name, int Channel, string RtspPath, bool IsActive);
+public sealed record MobileDvrDeviceDto(
+    string Id, string BuildingId, string Name, string IpAddress, int Port, string Brand,
+    string Username, bool IsActive, IReadOnlyList<MobileCameraDto> Cameras);
+public sealed record MobileDvrDevicesResponse(IReadOnlyList<MobileDvrDeviceDto> Items);
+public sealed record MobileDvrCreateRequest(string Name, string IpAddress, int Port, string Brand, string Username, string Password);
+public sealed record MobileDvrUpdateRequest(string Name, string IpAddress, int Port, string Brand, string Username, string? NewPassword, bool IsActive);
+public sealed record MobileCameraCreateRequest(string Name, int Channel, string? RtspPath);
+public sealed record MobileMediaMutationResponse(bool Success, string Message, MobileDvrDeviceDto? Device = null);
