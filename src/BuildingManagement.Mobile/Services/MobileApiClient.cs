@@ -778,6 +778,20 @@ public sealed class MobileApiClient(HttpClient http)
         SendAuthorizedJsonAsync<MobileResidentHomeSummaryResponse>(HttpMethod.Get,
             "api/v1/mobile/resident/home-summary", accessToken, null, ct);
 
+    public Task<MobileResidentsResponse?> GetManagedResidentsAsync(string accessToken, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileResidentsResponse>(HttpMethod.Get, "api/v1/mobile/admin/residents", accessToken, null, ct);
+
+    public Task<MobileResidentManagementDto?> CreateManagedResidentAsync(string accessToken, MobileResidentCreateRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileResidentManagementDto>(HttpMethod.Post, "api/v1/mobile/admin/residents", accessToken, request, ct);
+
+    public Task<MobileResidentManagementDto?> UpdateManagedResidentAsync(string accessToken, string id, MobileResidentUpdateRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileResidentManagementDto>(HttpMethod.Put, $"api/v1/mobile/admin/residents/{Uri.EscapeDataString(id)}", accessToken, request, ct);
+
+    public Task<object?> MoveManagedResidentAsync(string accessToken, string id, MobileResidentMoveRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Post, $"api/v1/mobile/admin/residents/{Uri.EscapeDataString(id)}/move", accessToken, request, ct);
+
+    public Task<MobileResidentManagementDto?> SetManagedResidentStatusAsync(string accessToken, string id, MobileResidentStatusRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileResidentManagementDto>(HttpMethod.Patch, $"api/v1/mobile/admin/residents/{Uri.EscapeDataString(id)}/status", accessToken, request, ct);
     public Task<IReadOnlyList<MobileQrApartmentOption>?> GetQrApartmentsAsync(string accessToken, CancellationToken ct = default) =>
         SendAuthorizedJsonAsync<IReadOnlyList<MobileQrApartmentOption>>(HttpMethod.Get,
             "api/v1/mobile/qr/apartments", accessToken, null, ct);

@@ -1446,6 +1446,7 @@ public class ResidentEntity
     /// Gets or sets the user ID.
     /// </summary>
     public string Uid { get; set; } = "";              // UID داخلي (زي Firebase Auth)
+    public int? AccountStatus { get; set; }
     /// <summary>
     /// Gets or sets the identifier of the building.
     /// </summary>

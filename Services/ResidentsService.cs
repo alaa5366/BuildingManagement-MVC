@@ -1362,6 +1362,7 @@ EXEC sys.sp_executesql @statement,
         {
             Id = occupancy.OccupancyId.ToString("D"),
             Uid = account?.AccountId.ToString("D") ?? "",
+            AccountStatus = account?.AccountStatus,
             BuildingId = occupancy.BuildingId,
             ApartmentId = occupancy.ApartmentId,
             Name = person.DisplayName,

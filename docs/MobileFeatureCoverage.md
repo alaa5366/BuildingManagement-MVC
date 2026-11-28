@@ -38,9 +38,11 @@ This checklist is the source-of-truth inventory for the single Android/iOS app. 
 - [x] Poll creation, close/reopen and resident voting.
 - [x] Building announcements.
 - [x] Building settings.
-- [ ] Buildings/floors/apartments CRUD, apartment open/close/disable/enable and QR recovery/welcome flows.
+- [ ] Buildings/floors/apartments CRUD and QR recovery/welcome flows.
+- [x] Apartment open/close/disable/enable actions from mobile, using the existing building service, financial recalculation on close, notifications and audit events.
 - [x] Building administrator mobile inventory: current building, ordered floors, apartment counts, owner/contact, monthly fee and active/closed/disabled state; protected by MobileBearer, live role/tenant validation, resident-management permission and both plan entitlements.
-- [ ] Resident CRUD, move/transfer, status, PIN reset and account migration.
+- [x] Resident list/create/edit, move/transfer, and scoped enable/disable for active resident accounts; account status is distinguished from pending PIN enrollment and locked accounts.
+- [ ] Verified individual PIN issuance/reset, account recovery and account migration.
 - [ ] Building administrator CRUD and status/PIN management.
 - [x] Expenses and revenues: scoped list, create and audited reversal workflows in the mobile finance page.
 - [ ] Categories, allocations, invoice browsing/download beyond the resident's monthly invoice, and complete finance workflows.
@@ -87,7 +89,8 @@ The following source actions were included in the audit. Actions not already mar
 ### Buildings, apartments, residents and administrators
 - [ ] BuildingsController.Index, Create, Details, Delete, AddFloor, AddApartment, GenerateQuickQr, QrCodes, QrCodesPdf.
 - [ ] AdminAptsController.Index, Edit, CloseApartment, OpenApartment, DisableApartment, EnableApartment, GenerateQuickQr, GenerateRecoveryQr, CancelRecoveryQr, GenerateWelcome.
-- [ ] AdminResidentsController.Index, Create, Details, Edit, Delete, Disable, Enable, Move, Migrate, RunMigration, ChangePin.
+- [x] AdminResidentsController.Index, Create, Edit, Disable, Enable, Move (mobile endpoints use ResidentsService and enforce current building scope).
+- [ ] AdminResidentsController.Details, Delete, Migrate, RunMigration, ChangePin (direct PIN changes remain intentionally disabled; use verified individual enrollment).
 - [ ] AdminsController.Index, Create, Edit, Activate, Deactivate, Delete, ChangePin.
 - [ ] AdminHomeController.Index, ApartmentDetails.
 - [ ] IdentityGovernanceController.Index, CreatePerson, UpdatePerson, CreatePendingAccount, CreateOccupancy, EndOccupancy, GrantRole, RevokeRole, SetPersonArchived.
@@ -146,4 +149,4 @@ The following source actions were included in the audit. Actions not already mar
 
 ## Current implementation note
 
-The mobile API supports authentication/context/MFA challenge, profile, notifications (including mark-all-read), announcement publishing and resident announcement history, maintenance, wallet/deposit/invoice, polls, finance expense/revenue workflows, QR apartment badges and temporary access links, resident home summary, settings/MFA management, and SuperAdmin overview/subscription reads. The home launchpad remains lightweight; resident summary and each feature load on demand. The remaining unchecked items are explicitly not represented as completed.
+The mobile API supports authentication/context/MFA challenge, profile, building inventory and apartment state actions, resident list/create/edit/move/status (PIN remains on verified individual enrollment), notifications (including mark-all-read), announcement publishing and resident announcement history, maintenance, wallet/deposit/invoice, polls, finance expense/revenue workflows, QR apartment badges and temporary access links, resident home summary, settings/MFA management, and SuperAdmin overview/subscription reads. The home launchpad remains lightweight; resident summary and each feature load on demand. The remaining unchecked items are explicitly not represented as completed.

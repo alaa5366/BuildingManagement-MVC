@@ -12,6 +12,7 @@ using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Models;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -426,6 +427,129 @@ endpoints.MapGet("/api/v1/mobile/building-management", async (
 
     return Results.Ok(new MobileBuildingManagementResponse(
         building.Id, building.Name, building.BuildingNumber, floors, apartments));
+}).RequireAuthorization("MobileBearer");
+endpoints.MapGet("/api/v1/mobile/admin/residents", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, [FromServices] ResidentsService residents,
+    CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessAsync(user, AdminPermissions.ManageResidents, ct) ||
+        !await access.HasFeatureAsync(user, "resident_management", ct)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    var items = await residents.GetByBuildingAsync(buildingId);
+    return Results.Ok(new MobileResidentsResponse(items.Select(item => new MobileResidentManagementDto(
+        item.Id, item.ApartmentId, item.Name, item.Phone, item.Whatsapp, item.Email,
+        item.IsPrimary, item.IsOwner, item.IsActive, item.IsDisabled, item.DisabledReason, item.AccountStatus)).ToArray()));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/admin/residents", async (
+    MobileResidentCreateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    [FromServices] ResidentsService residents, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessAsync(user, AdminPermissions.ManageResidents, ct) ||
+        !await access.HasFeatureAsync(user, "resident_management", ct)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.ApartmentId) || string.IsNullOrWhiteSpace(request.Name) ||
+        request.Name.Trim().Length < 2 || request.Name.Length > 160 || (request.Phone?.Length ?? 0) > 40 ||
+        (request.Whatsapp?.Length ?? 0) > 40 || (request.Email?.Length ?? 0) > 254)
+        return Results.BadRequest(new { error = "invalid_resident_data" });
+    try
+    {
+        var id = await residents.CreateAsync(buildingId, request.ApartmentId, request.Name,
+            request.Phone ?? "", request.Whatsapp ?? request.Phone ?? "", request.Email, request.IsPrimary,
+            request.IsOwner, user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "mobile-admin",
+            request.ExistingPersonId, createLoginAccount: true);
+        var created = await residents.GetByIdAsync(id.ToString("D"));
+        return created is null ? Results.Problem(statusCode: 500) : Results.Ok(new MobileResidentManagementDto(
+                created.Id, created.ApartmentId, created.Name, created.Phone, created.Whatsapp,
+                created.Email, created.IsPrimary, created.IsOwner, created.IsActive,
+                created.IsDisabled, created.DisabledReason, created.AccountStatus));
+    }
+    catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
+    catch (InvalidOperationException ex) { return Results.Conflict(new { error = ex.Message }); }
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPut("/api/v1/mobile/admin/residents/{id}", async (
+    string id, MobileResidentUpdateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    [FromServices] ResidentsService residents, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessAsync(user, AdminPermissions.ManageResidents, ct) ||
+        !await access.HasFeatureAsync(user, "resident_management", ct)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    var resident = await residents.GetByIdAsync(id);
+    if (resident is null || !string.Equals(resident.BuildingId, buildingId, StringComparison.Ordinal)) return Results.NotFound();
+    if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length < 2 || request.Name.Length > 160 ||
+        (request.Phone?.Length ?? 0) > 40 || (request.Whatsapp?.Length ?? 0) > 40 || (request.Email?.Length ?? 0) > 254)
+        return Results.BadRequest(new { error = "invalid_resident_data" });
+    await residents.UpdateAsync(id, request.Name, request.Phone ?? "", request.Whatsapp ?? request.Phone ?? "",
+        request.Email, request.IsPrimary, request.IsOwner,
+        user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "mobile-admin");
+    var updated = await residents.GetByIdAsync(id);
+    return updated is null ? Results.NotFound() : Results.Ok(new MobileResidentManagementDto(
+        updated.Id, updated.ApartmentId, updated.Name, updated.Phone, updated.Whatsapp,
+        updated.Email, updated.IsPrimary, updated.IsOwner, updated.IsActive,
+        updated.IsDisabled, updated.DisabledReason, updated.AccountStatus));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/admin/residents/{id}/move", async (
+    string id, MobileResidentMoveRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    [FromServices] ResidentsService residents, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessAsync(user, AdminPermissions.ManageResidents, ct) ||
+        !await access.HasFeatureAsync(user, "resident_management", ct)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    var resident = await residents.GetByIdAsync(id);
+    if (resident is null || !string.Equals(resident.BuildingId, buildingId, StringComparison.Ordinal)) return Results.NotFound();
+    if (string.IsNullOrWhiteSpace(request.TargetApartmentId) || request.TargetApartmentId.Length > 128) return Results.BadRequest(new { error = "invalid_target_apartment" });
+    try
+    {
+        var newId = await residents.MoveAsync(id, request.TargetApartmentId,
+            user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "mobile-admin");
+        return Results.Ok(new { residentId = newId.ToString("D"), apartmentId = request.TargetApartmentId });
+    }
+    catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
+    catch (InvalidOperationException ex) { return Results.Conflict(new { error = ex.Message }); }
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPatch("/api/v1/mobile/admin/residents/{id}/status", async (
+    string id, MobileResidentStatusRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    [FromServices] ResidentsService residents, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessAsync(user, AdminPermissions.ManageResidents, ct) ||
+        !await access.HasFeatureAsync(user, "resident_management", ct)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    var resident = await residents.GetByIdAsync(id);
+    if (resident is null || !string.Equals(resident.BuildingId, buildingId, StringComparison.Ordinal)) return Results.NotFound();
+    var action = request.Action?.Trim().ToLowerInvariant();
+    if (action is not ("enable" or "disable")) return Results.BadRequest(new { error = "invalid_resident_action" });
+    if ((request.Reason?.Length ?? 0) > 500) return Results.BadRequest(new { error = "reason_too_long" });
+    if (resident.AccountStatus != 1) return Results.Conflict(new { error = "resident_account_requires_verified_enrollment_or_review" });
+    await residents.SetDisabledAsync(id, action == "disable", request.Reason,
+        user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "mobile-admin");
+    var updated = await residents.GetByIdAsync(id);
+    return updated is null ? Results.NotFound() : Results.Ok(new MobileResidentManagementDto(
+        updated.Id, updated.ApartmentId, updated.Name, updated.Phone, updated.Whatsapp,
+        updated.Email, updated.IsPrimary, updated.IsOwner, updated.IsActive,
+        updated.IsDisabled, updated.DisabledReason, updated.AccountStatus));
 }).RequireAuthorization("MobileBearer");
 endpoints.MapGet("/api/v1/mobile/resident/home-summary", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access, TenantFeatureEntitlementService featureEntitlements,
