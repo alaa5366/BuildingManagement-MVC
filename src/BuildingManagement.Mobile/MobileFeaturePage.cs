@@ -903,7 +903,6 @@ public sealed class MobileFeaturePage : ContentPage
                         await _api.DeleteCameraAsync(_token, device.Id, camera.Id);
                         await LoadAsync();
                     }, cameraCard);
-                if (card.Children.Contains(cameraCard)) { }
             }
         }
     }
