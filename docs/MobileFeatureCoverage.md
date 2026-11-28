@@ -13,9 +13,9 @@ This checklist is the source-of-truth inventory for the single Android/iOS app. 
 - [x] Optional administrator MFA setup/enable/disable flow with one-time recovery codes; SuperAdmin MFA remains mandatory.
 - [x] Building settings API/UI: display name, address, WhatsApp number, invoice day, currency, expense allocation and voting quorum.
 - [x] SuperAdmin global settings API/UI: app name, default language, feature flags, session/PIN limits and safe integration-secret rotation (existing secrets are never returned to the client).
-- [ ] Complete language management: enable/disable languages, translation catalogue, source scan, CSV import/export and runtime refresh.
-- [ ] Complete permission administration and role templates.
-- [ ] Account phone correction request/review workflow.
+- [x] Language administration: enable/disable languages, translation catalogue, source scan, CSV/Excel export and preview-confirmed Excel import, plus runtime refresh.
+- [x] Building-admin permission administration with named/described permissions, save, and role templates.
+- [x] Resident phone correction request and authorized admin review/approval/rejection workflow.
 - [ ] Impersonation / assisted account preview: Admin → resident in own building; SuperAdmin → building admin → resident (nested chain); visible persistent impersonation banner, return-one-level and exit-all controls, original-actor preservation, audited enter/exit events, MFA/permission checks, session revalidation and strict tenant/building/apartment isolation.
 
 ## Resident
@@ -29,7 +29,7 @@ This checklist is the source-of-truth inventory for the single Android/iOS app. 
 - [ ] Remaining resident dashboard timeline and statement export/download.
 - [x] Apartment QR badge download and sharing for the resident's own apartment; QR access is checked against the current tenant feature entitlement.
 - [ ] Visitor/access links and QR entry confirmation.
-- [ ] Full resident account lifecycle and profile/phone correction.
+- [ ] Full resident account lifecycle and profile recovery; [x] phone correction request/review.
 - [x] Resident announcements read/history with per-announcement mark-read; [ ] notification-channel delivery status.
 
 ## Building Admin
@@ -46,14 +46,14 @@ This checklist is the source-of-truth inventory for the single Android/iOS app. 
 - [ ] Verified individual PIN issuance/reset, account recovery and account migration.
 - [x] SuperAdmin mobile building-administrator CRUD, activation/deactivation, PIN change, and permission-profile management with MobileBearer + system permission checks and audit-backed service operations.
 - [x] Expenses and revenues: scoped list, create and audited reversal workflows in the mobile finance page.
-- [ ] Categories, allocations, invoice browsing/download beyond the resident's monthly invoice, and complete finance workflows.
-- [ ] Full notifications compose/publish/mark-all-read.
+- [x] Finance category create/edit/deactivate/delete and reorder; [ ] allocations, broader invoice browsing/download, and remaining finance workflows.
+- [x] Notification list, publish, mark-one-read and mark-all-read; [ ] web-specific compose options and delivery-channel status.
 - [x] QR apartment list, badge generation/download, and short-lived one-time or multi-use access-link generation; strict building scope, `residents.manage` permission and `qr_access` plan feature are enforced.
 - [ ] QR entry confirmation and visitor lifecycle.
 - [x] DVR inventory and configuration: list devices per authorized building, create/update/deactivate DVRs, add/update/remove cameras; credentials remain protected and RTSP sources are restricted by server policy.
 - [ ] Cameras live view and authenticated HLS playback in the mobile client.
 - [x] Financial reports summary, period selection and CSV export; [ ] audit log.
-- [ ] Backup scheduling, manual backup, download/delete, restore preview/execute, Excel/JSON import/export.
+- [x] Scheduled backup configuration/run, manual backup, backup inventory/download/delete, and restore preview/execute; [ ] Excel/JSON import/export.
 - [ ] WhatsApp templates, message generation and delivery workflow.
 - [ ] Presence/attendance and service operations.
 - [ ] Full permission-based action coverage for every admin permission.
@@ -63,17 +63,17 @@ This checklist is the source-of-truth inventory for the single Android/iOS app. 
 - [x] Platform overview KPIs and subscription read list.
 - [x] Global settings and building settings selection.
 - [x] SuperAdmin building creation/list/details, floor creation, apartment creation and apartment metadata updates.
-- [ ] Tenant onboarding/status, building create/delete, member management and member roles.
+- [x] Building create/list/details, floor/apartment creation and apartment metadata updates; [ ] tenant onboarding/status, building deletion, member management and member roles.
 - [ ] Plans CRUD/clone/enable-disable, pricing and feature configuration.
 - [ ] Trial duration/end-date controls and subscription extension/change.
 - [ ] Subscription payments, proof download and payment review.
 - [x] SuperAdmin demo request inbox, paged contact details, and audited status updates (new/contacted/qualified/closed/spam).
 - [x] SuperAdmin account inventory, managed account status and one-time PIN reset with identity-verification confirmation; PIN is returned once over a no-store response.
 - [ ] Identity governance: people, pending accounts, occupancies, role grants/revokes, archive.
-- [ ] Platform-wide permissions and role templates.
-- [ ] Language catalogue administration.
+- [x] Building-admin permission profiles and role templates managed by SuperAdmin; [ ] platform-wide system-role permission governance.
+- [x] SuperAdmin mobile language catalogue administration, enable/disable and translation workflows.
 - [ ] System health, application logs and audit logs.
-- [ ] Backup/restore and operational diagnostics.
+- [x] Backup/restore and scheduled backup operations; [ ] remaining operational diagnostics.
 - [ ] Platform monitoring and tenant isolation diagnostics.
 
 
@@ -87,7 +87,7 @@ The following source actions were included in the audit. Actions not already mar
 - [ ] AccountController: QuickLogin, QuickLoginConfirm, SetPin, ChangePin, GetFloors, GetApartments, CancelTwoFactor (full mobile parity not yet complete).
 - [x] AccountManagementController.Index, ResetManagedAccountPin, SetManagedAccountStatus (mobile SuperAdmin account screen uses the same service and one-time no-store PIN response).
 - [ ] AccountLookupController.Search; ResetResidentPin and SetResidentStatus as separate endpoints (eligible actions are covered by the managed-account flow).
-- [ ] PhoneCorrectionController.GetRequestPage, SubmitRequest, Index, Review.
+- [x] Mobile phone-correction request/review APIs cover SubmitRequest, Index and Review; [ ] separate MVC page parity.
 - [ ] ResidentAccountProvisioningController.Index, Provision.
 - [ ] ImpersonationController.EnterBuildingAdmin, EnterResidentHome, EnterResidentWallet, Exit (existing MVC behavior must be reproduced through secure mobile API endpoints; supports nested SuperAdmin → Admin → Resident and Admin → Resident, with stack-based return).
 
@@ -112,7 +112,7 @@ The following source actions were included in the audit. Actions not already mar
 - [x] MaintenanceController.Index, Add, Update, Delete, AddToExpenses (mobile supports request/list/status, guarded delete, and posting maintenance costs to the expense ledger with idempotency, audit, tenant scope and resident notifications).
 - [x] PollsController.Index, Create, Close, Reopen, Delete (mobile supports list/create/close/reopen and guarded deletion before voting/lifecycle activity).
 - [x] NotificationsController.Index, Publish, MarkRead, MarkAllRead (mobile supports scoped list, publish and mark one/all read; the web-specific Compose options remain).
-- [ ] ExpensesController.Index, Add, Delete; RevenuesController.Index, Add, Delete; CategoriesController.Index, Manage, Add, Update, Delete, Reorder.
+- [x] Expenses/revenues list and create, audited reversal, and category create/update/deactivate/delete/reorder; [ ] legacy delete parity and allocation workflows.
 - [ ] WalletController.Index, AddAdjustment, UpdateDeposit, ConfirmDeposit, CancelDeposit, Receipt (mobile supports read/confirm/cancel/reverse; adjustment/update remain).
 - [ ] InvoiceController.Download, Qr, Verify, WhatsApp.
 - [x] QrController.ApartmentBadge and GenerateAccessLink (mobile badge and access-link endpoints); [ ] QrController.Index, QrAccessController.Enter, Confirm; QrImageController.Png.
@@ -126,11 +126,11 @@ The following source actions were included in the audit. Actions not already mar
 - [ ] SaasPlatformController.CreateTenant, Details, SetTenantStatus, CreatePlan, ClonePlan, TogglePlanStatus, AddMember, UpdateMemberRole, SetMemberStatus, ExtendSubscriptions, Payments, ReviewPayment, DownloadPaymentProof.
 - [ ] TenantBillingController.Index, StartNewSubscription, SubmitPayment, DownloadProof.
 - [ ] DemoRequestController.Index, Thanks.
-- [ ] PermissionsController.Index, Toggle, ApplyTemplate.
+- [x] Mobile platform-admin permission catalogue, per-admin permission updates and role-template application; [ ] web-specific PermissionsController page parity.
 - [ ] SystemHealthController.Index, ApplicationLogsController.Index, ExportCsv; AuditLogController.Index, ExportCsv.
 - [x] SettingsController.Global, Building, Own (mobile settings API/UI added in this batch; remaining platform operational settings not represented by these three models remain under their owning controller).
-- [ ] BackupController.Index, Create, RunNow, DeleteBackup, DownloadBackup, SaveScheduledSettings, PreviewRestore, ExecuteRestore, ExportAllJson, ExportJson, ExportExcel, DownloadTemplate, UploadExcel, ConfirmImport.
-- [ ] LanguageController.Set; LanguageManagementController.Index, SaveLanguage, SaveTranslation, ScanSources, ExportCsv, ImportCsv.
+- [x] BackupController.Index, Create, RunNow, DeleteBackup, DownloadBackup, SaveScheduledSettings, PreviewRestore, ExecuteRestore; [ ] ExportAllJson, ExportJson, ExportExcel, DownloadTemplate, UploadExcel, ConfirmImport.
+- [x] LanguageManagementController.Index, SaveLanguage, SaveTranslation, ScanSources, ExportCsv, ImportCsv/Excel preview-confirm; [ ] LanguageController.Set parity.
 - [ ] WhatsAppController.Index, Generate, SaveTemplate, DeleteTemplate.
 - [ ] HelpController.Index; HomeController.Index, Privacy, AccessDenied, Error, HttpStatusCodePage; SeoController.Robots, Sitemap.
 
@@ -159,4 +159,4 @@ The following source actions were included in the audit. Actions not already mar
 
 ## Current implementation note
 
-The mobile API supports authentication/context/MFA challenge, profile, building inventory and apartment state actions, resident list/create/edit/move/status (PIN remains on verified individual enrollment), notifications (including mark-all-read), announcement publishing and resident announcement history, maintenance, wallet/deposit/invoice, polls, finance expense/revenue workflows, QR apartment badges and temporary access links, resident home summary, settings/MFA management, SuperAdmin overview/subscription reads, SuperAdmin account management with verified one-time PIN reset, SuperAdmin building/floor/apartment management, SuperAdmin demo request review, and authorized DVR/camera inventory and configuration. The home launchpad remains lightweight; resident summary and each feature load on demand. The remaining unchecked items are explicitly not represented as completed.
+The mobile API and UI also include platform language administration (enable/disable, translations, source scan, CSV export and preview-confirmed Excel import), building-admin permission profiles and role templates, resident phone correction request/review, scheduled/manual backup and restore preview/execute, and authorized DVR/camera inventory and configuration. Camera live/HLS playback, visitor entry confirmation, full impersonation, broader SaaS plan/payment administration, and other unchecked items remain explicitly incomplete. The home launchpad remains lightweight; feature data is fetched on demand.
