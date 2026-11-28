@@ -2796,12 +2796,12 @@ endpoints.MapGet("/api/v1/mobile/reports/financial/export.csv", async (
     {
         var safe = value ?? "";
         if (safe.StartsWith('=') || safe.StartsWith('+') || safe.StartsWith('-') || safe.StartsWith('@') ||
-            safe.StartsWith('\\t') || safe.StartsWith('\\r'))
+            safe.StartsWith('\t') || safe.StartsWith('\r'))
             safe = "'" + safe;
         return "\"" + safe.Replace("\"", "\"\"") + "\"";
     }
     var builder = new StringBuilder();
-    builder.Append('\\uFEFF');
+    builder.Append('\uFEFF');
     void Row(params string[] cells) => builder.AppendLine(string.Join(",", cells.Select(Csv)));
     Row(report.Building.Name, report.Building.BuildingNumber);
     Row("Range", selectedRange);
