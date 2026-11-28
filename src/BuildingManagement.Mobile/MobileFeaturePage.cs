@@ -1134,6 +1134,30 @@ public sealed class MobileFeaturePage : ContentPage
                 await DisplayAlertAsync("الفئات المالية", "تم تنفيذ الإجراء مع الحفاظ على العمليات التاريخية.", "حسناً");
                 await LoadAsync();
             }, card);
+
+            var categoryIndex = Array.FindIndex(categories, item => item.Id == category.Id);
+            if (categoryIndex > 0)
+            {
+                AddButton("تحريك الفئة لأعلى", async () =>
+                {
+                    var ids = categories.Select(item => item.Id).ToArray();
+                    (ids[categoryIndex - 1], ids[categoryIndex]) = (ids[categoryIndex], ids[categoryIndex - 1]);
+                    if (!await _api.ReorderFinanceCategoriesAsync(_token, isExpense, ids))
+                        throw new InvalidOperationException("تعذر تغيير ترتيب الفئات.");
+                    await LoadAsync();
+                }, card);
+            }
+            if (categoryIndex >= 0 && categoryIndex < categories.Length - 1)
+            {
+                AddButton("تحريك الفئة لأسفل", async () =>
+                {
+                    var ids = categories.Select(item => item.Id).ToArray();
+                    (ids[categoryIndex + 1], ids[categoryIndex]) = (ids[categoryIndex], ids[categoryIndex + 1]);
+                    if (!await _api.ReorderFinanceCategoriesAsync(_token, isExpense, ids))
+                        throw new InvalidOperationException("تعذر تغيير ترتيب الفئات.");
+                    await LoadAsync();
+                }, card);
+            }
         }
     }
 
