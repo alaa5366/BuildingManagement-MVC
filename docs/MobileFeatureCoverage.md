@@ -39,6 +39,7 @@ This checklist is the source-of-truth inventory for the single Android/iOS app. 
 - [x] Building announcements.
 - [x] Building settings.
 - [ ] Buildings/floors/apartments CRUD, apartment open/close/disable/enable and QR recovery/welcome flows.
+- [x] Building administrator mobile inventory: current building, ordered floors, apartment counts, owner/contact, monthly fee and active/closed/disabled state; protected by MobileBearer, live role/tenant validation, resident-management permission and both plan entitlements.
 - [ ] Resident CRUD, move/transfer, status, PIN reset and account migration.
 - [ ] Building administrator CRUD and status/PIN management.
 - [x] Expenses and revenues: scoped list, create and audited reversal workflows in the mobile finance page.

@@ -59,6 +59,7 @@ public sealed class MobileFeaturePage : ContentPage
                 case "subscriptions": await LoadSubscriptionsAsync(); break;
                 case "finance": await LoadFinanceAsync(); break;
                 case "qr": await LoadQrAsync(); break;
+                case "building-management": await LoadBuildingManagementAsync(); break;
                 case "resident-home": await LoadResidentHomeSummaryAsync(); break;
                 default: AddText("This section is not available.", 14); break;
             }
@@ -421,6 +422,47 @@ public sealed class MobileFeaturePage : ContentPage
             AddCard(item.Type, $"{item.Note} • {item.Status}", $"{item.Amount:N2} • {item.CreatedAt}");
     }
 
+    private async Task LoadBuildingManagementAsync()
+    {
+        if (!IsAdmin || !_profile!.Permissions.Contains("residents.manage", StringComparer.OrdinalIgnoreCase))
+        {
+            AddText("You do not have permission to manage building apartments.", 14, "#B42318");
+            return;
+        }
+
+        var building = await _api.GetBuildingManagementAsync(_token);
+        if (building is null)
+        {
+            AddEmpty("Building information is unavailable.");
+            return;
+        }
+
+        AddCard(building.BuildingName, $"{building.BuildingNumber}  •  {building.Apartments.Count} apartments  •  {building.Floors.Count} floors");
+        AddMetric("Active apartments", building.Apartments.Count(apartment => !apartment.IsClosed && !apartment.IsDisabled).ToString(CultureInfo.InvariantCulture));
+        AddMetric("Closed / disabled", building.Apartments.Count(apartment => apartment.IsClosed || apartment.IsDisabled).ToString(CultureInfo.InvariantCulture));
+
+        AddText("Floors", 17, "#12433C", true);
+        if (building.Floors.Count == 0) AddEmpty("No floors have been configured.");
+        foreach (var floor in building.Floors)
+            AddCard(floor.Label, $"{floor.ApartmentCount} apartments");
+
+        AddText("Apartments", 17, "#12433C", true);
+        if (building.Apartments.Count == 0) AddEmpty("No apartments have been configured.");
+        foreach (var apartment in building.Apartments)
+        {
+            var state = apartment.IsDisabled ? "Disabled" : apartment.IsClosed ? "Closed" : "Active";
+            var details = string.Join("  •  ", new[]
+            {
+                string.IsNullOrWhiteSpace(apartment.FloorLabel) ? "Floor not assigned" : apartment.FloorLabel,
+                string.IsNullOrWhiteSpace(apartment.Owner) ? "Owner not set" : apartment.Owner,
+                string.IsNullOrWhiteSpace(apartment.Phone) ? "Phone not set" : apartment.Phone,
+                $"Monthly fee: {apartment.MonthlyFee.ToString("N2", CultureInfo.CurrentCulture)}",
+                state
+            });
+            AddCard($"Apartment {apartment.Number}{(string.IsNullOrWhiteSpace(apartment.Label) ? "" : " — " + apartment.Label)}", details,
+                string.IsNullOrWhiteSpace(apartment.DisabledReason) ? null : apartment.DisabledReason);
+        }
+    }
     private async Task LoadQrAsync()
     {
         if (IsResident)
@@ -623,6 +665,7 @@ public sealed class MobileFeaturePage : ContentPage
         "platform" => MobileLocalization.Get("platformOverview"),
         "subscriptions" => MobileLocalization.Get("customerSubscriptions"),
         "finance" => MobileLocalization.Get("expenses"),
+        "building-management" => "Building management",
         _ => "BuildingManagement"
     };
 }

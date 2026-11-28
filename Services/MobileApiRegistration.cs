@@ -315,6 +315,40 @@ endpoints.MapGet("/api/v1/mobile/me", async (ClaimsPrincipal user, MobileRequest
         user.FindAll("perm").Select(x => x.Value).ToArray()));
 }).RequireAuthorization("MobileBearer");
 
+endpoints.MapGet("/api/v1/mobile/building-management", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, BuildingsService buildings,
+    CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessAsync(user, AdminPermissions.ManageResidents, ct) ||
+        !await access.HasFeatureAsync(user, "building_management", ct) ||
+        !await access.HasFeatureAsync(user, "resident_management", ct))
+        return Results.Forbid();
+
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    var building = await buildings.GetByIdAsync(buildingId);
+    if (building is null) return Results.NotFound();
+
+    var floorLabels = building.Floors.ToDictionary(floor => floor.Id, floor => floor.Label);
+    var floors = building.Floors.OrderBy(floor => floor.Order)
+        .Select(floor => new MobileFloorManagementDto(floor.Id, floor.Label, floor.Order,
+            building.Apartments.Count(apartment => apartment.FloorId == floor.Id)))
+        .ToArray();
+    var apartments = building.Apartments
+        .OrderBy(apartment => building.Floors.FirstOrDefault(floor => floor.Id == apartment.FloorId)?.Order ?? int.MaxValue)
+        .ThenBy(apartment => apartment.Number)
+        .Select(apartment => new MobileApartmentManagementDto(
+            apartment.Id, apartment.FloorId, floorLabels.GetValueOrDefault(apartment.FloorId, ""),
+            apartment.Number, apartment.Label, apartment.Owner, apartment.Phone,
+            apartment.MonthlyFee, apartment.Closed, apartment.Disabled, apartment.DisabledReason))
+        .ToArray();
+
+    return Results.Ok(new MobileBuildingManagementResponse(
+        building.Id, building.Name, building.BuildingNumber, floors, apartments));
+}).RequireAuthorization("MobileBearer");
 endpoints.MapGet("/api/v1/mobile/resident/home-summary", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access, TenantFeatureEntitlementService featureEntitlements,
     TargetWalletReadService wallet, TargetPollsService polls, TargetMaintenanceService maintenance,

@@ -64,6 +64,20 @@ public sealed class MobileApiClient(HttpClient http)
         return await response.Content.ReadFromJsonAsync<MobileMeResponse>(cancellationToken: ct);
     }
 
+    public async Task<MobileBuildingManagementResponse?> GetBuildingManagementAsync(string accessToken, CancellationToken ct = default)
+    {
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/building-management", accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/building-management", refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobileBuildingManagementResponse>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileBuildingManagementResponse>(cancellationToken: ct);
+    }
     public async Task<MobileMfaSetupResponse?> BeginMfaSetupAsync(string accessToken, CancellationToken ct = default)
     {
         using var message = new HttpRequestMessage(HttpMethod.Post, "api/v1/mobile/settings/mfa/setup") { Content = JsonContent.Create(new { }) };

@@ -86,6 +86,7 @@ public partial class HomePage : ContentPage
         FinanceNavButton.Text = MobileLocalization.Get("expenses");
         QrNavButton.Text = MobileLocalization.Get("qrAccess");
         ResidentHomeSummaryNavButton.Text = MobileLocalization.Get("residentHomeSummary");
+        BuildingManagementNavButton.Text = "Building";
     }
 
     private async void OnDashboardNavigateClicked(object sender, EventArgs e)
@@ -148,6 +149,7 @@ public partial class HomePage : ContentPage
             QrNavButton.IsVisible = isResident || (isAdmin &&
                 profile.Permissions.Any(permission => string.Equals(permission, "residents.manage", StringComparison.OrdinalIgnoreCase)));
             ResidentHomeSummaryNavButton.IsVisible = isResident;
+            BuildingManagementNavButton.IsVisible = isAdmin && profile.Permissions.Contains("residents.manage", StringComparer.OrdinalIgnoreCase);
 
             // Keep the home screen as a lightweight launchpad; feature pages load their own live data.
             SuperAdminPanel.IsVisible = false;
