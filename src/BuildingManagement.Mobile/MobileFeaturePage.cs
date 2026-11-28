@@ -92,6 +92,100 @@ public sealed class MobileFeaturePage : ContentPage
     }
 
 
+    private async Task LoadPlatformAdminPermissionsAsync(Guid adminId, string adminName)
+    {
+        if (!IsSuperAdmin)
+        {
+            AddText("إدارة الصلاحيات التفصيلية متاحة لمسؤول المنصة فقط.", 14, "#B42318");
+            return;
+        }
+
+        var catalog = await _api.GetPlatformPermissionCatalogAsync(_token);
+        if (catalog is null || !catalog.Value.TryGetProperty("permissions", out var permissionArray) ||
+            permissionArray.ValueKind != JsonValueKind.Array)
+            throw new InvalidOperationException("تعذر تحميل دليل الصلاحيات.");
+
+        var entries = permissionArray.EnumerateArray().Select(item => new
+        {
+            Key = item.TryGetProperty("key", out var key) ? key.GetString() ?? "" : "",
+            Label = item.TryGetProperty("label", out var label) ? label.GetString() ?? "" : "",
+            Description = item.TryGetProperty("description", out var description) ? description.GetString() ?? "" : "",
+            Category = item.TryGetProperty("category", out var category) ? category.GetString() ?? "Other" : "Other"
+        }).Where(item => !string.IsNullOrWhiteSpace(item.Key)).ToArray();
+
+        var templates = catalog.Value.TryGetProperty("templates", out var templateArray) &&
+            templateArray.ValueKind == JsonValueKind.Array ? templateArray.EnumerateArray().ToArray() : [];
+
+        async Task RenderAsync()
+        {
+            var current = await _api.GetPlatformAdminPermissionsAsync(_token, adminId);
+            if (current is null || !current.Value.TryGetProperty("permissions", out var selectedArray) ||
+                selectedArray.ValueKind != JsonValueKind.Array)
+                throw new InvalidOperationException("تعذر تحميل صلاحيات المسؤول.");
+            var selected = selectedArray.EnumerateArray()
+                .Select(item => item.GetString() ?? "")
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .ToHashSet(StringComparer.Ordinal);
+
+            _content.Children.Clear();
+            AddHeader("صلاحيات مسؤول المبنى");
+            AddCard(adminName, $"الصلاحيات المفعّلة حاليًا: {selected.Count} من {entries.Length}\nاختر صلاحيات المسؤول حسب مهامه الفعلية، ثم احفظ التغييرات.");
+            AddButton("حفظ الصلاحيات الحالية", async () =>
+            {
+                if (!await DisplayAlertAsync("حفظ الصلاحيات", $"سيتم استبدال صلاحيات المسؤول الحالية بعدد {selected.Count} صلاحية. متابعة؟", "حفظ", "إلغاء")) return;
+                if (!await _api.SavePlatformAdminPermissionsAsync(_token, adminId, selected))
+                    throw new InvalidOperationException("تعذر حفظ الصلاحيات.");
+                await DisplayAlertAsync("الصلاحيات", "تم حفظ الصلاحيات بنجاح.", "حسناً");
+                await RenderAsync();
+            });
+            AddButton("تطبيق قالب جاهز", async () =>
+            {
+                var templateOptions = templates.Select(item =>
+                {
+                    var key = item.TryGetProperty("key", out var keyValue) ? keyValue.GetString() ?? "" : "";
+                    var count = item.TryGetProperty("permissions", out var list) && list.ValueKind == JsonValueKind.Array ? list.GetArrayLength() : 0;
+                    var label = key switch
+                    {
+                        "full" => "مسؤول كامل",
+                        "super" => "مسؤول متقدم",
+                        "financial" => "مسؤول مالي",
+                        "maintenance" => "مسؤول صيانة",
+                        _ => key
+                    };
+                    return (Key: key, Label: $"{label} ({count})");
+                }).ToArray();
+                if (templateOptions.Length == 0) return;
+                var choice = await DisplayActionSheet("قوالب الصلاحيات", "إلغاء", null, templateOptions.Select(item => item.Label).ToArray());
+                var chosen = templateOptions.FirstOrDefault(item => item.Label == choice);
+                if (string.IsNullOrWhiteSpace(chosen.Key)) return;
+                if (!await DisplayAlertAsync("تطبيق القالب", "سيتم استبدال جميع الصلاحيات الحالية بالقالب المختار. متابعة؟", "تطبيق", "إلغاء")) return;
+                var applied = await _api.ApplyPlatformPermissionTemplateAsync(_token, adminId, chosen.Key);
+                if (applied is null) throw new InvalidOperationException("تعذر تطبيق قالب الصلاحيات.");
+                await RenderAsync();
+            });
+            AddButton("العودة إلى مسؤولي المباني", LoadSuperAdminAdminsAsync);
+
+            foreach (var categoryGroup in entries.GroupBy(item => item.Category).OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                AddText(categoryGroup.Key, 16, "#12433C", true);
+                foreach (var permission in categoryGroup.OrderBy(item => item.Label, StringComparer.OrdinalIgnoreCase))
+                {
+                    var isEnabled = selected.Contains(permission.Key);
+                    var card = AddCard($"{(isEnabled ? "✓" : "○")} {permission.Label}",
+                        permission.Description, permission.Key);
+                    AddButton(isEnabled ? "إلغاء هذه الصلاحية" : "تفعيل هذه الصلاحية", async () =>
+                    {
+                        if (isEnabled) selected.Remove(permission.Key);
+                        else selected.Add(permission.Key);
+                        await RenderAsync();
+                    }, card);
+                }
+            }
+        }
+
+        await RenderAsync();
+    }
+
     private async Task LoadPhoneCorrectionsAsync()
     {
         if (IsResident)
@@ -1588,6 +1682,11 @@ public sealed class MobileFeaturePage : ContentPage
                 await DisplayAlertAsync("إدارة المسؤولين", updated?.Message ?? "تعذر تحديث البيانات.", "حسناً");
                 await LoadAsync();
             }, card);
+
+            if (Guid.TryParse(admin.AccountId, out var permissionAdminId))
+            {
+                AddButton("إدارة الصلاحيات التفصيلية", () => LoadPlatformAdminPermissionsAsync(permissionAdminId, admin.Name), card);
+            }
             AddButton(admin.IsActive ? "إيقاف المسؤول" : "تفعيل المسؤول", async () =>
             {
                 if (!await DisplayAlertAsync("تأكيد", admin.IsActive ? "إيقاف دخول المسؤول؟" : "إعادة تفعيل المسؤول؟", "تأكيد", "إلغاء")) return;
