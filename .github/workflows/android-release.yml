@@ -1,16 +1,8 @@
 name: Android Release APK (signed and production upload)
 
+# Production APK publishing is intentionally manual.
+# Run this workflow only after an explicit release decision.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/BuildingManagement.Mobile/**'
-      - 'src/BuildingManagement.Mobile.Contracts/**'
-      - 'Directory.Build.*'
-      - 'Directory.Packages.props'
-      - 'global.json'
-      - 'NuGet.Config'
-      - '.github/workflows/android-release.yml'
   workflow_dispatch:
 
 permissions:
