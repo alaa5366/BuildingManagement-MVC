@@ -110,8 +110,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { $verification | Write-Output; throw 'APK signature verification failed.' }
           $verificationText = $verification -join [Environment]::NewLine
           if ($verificationText -match 'CN=Android Debug') { throw 'APK was signed with the Android Debug certificate.' }
-          $signerMatch = [regex]::Match($verificationText, '(?m)^\s*Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F]{64})\s*$')
-          if (-not $signerMatch.Success) { throw 'Could not confirm release signer fingerprint.' }
+          $signerMatch = [regex]::Match($verificationText, '(?i)certificate SHA-256 digest:\s*([0-9a-f]{64})')
+          if (-not $signerMatch.Success) {
+            Write-Host 'APK signer verification output:'
+            $verificationText | Write-Host
+            throw 'Could not confirm release signer fingerprint from apksigner output.'
+          }
           $expectedProductionSigner = '50AB862E39808A2CCFBA156B362C5DA132B7D006CD4D3C5C6119641EE08A12C3'
           $actualSigner = $signerMatch.Groups[1].Value.ToUpperInvariant()
           if ($actualSigner -ne $expectedProductionSigner) {
