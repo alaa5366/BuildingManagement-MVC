@@ -25,7 +25,7 @@
             <Button x:Name="LogoutButton" Grid.Column="2" Text="ط®ط±ظˆط¬" ImageSource="ic_logout.png" ContentLayout="Left,5" Clicked="OnLogoutClicked" BackgroundColor="#B42318" TextColor="White" CornerRadius="10" />
         </Grid>
         <Border x:Name="DashboardNavigation" IsVisible="False" BackgroundColor="#FFFFFF" Stroke="#E3EBE7" StrokeThickness="1" Padding="10" StrokeShape="RoundRectangle 18">
-            <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+            <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
                 <Button x:Name="PlatformOverviewNavButton" Grid.Row="0" Grid.Column="0" Text="Overview" ImageSource="ic_overview.png" ContentLayout="Top,2" CommandParameter="platform-overview" Clicked="OnDashboardNavigateClicked" FontSize="11" Padding="7,5" CornerRadius="13" HeightRequest="76" HorizontalOptions="Fill" IsVisible="False" />
                 <Button x:Name="PlatformSubscriptionsNavButton" Grid.Row="0" Grid.Column="1" Text="Subscriptions" ImageSource="ic_subscriptions.png" ContentLayout="Top,2" CommandParameter="platform-subscriptions" Clicked="OnDashboardNavigateClicked" FontSize="11" Padding="7,5" CornerRadius="13" HeightRequest="76" HorizontalOptions="Fill" IsVisible="False" />
                 <Button x:Name="NotificationsNavButton" Grid.Row="0" Grid.Column="0" Text="Notifications" ImageSource="ic_notifications.png" ContentLayout="Top,2" CommandParameter="notifications" Clicked="OnDashboardNavigateClicked" FontSize="11" Padding="7,5" CornerRadius="13" HeightRequest="76" HorizontalOptions="Fill" />
@@ -43,6 +43,7 @@
                 <Button x:Name="PlatformDemosNavButton" Grid.Row="4" Grid.Column="1" Text="Demo requests" ImageSource="ic_overview.png" ContentLayout="Top,2" CommandParameter="platform-demos" Clicked="OnDashboardNavigateClicked" FontSize="11" Padding="7,5" CornerRadius="13" HeightRequest="76" HorizontalOptions="Fill" IsVisible="False" />
                 <Button x:Name="ResidentHomeSummaryNavButton" Grid.Row="2" Grid.Column="2" Text="Home summary" ImageSource="ic_overview.png" ContentLayout="Top,2" CommandParameter="resident-home" Clicked="OnDashboardNavigateClicked" FontSize="11" Padding="7,5" CornerRadius="13" HeightRequest="76" HorizontalOptions="Fill" BackgroundColor="#E8F4F0" TextColor="#176B5B" IsVisible="False" />
                 <Button x:Name="CamerasNavButton" Grid.Row="4" Grid.Column="2" Text="DVR &amp; Cameras" ImageSource="ic_overview.png" ContentLayout="Top,2" CommandParameter="cameras" Clicked="OnDashboardNavigateClicked" FontSize="11" Padding="7,5" CornerRadius="13" HeightRequest="76" HorizontalOptions="Fill" BackgroundColor="#E8F4F0" TextColor="#176B5B" IsVisible="False" />
+                <Button x:Name="ReportsNavButton" Grid.Row="5" Grid.Column="0" Text="Financial reports" ImageSource="ic_overview.png" ContentLayout="Top,2" CommandParameter="reports" Clicked="OnDashboardNavigateClicked" FontSize="11" Padding="7,5" CornerRadius="13" HeightRequest="76" HorizontalOptions="Fill" BackgroundColor="#E8F4F0" TextColor="#176B5B" IsVisible="False" />
             </Grid>
         </Border>
         <VerticalStackLayout x:Name="SuperAdminPanel" IsVisible="False" Spacing="12">

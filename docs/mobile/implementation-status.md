@@ -4,6 +4,8 @@ Last updated: 2026-11-26
 
 ## Current working milestone
 
+- [x] Building-admin financial reports page with 6-month, 12-month, current-year and all-period ranges; summary metrics, monthly breakdown, expense-category totals, debtors/creditors and audited CSV export.
+
 - [x] Mobile-only solution and separate ASP.NET Core 10 API host
 - [x] Shared request/response contracts
 - [x] .NET MAUI single client for Android and iOS
@@ -45,6 +47,8 @@ Last updated: 2026-11-26
 - [x] Android target builds cleanly on Windows
 
 ## Remaining before a customer-ready release
+
+- Financial reporting is now exposed in the mobile UI; audit-log browsing/export remains outstanding.
 
 1. Extend announcements with scheduling, attachments and explicit acknowledgement tracking; immediate building-wide announcements and per-apartment read receipts are implemented.
 2. Complete the remaining finance actions: deposit cancellation/edit/reversal and richer statement filters. Secure receipt upload/viewing and invoice PDF delivery are now implemented.

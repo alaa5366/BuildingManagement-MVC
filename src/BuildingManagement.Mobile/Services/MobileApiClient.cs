@@ -995,6 +995,42 @@ public sealed class MobileApiClient(HttpClient http)
     public Task<MobileFinanceRecordMutationResponse?> ReverseFinanceRevenueAsync(string accessToken, string id, MobileFinanceRecordReverseRequest request, CancellationToken ct = default) =>
         SendAuthorizedJsonAsync<MobileFinanceRecordMutationResponse>(HttpMethod.Post, $"api/v1/mobile/finance/revenues/{Uri.EscapeDataString(id)}/reverse", accessToken, request, ct);
 
+    public async Task<System.Text.Json.JsonDocument?> GetFinancialReportAsync(string accessToken, string range = "6m", CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/reports/financial?range={Uri.EscapeDataString(range)}";
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, path, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            await using var retryStream = await retry.Content.ReadAsStreamAsync(ct);
+            return await System.Text.Json.JsonDocument.ParseAsync(retryStream, cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        return await System.Text.Json.JsonDocument.ParseAsync(stream, cancellationToken: ct);
+    }
+
+    public async Task<MobileDownloadedFile?> DownloadFinancialReportCsvAsync(string accessToken, string range = "6m", CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/reports/financial/export.csv?range={Uri.EscapeDataString(range)}";
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, path, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return new MobileDownloadedFile(await retry.Content.ReadAsByteArrayAsync(ct),
+                retry.Content.Headers.ContentType?.MediaType ?? "text/csv");
+        }
+        response.EnsureSuccessStatusCode();
+        return new MobileDownloadedFile(await response.Content.ReadAsByteArrayAsync(ct),
+            response.Content.Headers.ContentType?.MediaType ?? "text/csv");
+    }
+
     private async Task<T?> SendAuthorizedJsonAsync<T>(HttpMethod method, string path, string accessToken, object? body, CancellationToken ct)
     {
         async Task<HttpResponseMessage> SendAsync(string token)

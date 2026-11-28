@@ -92,6 +92,7 @@ public partial class HomePage : ContentPage
         PlatformBuildingsNavButton.Text = "Buildings";
         PlatformDemosNavButton.Text = "Demo requests";
         CamerasNavButton.Text = MobileLocalization.CurrentLanguage == "ar" ? "الكاميرات و DVR" : "DVR & Cameras";
+        ReportsNavButton.Text = MobileLocalization.CurrentLanguage == "ar" ? "التقارير المالية" : "Financial reports";
     }
 
     private async void OnDashboardNavigateClicked(object sender, EventArgs e)
@@ -160,6 +161,7 @@ public partial class HomePage : ContentPage
             BuildingManagementNavButton.IsVisible = isAdmin && profile.Permissions.Contains("residents.manage", StringComparer.OrdinalIgnoreCase);
             ResidentsNavButton.IsVisible = BuildingManagementNavButton.IsVisible;
             CamerasNavButton.IsVisible = isAdmin && profile.Permissions.Contains("dvrs.manage", StringComparer.OrdinalIgnoreCase);
+            ReportsNavButton.IsVisible = isAdmin && profile.Permissions.Contains("reports.view", StringComparer.OrdinalIgnoreCase);
             PlatformAccountsNavButton.IsVisible = isSuperAdmin;
             PlatformBuildingsNavButton.IsVisible = isSuperAdmin;
             PlatformDemosNavButton.IsVisible = isSuperAdmin;
@@ -278,6 +280,7 @@ public partial class HomePage : ContentPage
     private async Task LoadOfflineSnapshotAsync(MobileMeResponse profile)
     {
         CamerasNavButton.IsVisible = false;
+        ReportsNavButton.IsVisible = false;
         var scope = GetCacheScope(profile);
         var isResident = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
         var isAdmin = string.Equals(profile.Role, "admin", StringComparison.OrdinalIgnoreCase);

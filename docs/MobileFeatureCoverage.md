@@ -51,7 +51,7 @@ This checklist is the source-of-truth inventory for the single Android/iOS app. 
 - [x] QR apartment list, badge generation/download, and short-lived one-time or multi-use access-link generation; strict building scope, `residents.manage` permission and `qr_access` plan feature are enforced.
 - [ ] QR entry confirmation and visitor lifecycle.
 - [ ] Cameras live view, HLS stream and DVR/camera configuration.
-- [ ] Reports, exports and audit log.
+- [x] Financial reports summary, period selection and CSV export; [ ] audit log.
 - [ ] Backup scheduling, manual backup, download/delete, restore preview/execute, Excel/JSON import/export.
 - [ ] WhatsApp templates, message generation and delivery workflow.
 - [ ] Presence/attendance and service operations.
@@ -116,7 +116,7 @@ The following source actions were included in the audit. Actions not already mar
 - [ ] InvoiceController.Download, Qr, Verify, WhatsApp.
 - [x] QrController.ApartmentBadge and GenerateAccessLink (mobile badge and access-link endpoints); [ ] QrController.Index, QrAccessController.Enter, Confirm; QrImageController.Png.
 - [ ] CamerasController.Live, GetHlsUrl, Stream; DvrsController.Index, Create, Details, Edit, Delete, AddCamera, DeleteCamera.
-- [ ] ReportsController.Index, ExportCsv; PresenceController.Heartbeat.
+- [x] ReportsController.Index, ExportCsv (financial report and CSV export are available in the mobile report page); [ ] PresenceController.Heartbeat.
 
 ### SaaS and platform administration
 - [x] SuperAdminHomeController.Index and SaasPlatformController.Index, Plans, DemoRequests (mobile currently supports platform overview and subscription read only).
