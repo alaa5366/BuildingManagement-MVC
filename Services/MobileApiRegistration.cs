@@ -2617,7 +2617,7 @@ endpoints.MapPost("/api/v1/mobile/finance/revenues/{id}/reverse", async (
 
 endpoints.MapGet("/api/v1/mobile/finance/categories", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access, BuildingsService buildings,
-    CategoriesService categories, CancellationToken ct) =>
+    [FromServices] CategoriesService categories, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
@@ -2641,7 +2641,7 @@ endpoints.MapGet("/api/v1/mobile/finance/categories", async (
 
 endpoints.MapPost("/api/v1/mobile/finance/categories", async (
     MobileFinanceCategoryRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    BuildingsService buildings, CategoriesService categories, CancellationToken ct) =>
+    BuildingsService buildings, [FromServices] CategoriesService categories, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
@@ -2664,7 +2664,7 @@ endpoints.MapPost("/api/v1/mobile/finance/categories", async (
 
 endpoints.MapPut("/api/v1/mobile/finance/categories/{id}", async (
     string id, MobileFinanceCategoryRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    BuildingsService buildings, CategoriesService categories, CancellationToken ct) =>
+    BuildingsService buildings, [FromServices] CategoriesService categories, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
@@ -2687,7 +2687,7 @@ endpoints.MapPut("/api/v1/mobile/finance/categories/{id}", async (
 
 endpoints.MapDelete("/api/v1/mobile/finance/categories/{id}", async (
     string id, bool isExpense, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    BuildingsService buildings, CategoriesService categories, CancellationToken ct) =>
+    BuildingsService buildings, [FromServices] CategoriesService categories, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
@@ -2707,7 +2707,7 @@ endpoints.MapDelete("/api/v1/mobile/finance/categories/{id}", async (
 
 endpoints.MapPut("/api/v1/mobile/finance/categories/order", async (
     MobileFinanceCategoryOrderRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    BuildingsService buildings, CategoriesService categories, CancellationToken ct) =>
+    BuildingsService buildings, [FromServices] CategoriesService categories, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
@@ -2734,7 +2734,7 @@ endpoints.MapPut("/api/v1/mobile/finance/categories/order", async (
 
 endpoints.MapGet("/api/v1/mobile/reports/financial", async (
     string? range, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    ReportsService reports, CancellationToken ct) =>
+    [FromServices] ReportsService reports, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
@@ -2777,7 +2777,7 @@ endpoints.MapGet("/api/v1/mobile/reports/financial", async (
 
 endpoints.MapGet("/api/v1/mobile/reports/financial/export.csv", async (
     string? range, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    ReportsService reports, IAuditLogger audit, CancellationToken ct) =>
+    [FromServices] ReportsService reports, IAuditLogger audit, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
@@ -3006,8 +3006,8 @@ endpoints.MapPost("/api/v1/mobile/platform/permissions/{adminId}/templates/{temp
 
         // Backup administration is a platform-level operation, matching the MVC BackupController.
         endpoints.MapGet("/api/v1/mobile/platform/backups", async (
-            ClaimsPrincipal user, MobileRequestAuthorizer access, BackupService backup,
-            ScheduledBackupService scheduled, IWebHostEnvironment env, CancellationToken ct) =>
+            ClaimsPrincipal user, MobileRequestAuthorizer access, [FromServices] BackupService backup,
+            [FromServices] ScheduledBackupService scheduled, IWebHostEnvironment env, CancellationToken ct) =>
         {
             if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
                 user.HasClaim("impersonated", "true") ||
@@ -3030,7 +3030,7 @@ endpoints.MapPost("/api/v1/mobile/platform/permissions/{adminId}/templates/{temp
 
         endpoints.MapPost("/api/v1/mobile/platform/backups/create", async (
             MobileBackupCreateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-            BackupService backup, CancellationToken ct) =>
+            [FromServices] BackupService backup, CancellationToken ct) =>
         {
             if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
                 user.HasClaim("impersonated", "true") ||
@@ -3053,7 +3053,7 @@ endpoints.MapPost("/api/v1/mobile/platform/permissions/{adminId}/templates/{temp
 
         endpoints.MapPost("/api/v1/mobile/platform/backups/restore/preview", async (
             IFormFile backupFile, ClaimsPrincipal user, MobileRequestAuthorizer access,
-            BackupService backup, CancellationToken ct) =>
+            [FromServices] BackupService backup, CancellationToken ct) =>
         {
             if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
                 user.HasClaim("impersonated", "true") ||
@@ -3081,7 +3081,7 @@ endpoints.MapPost("/api/v1/mobile/platform/permissions/{adminId}/templates/{temp
 
         endpoints.MapPost("/api/v1/mobile/platform/backups/restore/execute", async (
             MobileBackupRestoreRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-            BackupService backup, CancellationToken ct) =>
+            [FromServices] BackupService backup, CancellationToken ct) =>
         {
             if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
                 user.HasClaim("impersonated", "true") ||
@@ -3102,7 +3102,7 @@ endpoints.MapPost("/api/v1/mobile/platform/permissions/{adminId}/templates/{temp
 
         endpoints.MapGet("/api/v1/mobile/platform/backups/{fileName}/download", async (
             string fileName, ClaimsPrincipal user, MobileRequestAuthorizer access,
-            ScheduledBackupService scheduled, IWebHostEnvironment env, CancellationToken ct) =>
+            [FromServices] ScheduledBackupService scheduled, IWebHostEnvironment env, CancellationToken ct) =>
         {
             if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
                 user.HasClaim("impersonated", "true") ||
@@ -3124,7 +3124,7 @@ endpoints.MapPost("/api/v1/mobile/platform/permissions/{adminId}/templates/{temp
 
         endpoints.MapDelete("/api/v1/mobile/platform/backups/{fileName}", async (
             string fileName, ClaimsPrincipal user, MobileRequestAuthorizer access,
-            ScheduledBackupService scheduled, IWebHostEnvironment env, CancellationToken ct) =>
+            [FromServices] ScheduledBackupService scheduled, IWebHostEnvironment env, CancellationToken ct) =>
         {
             if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
                 user.HasClaim("impersonated", "true") ||
@@ -3138,7 +3138,7 @@ endpoints.MapPost("/api/v1/mobile/platform/permissions/{adminId}/templates/{temp
 
         endpoints.MapPut("/api/v1/mobile/platform/backups/schedule", async (
             ScheduledBackupSettings request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-            ScheduledBackupService scheduled, CancellationToken ct) =>
+            [FromServices] ScheduledBackupService scheduled, CancellationToken ct) =>
         {
             if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
                 user.HasClaim("impersonated", "true") ||
@@ -3159,7 +3159,7 @@ endpoints.MapPost("/api/v1/mobile/platform/permissions/{adminId}/templates/{temp
 
         endpoints.MapPost("/api/v1/mobile/platform/backups/schedule/run", async (
             ClaimsPrincipal user, MobileRequestAuthorizer access,
-            ScheduledBackupService scheduled, IWebHostEnvironment env, CancellationToken ct) =>
+            [FromServices] ScheduledBackupService scheduled, IWebHostEnvironment env, CancellationToken ct) =>
         {
             if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
                 user.HasClaim("impersonated", "true") ||
