@@ -65,6 +65,37 @@ jobs:
           @'
           The application is temporarily offline while a verified production release is being deployed. Please retry shortly.
           '@ | Set-Content -Path 'publish/app_offline.htm' -Encoding utf8
+          New-Item -ItemType Directory -Force -Path 'offline-marker' | Out-Null
+          Copy-Item 'publish/app_offline.htm' 'offline-marker/app_offline.htm' -Force
+
+      - name: Put IIS offline marker
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.MONSTER_FTP_SERVER }}
+          username: ${{ secrets.MONSTER_FTP_USERNAME }}
+          password: ${{ secrets.MONSTER_FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: offline-marker/
+          server-dir: ./wwwroot/
+          dangerous-clean-slate: false
+
+      - name: Wait for IIS to serve the offline marker
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $body = Join-Path $env:RUNNER_TEMP 'production-app-offline-check.html'
+          $url = 'https://building-management.runasp.net/?deployment=' + [guid]::NewGuid().ToString('N')
+          for ($attempt = 1; $attempt -le 12; $attempt++) {
+            if (Test-Path $body) { Remove-Item $body -Force }
+            & curl.exe --silent --show-error --location --max-time 15 --header 'Cache-Control: no-cache, no-store' --output $body $url
+            if ($LASTEXITCODE -eq 0 -and (Test-Path $body) -and (Get-Content $body -Raw) -match 'temporarily offline') {
+              Write-Host "IIS is offline and serving app_offline.htm (attempt $attempt)."
+              exit 0
+            }
+            Start-Sleep -Seconds 3
+          }
+          throw 'IIS did not begin serving app_offline.htm. Deployment was stopped before replacing application files.'
 
       - name: Upload web application to Monster ASP.NET
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -78,6 +109,7 @@ jobs:
           server-dir: ./wwwroot/
           dangerous-clean-slate: false
           exclude: |
+            app_offline.htm
             **/.git*
             **/.git*/**
             **/node_modules/**
