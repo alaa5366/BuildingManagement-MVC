@@ -97,6 +97,15 @@ public sealed class MobileApiAuthorizationMetadataTests
         foreach (var endpoint in financeCategoryEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
 
+        var financialReportEndpoints = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/reports/financial", StringComparison.OrdinalIgnoreCase) == true)
+            .ToArray();
+        Assert.Equal(2, financialReportEndpoints.Length);
+        foreach (var endpoint in financialReportEndpoints)
+            Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
+
         var qrEndpoints = ((IEndpointRouteBuilder)app).DataSources
             .SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>()
