@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Path = System.IO.Path;
 using BuildingManagement.Mobile.Contracts;
 using BuildingManagement.Mobile.Services;
 using Microsoft.Maui.Controls;
@@ -154,7 +155,7 @@ public sealed class MobileFeaturePage : ContentPage
                     return (Key: key, Label: $"{label} ({count})");
                 }).ToArray();
                 if (templateOptions.Length == 0) return;
-                var choice = await DisplayActionSheet("قوالب الصلاحيات", "إلغاء", null, templateOptions.Select(item => item.Label).ToArray());
+                var choice = await DisplayActionSheetAsync("قوالب الصلاحيات", "إلغاء", null, templateOptions.Select(item => item.Label).ToArray());
                 var chosen = templateOptions.FirstOrDefault(item => item.Label == choice);
                 if (string.IsNullOrWhiteSpace(chosen.Key)) return;
                 if (!await DisplayAlertAsync("تطبيق القالب", "سيتم استبدال جميع الصلاحيات الحالية بالقالب المختار. متابعة؟", "تطبيق", "إلغاء")) return;
@@ -311,7 +312,7 @@ public sealed class MobileFeaturePage : ContentPage
                     var enabled = x.TryGetProperty("isEnabled", out var e) && e.ValueKind == JsonValueKind.True;
                     return (Code: code, Label: $"{native} ({code}){(enabled ? "" : " — متوقفة")}");
                 }).ToArray();
-                var choice = await DisplayActionSheet("اختر لغة الترجمة", "إلغاء", null, options.Select(x => x.Label).ToArray());
+                var choice = await DisplayActionSheetAsync("اختر لغة الترجمة", "إلغاء", null, options.Select(x => x.Label).ToArray());
                 var match = options.FirstOrDefault(x => x.Label == choice);
                 if (string.IsNullOrWhiteSpace(match.Code)) return;
                 selectedCulture = match.Code;
@@ -340,7 +341,7 @@ public sealed class MobileFeaturePage : ContentPage
                 AddButton("تصفية حسب القسم", async () =>
                 {
                     var choices = new[] { "كل الأقسام" }.Concat(categories!).ToArray();
-                    var selected = await DisplayActionSheet("قسم الترجمة", "إلغاء", null, choices);
+                    var selected = await DisplayActionSheetAsync("قسم الترجمة", "إلغاء", null, choices);
                     if (selected == "إلغاء" || string.IsNullOrWhiteSpace(selected)) return;
                     selectedCategory = selected == "كل الأقسام" ? null : selected;
                     await RenderAsync();
@@ -356,7 +357,7 @@ public sealed class MobileFeaturePage : ContentPage
                 if (string.IsNullOrWhiteSpace(english)) return;
                 var native = await DisplayPromptAsync("لغة جديدة", "الاسم المحلي");
                 if (string.IsNullOrWhiteSpace(native)) return;
-                var direction = await DisplayActionSheet("اتجاه الكتابة", "إلغاء", null, "LTR", "RTL");
+                var direction = await DisplayActionSheetAsync("اتجاه الكتابة", "إلغاء", null, "LTR", "RTL");
                 if (direction is not ("LTR" or "RTL")) return;
                 var fallback = await DisplayPromptAsync("لغة جديدة", "رمز لغة احتياطية (اختياري)");
                 var flag = await DisplayPromptAsync("لغة جديدة", "رمز العلم أو Emoji (اختياري)");
@@ -394,13 +395,13 @@ public sealed class MobileFeaturePage : ContentPage
                     if (newEnglish is null) return;
                     var newNative = await DisplayPromptAsync("تعديل اللغة", "الاسم المحلي", initialValue: nativeName);
                     if (newNative is null) return;
-                    var newDirection = await DisplayActionSheet("اتجاه الكتابة", "إلغاء", null, "LTR", "RTL");
+                    var newDirection = await DisplayActionSheetAsync("اتجاه الكتابة", "إلغاء", null, "LTR", "RTL");
                     if (newDirection is not ("LTR" or "RTL")) newDirection = direction;
                     var newFallback = await DisplayPromptAsync("تعديل اللغة", "اللغة الاحتياطية (اتركه فارغًا للإلغاء)", initialValue: fallback ?? "");
                     if (newFallback is null) return;
                     var newFlag = await DisplayPromptAsync("تعديل اللغة", "العلم", initialValue: flag ?? "");
                     if (newFlag is null) return;
-                    var enableChoice = await DisplayActionSheet("حالة اللغة", "إلغاء", null, "مفعّلة", "متوقفة");
+                    var enableChoice = await DisplayActionSheetAsync("حالة اللغة", "إلغاء", null, "مفعّلة", "متوقفة");
                     if (enableChoice == "إلغاء" || string.IsNullOrWhiteSpace(enableChoice)) return;
                     var defaultChoice = await DisplayAlertAsync("اللغة الافتراضية", "هل تجعل هذه اللغة الافتراضية؟", "نعم", "لا");
                     var updated = await _api.SavePlatformLanguageAsync(_token, new
@@ -575,9 +576,9 @@ public sealed class MobileFeaturePage : ContentPage
                     $"الحالة: {(enabled ? "مفعّل" : "متوقف")}\nالتكرار: {frequency}\nالساعة UTC: {hour:00}:00\nالاحتفاظ: {retention} نسخة\nمجموعات البيانات: {currentCollections.Count}");
                 AddButton("تعديل الجدولة", async () =>
                 {
-                    var enabledChoice = await DisplayActionSheet("حالة الجدولة", "إلغاء", null, "مفعّل", "متوقف");
+                    var enabledChoice = await DisplayActionSheetAsync("حالة الجدولة", "إلغاء", null, "مفعّل", "متوقف");
                     if (enabledChoice == "إلغاء" || string.IsNullOrWhiteSpace(enabledChoice)) return;
-                    var frequencyChoice = await DisplayActionSheet("تكرار النسخ", "إلغاء", null, "يومي", "أسبوعي", "شهري");
+                    var frequencyChoice = await DisplayActionSheetAsync("تكرار النسخ", "إلغاء", null, "يومي", "أسبوعي", "شهري");
                     if (frequencyChoice == "إلغاء" || string.IsNullOrWhiteSpace(frequencyChoice)) return;
                     var frequencyValueText = frequencyChoice switch { "أسبوعي" => "weekly", "شهري" => "monthly", _ => "daily" };
                     var hourText = await DisplayPromptAsync("ساعة النسخ", "أدخل الساعة بتوقيت UTC من 0 إلى 23.", "حفظ", "إلغاء",
@@ -695,7 +696,7 @@ public sealed class MobileFeaturePage : ContentPage
                         await DisplayAlertAsync("استعادة النسخة", "حدد مجموعة بيانات واحدة على الأقل.", "حسناً");
                         return;
                     }
-                    var mode = await DisplayActionSheet("طريقة الاستعادة", "إلغاء", null,
+                    var mode = await DisplayActionSheetAsync("طريقة الاستعادة", "إلغاء", null,
                         "دمج مع البيانات الحالية دون استبدال", "استبدال البيانات الموجودة");
                     if (mode == "إلغاء" || string.IsNullOrWhiteSpace(mode)) return;
                     var overwrite = mode == "استبدال البيانات الموجودة";
@@ -1217,7 +1218,7 @@ public sealed class MobileFeaturePage : ContentPage
                 }
                 var color = await DisplayPromptAsync("تعديل الفئة", "اللون بصيغة #RRGGBB", initialValue: category.Color);
                 if (color is null) return;
-                var state = await DisplayActionSheet("حالة الفئة", "إلغاء", null, "نشطة", "متوقفة");
+                var state = await DisplayActionSheetAsync("حالة الفئة", "إلغاء", null, "نشطة", "متوقفة");
                 if (state == "إلغاء" || string.IsNullOrWhiteSpace(state)) return;
                 var updated = await _api.UpdateFinanceCategoryAsync(_token, category.Id, isExpense,
                     name.Trim(), color, state == "نشطة");
@@ -1651,7 +1652,7 @@ public sealed class MobileFeaturePage : ContentPage
             if (buildings?.Items is null || buildings.Items.Count == 0)
             { await DisplayAlertAsync("إدارة المسؤولين", "أنشئ مبنى أولاً من شاشة إدارة المباني.", "حسناً"); return; }
             var options = buildings.Items.Select(item => $"{item.Name} ({item.BuildingNumber})").ToArray();
-            var selected = await DisplayActionSheet("اختر المبنى", "إلغاء", null, options);
+            var selected = await DisplayActionSheetAsync("اختر المبنى", "إلغاء", null, options);
             var selectedIndex = Array.IndexOf(options, selected);
             if (selectedIndex < 0) return;
             var name = await DisplayPromptAsync("مسؤول جديد", "الاسم الكامل");
@@ -1998,7 +1999,7 @@ public sealed class MobileFeaturePage : ContentPage
                         }
                         var path = await DisplayPromptAsync("مسار RTSP", "اتركه فارغاً لاستخدام المسار الافتراضي للشركة.",
                             initialValue: camera.RtspPath);
-                        var status = await DisplayActionSheet("حالة الكاميرا", "إلغاء", null, "نشطة", "معطلة");
+                        var status = await DisplayActionSheetAsync("حالة الكاميرا", "إلغاء", null, "نشطة", "معطلة");
                         if (status is not ("نشطة" or "معطلة")) return;
                         var result = await _api.UpdateCameraAsync(_token, device.Id, camera.Id,
                             new MobileCameraUpdateRequest(name.Trim(), channel, path?.Trim(),

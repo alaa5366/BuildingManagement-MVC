@@ -1111,7 +1111,7 @@ public sealed class MobileApiClient(HttpClient http)
 
     public Task<JsonElement?> SubmitResidentPhoneCorrectionAsync(
         string accessToken, string requestedPhone, CancellationToken ct = default) =>
-        SendAuthorizedJsonAsync<JsonElement>(HttpMethod.Post, "api/v1/mobile/resident/phone-correction",
+        SendAuthorizedJsonElementAsync(HttpMethod.Post, "api/v1/mobile/resident/phone-correction",
             accessToken, new { requestedPhone }, ct);
 
     public async Task<JsonElement?> GetPhoneCorrectionQueueAsync(string accessToken, CancellationToken ct = default)
@@ -1134,7 +1134,7 @@ public sealed class MobileApiClient(HttpClient http)
 
     public Task<JsonElement?> ReviewPhoneCorrectionAsync(
         string accessToken, Guid requestId, bool approve, string reason, CancellationToken ct = default) =>
-        SendAuthorizedJsonAsync<JsonElement>(HttpMethod.Post,
+        SendAuthorizedJsonElementAsync(HttpMethod.Post,
             $"api/v1/mobile/admin/phone-corrections/{requestId:D}/review", accessToken,
             new { approve, reason }, ct);
 
@@ -1183,7 +1183,7 @@ public sealed class MobileApiClient(HttpClient http)
 
     public Task<JsonElement?> CreateFinanceCategoryAsync(
         string accessToken, bool isExpense, string name, string? color, CancellationToken ct = default) =>
-        SendAuthorizedJsonAsync<JsonElement>(HttpMethod.Post, "api/v1/mobile/finance/categories", accessToken,
+        SendAuthorizedJsonElementAsync(HttpMethod.Post, "api/v1/mobile/finance/categories", accessToken,
             new { isExpense, name, color, active = true }, ct);
 
     public async Task<bool> UpdateFinanceCategoryAsync(
@@ -1251,14 +1251,14 @@ public sealed class MobileApiClient(HttpClient http)
 
     public Task<JsonElement?> SavePlatformLanguageAsync(
         string accessToken, object request, CancellationToken ct = default) =>
-        SendAuthorizedJsonAsync<JsonElement>(HttpMethod.Post, "api/v1/mobile/platform/languages", accessToken, request, ct);
+        SendAuthorizedJsonElementAsync(HttpMethod.Post, "api/v1/mobile/platform/languages", accessToken, request, ct);
 
     public Task<JsonElement?> SavePlatformTranslationAsync(
         string accessToken, object request, CancellationToken ct = default) =>
-        SendAuthorizedJsonAsync<JsonElement>(HttpMethod.Post, "api/v1/mobile/platform/translations", accessToken, request, ct);
+        SendAuthorizedJsonElementAsync(HttpMethod.Post, "api/v1/mobile/platform/translations", accessToken, request, ct);
 
     public Task<JsonElement?> ScanPlatformTranslationsAsync(string accessToken, CancellationToken ct = default) =>
-        SendAuthorizedJsonAsync<JsonElement>(HttpMethod.Post, "api/v1/mobile/platform/translations/scan", accessToken, new { }, ct);
+        SendAuthorizedJsonElementAsync(HttpMethod.Post, "api/v1/mobile/platform/translations/scan", accessToken, new { }, ct);
 
     public async Task<MobileDownloadedFile?> DownloadTranslationFileAsync(
         string accessToken, bool excelTemplate, CancellationToken ct = default)
@@ -1350,6 +1350,38 @@ public sealed class MobileApiClient(HttpClient http)
         }
         response.EnsureSuccessStatusCode();
         using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        return document.RootElement.Clone();
+    }
+
+    private async Task<JsonElement?> SendAuthorizedJsonElementAsync(
+        HttpMethod method, string path, string accessToken, object? body, CancellationToken ct)
+    {
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var request = new HttpRequestMessage(method, path);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            if (body is not null) request.Content = JsonContent.Create(body);
+            var cultureName = CultureInfo.CurrentUICulture.Name;
+            if (!string.IsNullOrWhiteSpace(cultureName))
+                request.Headers.AcceptLanguage.Add(new StringWithQualityHeaderValue(cultureName));
+            return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        }
+
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAsync(refreshed);
+            retry.EnsureSuccessStatusCode();
+            using var retryDocument = await JsonDocument.ParseAsync(
+                await retry.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            return retryDocument.RootElement.Clone();
+        }
+
+        response.EnsureSuccessStatusCode();
+        using var document = await JsonDocument.ParseAsync(
+            await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
         return document.RootElement.Clone();
     }
 
