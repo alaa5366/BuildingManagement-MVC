@@ -117,6 +117,15 @@ public sealed class MobileApiAuthorizationMetadataTests
         foreach (var endpoint in languageAdminEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
 
+        var permissionAdminEndpoints = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/platform/permissions", StringComparison.OrdinalIgnoreCase) == true)
+            .ToArray();
+        Assert.Equal(4, permissionAdminEndpoints.Length);
+        foreach (var endpoint in permissionAdminEndpoints)
+            Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
+
         var qrEndpoints = ((IEndpointRouteBuilder)app).DataSources
             .SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>()
