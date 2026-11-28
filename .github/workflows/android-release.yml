@@ -3,6 +3,14 @@ name: Android Release APK (signed and production upload)
 on:
   push:
     branches: [main]
+    paths:
+      - 'src/BuildingManagement.Mobile/**'
+      - 'src/BuildingManagement.Mobile.Contracts/**'
+      - 'Directory.Build.*'
+      - 'Directory.Packages.props'
+      - 'global.json'
+      - 'NuGet.Config'
+      - '.github/workflows/android-release.yml'
   workflow_dispatch:
 
 permissions:
