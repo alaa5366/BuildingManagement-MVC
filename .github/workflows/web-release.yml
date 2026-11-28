@@ -1,0 +1,110 @@
+name: Web Production Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/web-release.yml'
+      - '**.cs'
+      - '**.cshtml'
+      - '**.razor'
+      - '**.csproj'
+      - '**.props'
+      - '**.targets'
+      - '**.json'
+      - 'wwwroot/**'
+      - 'Views/**'
+      - 'Controllers/**'
+      - 'Data/**'
+      - 'Services/**'
+      - 'Models/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-release-production
+  cancel-in-progress: false
+
+jobs:
+  publish-web:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Validate production FTP secrets
+        shell: pwsh
+        env:
+          MONSTER_FTP_SERVER: ${{ secrets.MONSTER_FTP_SERVER }}
+          MONSTER_FTP_USERNAME: ${{ secrets.MONSTER_FTP_USERNAME }}
+          MONSTER_FTP_PASSWORD: ${{ secrets.MONSTER_FTP_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $required = @('MONSTER_FTP_SERVER', 'MONSTER_FTP_USERNAME', 'MONSTER_FTP_PASSWORD')
+          $missing = @($required | Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) })
+          if ($missing.Count -gt 0) {
+            throw "Missing production FTP secrets: $($missing -join ', '). No production files were changed."
+          }
+
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish web application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet publish BuildingManagementMVC.csproj --configuration Release --output publish
+          if ($LASTEXITCODE -ne 0) { throw "Web publish failed with exit code $LASTEXITCODE" }
+          if (-not (Test-Path 'publish/BuildingManagementMVC.dll')) { throw 'Published web application DLL is missing.' }
+          if (-not (Test-Path 'publish/web.config')) { throw 'Published web.config is missing.' }
+
+      - name: Upload web application to Monster ASP.NET
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.MONSTER_FTP_SERVER }}
+          username: ${{ secrets.MONSTER_FTP_USERNAME }}
+          password: ${{ secrets.MONSTER_FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: publish/
+          server-dir: ./wwwroot/
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            App_Data/**
+            logs/**
+            artifacts/**
+            appsettings.Development.json
+            appsettings.Production.json
+            wwwroot/downloads/android/**
+            wwwroot/uploads/**
+            **/uploads/**
+
+      - name: Verify production website
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://building-management.runasp.net/'
+          $lastError = $null
+          for ($attempt = 1; $attempt -le 10; $attempt++) {
+            try {
+              $response = Invoke-WebRequest -Uri $url -TimeoutSec 30 -UseBasicParsing
+              if ([int]$response.StatusCode -eq 200) {
+                "Production website responded HTTP 200 after deployment (attempt $attempt)." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+                exit 0
+              }
+              $lastError = "Unexpected HTTP status $([int]$response.StatusCode)"
+            }
+            catch {
+              $lastError = $_.Exception.Message
+            }
+            if ($attempt -lt 10) { Start-Sleep -Seconds 10 }
+          }
+          throw "Production website health verification failed after deployment: $lastError"
