@@ -3,34 +3,55 @@ using BuildingManagementMvc.Services;
 
 namespace BuildingManagement.Mobile.Application;
 
-/// <summary>Adapts the canonical BuildingManagement identity service to mobile contracts.</summary>
+/// <summary>Authenticates mobile credentials and discovers every currently authorized role context.</summary>
 public sealed class MobileAuthenticationService(IdentityAccountAuthenticationService identity)
 {
     public async Task<IReadOnlyList<AuthResult>> AuthenticateAsync(MobileLoginRequest request, CancellationToken cancellationToken)
     {
-        if (string.Equals(request.Role, "superadmin", StringComparison.OrdinalIgnoreCase))
+        var role = request.Role?.Trim();
+
+        if (string.Equals(role, "superadmin", StringComparison.OrdinalIgnoreCase) ||
+            (string.IsNullOrWhiteSpace(role) && request.Identifier.Contains('@')))
         {
             var superAdmin = await identity.AuthenticateSuperAdminAsync(request.Identifier, request.Credential, cancellationToken);
             return superAdmin.Success ? [superAdmin] : [];
         }
 
-        if (string.Equals(request.Role, "resident", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase))
         {
             var resident = await identity.AuthenticateResidentAsync(request.Identifier, request.Credential,
                 request.BuildingId, request.ApartmentId, cancellationToken);
             return resident is { Success: true } ? [resident] : [];
         }
 
-        if (string.Equals(request.Role, "admin", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(request.Role, "building-admin", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(role, "building-admin", StringComparison.OrdinalIgnoreCase))
         {
             var admins = await identity.AuthenticateAdminContextsAsync(request.Identifier, request.Credential, cancellationToken);
-            return admins.Where(x => x.Success && (request.BuildingId is null || x.BuildingIds.Contains(request.BuildingId, StringComparer.OrdinalIgnoreCase))).ToArray();
+            return admins.Where(x => x.Success &&
+                (request.BuildingId is null || x.BuildingIds.Contains(request.BuildingId, StringComparer.OrdinalIgnoreCase))).ToArray();
         }
 
-        // SuperAdmin is intentionally not enabled in this first slice: the mobile flow must complete
-        // the existing MFA/step-up policy before any platform token is issued.
-        return [];
+        if (!string.IsNullOrWhiteSpace(role))
+            return [];
+
+        // Verify phone + PIN independently against each supported role. Only successful
+        // canonical identity results are returned. The selected context is revalidated
+        // before a token is issued.
+        var residentTask = identity.AuthenticateResidentAsync(
+            request.Identifier, request.Credential, request.BuildingId, request.ApartmentId, cancellationToken);
+        var adminTask = identity.AuthenticateAdminContextsAsync(
+            request.Identifier, request.Credential, cancellationToken);
+        await Task.WhenAll(residentTask, adminTask);
+
+        var matches = new List<AuthResult>();
+        if (residentTask.Result is { Success: true } resident)
+            matches.Add(resident);
+
+        matches.AddRange(adminTask.Result.Where(x => x.Success &&
+            (request.BuildingId is null || x.BuildingIds.Contains(request.BuildingId, StringComparer.OrdinalIgnoreCase))));
+
+        return matches;
     }
 
     public Task<TenantSignInContext> ResolveTenantAsync(AuthResult result, CancellationToken cancellationToken) =>
