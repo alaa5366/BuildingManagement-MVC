@@ -124,14 +124,14 @@ endpoints.MapPost("/api/v1/mobile/auth/login", async (
         string.IsNullOrWhiteSpace(request.DeviceId) || request.DeviceId.Length is < 16 or > 200)
         return Results.ValidationProblem(new Dictionary<string, string[]> { ["credentials"] = ["بيانات الدخول غير مكتملة أو غير صحيحة."] });
 
-    if (string.IsNullOrWhiteSpace(request.Role))
-        return Results.ValidationProblem(new Dictionary<string, string[]> { ["role"] = ["اختر نوع الحساب."] });
     var matches = await auth.AuthenticateAsync(request, ct);
     if (matches.Count == 0) return Results.Problem(title: "Invalid credentials", statusCode: StatusCodes.Status401Unauthorized);
 
-    if (request.Role.Equals("superadmin", StringComparison.OrdinalIgnoreCase))
+    if (matches.Any(match => string.Equals(match.Role, "superadmin", StringComparison.OrdinalIgnoreCase)))
     {
-        var superAdmin = matches.SingleOrDefault();
+        var superAdmin = matches.Count == 1
+            ? matches.Single()
+            : null;
         if (superAdmin is null || !superAdmin.UsesTargetIdentity ||
             string.IsNullOrWhiteSpace(superAdmin.Uid) || string.IsNullOrWhiteSpace(superAdmin.SecurityStamp) ||
             !await auth.IsContextStillAuthorizedAsync(superAdmin, ct))
