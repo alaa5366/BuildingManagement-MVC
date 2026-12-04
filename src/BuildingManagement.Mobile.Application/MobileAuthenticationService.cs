@@ -1,33 +1,17 @@
-﻿using BuildingManagement.Mobile.Contracts;
+using BuildingManagement.Mobile.Contracts;
 using BuildingManagementMvc.Services;
 
 namespace BuildingManagement.Mobile.Application;
 
-/// <summary>Authenticates credentials first, then lets the caller choose among authorized contexts.</summary>
+/// <summary>Authenticates mobile credentials and discovers every currently authorized role context.</summary>
 public sealed class MobileAuthenticationService(IdentityAccountAuthenticationService identity)
 {
     public async Task<IReadOnlyList<AuthResult>> AuthenticateAsync(MobileLoginRequest request, CancellationToken cancellationToken)
     {
         var role = request.Role?.Trim();
-        if (string.IsNullOrWhiteSpace(role))
-        {
-            // Do not ask users to guess their role. Resolve all supported identity types
-            // using the same credentials, then return only contexts actually authorized.
-            var results = new List<AuthResult>();
-            var resident = await identity.AuthenticateResidentAsync(request.Identifier, request.Credential,
-                request.BuildingId, request.ApartmentId, cancellationToken);
-            if (resident is { Success: true }) results.Add(resident);
 
-            var admins = await identity.AuthenticateAdminContextsAsync(request.Identifier, request.Credential, cancellationToken);
-            results.AddRange(admins.Where(x => x.Success &&
-                (request.BuildingId is null || x.BuildingIds.Contains(request.BuildingId, StringComparer.OrdinalIgnoreCase))));
-
-            var superAdmin = await identity.AuthenticateSuperAdminAsync(request.Identifier, request.Credential, cancellationToken);
-            if (superAdmin.Success) results.Add(superAdmin);
-            return results;
-        }
-
-        if (string.Equals(role, "superadmin", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(role, "superadmin", StringComparison.OrdinalIgnoreCase) ||
+            (string.IsNullOrWhiteSpace(role) && request.Identifier.Contains('@')))
         {
             var superAdmin = await identity.AuthenticateSuperAdminAsync(request.Identifier, request.Credential, cancellationToken);
             return superAdmin.Success ? [superAdmin] : [];
@@ -44,10 +28,30 @@ public sealed class MobileAuthenticationService(IdentityAccountAuthenticationSer
             string.Equals(role, "building-admin", StringComparison.OrdinalIgnoreCase))
         {
             var admins = await identity.AuthenticateAdminContextsAsync(request.Identifier, request.Credential, cancellationToken);
-            return admins.Where(x => x.Success && (request.BuildingId is null || x.BuildingIds.Contains(request.BuildingId, StringComparer.OrdinalIgnoreCase))).ToArray();
+            return admins.Where(x => x.Success &&
+                (request.BuildingId is null || x.BuildingIds.Contains(request.BuildingId, StringComparer.OrdinalIgnoreCase))).ToArray();
         }
 
-        return [];
+        if (!string.IsNullOrWhiteSpace(role))
+            return [];
+
+        // Verify phone + PIN independently against each supported role. Only successful
+        // canonical identity results are returned. The selected context is revalidated
+        // before a token is issued.
+        var residentTask = identity.AuthenticateResidentAsync(
+            request.Identifier, request.Credential, request.BuildingId, request.ApartmentId, cancellationToken);
+        var adminTask = identity.AuthenticateAdminContextsAsync(
+            request.Identifier, request.Credential, cancellationToken);
+        await Task.WhenAll(residentTask, adminTask);
+
+        var matches = new List<AuthResult>();
+        if (residentTask.Result is { Success: true } resident)
+            matches.Add(resident);
+
+        matches.AddRange(adminTask.Result.Where(x => x.Success &&
+            (request.BuildingId is null || x.BuildingIds.Contains(request.BuildingId, StringComparer.OrdinalIgnoreCase))));
+
+        return matches;
     }
 
     public Task<TenantSignInContext> ResolveTenantAsync(AuthResult result, CancellationToken cancellationToken) =>
