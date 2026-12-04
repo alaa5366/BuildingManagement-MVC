@@ -19,9 +19,9 @@ public sealed class MobileAuthenticationService(IdentityAccountAuthenticationSer
 
         if (string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase))
         {
-            var resident = await identity.AuthenticateResidentAsync(request.Identifier, request.Credential,
+            var residentResult = await identity.AuthenticateResidentAsync(request.Identifier, request.Credential,
                 request.BuildingId, request.ApartmentId, cancellationToken);
-            return resident is { Success: true } ? [resident] : [];
+            return residentResult is { Success: true } ? [residentResult] : [];
         }
 
         if (string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase) ||
