@@ -5,13 +5,19 @@
              Title="BuildingManagement"
              FlowDirection="RightToLeft"
              Shell.NavBarIsVisible="False"
+             NavigationPage.HasNavigationBar="False"
              BackgroundColor="#F5F7F6">
     <ScrollView>
-        <VerticalStackLayout Padding="22,26,22,34"
+        <VerticalStackLayout Padding="18,14,18,28"
                              Spacing="22"
                              MaximumWidthRequest="560"
                              HorizontalOptions="Center">
 
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" VerticalOptions="Center" Margin="2,0,2,2">
+                <Label Text="BuildingManagement" FontSize="14" FontAttributes="Bold" TextColor="#164C40" VerticalOptions="Center" />
+                <Label x:Name="LanguageLabel" Grid.Column="1" Text="اللغة" FontSize="12" FontAttributes="Bold" TextColor="#344740" VerticalOptions="Center" />
+                <Picker x:Name="LanguagePicker" Grid.Column="2" Title="اللغة" WidthRequest="118" BackgroundColor="#FFFFFF" TextColor="#164C40" SelectedIndexChanged="OnLanguageChanged" />
+            </Grid>
             <Border BackgroundColor="#123F36"
                     StrokeThickness="0"
                     Padding="22,24"
@@ -19,30 +25,13 @@
                 <Border.Shadow>
                     <Shadow Brush="#173B32" Opacity="0.16" Radius="22" Offset="0,9" />
                 </Border.Shadow>
-                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
-                      ColumnSpacing="15" RowSpacing="7">
-                    <Border Grid.RowSpan="3"
-                            BackgroundColor="#FFFFFF"
-                            StrokeThickness="0"
-                            Padding="11"
-                            WidthRequest="62"
-                            HeightRequest="62"
-                            StrokeShape="RoundRectangle 19"
-                            VerticalOptions="Start">
-                        <Label Text="BM" TextColor="#123F36" FontSize="22"
-                               FontAttributes="Bold" HorizontalTextAlignment="Center"
-                               VerticalTextAlignment="Center" />
+                                <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
+                    <Border Grid.Row="0" BackgroundColor="#FFFFFF" StrokeThickness="0" Padding="9" WidthRequest="54" HeightRequest="54" StrokeShape="RoundRectangle 17" HorizontalOptions="Center">
+                        <Label Text="BM" TextColor="#123F36" FontSize="21" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
                     </Border>
-                    <Label Grid.Column="1" x:Name="AppTitleLabel"
-                           Text="BuildingManagement" FontSize="23"
-                           FontAttributes="Bold" TextColor="White"
-                           VerticalOptions="Center" />
-                    <Label Grid.Row="1" Grid.Column="1" x:Name="TaglineLabel"
-                           Text="إدارة مبناك من مكان واحد" FontSize="16"
-                           FontAttributes="Bold" TextColor="#F0D99B" />
-                    <Label Grid.Row="2" Grid.Column="1" x:Name="SubtitleLabel"
-                           Text="بوابتك للسكان وإدارة المبنى" FontSize="12"
-                           TextColor="#D5E6E1" />
+                    <Label Grid.Row="1" x:Name="AppTitleLabel" Text="BuildingManagement" FontSize="19" LineBreakMode="NoWrap" MaxLines="1" HorizontalTextAlignment="Center" FontAttributes="Bold" TextColor="White" VerticalOptions="Center" />
+                    <Label Grid.Row="2" x:Name="TaglineLabel" Text="إدارة مبناك من مكان واحد" FontSize="16" HorizontalTextAlignment="Center" FontAttributes="Bold" TextColor="#F0D99B" />
+                    <Label Grid.Row="3" x:Name="SubtitleLabel" Text="بوابتك للسكان وإدارة المبنى" FontSize="12" HorizontalTextAlignment="Center" TextColor="#D5E6E1" />
                 </Grid>
             </Border>
 
@@ -63,27 +52,6 @@
                 </Border.Shadow>
                 <VerticalStackLayout Spacing="15">
 
-                    <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
-                        <Label x:Name="LanguageLabel" Text="اللغة"
-                               FontSize="13" FontAttributes="Bold"
-                               TextColor="#344740" VerticalOptions="Center" />
-                        <Picker x:Name="LanguagePicker" Grid.Column="1"
-                                Title="اللغة" WidthRequest="142"
-                                BackgroundColor="#F4F7F5"
-                                SelectedIndexChanged="OnLanguageChanged" />
-                    </Grid>
-
-                    <BoxView HeightRequest="1" BackgroundColor="#EDF1EE" />
-
-                    <VerticalStackLayout Spacing="7">
-                        <Label Text="نوع الحساب" FontSize="13"
-                               FontAttributes="Bold" TextColor="#344740" />
-                        <Border BackgroundColor="#F6F8F7" Stroke="#E3EAE6"
-                                StrokeShape="RoundRectangle 14" Padding="12,0">
-                            <Picker x:Name="RolePicker" Title="اختر نوع الحساب" />
-                        </Border>
-                    </VerticalStackLayout>
-
                     <VerticalStackLayout Spacing="7">
                         <Label Text="بيانات الحساب" FontSize="13"
                                FontAttributes="Bold" TextColor="#344740" />
@@ -91,24 +59,25 @@
                                 StrokeShape="RoundRectangle 14" Padding="13,1">
                             <Entry x:Name="IdentifierEntry"
                                    Placeholder="رقم الهاتف أو البريد الإلكتروني"
-                                   Keyboard="Default" />
+                                   Keyboard="Telephone" />
                         </Border>
                         <Border BackgroundColor="#F6F8F7" Stroke="#E3EAE6"
                                 StrokeShape="RoundRectangle 14" Padding="13,1">
                             <Entry x:Name="CredentialEntry"
                                    Placeholder="الرقم السري / PIN"
-                                   IsPassword="True" />
+                                   IsPassword="True" Keyboard="Numeric" />
                         </Border>
                     </VerticalStackLayout>
 
-                    <Border x:Name="ContextField" BackgroundColor="#EFF7F2"
-                            Stroke="#C8DED1" StrokeShape="RoundRectangle 14"
-                            Padding="12" IsVisible="False">
-                        <VerticalStackLayout Spacing="6">
-                            <Label Text="اختر مكان الدخول" FontSize="13"
-                                   FontAttributes="Bold" TextColor="#12433C" />
-                            <Picker x:Name="ContextPicker"
-                                    Title="المبنى / الشقة" IsVisible="False" />
+                                        <Border x:Name="ContextField" BackgroundColor="#F5FAF7" Stroke="#D8E8DF" StrokeShape="RoundRectangle 18" Padding="14" IsVisible="False">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="اختر سياق الدخول" FontSize="15" FontAttributes="Bold" TextColor="#12433C" />
+                            <CollectionView x:Name="ContextCardsView" SelectionMode="None">
+                                <CollectionView.ItemsLayout><GridItemsLayout Orientation="Vertical" Span="2" VerticalItemSpacing="10" HorizontalItemSpacing="10" /></CollectionView.ItemsLayout>
+                                <CollectionView.ItemTemplate><DataTemplate>
+                                    <Button Text="{Binding Label}" Clicked="OnContextCardClicked" CommandParameter="{Binding .}" HeightRequest="92" CornerRadius="16" Padding="10" BackgroundColor="#FFFFFF" TextColor="#164C40" BorderColor="#D8E8DF" BorderWidth="1" FontAttributes="Bold" FontSize="13" />
+                                </DataTemplate></CollectionView.ItemTemplate>
+                            </CollectionView>
                         </VerticalStackLayout>
                     </Border>
 

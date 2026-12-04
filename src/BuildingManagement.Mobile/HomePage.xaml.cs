@@ -124,6 +124,44 @@ public partial class HomePage : ContentPage
         };
         await Navigation.PushAsync(new MobileFeaturePage(_api, pageSection));
     }
+    // Rebuild visible dashboard tiles in display order so role-specific hidden
+    // features never leave empty grid rows or isolated cards.
+    private void ArrangeDashboardTiles()
+    {
+        var tiles = new Button[]
+        {
+            PlatformOverviewNavButton, PlatformSubscriptionsNavButton,
+            NotificationsNavButton, WalletNavButton, MaintenanceNavButton, PollsNavButton,
+            SettingsNavButton, AnnouncementsNavButton, FinanceNavButton, QrNavButton,
+            BuildingManagementNavButton, ResidentsNavButton, PlatformAccountsNavButton,
+            PlatformBuildingsNavButton, PlatformDemosNavButton, ResidentHomeSummaryNavButton,
+            CamerasNavButton, ReportsNavButton, BackupsNavButton, LanguagesNavButton,
+            PhoneCorrectionsNavButton
+        };
+
+        DashboardTilesGrid.Children.Clear();
+        DashboardTilesGrid.RowDefinitions.Clear();
+        var visibleTiles = tiles.Where(tile => tile.IsVisible).ToArray();
+        var rowCount = (visibleTiles.Length + 1) / 2;
+        for (var row = 0; row < rowCount; row++)
+            DashboardTilesGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+
+        for (var index = 0; index < visibleTiles.Length; index++)
+        {
+            var tile = visibleTiles[index];
+            Grid.SetRow(tile, index / 2);
+            Grid.SetColumn(tile, index % 2);
+            tile.HeightRequest = 88;
+            tile.MinimumHeightRequest = 88;
+            tile.HorizontalOptions = LayoutOptions.Fill;
+            tile.VerticalOptions = LayoutOptions.Fill;
+            tile.CornerRadius = 18;
+            tile.Padding = new Thickness(8, 8);
+            tile.FontSize = 13;
+            DashboardTilesGrid.Children.Add(tile);
+        }
+    }
+
     private async Task LoadAsync()
     {
         try
@@ -178,6 +216,7 @@ public partial class HomePage : ContentPage
             BackupsNavButton.IsVisible = isSuperAdmin && profile.Permissions.Contains("backup.view", StringComparer.OrdinalIgnoreCase);
             LanguagesNavButton.IsVisible = isSuperAdmin && profile.Permissions.Contains("settings.manage.global", StringComparer.OrdinalIgnoreCase);
             PhoneCorrectionsNavButton.IsVisible = isResident || ((isAdmin || isSuperAdmin) && profile.Permissions.Contains("residents.manage", StringComparer.OrdinalIgnoreCase));
+            ArrangeDashboardTiles();
 
             // Keep the home screen as a lightweight launchpad; feature pages load their own live data.
             SuperAdminPanel.IsVisible = false;
@@ -305,6 +344,7 @@ public partial class HomePage : ContentPage
         WalletNavButton.IsVisible = isResident || isAdmin;
         MaintenanceNavButton.IsVisible = true;
         PollsNavButton.IsVisible = isResident || canManagePolls;
+        ArrangeDashboardTiles();
         WelcomeLabel.Text = $"{MobileLocalization.Get("welcome")} {GetReadableDisplayName(profile)}";
         var roleLabel = MobileLocalization.Get(profile.Role);
         ContextLabel.Text = BuildReadableContext(profile, roleLabel, offline: true);
@@ -336,6 +376,7 @@ public partial class HomePage : ContentPage
             var cachedSubscriptions = await LoadCachedAsync<MobileSuperAdminSubscriptionsResponse>("superadmin-subscriptions", scope);
             if (cachedSubscriptions is not null)
                 SuperAdminSubscriptionsView.ItemsSource = cachedSubscriptions.Items;
+            ArrangeDashboardTiles();
             return;
         }
         DashboardNavigation.IsVisible = true;
@@ -359,6 +400,7 @@ public partial class HomePage : ContentPage
         AdminPollPanel.IsVisible = false;
         PollPanel.IsVisible = isResident || canManagePolls;
         DepositHistoryTitle.Text = MobileLocalization.Get("depositHistory");
+        ArrangeDashboardTiles();
 
         _notifications.Clear();
         var notifications = await LoadCachedAsync<MobileNotificationsPageResponse>("notifications", scope);

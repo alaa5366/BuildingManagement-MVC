@@ -38,7 +38,7 @@
                         <Label x:Name="DashboardActionsTitle" Text="الخدمات المتاحة" FontSize="17" FontAttributes="Bold" TextColor="#183A34" />
                         <Label Grid.Column="1" Text="BuildingManagement" FontSize="10" TextColor="#8A9891" VerticalOptions="Center" />
                     </Grid>
-                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="10">
+                    <Grid x:Name="DashboardTilesGrid" ColumnDefinitions="*,*" ColumnSpacing="12" RowSpacing="12">
                         <Button x:Name="PlatformOverviewNavButton" Grid.Row="0" Grid.Column="0" Text="Overview" ImageSource="ic_overview.png" ContentLayout="Top,3" CommandParameter="platform-overview" Clicked="OnDashboardNavigateClicked" FontSize="12" Padding="7,5" CornerRadius="15" HeightRequest="74" HorizontalOptions="Fill" BackgroundColor="#F0F6F2" TextColor="#185443" IsVisible="False" />
                         <Button x:Name="PlatformSubscriptionsNavButton" Grid.Row="0" Grid.Column="1" Text="Subscriptions" ImageSource="ic_subscriptions.png" ContentLayout="Top,3" CommandParameter="platform-subscriptions" Clicked="OnDashboardNavigateClicked" FontSize="12" Padding="7,5" CornerRadius="15" HeightRequest="74" HorizontalOptions="Fill" BackgroundColor="#F0F6F2" TextColor="#185443" IsVisible="False" />
                         <Button x:Name="NotificationsNavButton" Grid.Row="0" Grid.Column="0" Text="Notifications" ImageSource="ic_notifications.png" ContentLayout="Top,3" CommandParameter="notifications" Clicked="OnDashboardNavigateClicked" FontSize="12" Padding="7,5" CornerRadius="15" HeightRequest="74" HorizontalOptions="Fill" BackgroundColor="#F0F6F2" TextColor="#185443" />

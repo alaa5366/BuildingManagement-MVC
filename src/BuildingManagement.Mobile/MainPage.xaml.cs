@@ -9,6 +9,7 @@ public partial class MainPage : ContentPage
     private readonly MobileApiClient _api;
     private readonly MobileOfflineCache _offlineCache;
     private string? _mfaChallengeToken;
+    private MobileContextOption? _selectedContext;
 
     public MainPage(MobileApiClient api, MobileOfflineCache offlineCache)
     {
@@ -22,35 +23,13 @@ public partial class MainPage : ContentPage
         LanguagePicker.SelectedItem = MobileLocalization.Languages.FirstOrDefault(x =>
             x.Culture.StartsWith(MobileLocalization.CurrentLanguage, StringComparison.OrdinalIgnoreCase));
 
-        RolePicker.ItemsSource = MobileLocalization.Roles.ToList();
-        RolePicker.ItemDisplayBinding = new Binding(nameof(MobileRoleOption.Label));
-        RolePicker.SelectedIndex = 0;
-        RolePicker.SelectedIndexChanged += OnRoleChanged;
         ApplyLocalization();
-        ApplyRoleVisibility();
     }
-
-    private void OnRoleChanged(object? sender, EventArgs e) => ApplyRoleVisibility();
-
-    private void ApplyRoleVisibility()
-    {
-        var role = (RolePicker.SelectedItem as MobileRoleOption)?.Value ?? "resident";
-        ContextField.IsVisible = false;
-        MfaField.IsVisible = false;
-        MfaVerifyButton.IsVisible = false;
-        _mfaChallengeToken = null;
-        ContextPicker.IsVisible = false;
-        ContextPicker.SelectedItem = null;
-    }
-    private void OnLanguageChanged(object sender, EventArgs e)
+private void OnLanguageChanged(object sender, EventArgs e)
     {
         if (LanguagePicker.SelectedItem is not MobileLanguageOption language) return;
-        var role = (RolePicker.SelectedItem as MobileRoleOption)?.Value ?? "resident";
         MobileLocalization.SetCulture(language.Culture);
-        RolePicker.ItemsSource = MobileLocalization.Roles.ToList();
-        RolePicker.SelectedItem = MobileLocalization.Roles.FirstOrDefault(x => x.Value == role);
         ApplyLocalization();
-        ApplyRoleVisibility();
     }
 
     private void ApplyLocalization()
@@ -63,17 +42,23 @@ public partial class MainPage : ContentPage
         SignInTitleLabel.Text = MobileLocalization.Get("signIn");
         LanguageLabel.Text = MobileLocalization.Get("language");
         LanguagePicker.Title = MobileLocalization.Get("language");
-        RolePicker.Title = MobileLocalization.Get("role");
         IdentifierEntry.Placeholder = MobileLocalization.Get("identifier");
         CredentialEntry.Placeholder = MobileLocalization.Get("credential");
         MfaCodeEntry.Placeholder = MobileLocalization.Get("mfaCode");
         MfaVerifyButton.Text = MobileLocalization.Get("verify");
-        ContextPicker.Title = MobileLocalization.Get("chooseContext");
         LoginButton.Text = MobileLocalization.Get("login");
         LogoutButton.Text = MobileLocalization.Get("logout");
         FooterLabel.Text = MobileLocalization.Get("footer");
     }
 
+    private async void OnContextCardClicked(object sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: MobileContextOption context }) return;
+        _selectedContext = context;
+        ContextField.IsVisible = false;
+        await Task.Yield();
+        OnLoginClicked(sender, e);
+    }
     private async void OnLoginClicked(object sender, EventArgs e)
     {
         LoginButton.IsEnabled = false;
@@ -82,8 +67,8 @@ public partial class MainPage : ContentPage
         var stage = "التحقق من بيانات الدخول";
         try
         {
-            var role = (RolePicker.SelectedItem as MobileRoleOption)?.Value ?? "resident";
-            var selected = ContextPicker.SelectedItem as MobileContextOption;
+            var selected = _selectedContext;
+            var role = selected?.Context.Role ?? "";
             var building = selected?.Context.BuildingId;
             var apartment = selected?.Context.ApartmentId;
 
@@ -116,11 +101,10 @@ public partial class MainPage : ContentPage
                     StatusLabel.Text = "لم يتم العثور على سياق دخول صالح لهذا الحساب.";
                     return;
                 }
-                ContextPicker.ItemsSource = response.AvailableContexts.Select(x => new MobileContextOption(x)).ToList();
-                ContextPicker.ItemDisplayBinding = new Binding(nameof(MobileContextOption.Label));
-                ContextPicker.SelectedIndex = -1;
+                ContextCardsView.ItemsSource = response.AvailableContexts.Select(x => new MobileContextOption(x)).ToList();
+                ContextCardsView.HeightRequest = Math.Max(100, ((response.AvailableContexts.Count + 1) / 2) * 102);
+                _selectedContext = null;
                 ContextField.IsVisible = true;
-                ContextPicker.IsVisible = true;
                 StatusLabel.TextColor = Color.FromArgb("#B54708");
                 StatusLabel.Text = MobileLocalization.Get("chooseContextHint");
                 return;
@@ -148,8 +132,8 @@ public partial class MainPage : ContentPage
             if (profile is null) throw new InvalidOperationException("The new session could not be validated.");
             StatusLabel.TextColor = Color.FromArgb("#067647");
             StatusLabel.Text = MobileLocalization.Get("loginSuccess").Trim();
-            ContextPicker.IsVisible = false;
             ContextField.IsVisible = false;
+            _selectedContext = null;
             await Navigation.PushAsync(new HomePage(_api, _offlineCache));
         }
         catch (MobileApiException ex)
@@ -256,15 +240,17 @@ public sealed class MobileContextOption
         {
             var isArabic = MobileLocalization.CurrentLanguage == "ar";
             var isResident = string.Equals(Context.Role, "resident", StringComparison.OrdinalIgnoreCase);
-            var readableName = !string.IsNullOrWhiteSpace(Context.DisplayName) &&
-                !Guid.TryParse(Context.DisplayName.Trim(), out _)
+            var isSuperAdmin = string.Equals(Context.Role, "superadmin", StringComparison.OrdinalIgnoreCase);
+            var roleLabel = isResident
+                ? (isArabic ? "ساكن" : "Resident")
+                : isSuperAdmin
+                    ? (isArabic ? "مسؤول المنصة" : "Platform administrator")
+                    : (isArabic ? "مسؤول المبنى" : "Building administrator");
+            var displayName = !string.IsNullOrWhiteSpace(Context.DisplayName) && !Guid.TryParse(Context.DisplayName.Trim(), out _)
                 ? Context.DisplayName.Trim()
-                : isResident
-                    ? (Context.ApartmentLabel ?? (Context.ApartmentNumber.HasValue ? $"{(isArabic ? "شقة" : "Apartment")} {Context.ApartmentNumber.Value}" : (isArabic ? "الشقة" : "Apartment")))
-                    : string.Equals(Context.Role, "superadmin", StringComparison.OrdinalIgnoreCase)
-                        ? (isArabic ? "مسؤول المنصة" : "Platform administrator")
-                        : (isArabic ? "مسؤول المبنى" : "Building administrator");
-            var parts = new List<string> { readableName };
+                : roleLabel;
+            var parts = new List<string> { displayName, roleLabel };
+
             if (!string.IsNullOrWhiteSpace(Context.BuildingId))
             {
                 var building = !string.IsNullOrWhiteSpace(Context.BuildingName) && !Guid.TryParse(Context.BuildingName.Trim(), out _)
@@ -275,7 +261,17 @@ public sealed class MobileContextOption
                 parts.Add(building);
             }
 
-            return string.Join("  •  ", parts);
+            if (isResident)
+            {
+                var apartment = !string.IsNullOrWhiteSpace(Context.ApartmentLabel)
+                    ? Context.ApartmentLabel.Trim()
+                    : Context.ApartmentNumber.HasValue
+                        ? $"{(isArabic ? "شقة" : "Apartment")} {Context.ApartmentNumber.Value}"
+                        : (isArabic ? "الشقة" : "Apartment");
+                parts.Add(apartment);
+            }
+
+            return string.Join(Environment.NewLine, parts.Distinct(StringComparer.OrdinalIgnoreCase));
         }
     }
 }
