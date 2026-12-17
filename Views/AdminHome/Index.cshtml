@@ -23,6 +23,14 @@
     @* ===== Header ===== *@
     <div class="text-center mb-4">
         <h2>🏢 @Model.Building.Name — @Model.Building.BuildingNumber</h2>
+        @if (User.IsInRole("superadmin") ||
+            (User.IsInRole("admin") && User.FindFirst("buildingId")?.Value == Model.Building.Id))
+        {
+            <a asp-controller="Buildings" asp-action="Edit" asp-route-id="@Model.Building.Id" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-pencil"></i>
+                @Loc.T("Edit_Building")
+            </a>
+        }
         <p class="text-muted mb-1">
             @Loc.T("N_Floors_N_Apartments_N_Open", stats.FloorsCount, stats.AptsCount, stats.OpenAptsCount)
             @if (stats.ClosedAptsCount > 0)
