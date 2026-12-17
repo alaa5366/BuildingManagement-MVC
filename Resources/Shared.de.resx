@@ -2787,4 +2787,7 @@ Dieser Vorgang kann einige Sekunden dauern.</value>
   <data name="Theme_Dark" xml:space="preserve"><value>Dunkel</value></data>
   <data name="Theme_Ocean" xml:space="preserve"><value>Ozean</value></data>
   <data name="Topbar_Theme" xml:space="preserve"><value>Design</value></data>
+  <data name="Edit_Building" xml:space="preserve"><value>Edit building</value></data>
+  <data name="Building_Updated_Successfully" xml:space="preserve"><value>Building updated successfully.</value></data>
+  <data name="Building_Deleted_Successfully" xml:space="preserve"><value>Building deleted successfully.</value></data>
 </root>

@@ -5561,4 +5561,7 @@ Cette opération peut prendre quelques secondes.</value>
   <data name="Theme_Dark" xml:space="preserve"><value>Sombre</value></data>
   <data name="Theme_Ocean" xml:space="preserve"><value>Océan</value></data>
   <data name="Topbar_Theme" xml:space="preserve"><value>Thème</value></data>
+  <data name="Edit_Building" xml:space="preserve"><value>Edit building</value></data>
+  <data name="Building_Updated_Successfully" xml:space="preserve"><value>Building updated successfully.</value></data>
+  <data name="Building_Deleted_Successfully" xml:space="preserve"><value>Building deleted successfully.</value></data>
 </root>

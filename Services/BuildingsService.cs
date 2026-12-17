@@ -163,6 +163,37 @@ public class BuildingsService
     }
 
     /// <summary>
+    /// Updates core building fields (name/number/logo/whatsapp).
+    /// </summary>
+    public async Task UpdateAsync(string id, string name, string? buildingNumber, string? adminWhatsapp, string? logoUrl)
+    {
+        var building = await GetByIdAsync(id)
+            ?? throw new InvalidOperationException("building-not-found");
+
+        name = (name ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(name))
+            throw new InvalidOperationException("building-name-required");
+
+        var nextNumber = (buildingNumber ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(nextNumber))
+            nextNumber = building.BuildingNumber;
+
+        if (!string.Equals(nextNumber, building.BuildingNumber, StringComparison.Ordinal))
+        {
+            var all = await _sql.GetSummariesAsync();
+            if (all.Any(b => !string.Equals(b.Id, id, StringComparison.Ordinal)
+                             && string.Equals(b.BuildingNumber, nextNumber, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException(Loc.T("Building_Number_N_Is_Already_In", nextNumber));
+        }
+
+        building.Name = name;
+        building.BuildingNumber = nextNumber;
+        if (adminWhatsapp != null) building.AdminWhatsapp = AuthHelpers.NormalizePhone(adminWhatsapp);
+        if (logoUrl != null) building.LogoUrl = logoUrl.Trim();
+        await SaveFullAsync(building);
+    }
+
+    /// <summary>
     /// يحفظ العمارة بكل بياناتها (Upsert بالمقارنة).
     /// </summary>
     /// <remarks>

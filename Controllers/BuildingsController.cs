@@ -154,9 +154,68 @@ public class BuildingsController : Controller
         return View(building);
     }
 
+    // Edit - SuperAdmin + Admin (own building)
+    /// <summary>
+    /// Shows the edit page of a building.
+    /// </summary>
+    /// <remarks>
+    /// HTTP GET. Requires <c>superadmin</c>, or <c>admin</c> for its own building.
+    /// </remarks>
+    [HttpGet]
+    [PlanFeature("building_management")]
+    [Authorize(Roles = "superadmin,admin")]
+    public async Task<IActionResult> Edit(string id)
+    {
+        if (!User.IsInRole("superadmin") &&
+            !string.Equals(User.FindFirst("buildingId")?.Value, id, StringComparison.Ordinal))
+            return Forbid();
+
+        var building = await _service.GetByIdAsync(id);
+        if (building == null) return NotFound();
+        return View(building);
+    }
+
+    /// <summary>
+    /// Handles the edit form submission of a building.
+    /// </summary>
+    /// <remarks>
+    /// HTTP POST. Requires <c>superadmin</c>, or <c>admin</c> for its own building.
+    /// </remarks>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [PlanFeature("building_management")]
+    [Authorize(Roles = "superadmin,admin")]
+    public async Task<IActionResult> Edit(
+        string id, string name, string? buildingNumber, string? adminWhatsapp, string? logoUrl)
+    {
+        if (!User.IsInRole("superadmin") &&
+            !string.Equals(User.FindFirst("buildingId")?.Value, id, StringComparison.Ordinal))
+            return Forbid();
+
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length < 2)
+        {
+            ModelState.AddModelError("", Loc.T("Building_Name_Is_Required_2_To"));
+            var current = await _service.GetByIdAsync(id);
+            if (current == null) return NotFound();
+            return View(current);
+        }
+
+        try
+        {
+            await _service.UpdateAsync(id, name, buildingNumber, adminWhatsapp, logoUrl);
+            TempData["Message"] = Loc.T("Building_Updated_Successfully");
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        catch (InvalidOperationException ex)
+        {
+            ModelState.AddModelError("", ex.Message);
+            var current = await _service.GetByIdAsync(id);
+            if (current == null) return NotFound();
+            return View(current);
+        }
+    }
     // ═══════════════════════════════════════════════════════════
-    // QrCodes — SuperAdmin فقط
-    // ═══════════════════════════════════════════════════════════
+    // QrCodes - SuperAdmin only
     /// <summary>
     /// Shows the printable sheet of QR codes for the admin and for every apartment of a building.
     /// </summary>
@@ -202,14 +261,22 @@ public class BuildingsController : Controller
     /// Handles the delete form submission of the buildings screen.
     /// </summary>
     /// <remarks>
-    /// HTTP POST. Requires one of the roles <c>superadmin</c>.
+    /// HTTP POST. Requires <c>superadmin</c>, or <c>admin</c> for its own building.
     /// </remarks>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "superadmin")]
+    [Authorize(Roles = "superadmin,admin")]
     public async Task<IActionResult> Delete(string id)
     {
+        if (!User.IsInRole("superadmin") &&
+            !string.Equals(User.FindFirst("buildingId")?.Value, id, StringComparison.Ordinal))
+            return Forbid();
+
         await _service.DeleteAsync(id);
+
+        TempData["Message"] = Loc.T("Building_Deleted_Successfully");
+        if (!User.IsInRole("superadmin"))
+            return RedirectToAction("Logout", "Account");
         return RedirectToAction("Index");
     }
 

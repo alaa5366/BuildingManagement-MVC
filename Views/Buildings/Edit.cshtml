@@ -1,0 +1,55 @@
+@* =============================================================================
+   View:        Buildings/Edit
+   Rendered by: BuildingsController.Edit (GET)
+   Model:       Building
+   Purpose:     Edit form for a building (name, number, whatsapp, logo).
+   ============================================================================= *@
+@model Building
+@{
+    ViewData["Title"] = Loc.T("Edit_Building");
+}
+
+<div class="col-md-8 mx-auto">
+    <h3 class="mb-3">@Loc.T("Edit_Building")</h3>
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <form method="post" class="bg-white p-4 rounded shadow-sm mb-3">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@Model.Id" />
+
+        <!-- اسم العمارة -->
+        <div class="mb-3">
+            <label class="form-label fw-bold">@Html.Raw(Loc.T("Building_Name"))</label>
+            <input name="name" class="form-control" value="@Model.Name" required maxlength="200" />
+            <div class="form-text">@Loc.T("2_To_100_Characters")</div>
+        </div>
+
+        <!-- رقم العمارة -->
+        <div class="mb-3">
+            <label class="form-label fw-bold">@Loc.T("Building_Number")</label>
+            <input name="buildingNumber" class="form-control" value="@Model.BuildingNumber" placeholder="BLD-001" />
+            <div class="form-text">@Loc.T("Leave_Empty_To_Auto_Generate_BLD")</div>
+        </div>
+
+        <!-- واتساب الأدمن -->
+        <div class="mb-3">
+            <label class="form-label fw-bold">@Html.Raw(Loc.T("Admin_WhatsApp_Number"))</label>
+            <input name="adminWhatsapp" class="form-control" value="@Model.AdminWhatsapp" required placeholder="+201012345678" />
+            <div class="form-text">@Loc.T("Example_201012345678")</div>
+        </div>
+
+        <!-- رابط الشعار -->
+        <div class="mb-3">
+            <label class="form-label fw-bold">@Loc.T("Building_Logo_URL_Optional")</label>
+            <input name="logoUrl" class="form-control" value="@Model.LogoUrl" placeholder="https://example.com/logo.png" />
+            <div class="form-text">@Loc.T("Must_Start_With_Http_Or_Https")</div>
+        </div>
+
+        <hr />
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-brand">@Loc.T("Save")</button>
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">@Loc.T("Cancel")</a>
+        </div>
+    </form>
+</div>
