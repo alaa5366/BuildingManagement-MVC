@@ -63,4 +63,39 @@
     });
 
     console.log('[BM] site.js loaded');
+})();// Theme switcher (persisted locally; cookie mirrors localStorage for server-side restore on sign-in)
+(() => {
+  const KEY = "bm-theme";
+  const COOKIE = "bm_theme";
+  const ALLOWED = new Set(["green", "light", "dark", "ocean"]);
+  const setCookie = (name, value) => {
+    try { document.cookie = name + "=" + encodeURIComponent(value) + "; path=/; max-age=31536000; samesite=lax"; } catch (e) { /* ignore */ }
+  };
+  const getCookie = (name) => {
+    try {
+      const m = document.cookie.match(new RegExp("(?:^|;\\s*)" + name + "=([^;]+)"));
+      return m ? decodeURIComponent(m[1]) : null;
+    } catch (e) { return null; }
+  };
+  const apply = (theme) => {
+    const t = ALLOWED.has(theme) ? theme : "green";
+    document.documentElement.setAttribute("data-bm-theme", t);
+    try { localStorage.setItem(KEY, t); } catch (e) { /* ignore */ }
+    setCookie(COOKIE, t);
+    const sel = document.getElementById("bmThemeSelect");
+    if (sel && sel.value !== t) sel.value = t;
+  };
+  const init = () => {
+    const sel = document.getElementById("bmThemeSelect");
+    if (!sel) return;
+    let saved = "green";
+    try { saved = localStorage.getItem(KEY) || getCookie(COOKIE) || "green"; } catch (e) { saved = getCookie(COOKIE) || "green"; }
+    if (!ALLOWED.has(saved)) saved = "green";
+    sel.value = saved;
+    sel.addEventListener("change", () => apply(sel.value));
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+  // Ensure attribute/localStorage/cookie stay consistent even if only inline head script ran.
+  try { apply(localStorage.getItem(KEY) || getCookie(COOKIE) || document.documentElement.getAttribute("data-bm-theme") || "green"); } catch (e) { /* ignore */ }
 })();

@@ -1,4 +1,4 @@
-﻿using BuildingManagementMvc.Data;
+using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Models;
 using Microsoft.EntityFrameworkCore;
@@ -370,6 +370,7 @@ public class SettingsService
             ApartmentLabel = apartment?.Label,
             ApartmentNumber = apartment?.Number,
             Language = language,
+            UiTheme = NormalizeOwnTheme(savedPreferences?.UiTheme),
             NotificationPreferences = savedPreferences?.NotificationPreferences ?? new NotificationPreferences
             {
                 WhatsApp = apartment?.NotifyWhatsApp ?? true,
@@ -388,6 +389,7 @@ public class SettingsService
     private sealed class OwnPreferencesDocument
     {
         public string Language { get; set; } = "ar";
+        public string UiTheme { get; set; } = "green";
         public NotificationPreferences NotificationPreferences { get; set; } = new();
         public string PreferredPaymentMethod { get; set; } = "instapay";
     }
@@ -418,6 +420,8 @@ public class SettingsService
         if (paymentMethod is not ("instapay" or "cash" or "bank" or "vodafone"))
             throw new InvalidOperationException("unsupported-payment-method");
 
+
+
         await using var db = await _sqlFactory.CreateDbContextAsync();
         var languageEnabled = await db.Languages.AsNoTracking().AnyAsync(item =>
             item.IsEnabled && item.CultureCode == language);
@@ -441,9 +445,12 @@ public class SettingsService
             db.UserPreferences.Add(preference);
         }
 
+        var uiTheme = NormalizeOwnTheme(settings.UiTheme);
+
         preference.PreferenceJson = JsonSerializer.Serialize(new OwnPreferencesDocument
         {
             Language = language,
+            UiTheme = uiTheme,
             NotificationPreferences = new NotificationPreferences
             {
                 WhatsApp = settings.NotificationPreferences?.WhatsApp ?? true,
@@ -870,6 +877,31 @@ public class SettingsService
             userRole: userRole,
             metadata: new { nameChanged, phoneChanged, whatsappChanged, pinChanged },
             severity: "warning");
+    }
+
+    /// <summary>Gets the saved UI theme for the signed-in account (defaults to green).</summary>
+    public async Task<string> GetOwnThemeAsync(string uid)
+    {
+        if (!Guid.TryParse(uid, out var accountId)) return "green";
+        await using var db = await _sqlFactory.CreateDbContextAsync();
+        var preferences = await db.UserPreferences.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.AccountId == accountId && item.PreferenceKey == OwnPreferencesKey);
+        if (string.IsNullOrWhiteSpace(preferences?.PreferenceJson)) return "green";
+        try
+        {
+            var doc = JsonSerializer.Deserialize<OwnPreferencesDocument>(preferences.PreferenceJson);
+            return NormalizeOwnTheme(doc?.UiTheme);
+        }
+        catch (JsonException)
+        {
+            return "green";
+        }
+    }
+
+    private static string NormalizeOwnTheme(string? theme)
+    {
+        var value = (theme ?? "").Trim().ToLowerInvariant();
+        return value is "green" or "light" or "dark" or "ocean" ? value : "green";
     }
 
     /// <summary>Updates the display name of a target-schema SuperAdmin account.</summary>

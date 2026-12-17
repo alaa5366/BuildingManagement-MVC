@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -5476,4 +5476,11 @@ This operation can take a few seconds.</value>
   <data name="Greeting_Evening" xml:space="preserve">
     <value>Good evening</value>
   </data>
+  <data name="Settings_UI_Theme" xml:space="preserve"><value>Interface theme</value></data>
+  <data name="Settings_UI_Theme_Hint" xml:space="preserve"><value>Saved to your account and applied on your next sign-in.</value></data>
+  <data name="Theme_Green" xml:space="preserve"><value>Green (Default)</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>Light</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Theme_Ocean" xml:space="preserve"><value>Ocean</value></data>
+  <data name="Topbar_Theme" xml:space="preserve"><value>Theme</value></data>
 </root>

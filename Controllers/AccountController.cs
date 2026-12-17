@@ -1,4 +1,4 @@
-﻿using BuildingManagementMvc.Data.Entities;
+using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Models;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -35,6 +35,7 @@ public class AccountController : Controller
     private readonly TwoFactorService _twoFactor;
     private readonly QrGeneratorService _qrGenerator;
     private readonly TargetQrService _targetQr;
+    private readonly SettingsService _settings;
     private readonly ILogger<AccountController> _log;
     private string? ClientIp => HttpContext.Connection.RemoteIpAddress?.ToString();
     // مفتاح قفل موحّد لكل طرق الدخول: الرقم بعد التطبيع (0100.. = +20100.. = 20100..) أو الإيميل
@@ -58,6 +59,7 @@ public class AccountController : Controller
         TwoFactorService twoFactor,
         QrGeneratorService qrGenerator,
         TargetQrService targetQr,
+        SettingsService settings,
         ILogger<AccountController> logger,
         IConfiguration? configuration = null)
     {
@@ -67,6 +69,7 @@ public class AccountController : Controller
         _twoFactor = twoFactor;
         _qrGenerator = qrGenerator;
         _targetQr = targetQr;
+        _settings = settings;
         _log = logger;
     }
 
@@ -1217,6 +1220,30 @@ public class AccountController : Controller
         }
     }
 
+    private async Task ApplyPreferredThemeCookieAsync(AuthResult res)
+    {
+        try
+        {
+            if (res.UsesTargetIdentity && Guid.TryParse(res.Uid, out _))
+            {
+                var theme = await _settings.GetOwnThemeAsync(res.Uid!);
+                var value = string.IsNullOrWhiteSpace(theme) ? "green" : theme.Trim().ToLowerInvariant();
+                if (value is not ("green" or "light" or "dark" or "ocean")) value = "green";
+                Response.Cookies.Append("bm_theme", value, new Microsoft.AspNetCore.Http.CookieOptions
+                {
+                    Expires = DateTimeOffset.UtcNow.AddYears(1),
+                    IsEssential = true,
+                    HttpOnly = false,
+                    SameSite = SameSiteMode.Lax,
+                    Secure = Request.IsHttps
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            _log.LogDebug(ex, "Failed to apply preferred theme cookie for account {Uid}", res.Uid);
+        }
+    }
     private IActionResult RedirectBasedOnRole(string role) => role switch
     {
         "superadmin" => RedirectToAction("Index", "SuperAdminHome"),
@@ -1323,6 +1350,7 @@ public class AccountController : Controller
             CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(identity),
             props);
+        await ApplyPreferredThemeCookieAsync(res);
         return SignInCookieOutcome.Success;
     }
 

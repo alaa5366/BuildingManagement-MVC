@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -2780,4 +2780,11 @@ Dieser Vorgang kann einige Sekunden dauern.</value>
   <data name="View_Application_Logs_Desc" xml:space="preserve">
     <value>Zugriff auf bereinigte Anwendungsprotokolle und Diagnoseinformationen.</value>
   </data>
+  <data name="Settings_UI_Theme" xml:space="preserve"><value>Oberflächendesign</value></data>
+  <data name="Settings_UI_Theme_Hint" xml:space="preserve"><value>Wird in Ihrem Konto gespeichert und bei der nächsten Anmeldung angewendet.</value></data>
+  <data name="Theme_Green" xml:space="preserve"><value>Grün (Standard)</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>Hell</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>Dunkel</value></data>
+  <data name="Theme_Ocean" xml:space="preserve"><value>Ozean</value></data>
+  <data name="Topbar_Theme" xml:space="preserve"><value>Design</value></data>
 </root>

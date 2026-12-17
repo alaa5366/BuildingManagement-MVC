@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -5397,4 +5397,11 @@
   <data name="Migration" xml:space="preserve">
     <value>ترحيل البيانات</value>
   </data>
+  <data name="Settings_UI_Theme" xml:space="preserve"><value>ثيم الواجهة</value></data>
+  <data name="Settings_UI_Theme_Hint" xml:space="preserve"><value>يتم حفظه في حسابك ويُطبّق عند تسجيل الدخول القادم.</value></data>
+  <data name="Theme_Green" xml:space="preserve"><value>أخضر (الافتراضي)</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>فاتح</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>داكن</value></data>
+  <data name="Theme_Ocean" xml:space="preserve"><value>محيطي</value></data>
+  <data name="Topbar_Theme" xml:space="preserve"><value>الثيم</value></data>
 </root>

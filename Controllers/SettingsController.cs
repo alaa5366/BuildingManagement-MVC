@@ -1,4 +1,4 @@
-﻿using BuildingManagementMvc.Attributes;
+using BuildingManagementMvc.Attributes;
 using BuildingManagementMvc.Models;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -295,6 +295,17 @@ public class SettingsController : Controller
                 + Loc.T("But_Failed") + string.Join(" | ", saveErrors);
         else
             TempData["Error"] = Loc.T("Save_Failed_3") + string.Join(" | ", saveErrors);
+
+        var themeValue = (model.UiTheme ?? "green").Trim().ToLowerInvariant();
+        if (themeValue is not ("green" or "light" or "dark" or "ocean")) themeValue = "green";
+        Response.Cookies.Append("bm_theme", themeValue, new Microsoft.AspNetCore.Http.CookieOptions
+        {
+            Expires = DateTimeOffset.UtcNow.AddYears(1),
+            IsEssential = true,
+            HttpOnly = false,
+            SameSite = SameSiteMode.Lax,
+            Secure = Request.IsHttps
+        });
 
         var currentLang = System.Globalization.CultureInfo.CurrentUICulture.Name;
         var newLang = string.IsNullOrWhiteSpace(model.Language)

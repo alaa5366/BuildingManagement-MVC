@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -3188,4 +3188,11 @@
 <data name="LanguageAdmin_TranslationInvalid" xml:space="preserve"><value>The key or translation is invalid or contains corrupted text.</value></data>
 <data name="LanguageAdmin_LanguageNotEnabled" xml:space="preserve"><value>The language does not exist or is disabled.</value></data>
 <data name="LanguageAdmin_TranslationSaved" xml:space="preserve"><value>Translation saved.</value></data>
+  <data name="Settings_UI_Theme" xml:space="preserve"><value>Interface theme</value></data>
+  <data name="Settings_UI_Theme_Hint" xml:space="preserve"><value>Saved to your account and applied on your next sign-in.</value></data>
+  <data name="Theme_Green" xml:space="preserve"><value>Green (Default)</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>Light</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Theme_Ocean" xml:space="preserve"><value>Ocean</value></data>
+  <data name="Topbar_Theme" xml:space="preserve"><value>Theme</value></data>
 </root>

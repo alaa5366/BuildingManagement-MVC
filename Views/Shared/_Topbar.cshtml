@@ -1,4 +1,4 @@
-﻿@* =============================================================================
+@* =============================================================================
    View:        Shared/_Topbar
    Rendered by: shared layout or partial view (used by several controllers)
    Model:       none
@@ -44,7 +44,18 @@
                 </a>
             }
 
-            @* ===== Language Switcher — enabled languages from the language catalog ===== *@
+            @* ===== Theme Switcher (client-side, persisted in localStorage) ===== *@
+            <div class="theme-switcher">
+                <i class="bi bi-palette2 d-none d-md-inline" aria-hidden="true"></i>
+                <select id="bmThemeSelect" class="form-select form-select-sm" aria-label="@Loc.T("Topbar_Theme")" title="@Loc.T("Topbar_Theme")">
+                    <option value="green">@Loc.T("Theme_Green")</option>
+                    <option value="light">@Loc.T("Theme_Light")</option>
+                    <option value="dark">@Loc.T("Theme_Dark")</option>
+                    <option value="ocean">@Loc.T("Theme_Ocean")</option>
+                </select>
+            </div>
+
+            @* ===== Language Switcher ===== *@
             @if (enabledLanguages.Count > 0)
             {
                 <div class="language-switcher">

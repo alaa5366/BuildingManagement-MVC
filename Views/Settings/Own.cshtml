@@ -253,7 +253,7 @@
             <div class="card-body p-4">
                 <h5 class="mb-3">@Loc.T("Settings_Personal_Preferences")</h5>
                 <div class="row g-3 mb-3">
-                    <div class="col-md-6">
+                    <div class="col-md-4">
                         <label asp-for="Language" class="form-label fw-semibold">@Loc.T("Settings_Language")</label>
                         <select asp-for="Language" class="form-select">
                             @foreach (var language in enabledLanguages)
@@ -266,7 +266,17 @@
                             }
                         </select>
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-md-4">
+                        <label asp-for="UiTheme" class="form-label fw-semibold">@Loc.T("Settings_UI_Theme")</label>
+                        <select asp-for="UiTheme" id="ownUiThemeSelect" class="form-select">
+                            <option value="green">@Loc.T("Theme_Green")</option>
+                            <option value="light">@Loc.T("Theme_Light")</option>
+                            <option value="dark">@Loc.T("Theme_Dark")</option>
+                            <option value="ocean">@Loc.T("Theme_Ocean")</option>
+                        </select>
+                        <div class="form-text">@Loc.T("Settings_UI_Theme_Hint")</div>
+                    </div>
+                    <div class="col-md-4">
                         <label asp-for="PreferredPaymentMethod" class="form-label fw-semibold">@Loc.T("Settings_Preferred_Payment_Method")</label>
                         <select asp-for="PreferredPaymentMethod" class="form-select">
                             <option value="instapay">InstaPay</option>

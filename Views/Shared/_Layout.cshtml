@@ -33,8 +33,26 @@
         ViewData["EnabledPlanFeatures"] = await FeatureEntitlements.GetEnabledFeaturesForPrincipalAsync(User, Context.RequestAborted);
 }
 <!DOCTYPE html>
-<html lang="@currentCulture" dir="@dir">
+<html lang="@currentCulture" dir="@dir" data-bm-theme="green">
 <head>
+    <script>
+        (function () {
+            try {
+                var key = 'bm-theme';
+                var allowed = { green: 1, light: 1, dark: 1, ocean: 1 };
+                var saved = null;
+                try { saved = localStorage.getItem(key); } catch (e) { }
+                if (!saved || !allowed[saved]) {
+                    var m = document.cookie.match(/(?:^|;\s*)bm_theme=([^;]+)/);
+                    saved = m ? decodeURIComponent(m[1]) : null;
+                }
+                if (saved && allowed[saved]) {
+                    document.documentElement.setAttribute('data-bm-theme', saved);
+                    try { localStorage.setItem(key, saved); } catch (e) { }
+                }
+            } catch (e) { /* ignore storage access issues */ }
+        })();
+    </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] — @Loc.T("App_Name")</title>
@@ -82,6 +100,7 @@
 
     @await RenderSectionAsync("Styles", required: false)
     <link rel="stylesheet" href="~/css/ui-refresh.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/themes.css" asp-append-version="true" />
 </head>
 <body class="@(isRtl ? "rtl" : "ltr") @(showSidebar ? "has-sidebar" : "no-sidebar")">
 
