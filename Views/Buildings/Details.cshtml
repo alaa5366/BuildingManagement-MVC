@@ -179,7 +179,7 @@
                         <input name="phone" class="form-control form-control-sm" placeholder="@Loc.T("New_Apartment_WhatsApp")" required />
                     </div>
                     <div class="col-md-2">
-                        <input name="pin" class="form-control form-control-sm" placeholder="@Loc.T("Pin_Label")" required minlength="4" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" />
+                        <input name="pin" class="form-control form-control-sm" placeholder="@Loc.T("Pin_Label")" required minlength="6" maxlength="12" inputmode="numeric" pattern="[0-9]{6,12}" />
                     </div>
                     <div class="col-md-2">
                         <button class="btn btn-sm btn-brand w-100 text-nowrap">@Loc.T("Apartment_2")</button>
@@ -253,7 +253,7 @@
             </div>
             <div class="col-md-2">
                 <label class="form-label small">@Loc.T("PIN_For_Each_Apartment_In_The")</label>
-                <input name="aptPins" class="form-control" placeholder="1234, 5678" required />
+                <input name="aptPins" class="form-control" placeholder="123456, 654321" inputmode="numeric" required />
             </div>
             <div class="col-md-1">
                 <button class="btn btn-brand w-100">@Loc.T("Add")</button>

@@ -318,7 +318,7 @@ public class BuildingsController : Controller
         for (var i = 0; i < count; i++) apts.Add((owners[i], phones[i], pins[i]));
 
         if (apts.Count == 0 || apts.Any(a => a.Name.Length < 2 ||
-            string.IsNullOrWhiteSpace(a.Phone) || a.Pin.Length != 4 || !a.Pin.All(char.IsDigit)))
+            string.IsNullOrWhiteSpace(a.Phone) || a.Pin.Length is < 6 or > 12 || !a.Pin.All(char.IsDigit)))
         {
             TempData["Error"] = Loc.T("Resident_Names_Phones_And_Pins_Must_Match");
             return RedirectBack(buildingId, returnUrl);
@@ -372,9 +372,9 @@ public class BuildingsController : Controller
 
         if (string.IsNullOrWhiteSpace(owner) || owner.Trim().Length < 2 ||
             string.IsNullOrWhiteSpace(phone) ||
-            string.IsNullOrWhiteSpace(pin) || pin.Length != 4 || !pin.All(char.IsDigit))
+            string.IsNullOrWhiteSpace(pin) || pin.Length is < 6 or > 12 || !pin.All(char.IsDigit))
         {
-            TempData["Error"] = Loc.T("WhatsApp_Number_And_PIN_At_Least");
+            TempData["Error"] = Loc.T("PIN_Must_Be_6_To_12_Digits");
             return RedirectBack(buildingId, returnUrl);
         }
 

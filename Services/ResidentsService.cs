@@ -475,8 +475,8 @@ public sealed class ResidentsService
 
         if (account is not null && !string.IsNullOrWhiteSpace(initialPin))
         {
-            if (!IsValidPin(initialPin))
-                throw new ArgumentException("A valid 4-digit PIN is required.", nameof(initialPin));
+            if (!IsValidIssuedPin(initialPin))
+                throw new ArgumentException("A valid 6-12 digit PIN is required.", nameof(initialPin));
 
             // Never replace a working credential: an existing resident keeps the PIN.
             var hasActiveCredential = await db.UserCredentials.AnyAsync(item => item.AccountId == account.AccountId
@@ -1393,6 +1393,10 @@ EXEC sys.sp_executesql @statement,
     private static bool IsValidPin(string? pin) =>
         !string.IsNullOrWhiteSpace(pin) && pin.Length == 4 && pin.All(char.IsDigit)
         && !string.Equals(pin, "1234", StringComparison.Ordinal);
+
+    /// <summary>Newly issued PINs must be 6 to 12 digits; legacy 4-digit PINs stay sign-in compatible.</summary>
+    private static bool IsValidIssuedPin(string? pin) =>
+        !string.IsNullOrWhiteSpace(pin) && pin.Length is >= 6 and <= 12 && pin.All(char.IsDigit);
 
     private static async Task<List<UserRoleAssignmentEntity>> GetResidentAssignmentsAsync(
         AppDbContext db, IReadOnlyCollection<Guid> accountIds, DateTime now) =>

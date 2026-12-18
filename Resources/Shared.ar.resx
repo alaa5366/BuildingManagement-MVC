@@ -5410,7 +5410,8 @@
   <data name="Apartment_Added_Resident_Login_Failed" xml:space="preserve"><value>تمت إضافة الشقة، لكن تعذر إنشاء حساب دخول للساكن. سجّل الساكن من شاشة السكان.</value></data>
   <data name="PIN_Applies_Only_To_New_Resident_Account" xml:space="preserve"><value>الـ PIN يُستخدم فقط عند إنشاء حساب جديد للساكن؛ الحساب الموجود يحتفظ بـ PIN الحالي.</value></data>
   <data name="Resident_Names_Comma_Separated" xml:space="preserve"><value>أسماء السكان (يفصل بينها بفاصلة)</value></data>
-  <data name="Resident_Names_Phones_And_Pins_Must_Match" xml:space="preserve"><value>أدخل اسمًا ورقم واتساب وPIN من 4 أرقام لكل شقة، مفصولة بفواصل وبنفس الترتيب.</value></data>
+  <data name="Resident_Names_Phones_And_Pins_Must_Match" xml:space="preserve"><value>أدخل اسمًا ورقم واتساب وPIN من 6 إلى 12 رقمًا لكل شقة، مفصولة بفواصل وبنفس الترتيب.</value></data>
+  <data name="PIN_Must_Be_6_To_12_Digits" xml:space="preserve"><value>PIN لازم يكون من 6 إلى 12 رقمًا.</value></data>
   <data name="Floor_Added_Resident_Login_Failed" xml:space="preserve"><value>تمت إضافة الدور، لكن تعذر إنشاء حساب دخول لـ {0} من السكان. سجّلهم من شاشة السكان.</value></data>
   <data name="Delete_Apartment" xml:space="preserve"><value>مسح الشقة</value></data>
   <data name="Delete_Floor" xml:space="preserve"><value>مسح الدور</value></data>

@@ -5567,7 +5567,8 @@ Cette opération peut prendre quelques secondes.</value>
   <data name="Apartment_Added_Resident_Login_Failed" xml:space="preserve"><value>L'appartement a été ajouté, mais la connexion du résident n'a pas pu être créée. Enregistrez le résident depuis l'écran Résidents.</value></data>
   <data name="PIN_Applies_Only_To_New_Resident_Account" xml:space="preserve"><value>Le PIN n'est utilisé que lors de la création d'un nouveau compte résident ; un compte existant conserve son PIN actuel.</value></data>
   <data name="Resident_Names_Comma_Separated" xml:space="preserve"><value>Noms des résidents (séparés par des virgules)</value></data>
-  <data name="Resident_Names_Phones_And_Pins_Must_Match" xml:space="preserve"><value>Saisissez un nom, un numéro WhatsApp et un PIN à 4 chiffres pour chaque appartement, séparés par des virgules dans le même ordre.</value></data>
+  <data name="Resident_Names_Phones_And_Pins_Must_Match" xml:space="preserve"><value>Saisissez un nom, un numéro WhatsApp et un PIN de 6 à 12 chiffres pour chaque appartement, séparés par des virgules dans le même ordre.</value></data>
+  <data name="PIN_Must_Be_6_To_12_Digits" xml:space="preserve"><value>Le PIN doit contenir de 6 à 12 chiffres.</value></data>
   <data name="Floor_Added_Resident_Login_Failed" xml:space="preserve"><value>L'étage a été ajouté, mais {0} compte(s) résident n'ont pas pu être créés. Enregistrez ces résidents depuis l'écran Résidents.</value></data>
   <data name="Delete_Apartment" xml:space="preserve"><value>Supprimer l'appartement</value></data>
   <data name="Delete_Floor" xml:space="preserve"><value>Supprimer l'étage</value></data>
