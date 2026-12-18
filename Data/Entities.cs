@@ -1498,7 +1498,7 @@ public class ResidentEntity
     /// <summary>
     /// Gets or sets the PIN hash.
     /// </summary>
-    public string PinHash { get; set; } = "";           // BCrypt hash للـ PIN (4 أرقام)
+    public string PinHash { get; set; } = "";           // BCrypt hash للـ PIN (6-12 رقم)
     /// <summary>
     /// Gets or sets the password hash.
     /// </summary>

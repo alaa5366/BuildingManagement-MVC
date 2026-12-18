@@ -160,7 +160,7 @@ namespace BuildingManagementMvc.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to &lt;span class=&quot;badge-step&quot;&gt;2&lt;/span&gt; Enter your &lt;strong&gt;PIN&lt;/strong&gt; (4 digits).
+        ///   Looks up a localized string similar to &lt;span class=&quot;badge-step&quot;&gt;2&lt;/span&gt; Enter your &lt;strong&gt;PIN&lt;/strong&gt; (6 to 12 digits).
         /// </summary>
         internal static string _2_Enter_Your_PIN_4_Digits {
             get {
@@ -790,7 +790,7 @@ namespace BuildingManagementMvc.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Admin PIN must be exactly 4 digits.
+        ///   Looks up a localized string similar to Admin PIN must be 6 to 12 digits.
         /// </summary>
         internal static string Admin_PIN_Must_Be_Exactly_4 {
             get {
@@ -4061,7 +4061,7 @@ namespace BuildingManagementMvc.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Exactly 4 digits.
+        ///   Looks up a localized string similar to Exactly 6 to 12 digits.
         /// </summary>
         internal static string Exactly_4_Digits {
             get {
@@ -8245,7 +8245,7 @@ namespace BuildingManagementMvc.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to PIN must be exactly 4 digits.
+        ///   Looks up a localized string similar to PIN must be 6 to 12 digits.
         /// </summary>
         internal static string PIN_Must_Be_Exactly_4_Digits {
             get {
@@ -10324,7 +10324,7 @@ namespace BuildingManagementMvc.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The new one must be 4 digits.
+        ///   Looks up a localized string similar to The new one must be 6 to 12 digits.
         /// </summary>
         internal static string The_New_One_Must_Be_4 {
             get {
@@ -11593,7 +11593,7 @@ namespace BuildingManagementMvc.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to WhatsApp number and PIN (at least 4 digits) are required.
+        ///   Looks up a localized string similar to WhatsApp number and PIN (6 to 12 digits) are required.
         /// </summary>
         internal static string WhatsApp_Number_And_PIN_At_Least {
             get {

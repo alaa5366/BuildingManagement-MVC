@@ -1266,7 +1266,7 @@
     <value>PIN administrateur &lt;span class="text-danger"&gt;*&lt;/span&gt;</value>
   </data>
   <data name="Exactly_4_Digits" xml:space="preserve">
-    <value>Exactement 4 chiffres</value>
+    <value>Exactement 6 à 12 chiffres</value>
   </data>
   <data name="Admin_WhatsApp_Number" xml:space="preserve">
     <value>Numéro WhatsApp de l'administrateur &lt;span class="text-danger"&gt;*&lt;/span&gt;</value>
@@ -1566,7 +1566,7 @@
     <value>&lt;span class="badge-step"&gt;1&lt;/span&gt; Entrez le &lt;strong&gt;numéro de mobile&lt;/strong&gt; avec lequel vous êtes enregistré (par ex. &lt;code&gt;+201119221000&lt;/code&gt;)</value>
   </data>
   <data name="2_Enter_Your_PIN_4_Digits" xml:space="preserve">
-    <value>&lt;span class="badge-step"&gt;2&lt;/span&gt; Entrez votre &lt;strong&gt;code PIN&lt;/strong&gt; (4 chiffres)</value>
+    <value>&lt;span class="badge-step"&gt;2&lt;/span&gt; Entrez votre &lt;strong&gt;code PIN&lt;/strong&gt; (6 à 12 chiffres)</value>
   </data>
   <data name="3_Tap_Log_In" xml:space="preserve">
     <value>&lt;span class="badge-step"&gt;3&lt;/span&gt; Appuyez sur &lt;strong&gt;"Se connecter"&lt;/strong&gt;</value>
@@ -2579,7 +2579,7 @@
     <value>Non correspondant</value>
   </data>
   <data name="The_New_One_Must_Be_4" xml:space="preserve">
-    <value>Le nouveau doit comporter 4 chiffres</value>
+    <value>Le nouveau doit comporter 6 à 12 chiffres</value>
   </data>
   <data name="The_New_PIN_And_Its_Confirmation" xml:space="preserve">
     <value>Le nouveau PIN et sa confirmation ne correspondent pas</value>
@@ -3115,7 +3115,7 @@
     <value>Le nom de l'immeuble est obligatoire (2 à 100 caractères)</value>
   </data>
   <data name="Admin_PIN_Must_Be_Exactly_4" xml:space="preserve">
-    <value>Le PIN administrateur doit comporter exactement 4 chiffres</value>
+    <value>Le PIN administrateur doit comporter 6 à 12 chiffres</value>
   </data>
   <data name="Admin_WhatsApp_Number_Is_Required" xml:space="preserve">
     <value>Le numéro WhatsApp de l'administrateur est obligatoire</value>
@@ -3136,7 +3136,7 @@
     <value>Étage ajouté avec succès</value>
   </data>
   <data name="WhatsApp_Number_And_PIN_At_Least" xml:space="preserve">
-    <value>Numéro WhatsApp et PIN (au moins 4 chiffres) sont obligatoires</value>
+    <value>Numéro WhatsApp et PIN (6 à 12 chiffres) sont obligatoires</value>
   </data>
   <data name="Apartment_Added_Successfully" xml:space="preserve">
     <value>Appartement ajouté avec succès</value>
@@ -3279,7 +3279,7 @@
     <value>Le nouveau PIN et sa confirmation ne correspondent pas</value>
   </data>
   <data name="PIN_Must_Be_Exactly_4_Digits" xml:space="preserve">
-    <value>Le PIN doit comporter exactement 4 chiffres</value>
+    <value>Le PIN doit comporter 6 à 12 chiffres</value>
   </data>
   <data name="Your_Details" xml:space="preserve">
     <value>Vos coordonnées</value>
@@ -4694,11 +4694,11 @@ Cette opération peut prendre quelques secondes.</value>
   <data name="Resident_Of_Apartment_N" xml:space="preserve"><value>Résident de l'appartement {0}</value></data>
   <!-- ===== Phase 8: set-PIN link ===== -->
   <data name="Set_Pin_Title" xml:space="preserve"><value>Définir votre PIN</value></data>
-  <data name="Set_Pin_Intro" xml:space="preserve"><value>Choisissez un PIN à 4 chiffres pour vous connecter au compte de votre appartement.</value></data>
+  <data name="Set_Pin_Intro" xml:space="preserve"><value>Choisissez un PIN de 6 à 12 chiffres pour vous connecter au compte de votre appartement.</value></data>
   <data name="Set_Pin_Done" xml:space="preserve"><value>✅ Votre PIN a été défini. Vous pouvez maintenant vous connecter.</value></data>
   <data name="Pin_Stored_Securely_Note" xml:space="preserve"><value>Le PIN est stocké de façon sécurisée et ne peut pas être affiché. Utilisez le message de bienvenue pour envoyer au résident un lien lui permettant de définir son PIN.</value></data>
   <data name="Pin_Hidden" xml:space="preserve"><value>🔒 Masqué</value></data>
-  <data name="Leave_Empty_To_Keep_Current_Pin" xml:space="preserve"><value>Laissez vide pour conserver le PIN actuel. Saisissez 4 chiffres pour le réinitialiser.</value></data>
+  <data name="Leave_Empty_To_Keep_Current_Pin" xml:space="preserve"><value>Laissez vide pour conserver le PIN actuel. Saisissez 6 à 12 chiffres pour le réinitialiser.</value></data>
   <!-- ===== Phase 9: security ===== -->
   <data name="Invalid_Image_File" xml:space="preserve"><value>Le fichier n'est pas une image valide (JPG, PNG, WebP, GIF ou HEIC)</value></data>
   <!-- ===== Phase 12: backup collection labels ===== -->
@@ -4753,7 +4753,7 @@ Cette opération peut prendre quelques secondes.</value>
     <value>Remplacez le PIN temporaire par un code personnel et confidentiel.</value>
   </data>
   <data name="PIN_4_12_Digits" xml:space="preserve">
-    <value>Le code PIN doit contenir de 4 à 12 chiffres.</value>
+    <value>Utilisez 6 à 12 chiffres.</value>
   </data>
   <data name="Temporary_PIN_1234_Not_Allowed" xml:space="preserve">
     <value>Le PIN temporaire 1234 n’est pas autorisé.</value>

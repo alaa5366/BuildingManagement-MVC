@@ -80,7 +80,7 @@ public class ExcelImportService
                 return ImportValidationResult.Fail(Loc.T("There_Are_No_Apartments_In_The"));
 
             if (!IsValidImportPin(data.AdminPin))
-                return ImportValidationResult.Fail("PIN الأدمن يجب أن يتكون من 4 إلى 12 رقمًا.");
+                return ImportValidationResult.Fail("PIN الأدمن يجب أن يتكون من 6 إلى 12 رقمًا.");
 
             if (string.IsNullOrWhiteSpace(AuthHelpers.NormalizePhone(data.AdminWhatsapp)))
                 return ImportValidationResult.Fail("رقم واتساب الأدمن مطلوب ويجب أن يكون رقمًا صحيحًا.");
@@ -98,7 +98,7 @@ public class ExcelImportService
                 .ToList();
 
             if (incompleteResidentRows.Count > 0)
-                return ImportValidationResult.Fail("كل شقة بها بيانات ساكن يجب أن تحتوي على الاسم ورقم الهاتف وPIN من 4 إلى 12 رقمًا.");
+                return ImportValidationResult.Fail("كل شقة بها بيانات ساكن يجب أن تحتوي على الاسم ورقم الهاتف وPIN من 6 إلى 12 رقمًا.");
 
             var duplicatePhonePinWithDifferentOwners = residentRows
                 .GroupBy(a => new { Phone = AuthHelpers.NormalizePhone(a.WhatsApp), a.Pin })
@@ -195,7 +195,7 @@ public class ExcelImportService
     }
 
     private static bool IsValidImportPin(string? pin) =>
-        !string.IsNullOrEmpty(pin) && pin.Length is >= 4 and <= 12
+        !string.IsNullOrEmpty(pin) && pin.Length is >= 6 and <= 12
         && pin.All(character => character >= '0' && character <= '9');
 
     private static int MapFloorLabelToOrder(string floorLabel)

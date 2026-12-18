@@ -280,7 +280,7 @@ public sealed class TargetMaintenanceServiceTests
     private static ApartmentEntity Apartment(string buildingId, string id, string floorId, int number, bool disabled = false) => new()
     {
         BuildingId = buildingId, Id = id, FloorId = floorId, Number = number,
-        Owner = "Resident", Phone = "01000000000", Pin = "1234",
+        Owner = "Resident", Phone = "01000000000", Pin = "123456",
         IsDisabled = disabled, Label = id
     };
     private static BuildingEntity Building(string id) => new()

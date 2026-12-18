@@ -222,8 +222,8 @@ public sealed class ResidentsServiceTests
         await context.SeedApartmentAsync("b1", "a2", owner: "Shared Resident", phone: "00201001234567");
         await using (var seed = context.CreateDb())
         {
-            (await seed.Apartments.SingleAsync(item => item.Id == "a1")).Pin = "2468";
-            (await seed.Apartments.SingleAsync(item => item.Id == "a2")).Pin = "8642";
+            (await seed.Apartments.SingleAsync(item => item.Id == "a1")).Pin = "246810";
+            (await seed.Apartments.SingleAsync(item => item.Id == "a2")).Pin = "864210";
             await seed.SaveChangesAsync();
         }
 
@@ -250,8 +250,8 @@ public sealed class ResidentsServiceTests
             var credentials = await db.UserCredentials.Where(x => x.AccountId == account.AccountId && x.RevokedAtUtc == null).ToListAsync();
             Assert.Equal(2, credentials.Count);
             var hasher = new BcryptPasswordHasher();
-            Assert.Contains(credentials, item => hasher.VerifyPin("2468", item.CredentialHash));
-            Assert.Contains(credentials, item => hasher.VerifyPin("8642", item.CredentialHash));
+            Assert.Contains(credentials, item => hasher.VerifyPin("246810", item.CredentialHash));
+            Assert.Contains(credentials, item => hasher.VerifyPin("864210", item.CredentialHash));
             Assert.All(await db.ApartmentOccupancies.ToListAsync(), item => Assert.Equal("b1", item.BuildingId));
         }
 

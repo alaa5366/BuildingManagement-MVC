@@ -1026,9 +1026,9 @@ endpoints.MapPut("/api/v1/mobile/settings/own", async (
         return Results.ValidationProblem(new Dictionary<string, string[]> { ["displayName"] = ["اسم العرض مطلوب (من 2 إلى 160 حرفاً)."] });
     if (!string.IsNullOrWhiteSpace(request.NewPin) &&
         (request.NewPin != request.ConfirmNewPin || string.IsNullOrWhiteSpace(request.CurrentPin) ||
-         request.NewPin.Length is < 4 or > 12 || request.NewPin.Any(ch => ch < '0' || ch > '9') ||
-         request.CurrentPin.Length is < 4 or > 12 || request.CurrentPin.Any(ch => ch < '0' || ch > '9')))
-        return Results.ValidationProblem(new Dictionary<string, string[]> { ["pin"] = ["تغيير PIN يتطلب الرقم الحالي ورقماً جديداً من 4 إلى 12 رقماً متطابقاً."] });
+         request.NewPin.Length is < 6 or > 12 || request.NewPin.Any(ch => ch < '0' || ch > '9') ||
+         request.CurrentPin.Length is < 6 or > 12 || request.CurrentPin.Any(ch => ch < '0' || ch > '9')))
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["pin"] = ["تغيير PIN يتطلب الرقم الحالي ورقماً جديداً من 6 إلى 12 رقماً متطابقاً."] });
 
     var currentProfile = await settings.GetOwnAsync(accountId, role, buildingId, apartmentId);
     var requestedEmail = string.IsNullOrWhiteSpace(request.PrimaryEmail) ? null : request.PrimaryEmail.Trim();

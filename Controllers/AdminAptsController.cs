@@ -594,7 +594,7 @@ public class AdminAptsController : Controller
             return RedirectToAction(nameof(Edit), new { aptId });
         }
 
-        // الـ PIN اختياري: فاضي = يفضل زي ما هو، 4 أرقام = إعادة تعيين
+        // الـ PIN مش بيتغير من هنا: الحساب الشخصي للساكن بيتم عبر Residents/QR.
 
         try
         {

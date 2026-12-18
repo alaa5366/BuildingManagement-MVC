@@ -73,7 +73,7 @@ public class ExcelTemplateService
 
         infoSheet.Cell(4, 1).Value = "Admin PIN";
         infoSheet.Cell(4, 2).Value = "";
-        infoSheet.Cell(4, 3).Value = "PIN الأدمن (إلزامي - من 4 إلى 12 رقم)";
+        infoSheet.Cell(4, 3).Value = "PIN الأدمن (إلزامي - من 6 إلى 12 رقم)";
         infoSheet.Cell(4, 2).Style.Font.Italic = true;
         infoSheet.Cell(4, 2).Style.Font.FontColor = XLColor.FromHtml("#888888");
 
@@ -103,7 +103,7 @@ public class ExcelTemplateService
         var headers = new[]
         {
             "Floor Label", "Floor Order", "Apt Number", "Owner",
-            "WhatsApp", "Resident PIN (4-12 digits)", "Monthly Fee", "Apt Label",
+            "WhatsApp", "Resident PIN (6-12 digits)", "Monthly Fee", "Apt Label",
             "Status", "Is Disabled?", "Closed Reason", "Notes"
         };
 
@@ -244,7 +244,7 @@ public class ExcelTemplateService
         helpSheet.Cell(6, 1).Value = "3. اختر الدور من الـ ComboBox (العمود A)";
         helpSheet.Cell(7, 1).Value = "4. Floor Order و Apt Number بيتولّدوا تلقائياً";
         helpSheet.Cell(8, 1).Value = "5. رقم الواتساب: أرقام فقط، يقبل + في البداية";
-        helpSheet.Cell(9, 1).Value = "6. PIN لازم من 4 إلى 12 رقم";
+        helpSheet.Cell(9, 1).Value = "6. PIN لازم من 6 إلى 12 رقم";
         helpSheet.Cell(10, 1).Value = "7. عمود Status: open أو closed";
         helpSheet.Cell(11, 1).Value = "8. عمود Is Disabled?: لا (متاح) أو نعم (معطل)";
         helpSheet.Cell(12, 1).Value = "9. ⚠️ Building Number بيتولّد تلقائياً — ماتكتبش فيه";
@@ -323,11 +323,11 @@ public class ExcelTemplateService
         bldNumValidation.ErrorStyle = XLErrorStyle.Warning;
 
         var adminPinValidation = sheet.Range("B4").CreateDataValidation();
-        adminPinValidation.Custom("=AND(ISNUMBER(VALUE(B4)),LEN(B4)>=4,LEN(B4)<=12)");
+        adminPinValidation.Custom("=AND(ISNUMBER(VALUE(B4)),LEN(B4)>=6,LEN(B4)<=12)");
         adminPinValidation.IgnoreBlanks = false;
         adminPinValidation.ShowErrorMessage = true;
         adminPinValidation.ErrorTitle = "PIN الأدمن غير صحيح";
-        adminPinValidation.ErrorMessage = "PIN الأدمن لازم يكون من 4 إلى 12 رقم";
+        adminPinValidation.ErrorMessage = "PIN الأدمن لازم يكون من 6 إلى 12 رقم";
         adminPinValidation.ErrorStyle = XLErrorStyle.Stop;
 
         var adminWhatsValidation = sheet.Range("B5").CreateDataValidation();
@@ -386,11 +386,11 @@ public class ExcelTemplateService
 
         // PIN (F)
         var pinValidation = sheet.Range("F6:F1000").CreateDataValidation();
-        pinValidation.Custom("=AND(ISNUMBER(VALUE(F6)),LEN(F6)>=4,LEN(F6)<=12)");
+        pinValidation.Custom("=AND(ISNUMBER(VALUE(F6)),LEN(F6)>=6,LEN(F6)<=12)");
         pinValidation.IgnoreBlanks = true;
         pinValidation.ShowErrorMessage = true;
         pinValidation.ErrorTitle = "PIN غير صحيح";
-        pinValidation.ErrorMessage = "PIN لازم يكون من 4 إلى 12 رقم";
+        pinValidation.ErrorMessage = "PIN لازم يكون من 6 إلى 12 رقم";
         pinValidation.ErrorStyle = XLErrorStyle.Stop;
 
         // Monthly Fee (G)

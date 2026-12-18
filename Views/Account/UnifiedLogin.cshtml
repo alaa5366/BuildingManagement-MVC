@@ -75,6 +75,8 @@
                     <input asp-for="Credential"
                            type="password"
                            class="form-control form-control-lg"
+                           minlength="6"
+                           maxlength="128"
                            placeholder="••••••••"
                            autocomplete="current-password" />
                     <span asp-validation-for="Credential" class="text-danger small"></span>

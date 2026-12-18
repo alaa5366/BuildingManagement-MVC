@@ -56,10 +56,9 @@ public sealed class ResidentsService
             var phone = AuthHelpers.NormalizePhone(item.Phone);
             if (string.IsNullOrWhiteSpace(item.Name) || item.Name.Trim().Length < 2 ||
                 string.IsNullOrWhiteSpace(phone) ||
-                string.IsNullOrEmpty(item.Pin) || item.Pin.Length is < 4 or > 12 ||
-                item.Pin.Any(character => character < '0' || character > '9') ||
-                string.Equals(item.Pin, "1234", StringComparison.Ordinal))
-                throw new ArgumentException("Each imported account requires a name, valid phone, and 4-12 digit PIN.");
+                string.IsNullOrEmpty(item.Pin) || item.Pin.Length is < 6 or > 12 ||
+                item.Pin.Any(character => character < '0' || character > '9'))
+                throw new ArgumentException("Each imported account requires a name, valid phone, and 6-12 digit PIN.");
 
             return new ImportedResidentAccount(
                 item.Name.Trim(),
@@ -957,7 +956,7 @@ public sealed class ResidentsService
                 // Preserve usable legacy apartment PINs by hashing them onto the shared account.
                 // Once an account already has a credential, never replace or weaken that credential.
                 var legacyPin = apartment.Pin?.Trim();
-                if (!accountsWithPreexistingCredentials.Contains(account.AccountId) && IsValidPin(legacyPin))
+                if (!accountsWithPreexistingCredentials.Contains(account.AccountId) && IsValidIssuedPin(legacyPin))
                 {
                     var accountCredentials = credentials.Where(item => item.AccountId == account.AccountId
                         && item.CredentialType == 0 && item.RevokedAtUtc == null
@@ -1390,11 +1389,7 @@ EXEC sys.sp_executesql @statement,
         MustChangePin = true, SecurityStamp = Guid.NewGuid().ToString("N"), CreatedAtUtc = now
     };
 
-    private static bool IsValidPin(string? pin) =>
-        !string.IsNullOrWhiteSpace(pin) && pin.Length == 4 && pin.All(char.IsDigit)
-        && !string.Equals(pin, "1234", StringComparison.Ordinal);
-
-    /// <summary>Newly issued PINs must be 6 to 12 digits; legacy 4-digit PINs stay sign-in compatible.</summary>
+    /// <summary>Every PIN must be 6 to 12 digits.</summary>
     private static bool IsValidIssuedPin(string? pin) =>
         !string.IsNullOrWhiteSpace(pin) && pin.Length is >= 6 and <= 12 && pin.All(char.IsDigit);
 

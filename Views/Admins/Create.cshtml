@@ -48,7 +48,8 @@
 
         <div class="mb-3">
             <label class="form-label">PIN</label>
-            <input id="adminPin" name="pin" type="password" class="form-control" required autocomplete="new-password" />
+            <input id="adminPin" name="pin" type="password" class="form-control" required
+                   minlength="6" maxlength="12" inputmode="numeric" pattern="[0-9]{6,12}" autocomplete="new-password" />
             <small id="adminPinNote" class="form-text text-muted">@Loc.T("Admin_Shared_Phone_Login_Note")</small>
         </div>
 

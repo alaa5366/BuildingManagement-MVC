@@ -154,17 +154,17 @@ public class BuildingsServiceTests
 
         var (floorId, created) = await _service.AddFloorAsync("b1", "Ground", new()
         {
-            ("Ali", "+201119221000", "1234"),
-            ("Sara", "+201119221001", "5678")
+            ("Ali", "+201119221000", "123456"),
+            ("Sara", "+201119221001", "567890")
         });
 
         Assert.False(string.IsNullOrWhiteSpace(floorId));
         Assert.Equal(2, created.Count);
         Assert.Equal("Ali", created[0].Owner);
         Assert.Equal("+201119221000", created[0].Phone);
-        Assert.Equal("1234", created[0].Pin);
+        Assert.Equal("123456", created[0].Pin);
         Assert.Equal("Sara", created[1].Owner);
-        Assert.Equal("5678", created[1].Pin);
+        Assert.Equal("567890", created[1].Pin);
         Assert.Single(_fakeStore.BuildingToReturn.Floors);
         Assert.Equal(2, _fakeStore.BuildingToReturn.Apartments.Count);
         Assert.All(_fakeStore.BuildingToReturn.Apartments, a => Assert.Equal(floorId, a.FloorId));

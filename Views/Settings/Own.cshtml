@@ -222,8 +222,8 @@
                         <div class="col-md-4">
                             <label asp-for="CurrentPin" class="form-label">@Loc.T("Settings_Current_Pin")</label>
                             <div class="input-group">
-                                <input asp-for="CurrentPin" type="password" inputmode="numeric" minlength="4" maxlength="12"
-                                       pattern="[0-9]{4,12}" class="form-control pin-field" autocomplete="current-password" />
+                                <input asp-for="CurrentPin" type="password" inputmode="numeric" minlength="6" maxlength="12"
+                                       pattern="[0-9]{6,12}" class="form-control pin-field" autocomplete="current-password" />
                                 <button type="button" class="btn btn-outline-secondary toggle-pin" data-target="CurrentPin">@Loc.T("Settings_Show")</button>
                             </div>
                         </div>
@@ -366,9 +366,9 @@
         const current = document.getElementById('CurrentPin');
         if (!next || !confirm || !current) return;
         if (!next.value && !confirm.value && !current.value) return;
-        if (!/^\d{4,12}$/.test(next.value) || next.value !== confirm.value || !/^\d{4,12}$/.test(current.value)) {
+        if (!/^\d{6,12}$/.test(next.value) || next.value !== confirm.value || !/^\d{6,12}$/.test(current.value)) {
             event.preventDefault();
-            window.alert('Enter the current PIN and matching new PIN values (4–12 digits).');
+            window.alert('Enter the current PIN and matching new PIN values (6–12 digits).');
         }
     });
 })();

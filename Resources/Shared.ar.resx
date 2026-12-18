@@ -1303,7 +1303,7 @@
     <value>PIN الأدمن &lt;span class="text-danger"&gt;*&lt;/span&gt;</value>
   </data>
   <data name="Exactly_4_Digits" xml:space="preserve">
-    <value>4 أرقام بالظبط</value>
+    <value>من 6 إلى 12 رقم</value>
   </data>
   <data name="Admin_WhatsApp_Number" xml:space="preserve">
     <value>رقم واتساب الأدمن &lt;span class="text-danger"&gt;*&lt;/span&gt;</value>
@@ -1582,7 +1582,7 @@
     <value>&lt;span class="badge-step"&gt;1&lt;/span&gt; اكتب &lt;strong&gt;رقم الموبايل&lt;/strong&gt; اللي مسجّل بيه (مثال: &lt;code&gt;+201119221000&lt;/code&gt;)</value>
   </data>
   <data name="2_Enter_Your_PIN_4_Digits" xml:space="preserve">
-    <value>&lt;span class="badge-step"&gt;2&lt;/span&gt; اكتب &lt;strong&gt;PIN&lt;/strong&gt; (4 أرقام)</value>
+    <value>&lt;span class="badge-step"&gt;2&lt;/span&gt; اكتب &lt;strong&gt;PIN&lt;/strong&gt; (من 6 إلى 12 رقم)</value>
   </data>
   <data name="3_Tap_Log_In" xml:space="preserve">
     <value>&lt;span class="badge-step"&gt;3&lt;/span&gt; اضغط &lt;strong&gt;"دخول"&lt;/strong&gt;</value>
@@ -2599,7 +2599,7 @@
     <value>غير متطابق</value>
   </data>
   <data name="The_New_One_Must_Be_4" xml:space="preserve">
-    <value>الجديد لازم يكون 4 أرقام</value>
+    <value>الجديد لازم يكون من 6 إلى 12 رقم</value>
   </data>
   <data name="The_New_PIN_And_Its_Confirmation" xml:space="preserve">
     <value>الجديد وتأكيده مش متطابقين</value>
@@ -3127,7 +3127,7 @@
     <value>اسم العمارة مطلوب (من 2 إلى 100 حرف)</value>
   </data>
   <data name="Admin_PIN_Must_Be_Exactly_4" xml:space="preserve">
-    <value>PIN الأدمن لازم يكون 4 أرقام بالظبط</value>
+    <value>PIN الأدمن لازم يكون من 6 إلى 12 رقم</value>
   </data>
   <data name="Admin_WhatsApp_Number_Is_Required" xml:space="preserve">
     <value>رقم واتساب الأدمن مطلوب</value>
@@ -3148,7 +3148,7 @@
     <value>تمت إضافة الدور بنجاح</value>
   </data>
   <data name="WhatsApp_Number_And_PIN_At_Least" xml:space="preserve">
-    <value>رقم الواتساب و PIN (4 أرقام على الأقل) مطلوبين</value>
+    <value>رقم الواتساب و PIN (من 6 إلى 12 رقم) مطلوبين</value>
   </data>
   <data name="Apartment_Added_Successfully" xml:space="preserve">
     <value>تمت إضافة الشقة بنجاح</value>
@@ -3289,7 +3289,7 @@
     <value>PIN الجديد وتأكيده مش متطابقين</value>
   </data>
   <data name="PIN_Must_Be_Exactly_4_Digits" xml:space="preserve">
-    <value>PIN لازم يكون 4 أرقام بالظبط</value>
+    <value>PIN لازم يكون من 6 إلى 12 رقم</value>
   </data>
   <data name="Your_Details" xml:space="preserve">
     <value>بياناتك</value>
@@ -4605,11 +4605,11 @@
   <data name="Resident_Of_Apartment_N" xml:space="preserve"><value>ساكن شقة {0}</value></data>
   <!-- ===== Phase 8: set-PIN link ===== -->
   <data name="Set_Pin_Title" xml:space="preserve"><value>تعيين الـ PIN</value></data>
-  <data name="Set_Pin_Intro" xml:space="preserve"><value>اختار PIN من 4 أرقام لتسجيل الدخول لحساب شقتك.</value></data>
+  <data name="Set_Pin_Intro" xml:space="preserve"><value>اختار PIN من 6 إلى 12 رقم لتسجيل الدخول لحساب شقتك.</value></data>
   <data name="Set_Pin_Done" xml:space="preserve"><value>✅ تم تعيين الـ PIN. تقدر تسجّل الدخول دلوقتي.</value></data>
   <data name="Pin_Stored_Securely_Note" xml:space="preserve"><value>الـ PIN متخزّن بشكل آمن ومش ممكن عرضه. استخدم رسالة الترحيب لإرسال رابط للساكن يعيّن بيه الـ PIN بنفسه.</value></data>
   <data name="Pin_Hidden" xml:space="preserve"><value>🔒 مخفي</value></data>
-  <data name="Leave_Empty_To_Keep_Current_Pin" xml:space="preserve"><value>سيبه فاضي عشان الـ PIN الحالي يفضل زي ما هو. اكتب 4 أرقام لو عايز تعيّن PIN جديد.</value></data>
+  <data name="Leave_Empty_To_Keep_Current_Pin" xml:space="preserve"><value>سيبه فاضي عشان الـ PIN الحالي يفضل زي ما هو. اكتب من 6 إلى 12 رقم لو عايز تعيّن PIN جديد.</value></data>
   <!-- ===== Phase 9: security ===== -->
   <data name="Invalid_Image_File" xml:space="preserve"><value>الملف مش صورة صالحة (JPG أو PNG أو WebP أو GIF أو HEIC)</value></data>
   <!-- ===== Phase 12: backup collection labels ===== -->
@@ -4699,7 +4699,7 @@
 
 
   <data name="PIN_4_12_Digits" xml:space="preserve">
-    <value>استخدم رقمًا سريًا من 4 إلى 12 رقمًا.</value>
+    <value>استخدم رقمًا سريًا من 6 إلى 12 رقمًا.</value>
   </data>
   <data name="Temporary_PIN_1234_Not_Allowed" xml:space="preserve">
     <value>لا يمكن استخدام الرقم المؤقت 1234 مرة أخرى.</value>

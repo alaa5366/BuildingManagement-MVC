@@ -1659,7 +1659,7 @@ public sealed class MobileFeaturePage : ContentPage
             if (string.IsNullOrWhiteSpace(name)) return;
             var phone = await DisplayPromptAsync("مسؤول جديد", "رقم الهاتف بصيغة دولية");
             if (string.IsNullOrWhiteSpace(phone)) return;
-            var pin = await DisplayPromptAsync("PIN", "أدخل PIN من 4 إلى 12 رقمًا", keyboard: Keyboard.Numeric);
+            var pin = await DisplayPromptAsync("PIN", "أدخل PIN من 6 إلى 12 رقمًا", keyboard: Keyboard.Numeric);
             if (string.IsNullOrWhiteSpace(pin)) return;
             var permissionsText = await DisplayPromptAsync("الصلاحيات", "اكتب مفاتيح الصلاحيات مفصولة بفاصلة. اتركها فارغة لأقل صلاحيات.", initialValue: "");
             if (permissionsText is null) return;
@@ -1706,7 +1706,7 @@ public sealed class MobileFeaturePage : ContentPage
             }, card);
             AddButton("تغيير PIN", async () =>
             {
-                var pin = await DisplayPromptAsync("تغيير PIN", "PIN جديد من 4 إلى 12 رقمًا", keyboard: Keyboard.Numeric);
+                var pin = await DisplayPromptAsync("تغيير PIN", "PIN جديد من 6 إلى 12 رقمًا", keyboard: Keyboard.Numeric);
                 if (string.IsNullOrWhiteSpace(pin)) return;
                 if (!await DisplayAlertAsync("تأكيد PIN", "سيتم إلغاء PIN السابق فورًا. متابعة؟", "تأكيد", "إلغاء")) return;
                 var updated = await _api.ChangeSuperAdminManagedAdminPinAsync(_token, Guid.Parse(admin.AccountId),

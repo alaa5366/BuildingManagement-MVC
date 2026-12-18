@@ -249,17 +249,12 @@ public class SettingsController : Controller
         }
 
         var pinChanged = !string.IsNullOrWhiteSpace(model.NewPin);
-        // The current PIN may be a legacy 4-digit value; only the new PIN must be 6-12 digits.
         if (pinChanged && (model.NewPin != model.ConfirmNewPin
+            || model.NewPin!.Length is < 6 or > 12
+            || model.NewPin.Any(character => character < '0' || character > '9')
             || string.IsNullOrWhiteSpace(model.CurrentPin)
-            || model.CurrentPin.Length is < 4 or > 12
+            || model.CurrentPin.Length is < 6 or > 12
             || model.CurrentPin.Any(character => character < '0' || character > '9')))
-        {
-            TempData["Error"] = Loc.T("PIN_4_12_Digits");
-            return RedirectToAction(nameof(Own));
-        }
-        if (pinChanged && (model.NewPin!.Length is < 6 or > 12
-            || model.NewPin.Any(character => character < '0' || character > '9')))
         {
             TempData["Error"] = Loc.T("PIN_Must_Be_6_To_12_Digits");
             return RedirectToAction(nameof(Own));

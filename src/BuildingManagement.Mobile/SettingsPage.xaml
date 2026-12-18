@@ -42,7 +42,7 @@
                     <Entry x:Name="DisableMfaCodeEntry" Placeholder="رمز المصادقة أو رمز استرداد لإيقافها" IsVisible="False"/>
                     <Button x:Name="DisableMfaButton" Text="إيقاف التحقق الثنائي" Clicked="OnDisableMfaClicked" IsVisible="False" BackgroundColor="#FEF3F2" TextColor="#B42318"/>
                     <Entry x:Name="CurrentPinEntry" Placeholder="PIN الحالي" IsPassword="True" Keyboard="Numeric" MaxLength="12"/>
-                    <Entry x:Name="NewPinEntry" Placeholder="PIN الجديد (4 إلى 12 رقمًا)" IsPassword="True" Keyboard="Numeric" MaxLength="12"/>
+                    <Entry x:Name="NewPinEntry" Placeholder="PIN الجديد (6 إلى 12 رقمًا)" IsPassword="True" Keyboard="Numeric" MaxLength="12"/>
                     <Entry x:Name="ConfirmPinEntry" Placeholder="تأكيد PIN الجديد" IsPassword="True" Keyboard="Numeric" MaxLength="12"/>
                     <Label Text="لا يتم حفظ PIN على الجهاز ضمن التفضيلات." FontSize="11" TextColor="#66756D"/>
                 </VerticalStackLayout>

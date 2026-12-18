@@ -344,7 +344,7 @@
     <value>Confirm new PIN</value>
   </data>
   <data name="PIN_4_12_Digits" xml:space="preserve">
-    <value>Use 4–12 digits.</value>
+    <value>Use 6–12 digits.</value>
   </data>
   <data name="Temporary_PIN_1234_Not_Allowed" xml:space="preserve">
     <value>The temporary PIN 1234 cannot be reused.</value>
@@ -461,7 +461,7 @@
     <value>✅ Your PIN was set. You can now log in.</value>
   </data>
   <data name="Set_Pin_Intro" xml:space="preserve">
-    <value>Choose a 4-digit PIN to log in to your apartment account.</value>
+    <value>Choose a 6 to 12-digit PIN to log in to your apartment account.</value>
   </data>
   <data name="Save" xml:space="preserve">
     <value>Save</value>
@@ -1223,7 +1223,7 @@
     <value>Admin PIN &lt;span class="text-danger"&gt;*&lt;/span&gt;</value>
   </data>
   <data name="Exactly_4_Digits" xml:space="preserve">
-    <value>Exactly 4 digits</value>
+    <value>Exactly 6 to 12 digits</value>
   </data>
   <data name="Admin_WhatsApp_Number" xml:space="preserve">
     <value>Admin WhatsApp number &lt;span class="text-danger"&gt;*&lt;/span&gt;</value>
@@ -1484,7 +1484,7 @@
     <value>&lt;span class="badge-step"&gt;1&lt;/span&gt; Enter the &lt;strong&gt;mobile number&lt;/strong&gt; you are registered with (e.g. &lt;code&gt;+201119221000&lt;/code&gt;)</value>
   </data>
   <data name="2_Enter_Your_PIN_4_Digits" xml:space="preserve">
-    <value>&lt;span class="badge-step"&gt;2&lt;/span&gt; Enter your &lt;strong&gt;PIN&lt;/strong&gt; (4 digits)</value>
+    <value>&lt;span class="badge-step"&gt;2&lt;/span&gt; Enter your &lt;strong&gt;PIN&lt;/strong&gt; (6 to 12 digits)</value>
   </data>
   <data name="3_Tap_Log_In" xml:space="preserve">
     <value>&lt;span class="badge-step"&gt;3&lt;/span&gt; Tap &lt;strong&gt;"Log in"&lt;/strong&gt;</value>

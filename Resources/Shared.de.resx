@@ -273,7 +273,7 @@
   <data name="Disable_Apartment_Means_It_Will" xml:space="preserve"><value>Das Deaktivieren der Wohnung bedeutet, dass sie nicht in Listen erscheint und keine Rechnungen für sie ausgestellt werden.</value></data>
   <data name="Enable_Apartment" xml:space="preserve"><value>Wohnung aktivieren</value></data>
   <data name="Disable_Apartment" xml:space="preserve"><value>Wohnung deaktivieren</value></data>
-  <data name="Exactly_4_Digits" xml:space="preserve"><value>Genau 4 Ziffern</value></data>
+  <data name="Exactly_4_Digits" xml:space="preserve"><value>Genau 6 bis 12 Ziffern</value></data>
   <data name="Changing_It_Automatically_Updates_The_Database" xml:space="preserve"><value>⚠️ Änderung aktualisiert automatisch die Datenbank</value></data>
   <data name="Monthly_Fee_N_EGP" xml:space="preserve"><value>Monatliche Gebühr: {0} EGP</value></data>
   <data name="Minutes" xml:space="preserve"><value>minutes &amp;nbsp;|&amp;nbsp; 🔢</value></data>
@@ -701,7 +701,7 @@
   <data name="Welcome_To_The_Building_Management_System" xml:space="preserve"><value>Willkommen im Gebäudeverwaltungssystem! Dieses Handbuch führt Sie Schritt für Schritt durch alles, was Sie über das System wissen müssen — von der Anmeldung bis zur Rechnungsstellung und Verwaltung der Geldbörsen.</value></data>
   <data name="When_You_Open_The_System_You" xml:space="preserve"><value>Das System verwendet je nach Rolle unterschiedliche Anmeldemethoden. Bewohner und Gebäudeverwalter melden sich mit der registrierten Mobilnummer und persönlichen PIN an; SuperAdmin verwendet eine freigegebene E-Mail-Adresse und ein Passwort.</value></data>
   <data name="1_Enter_The_Mobile_Number_You" xml:space="preserve"><value>&lt;span class="badge-step"&gt;1&lt;/span&gt; Geben Sie die &lt;strong&gt;Handynummer&lt;/strong&gt; ein, mit der Sie registriert sind (z. B. &lt;code&gt;+201119221000&lt;/code&gt;)</value></data>
-  <data name="2_Enter_Your_PIN_4_Digits" xml:space="preserve"><value>&lt;span class="badge-step"&gt;2&lt;/span&gt; Geben Sie Ihre &lt;strong&gt;PIN&lt;/strong&gt; ein (4 Ziffern)</value></data>
+  <data name="2_Enter_Your_PIN_4_Digits" xml:space="preserve"><value>&lt;span class="badge-step"&gt;2&lt;/span&gt; Geben Sie Ihre &lt;strong&gt;PIN&lt;/strong&gt; ein (6 bis 12 Ziffern)</value></data>
   <data name="3_Tap_Log_In" xml:space="preserve"><value>&lt;span class="badge-step"&gt;3&lt;/span&gt; Tippen Sie auf &lt;strong&gt;„Anmelden“&lt;/strong&gt;</value></data>
   <data name="4_If_You_Have_More_Than" xml:space="preserve"><value>&lt;span class="badge-step"&gt;4&lt;/span&gt; Wenn Sie mehr als eine Rolle haben (Admin + Bewohner), erscheint die &lt;strong&gt;Kontoauswahl&lt;/strong&gt; — wählen Sie das Konto, mit dem Sie sich anmelden möchten</value></data>
   <data name="Tip_If_You_Forgot_Your_PIN" xml:space="preserve"><value>💡 &lt;strong&gt;Hinweis&lt;/strong&gt;: PIN vergessen? Wenden Sie sich an eine autorisierte Stelle der Kontoverwaltung. Nach Identitätsprüfung kann eine neue PIN über den genehmigten Prozess ausgestellt werden; die bestehende PIN kann nicht angezeigt werden.</value></data>
@@ -1027,7 +1027,7 @@
   <data name="Save_Changes" xml:space="preserve"><value>💾 Änderungen speichern</value></data>
   <data name="Matching" xml:space="preserve"><value>Stimmt überein</value></data>
   <data name="Not_Matching" xml:space="preserve"><value>Stimmt nicht überein</value></data>
-  <data name="The_New_One_Must_Be_4" xml:space="preserve"><value>Die neue PIN muss aus 4 Ziffern bestehen</value></data>
+  <data name="The_New_One_Must_Be_4" xml:space="preserve"><value>Die neue PIN muss 6 bis 12 Ziffern haben</value></data>
   <data name="The_New_PIN_And_Its_Confirmation" xml:space="preserve"><value>Die neue PIN und ihre Bestätigung stimmen nicht überein</value></data>
   <data name="You_Must_Enter_The_Current_PIN" xml:space="preserve"><value>Sie müssen die aktuelle PIN eingeben, um die Änderung zu bestätigen</value></data>
   <data name="You_Are_In_Impersonation_Mode" xml:space="preserve"><value>Sie befinden sich im Impersonation-Modus</value></data>
@@ -1132,14 +1132,14 @@
   <data name="Building_N_Imported_Successfully_N_Apartments" xml:space="preserve"><value>✅ Gebäude „{0}“ erfolgreich importiert ({1} Wohnungen)</value></data>
   <data name="Import_Failed" xml:space="preserve"><value>Import fehlgeschlagen: </value></data>
   <data name="Building_Name_Is_Required_2_To" xml:space="preserve"><value>Gebäudename ist erforderlich (2 bis 100 Zeichen)</value></data>
-  <data name="Admin_PIN_Must_Be_Exactly_4" xml:space="preserve"><value>Die Admin-PIN muss genau 4 Ziffern haben</value></data>
+  <data name="Admin_PIN_Must_Be_Exactly_4" xml:space="preserve"><value>Die Admin-PIN muss 6 bis 12 Ziffern haben</value></data>
   <data name="Admin_WhatsApp_Number_Is_Required" xml:space="preserve"><value>Die WhatsApp-Nummer des Admins ist erforderlich</value></data>
   <data name="Admin_WhatsApp_Number_Is_Invalid_Digits" xml:space="preserve"><value>Die WhatsApp-Nummer des Admins ist ungültig (nur Ziffern, mindestens 7)</value></data>
   <data name="Building_Number_Must_Be_In_The" xml:space="preserve"><value>Die Gebäudenummer muss das Format BLD-XXX haben (z. B. BLD-001)</value></data>
   <data name="Building_N_Created_Successfully" xml:space="preserve"><value>✅ Gebäude {0} erfolgreich erstellt</value></data>
   <data name="You_Must_Enter_A_WhatsApp_Number" xml:space="preserve"><value>Sie müssen für jede Wohnung eine WhatsApp-Nummer und eine PIN eingeben (durch Komma getrennt)</value></data>
   <data name="Floor_Added_Successfully" xml:space="preserve"><value>Etage erfolgreich hinzugefügt</value></data>
-  <data name="WhatsApp_Number_And_PIN_At_Least" xml:space="preserve"><value>WhatsApp-Nummer und PIN (mindestens 4 Ziffern) sind erforderlich</value></data>
+  <data name="WhatsApp_Number_And_PIN_At_Least" xml:space="preserve"><value>WhatsApp-Nummer und PIN (6 bis 12 Ziffern) sind erforderlich</value></data>
   <data name="Apartment_Added_Successfully" xml:space="preserve"><value>Wohnung erfolgreich hinzugefügt</value></data>
   <data name="Category_Name_Is_Required" xml:space="preserve"><value>Der Kategoriename ist erforderlich.</value></data>
   <data name="Category_Added" xml:space="preserve"><value>✅ Kategorie hinzugefügt.</value></data>
@@ -1180,7 +1180,7 @@
   <data name="Error_2" xml:space="preserve"><value>Fehler: </value></data>
   <data name="Preferences_2" xml:space="preserve"><value>Einstellungen: </value></data>
   <data name="The_New_PIN_And_Its_Confirmation_2" xml:space="preserve"><value>Die neue PIN und ihre Bestätigung stimmen nicht überein</value></data>
-  <data name="PIN_Must_Be_Exactly_4_Digits" xml:space="preserve"><value>Die PIN muss genau 4 Ziffern haben</value></data>
+  <data name="PIN_Must_Be_Exactly_4_Digits" xml:space="preserve"><value>Die PIN muss 6 bis 12 Ziffern haben</value></data>
   <data name="Your_Details" xml:space="preserve"><value>Ihre Daten</value></data>
   <data name="Saved" xml:space="preserve"><value>✅ Gespeichert </value></data>
   <data name="And" xml:space="preserve"><value> und </value></data>
@@ -1399,11 +1399,11 @@ Beispiel: Bewohner verreist – leere Wohnung – Wartung</value></data>
   <data name="Deposit_Cancelled_Successfully" xml:space="preserve"><value>✅ Zahlung erfolgreich storniert</value></data>
   <!-- ===== Phase 8: set-PIN link ===== -->
   <data name="Set_Pin_Title" xml:space="preserve"><value>PIN festlegen</value></data>
-  <data name="Set_Pin_Intro" xml:space="preserve"><value>Wählen Sie eine 4-stellige PIN für die Anmeldung bei Ihrem Wohnungskonto.</value></data>
+  <data name="Set_Pin_Intro" xml:space="preserve"><value>Wählen Sie eine 6- bis 12-stellige PIN für die Anmeldung bei Ihrem Wohnungskonto.</value></data>
   <data name="Set_Pin_Done" xml:space="preserve"><value>✅ Ihre PIN wurde festgelegt. Sie können sich jetzt anmelden.</value></data>
   <data name="Pin_Stored_Securely_Note" xml:space="preserve"><value>Die PIN wird sicher gespeichert und kann nicht angezeigt werden. Senden Sie dem Bewohner über die Willkommensnachricht einen Link, damit er seine PIN selbst festlegt.</value></data>
   <data name="Pin_Hidden" xml:space="preserve"><value>🔒 Verborgen</value></data>
-  <data name="Leave_Empty_To_Keep_Current_Pin" xml:space="preserve"><value>Leer lassen, um die aktuelle PIN zu behalten. Geben Sie 4 Ziffern ein, um sie zurückzusetzen.</value></data>
+  <data name="Leave_Empty_To_Keep_Current_Pin" xml:space="preserve"><value>Leer lassen, um die aktuelle PIN zu behalten. Geben Sie 6 bis 12 Ziffern ein, um sie zurückzusetzen.</value></data>
   <!-- ===== Phase 9: security ===== -->
   <data name="Invalid_Image_File" xml:space="preserve"><value>Die Datei ist kein gültiges Bild (JPG, PNG, WebP, GIF oder HEIC)</value></data>
   <!-- ===== Phase 12: backup collection labels ===== -->
@@ -1458,7 +1458,7 @@ Beispiel: Bewohner verreist – leere Wohnung – Wartung</value></data>
     <value>Ersetzen Sie die temporäre PIN durch eine persönliche, vertrauliche PIN.</value>
   </data>
   <data name="PIN_4_12_Digits" xml:space="preserve">
-    <value>Die PIN muss aus 4 bis 12 Ziffern bestehen.</value>
+    <value>Verwenden Sie 6 bis 12 Ziffern.</value>
   </data>
   <data name="Temporary_PIN_1234_Not_Allowed" xml:space="preserve">
     <value>Die temporäre PIN 1234 ist nicht zulässig.</value>

@@ -13,7 +13,7 @@ This document is the restart point for the next work session. It records the ver
 - Excel template version advanced from `tpl_v3` to `tpl_v4`.
 - Template no longer ships with a default administrator PIN or phone number.
 - Phone and PIN cells are formatted as text so leading zeroes and PIN length survive Excel round trips.
-- Resident PIN validation accepts 4–12 digits and rejects invalid/incomplete resident identity rows instead of silently padding or truncating credentials.
+- Resident PIN validation accepts 6–12 digits and rejects invalid/incomplete resident identity rows instead of silently padding or truncating credentials.
 - Import groups resident apartments by normalized phone + PIN. Repeated phone numbers with different PINs create separate accounts.
 - A resident identity matching the building administrator phone + PIN receives both apartment-scoped Resident assignments and the building-scoped BuildingAdmin assignment. If it does not match, a separate building-admin account is provisioned.
 - Resident/account/credential/occupancy/role/audit creation is performed through a serializable transaction in `ResidentsService.CreateImportedAccountsAsync`.

@@ -1303,7 +1303,7 @@
     <value>Admin PIN &lt;span class="text-danger"&gt;*&lt;/span&gt;</value>
   </data>
   <data name="Exactly_4_Digits" xml:space="preserve">
-    <value>Exactly 4 digits</value>
+    <value>Exactly 6 to 12 digits</value>
   </data>
   <data name="Admin_WhatsApp_Number" xml:space="preserve">
     <value>Admin WhatsApp number &lt;span class="text-danger"&gt;*&lt;/span&gt;</value>
@@ -1582,7 +1582,7 @@
     <value>&lt;span class="badge-step"&gt;1&lt;/span&gt; Enter the &lt;strong&gt;mobile number&lt;/strong&gt; you are registered with (e.g. &lt;code&gt;+201119221000&lt;/code&gt;)</value>
   </data>
   <data name="2_Enter_Your_PIN_4_Digits" xml:space="preserve">
-    <value>&lt;span class="badge-step"&gt;2&lt;/span&gt; Enter your &lt;strong&gt;PIN&lt;/strong&gt; (4 digits)</value>
+    <value>&lt;span class="badge-step"&gt;2&lt;/span&gt; Enter your &lt;strong&gt;PIN&lt;/strong&gt; (6 to 12 digits)</value>
   </data>
   <data name="3_Tap_Log_In" xml:space="preserve">
     <value>&lt;span class="badge-step"&gt;3&lt;/span&gt; Tap &lt;strong&gt;"Log in"&lt;/strong&gt;</value>
@@ -2602,7 +2602,7 @@
     <value>Not matching</value>
   </data>
   <data name="The_New_One_Must_Be_4" xml:space="preserve">
-    <value>The new one must be 4 digits</value>
+    <value>The new one must be 6 to 12 digits</value>
   </data>
   <data name="The_New_PIN_And_Its_Confirmation" xml:space="preserve">
     <value>The new PIN and its confirmation do not match</value>
@@ -3130,7 +3130,7 @@
     <value>Building name is required (2 to 100 characters)</value>
   </data>
   <data name="Admin_PIN_Must_Be_Exactly_4" xml:space="preserve">
-    <value>Admin PIN must be exactly 4 digits</value>
+    <value>Admin PIN must be 6 to 12 digits</value>
   </data>
   <data name="Admin_WhatsApp_Number_Is_Required" xml:space="preserve">
     <value>Admin WhatsApp number is required</value>
@@ -3151,7 +3151,7 @@
     <value>Floor added successfully</value>
   </data>
   <data name="WhatsApp_Number_And_PIN_At_Least" xml:space="preserve">
-    <value>WhatsApp number and PIN (at least 4 digits) are required</value>
+    <value>WhatsApp number and PIN (6 to 12 digits) are required</value>
   </data>
   <data name="Apartment_Added_Successfully" xml:space="preserve">
     <value>Apartment added successfully</value>
@@ -3292,7 +3292,7 @@
     <value>The new PIN and its confirmation do not match</value>
   </data>
   <data name="PIN_Must_Be_Exactly_4_Digits" xml:space="preserve">
-    <value>PIN must be exactly 4 digits</value>
+    <value>PIN must be 6 to 12 digits</value>
   </data>
   <data name="Your_Details" xml:space="preserve">
     <value>Your details</value>
@@ -4137,11 +4137,11 @@ This operation can take a few seconds.</value>
   <data name="Resident_Of_Apartment_N" xml:space="preserve"><value>Resident of apartment {0}</value></data>
   <!-- ===== Phase 8: set-PIN link ===== -->
   <data name="Set_Pin_Title" xml:space="preserve"><value>Set your PIN</value></data>
-  <data name="Set_Pin_Intro" xml:space="preserve"><value>Choose a 4-digit PIN to log in to your apartment account.</value></data>
+  <data name="Set_Pin_Intro" xml:space="preserve"><value>Choose a 6 to 12-digit PIN to log in to your apartment account.</value></data>
   <data name="Set_Pin_Done" xml:space="preserve"><value>✅ Your PIN was set. You can now log in.</value></data>
   <data name="Pin_Stored_Securely_Note" xml:space="preserve"><value>The PIN is stored securely and cannot be viewed. Use the welcome message to send the resident a link to set their own PIN.</value></data>
   <data name="Pin_Hidden" xml:space="preserve"><value>🔒 Hidden</value></data>
-  <data name="Leave_Empty_To_Keep_Current_Pin" xml:space="preserve"><value>Leave empty to keep the current PIN. Enter 4 digits to reset it.</value></data>
+  <data name="Leave_Empty_To_Keep_Current_Pin" xml:space="preserve"><value>Leave empty to keep the current PIN. Enter 6 to 12 digits to reset it.</value></data>
   <!-- ===== Phase 9: security ===== -->
   <data name="Invalid_Image_File" xml:space="preserve"><value>The file is not a valid image (JPG, PNG, WebP, GIF or HEIC)</value></data>
   <!-- ===== Phase 12: backup collection labels ===== -->
@@ -4181,7 +4181,7 @@ This operation can take a few seconds.</value>
 
 
   <data name="PIN_4_12_Digits" xml:space="preserve">
-    <value>Use 4–12 digits.</value>
+    <value>Use 6–12 digits.</value>
   </data>
   <data name="Temporary_PIN_1234_Not_Allowed" xml:space="preserve">
     <value>The temporary PIN 1234 cannot be reused.</value>
