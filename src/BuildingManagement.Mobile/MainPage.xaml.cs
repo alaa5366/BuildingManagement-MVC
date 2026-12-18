@@ -73,6 +73,8 @@ private void OnLanguageChanged(object sender, EventArgs e)
             var apartment = selected?.Context.ApartmentId;
 
 
+            System.Diagnostics.Debug.WriteLine(
+                $"MOBILE_LOGIN baseUrl={MobileApiSettings.BaseUrl} identifierLen={IdentifierEntry.Text?.Trim().Length} pinLen={CredentialEntry.Text?.Length}");
             var request = new MobileLoginRequest(
                 IdentifierEntry.Text?.Trim() ?? "",
                 CredentialEntry.Text ?? "",
@@ -138,11 +140,14 @@ private void OnLanguageChanged(object sender, EventArgs e)
         }
         catch (MobileApiException ex)
         {
+            System.Diagnostics.Debug.WriteLine(
+                $"MOBILE_LOGIN_API status={(int)ex.StatusCode} title={ex.Title} detail={ex.Detail} validation={ex.ValidationMessage}");
             StatusLabel.TextColor = Color.FromArgb("#B42318");
             StatusLabel.Text = MobileLocalization.GetLoginError(ex);
         }
         catch (HttpRequestException ex)
         {
+            System.Diagnostics.Debug.WriteLine($"MOBILE_LOGIN_HTTP {ex.Message} inner={ex.InnerException?.Message}");
             StatusLabel.TextColor = Color.FromArgb("#B42318");
             StatusLabel.Text = MobileLocalization.Get("connectionError") + " (" + ex.GetType().Name + ")";
         }
