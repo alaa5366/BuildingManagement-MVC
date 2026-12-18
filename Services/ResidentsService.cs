@@ -129,7 +129,9 @@ public sealed class ResidentsService
                 AccountId = accountId,
                 PersonId = personId,
                 AccountStatus = 1,
-                MustChangePin = false,
+                // The Excel PIN is a bootstrap secret: each resident must choose
+                // a personal PIN on first sign-in before using the account.
+                MustChangePin = true,
                 SecurityStamp = Guid.NewGuid().ToString("N"),
                 CreatedAtUtc = now
             };

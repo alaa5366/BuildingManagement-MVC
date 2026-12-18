@@ -244,7 +244,7 @@ public class ExcelTemplateService
         helpSheet.Cell(6, 1).Value = "3. اختر الدور من الـ ComboBox (العمود A)";
         helpSheet.Cell(7, 1).Value = "4. Floor Order و Apt Number بيتولّدوا تلقائياً";
         helpSheet.Cell(8, 1).Value = "5. رقم الواتساب: أرقام فقط، يقبل + في البداية";
-        helpSheet.Cell(9, 1).Value = "6. PIN لازم من 6 إلى 12 رقم";
+        helpSheet.Cell(9, 1).Value = "6. PIN لازم من 6 إلى 12 رقم (مؤقت - يُطلب تغييره عند أول دخول للساكن)";
         helpSheet.Cell(10, 1).Value = "7. عمود Status: open أو closed";
         helpSheet.Cell(11, 1).Value = "8. عمود Is Disabled?: لا (متاح) أو نعم (معطل)";
         helpSheet.Cell(12, 1).Value = "9. ⚠️ Building Number بيتولّد تلقائياً — ماتكتبش فيه";

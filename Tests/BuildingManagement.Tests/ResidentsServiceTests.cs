@@ -441,7 +441,8 @@ public sealed class ResidentsServiceTests
             Assert.All(await verify.UserAccounts.ToListAsync(), account =>
             {
                 Assert.Equal((byte)1, account.AccountStatus);
-                Assert.False(account.MustChangePin);
+                // Excel PINs are temporary bootstrap secrets.
+                Assert.True(account.MustChangePin);
             });
         }
 
