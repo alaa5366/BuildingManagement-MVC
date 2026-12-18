@@ -5582,4 +5582,5 @@ Cette opération peut prendre quelques secondes.</value>
   <data name="Apartment_Restored_Successfully" xml:space="preserve"><value>Appartement restauré avec succès.</value></data>
   <data name="Floor_Deleted_Successfully" xml:space="preserve"><value>Étage supprimé. Il peut être restauré depuis la section des éléments supprimés.</value></data>
   <data name="Floor_Restored_Successfully" xml:space="preserve"><value>Étage restauré avec succès.</value></data>
+  <data name="Default_Pin_111111_Hint" xml:space="preserve"><value>Laissez vide pour utiliser 111111 pour chaque appartement (modifié à la première connexion).</value></data>
 </root>

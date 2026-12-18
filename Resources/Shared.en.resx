@@ -3216,4 +3216,5 @@
   <data name="Apartment_Restored_Successfully" xml:space="preserve"><value>Apartment restored successfully.</value></data>
   <data name="Floor_Deleted_Successfully" xml:space="preserve"><value>Floor deleted. It can be restored from the deleted structure section.</value></data>
   <data name="Floor_Restored_Successfully" xml:space="preserve"><value>Floor restored successfully.</value></data>
+  <data name="Default_Pin_111111_Hint" xml:space="preserve"><value>Leave empty to use 111111 for each apartment (changed on first sign-in).</value></data>
 </root>

@@ -313,7 +313,13 @@ public class BuildingsController : Controller
         var phones = (aptPhones ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var pins = (aptPins ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-        var count = Math.Min(Math.Min(owners.Length, phones.Length), pins.Length);
+        // An empty PIN list means the shared bootstrap PIN; every resident must
+        // replace it on first sign-in anyway.
+        var pairCount = Math.Min(owners.Length, phones.Length);
+        if (pins.Length == 0)
+            pins = Enumerable.Repeat("111111", pairCount).ToArray();
+
+        var count = Math.Min(pairCount, pins.Length);
         var apts = new List<(string Name, string Phone, string Pin)>();
         for (var i = 0; i < count; i++) apts.Add((owners[i], phones[i], pins[i]));
 
