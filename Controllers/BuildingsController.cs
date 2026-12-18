@@ -281,19 +281,23 @@ public class BuildingsController : Controller
     }
 
     // ═══════════════════════════════════════════════════════════
-    // AddFloor — SuperAdmin فقط
+    // AddFloor — SuperAdmin + Admin (own building)
     // ═══════════════════════════════════════════════════════════
     /// <summary>
     /// Adds the floor.
     /// </summary>
     /// <remarks>
-    /// HTTP POST. Requires one of the roles <c>superadmin</c>.
+    /// HTTP POST. Requires <c>superadmin</c>, or <c>admin</c> for its own building.
     /// </remarks>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "superadmin")]
+    [Authorize(Roles = "superadmin,admin")]
     public async Task<IActionResult> AddFloor(string buildingId, string label, string aptPhones, string aptPins)
     {
+        if (!User.IsInRole("superadmin") &&
+            !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
+            return Forbid();
+
         var phones = (aptPhones ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var pins = (aptPins ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
@@ -313,19 +317,23 @@ public class BuildingsController : Controller
     }
 
     // ═══════════════════════════════════════════════════════════
-    // AddApartment — SuperAdmin فقط
+    // AddApartment — SuperAdmin + Admin (own building)
     // ═══════════════════════════════════════════════════════════
     /// <summary>
     /// Adds the apartment.
     /// </summary>
     /// <remarks>
-    /// HTTP POST. Requires one of the roles <c>superadmin</c>.
+    /// HTTP POST. Requires <c>superadmin</c>, or <c>admin</c> for its own building.
     /// </remarks>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "superadmin")]
+    [Authorize(Roles = "superadmin,admin")]
     public async Task<IActionResult> AddApartment(string buildingId, string floorId, string phone, string pin)
     {
+        if (!User.IsInRole("superadmin") &&
+            !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
+            return Forbid();
+
         if (string.IsNullOrWhiteSpace(phone) || string.IsNullOrWhiteSpace(pin) || pin.Length < 4)
         {
             TempData["Error"] = Loc.T("WhatsApp_Number_And_PIN_At_Least");
