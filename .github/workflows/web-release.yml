@@ -32,7 +32,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
-      - name: Validate production FTP secrets
+      - name: Validate production deployment secrets
         shell: pwsh
         env:
           MONSTER_FTP_SERVER: ${{ secrets.MONSTER_FTP_SERVER }}
@@ -43,7 +43,7 @@ jobs:
           $required = @('MONSTER_FTP_SERVER', 'MONSTER_FTP_USERNAME', 'MONSTER_FTP_PASSWORD')
           $missing = @($required | Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) })
           if ($missing.Count -gt 0) {
-            throw "Missing production FTP secrets: $($missing -join ', '). No production files were changed."
+            throw "Missing production deployment secrets: $($missing -join ', '). No production files were changed."
           }
 
       - name: Check out main
@@ -62,86 +62,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Web publish failed with exit code $LASTEXITCODE" }
           if (-not (Test-Path 'publish/BuildingManagementMVC.dll')) { throw 'Published web application DLL is missing.' }
           if (-not (Test-Path 'publish/web.config')) { throw 'Published web.config is missing.' }
-          @'
-          The application is temporarily offline while a verified production release is being deployed. Please retry shortly.
-          '@ | Set-Content -Path 'publish/app_offline.htm' -Encoding utf8
-          New-Item -ItemType Directory -Force -Path 'offline-marker' | Out-Null
-          Copy-Item 'publish/app_offline.htm' 'offline-marker/app_offline.htm' -Force
 
-      - name: Put IIS offline marker
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.MONSTER_FTP_SERVER }}
-          username: ${{ secrets.MONSTER_FTP_USERNAME }}
-          password: ${{ secrets.MONSTER_FTP_PASSWORD }}
-          protocol: ftps
-          port: 21
-          local-dir: offline-marker/
-          server-dir: ./wwwroot/
-          dangerous-clean-slate: false
-
-      - name: Wait for IIS to serve the offline marker
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $body = Join-Path $env:RUNNER_TEMP 'production-app-offline-check.html'
-          $root = 'https://building-management.runasp.net/'
-          for ($attempt = 1; $attempt -le 40; $attempt++) {
-            foreach ($url in @(
-                $root + '?deployment=' + [guid]::NewGuid().ToString('N'),
-                $root + 'app_offline.htm?deployment=' + [guid]::NewGuid().ToString('N'))) {
-              if (Test-Path $body) { Remove-Item $body -Force }
-              & curl.exe --silent --show-error --location --max-time 15 --header 'Cache-Control: no-cache, no-store' --output $body $url
-              $served = $LASTEXITCODE -eq 0 -and (Test-Path $body) -and (Get-Content $body -Raw) -match 'temporarily offline'
-              if ($attempt -eq 1 -or $attempt % 5 -eq 0 -or $served) {
-                $len = if (Test-Path $body) { (Get-Item $body).Length } else { 0 }
-                "attempt ${attempt}: $url -> curl=$LASTEXITCODE bytes=$len offline=$served" |
-                  Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-              }
-              if ($served) {
-                Write-Host "IIS is offline and serving app_offline.htm (attempt $attempt)."
-                exit 0
-              }
-            }
-            Start-Sleep -Seconds 3
-          }
-          throw 'IIS did not begin serving app_offline.htm after 40 attempts. Deployment was stopped before replacing application files.'
-
-      - name: Upload web application to Monster ASP.NET
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.MONSTER_FTP_SERVER }}
-          username: ${{ secrets.MONSTER_FTP_USERNAME }}
-          password: ${{ secrets.MONSTER_FTP_PASSWORD }}
-          protocol: ftps
-          port: 21
-          local-dir: publish/
-          server-dir: ./wwwroot/
-          dangerous-clean-slate: false
-          exclude: |
-            app_offline.htm
-            **/.git*
-            **/.git*/**
-            **/node_modules/**
-            **/*.pdb
-            **/*.map
-            BuildHost-net472/**
-            BuildHost-netcore/**
-            runtimes/linux-*/**
-            runtimes/osx/**
-            runtimes/win-x86/**
-            runtimes/win-arm64/**
-            App_Data/**
-            logs/**
-            artifacts/**
-            appsettings.Development.json
-            appsettings.Production.json
-            wwwroot/downloads/android/**
-            wwwroot/uploads/**
-            **/uploads/**
-
-      - name: Remove temporary app_offline marker
-        if: always()
+      - name: Deploy with Web Deploy (AppOffline)
         shell: pwsh
         env:
           MONSTER_FTP_SERVER: ${{ secrets.MONSTER_FTP_SERVER }}
@@ -149,28 +71,36 @@ jobs:
           MONSTER_FTP_PASSWORD: ${{ secrets.MONSTER_FTP_PASSWORD }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $ftpHost = $env:MONSTER_FTP_SERVER -replace '^ftps?://', '' -replace '/.*$', ''
-          $uri = [Uri]::new("ftp://$ftpHost/wwwroot/app_offline.htm")
-          $request = [System.Net.FtpWebRequest]::Create($uri)
-          $request.Method = [System.Net.WebRequestMethods+Ftp]::DeleteFile
-          $request.Credentials = [System.Net.NetworkCredential]::new($env:MONSTER_FTP_USERNAME, $env:MONSTER_FTP_PASSWORD)
-          $request.EnableSsl = $true
-          $request.UsePassive = $true
-          $request.UseBinary = $true
-          $request.KeepAlive = $false
-          $request.Timeout = 30000
-          try {
-            $response = $request.GetResponse()
-            $response.Close()
-            Write-Host 'Temporary app_offline marker removed; IIS can start the application.'
-          }
-          catch [System.Net.WebException] {
-            $ftpResponse = $_.Exception.Response
-            if ($ftpResponse -and [int]$ftpResponse.StatusCode -eq 550 -and $ftpResponse.StatusDescription -match '(?i)not found|no such file|does not exist') {
-              Write-Host 'No app_offline marker remains on the FTP server.'
-            }
-            else { throw }
-          }
+          $msdeployCandidates = @(
+            'C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe',
+            'C:\Program Files (x86)\IIS\Microsoft Web Deploy V3\msdeploy.exe'
+          )
+          $msdeploy = $msdeployCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $msdeploy) { throw 'msdeploy.exe (Web Deploy) is not available on this runner.' }
+
+          $hostName = ($env:MONSTER_FTP_SERVER -replace '^ftps?://', '' -replace '/.*$', '')
+          $publishPath = (Resolve-Path 'publish').Path
+          $computerName = "https://site106727.siteasp.net:8172/msdeploy.axd?site=site106727"
+
+          $deployArgs = @(
+            '-verb:sync',
+            "-source:contentPath=$publishPath",
+            "-dest:contentPath=site106727,computerName=$computerName,userName=$($env:MONSTER_FTP_USERNAME),password=$($env:MONSTER_FTP_PASSWORD),authType=Basic",
+            '-enableRule:AppOffline',
+            '-allowUntrusted',
+            '-retryAttempts:3',
+            '-skip:Directory=wwwroot\downloads\android',
+            '-skip:Directory=wwwroot\uploads',
+            '-skip:Directory=App_Data',
+            '-skip:Directory=logs',
+            '-skip:Directory=artifacts',
+            '-skip:File=appsettings.Production.json',
+            '-skip:File=app_offline.htm',
+            '-verbose'
+          )
+          Write-Host "Deploying to $computerName via $msdeploy"
+          & $msdeploy @deployArgs
+          if ($LASTEXITCODE -ne 0) { throw "Web Deploy failed with exit code $LASTEXITCODE" }
 
       - name: Verify production website
         shell: pwsh
