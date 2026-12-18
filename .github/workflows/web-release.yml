@@ -85,17 +85,27 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $body = Join-Path $env:RUNNER_TEMP 'production-app-offline-check.html'
-          $url = 'https://building-management.runasp.net/?deployment=' + [guid]::NewGuid().ToString('N')
-          for ($attempt = 1; $attempt -le 12; $attempt++) {
-            if (Test-Path $body) { Remove-Item $body -Force }
-            & curl.exe --silent --show-error --location --max-time 15 --header 'Cache-Control: no-cache, no-store' --output $body $url
-            if ($LASTEXITCODE -eq 0 -and (Test-Path $body) -and (Get-Content $body -Raw) -match 'temporarily offline') {
-              Write-Host "IIS is offline and serving app_offline.htm (attempt $attempt)."
-              exit 0
+          $root = 'https://building-management.runasp.net/'
+          for ($attempt = 1; $attempt -le 40; $attempt++) {
+            foreach ($url in @(
+                $root + '?deployment=' + [guid]::NewGuid().ToString('N'),
+                $root + 'app_offline.htm?deployment=' + [guid]::NewGuid().ToString('N'))) {
+              if (Test-Path $body) { Remove-Item $body -Force }
+              & curl.exe --silent --show-error --location --max-time 15 --header 'Cache-Control: no-cache, no-store' --output $body $url
+              $served = $LASTEXITCODE -eq 0 -and (Test-Path $body) -and (Get-Content $body -Raw) -match 'temporarily offline'
+              if ($attempt -eq 1 -or $attempt % 5 -eq 0 -or $served) {
+                $len = if (Test-Path $body) { (Get-Item $body).Length } else { 0 }
+                "attempt ${attempt}: $url -> curl=$LASTEXITCODE bytes=$len offline=$served" |
+                  Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+              }
+              if ($served) {
+                Write-Host "IIS is offline and serving app_offline.htm (attempt $attempt)."
+                exit 0
+              }
             }
             Start-Sleep -Seconds 3
           }
-          throw 'IIS did not begin serving app_offline.htm. Deployment was stopped before replacing application files.'
+          throw 'IIS did not begin serving app_offline.htm after 40 attempts. Deployment was stopped before replacing application files.'
 
       - name: Upload web application to Monster ASP.NET
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
