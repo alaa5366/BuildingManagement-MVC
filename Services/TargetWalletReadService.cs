@@ -152,7 +152,10 @@ public sealed class TargetWalletReadService
             {
                 Id = item.Id,
                 Label = item.Label,
-                Order = item.SortOrder
+                Order = item.SortOrder,
+                Deleted = item.IsDeleted,
+                DeletedAtUtc = item.DeletedAtUtc,
+                DeletedBy = item.DeletedBy
             }).ToList(),
             Apartments = apartments.Select(item => new Apartment
             {
@@ -170,7 +173,10 @@ public sealed class TargetWalletReadService
                 OpenDate = item.OpenDate?.ToString("yyyy-MM-dd") ?? "",
                 CloseDate = item.CloseDate?.ToString("yyyy-MM-dd"),
                 Disabled = item.IsDisabled,
-                DisabledReason = item.DisabledReason
+                DisabledReason = item.DisabledReason,
+                Deleted = item.IsDeleted,
+                DeletedAtUtc = item.DeletedAtUtc,
+                DeletedBy = item.DeletedBy
             }).ToList()
         };
     }
