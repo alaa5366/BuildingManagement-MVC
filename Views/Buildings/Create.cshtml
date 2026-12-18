@@ -32,8 +32,9 @@
         <!-- PIN الأدمن -->
         <div class="mb-3">
             <label class="form-label fw-bold">@Html.Raw(Loc.T("Admin_PIN_2"))</label>
-            <input name="adminPin" class="form-control" required maxlength="4" placeholder="1234" />
-            <div class="form-text">@Loc.T("Exactly_4_Digits")</div>
+            <input name="adminPin" class="form-control" required minlength="6" maxlength="12"
+                   inputmode="numeric" pattern="[0-9]{6,12}" placeholder="123456" />
+            <div class="form-text">@Loc.T("PIN_Must_Be_6_To_12_Digits")</div>
         </div>
 
         <!-- واتساب الأدمن -->

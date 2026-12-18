@@ -34,14 +34,14 @@
 
                 <div class="mb-3 text-start">
                     <label class="form-label">@Loc.T("New_PIN")</label>
-                    <input name="newPin" type="password" maxlength="4" inputmode="numeric"
-                           pattern="\d{4}" required class="form-control form-control-lg" autocomplete="new-password" />
+                    <input name="newPin" type="password" minlength="6" maxlength="12" inputmode="numeric"
+                           pattern="\d{6,12}" required class="form-control form-control-lg" autocomplete="new-password" />
                 </div>
 
                 <div class="mb-3 text-start">
                     <label class="form-label">@Loc.T("Confirm_New_PIN")</label>
-                    <input name="confirmPin" type="password" maxlength="4" inputmode="numeric"
-                           pattern="\d{4}" required class="form-control form-control-lg" autocomplete="new-password" />
+                    <input name="confirmPin" type="password" minlength="6" maxlength="12" inputmode="numeric"
+                           pattern="\d{6,12}" required class="form-control form-control-lg" autocomplete="new-password" />
                 </div>
 
                 <button type="submit" class="btn btn-brand mt-2">@Loc.T("Save")</button>

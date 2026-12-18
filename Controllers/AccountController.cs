@@ -737,9 +737,8 @@ public class AccountController : Controller
             return RedirectToAction(nameof(UnifiedLogin));
 
         if (!ModelState.IsValid ||
-            vm.NewPin.Length < 4 || vm.NewPin.Length > 12 ||
+            vm.NewPin.Length < 6 || vm.NewPin.Length > 12 ||
             vm.NewPin.Any(character => character < '0' || character > '9') ||
-            vm.NewPin == "1234" ||
             !string.Equals(vm.NewPin, vm.ConfirmNewPin, StringComparison.Ordinal))
         {
             ViewBag.Error = Loc.T("Choose_New_PIN_And_Confirm");
@@ -1599,9 +1598,9 @@ public class AccountController : Controller
         ViewBag.AptNumber = ctx.Apartment!.ApartmentNumber;
         ViewBag.BuildingName = ctx.Apartment!.BuildingName;
 
-        if (string.IsNullOrEmpty(newPin) || newPin.Length != 4 || !newPin.All(char.IsDigit))
+        if (string.IsNullOrEmpty(newPin) || newPin.Length is < 6 or > 12 || !newPin.All(char.IsDigit))
         {
-            ViewBag.FormError = Loc.T("PIN_Must_Be_Exactly_4_Digits");
+            ViewBag.FormError = Loc.T("PIN_Must_Be_6_To_12_Digits");
             return View("SetPin");
         }
 

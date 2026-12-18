@@ -230,16 +230,16 @@
                         <div class="col-md-4">
                             <label asp-for="NewPin" class="form-label">@Loc.T("Settings_New_Pin")</label>
                             <div class="input-group">
-                                <input asp-for="NewPin" type="password" inputmode="numeric" minlength="4" maxlength="12"
-                                       pattern="[0-9]{4,12}" class="form-control pin-field" autocomplete="new-password" />
+                                <input asp-for="NewPin" type="password" inputmode="numeric" minlength="6" maxlength="12"
+                                       pattern="[0-9]{6,12}" class="form-control pin-field" autocomplete="new-password" />
                                 <button type="button" class="btn btn-outline-secondary toggle-pin" data-target="NewPin">@Loc.T("Settings_Show")</button>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <label asp-for="ConfirmNewPin" class="form-label">@Loc.T("Settings_Confirm_New_Pin")</label>
                             <div class="input-group">
-                                <input asp-for="ConfirmNewPin" type="password" inputmode="numeric" minlength="4" maxlength="12"
-                                       pattern="[0-9]{4,12}" class="form-control pin-field" autocomplete="new-password" />
+                                <input asp-for="ConfirmNewPin" type="password" inputmode="numeric" minlength="6" maxlength="12"
+                                       pattern="[0-9]{6,12}" class="form-control pin-field" autocomplete="new-password" />
                                 <button type="button" class="btn btn-outline-secondary toggle-pin" data-target="ConfirmNewPin">@Loc.T("Settings_Show")</button>
                             </div>
                             <div id="pinMatchMessage" class="form-text" aria-live="polite"></div>

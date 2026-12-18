@@ -99,9 +99,9 @@ public class BuildingsController : Controller
             return View();
         }
 
-        if (string.IsNullOrWhiteSpace(adminPin) || adminPin.Length != 4 || !adminPin.All(char.IsDigit))
+        if (string.IsNullOrWhiteSpace(adminPin) || adminPin.Length is < 6 or > 12 || !adminPin.All(char.IsDigit))
         {
-            ModelState.AddModelError("", Loc.T("Admin_PIN_Must_Be_Exactly_4"));
+            ModelState.AddModelError("", Loc.T("PIN_Must_Be_6_To_12_Digits"));
             return View();
         }
 

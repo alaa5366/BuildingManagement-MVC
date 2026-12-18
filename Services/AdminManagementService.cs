@@ -100,7 +100,7 @@ public sealed class AdminManagementService
         if (displayName.Length is < 2 or > 160 || string.IsNullOrWhiteSpace(normalizedPhone))
             throw new ArgumentException("A valid administrator name and phone number are required.");
         if (!linkExistingResident && !IsValidPin(pin))
-            throw new ArgumentException("PIN must contain 4 to 12 digits.");
+            throw new ArgumentException("PIN must contain 6 to 12 digits.");
         if (string.IsNullOrWhiteSpace(buildingId) || buildingId.Length > 64)
             throw new ArgumentException("A valid building is required.");
 
@@ -370,7 +370,7 @@ public sealed class AdminManagementService
     public async Task ChangePinAsync(string uid, string newPin, string updatedBy)
     {
         if (!Guid.TryParse(uid, out var accountId) || !IsValidPin(newPin))
-            throw new ArgumentException("A valid account and 4 to 12 digit PIN are required.");
+            throw new ArgumentException("A valid account and 6 to 12 digit PIN are required.");
         var now = DateTime.UtcNow;
         await using var db = await _factory.CreateDbContextAsync();
         var account = await db.UserAccounts.SingleOrDefaultAsync(item => item.AccountId == accountId)
@@ -512,7 +512,7 @@ public sealed class AdminManagementService
             .Select(value => value.Trim()).Distinct(StringComparer.Ordinal).ToList();
 
     private static bool IsValidPin(string? pin) =>
-        !string.IsNullOrWhiteSpace(pin) && pin.Length is >= 4 and <= 12 && pin.All(char.IsDigit);
+        !string.IsNullOrWhiteSpace(pin) && pin.Length is >= 6 and <= 12 && pin.All(char.IsDigit);
 
     private static void AddPermissionOverrides(AppDbContext db, Guid accountId,
         IEnumerable<string> buildingIds, IReadOnlyCollection<string> selectedPermissions,

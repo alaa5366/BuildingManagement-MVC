@@ -32,7 +32,7 @@ public sealed class ResidentPinChangeVm
 {
     [Required]
     [DataType(DataType.Password)]
-    [StringLength(12, MinimumLength = 4)]
+    [StringLength(12, MinimumLength = 6)]
     public string NewPin { get; set; } = "";
 
     [Required]

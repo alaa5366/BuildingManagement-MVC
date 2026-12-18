@@ -661,8 +661,8 @@ public class SettingsService
         if (!Guid.TryParse(currentUid, out var accountId))
             throw new InvalidOperationException("resident-account-not-found");
         if (!string.IsNullOrWhiteSpace(newPin) &&
-            (newPin.Length != 4 || !newPin.All(char.IsDigit)))
-            throw new InvalidOperationException(Loc.T("PIN_Must_Be_Exactly_4_Digits"));
+            (newPin.Length is < 6 or > 12 || !newPin.All(char.IsDigit)))
+            throw new InvalidOperationException(Loc.T("PIN_Must_Be_6_To_12_Digits"));
 
         await using var db = await _sqlFactory.CreateDbContextAsync();
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
@@ -802,8 +802,8 @@ public class SettingsService
             throw new InvalidOperationException("admin-not-found");
         var now = DateTime.UtcNow;
         var pinChanged = !string.IsNullOrWhiteSpace(newPin);
-        if (pinChanged && (newPin!.Length != 4 || !newPin.All(char.IsDigit)))
-            throw new InvalidOperationException(Loc.T("PIN_Must_Be_Exactly_4_Digits"));
+        if (pinChanged && (newPin!.Length is < 6 or > 12 || !newPin.All(char.IsDigit)))
+            throw new InvalidOperationException(Loc.T("PIN_Must_Be_6_To_12_Digits"));
 
         await using var db = await _sqlFactory.CreateDbContextAsync();
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
