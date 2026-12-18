@@ -75,8 +75,12 @@ public class WalletController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        var floorOrderMap = building.Floors.ToDictionary(f => f.Id, f => f.Order);
+        // Soft-deleted floors/apartments stay in storage for restore, but are not part
+        // of the active wallet view.
+        var floorOrderMap = building.Floors.Where(f => !f.Deleted)
+            .ToDictionary(f => f.Id, f => f.Order);
         var allBalances = building.Apartments
+            .Where(a => !a.Deleted)
             .OrderBy(a => floorOrderMap.GetValueOrDefault(a.FloorId, int.MaxValue))
             .ThenBy(a => a.Number)
             .Select(a => (Apt: a, Balance: snapshot.Balances.GetValueOrDefault(a.Id)))

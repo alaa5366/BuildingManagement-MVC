@@ -208,7 +208,7 @@
     @await Html.PartialAsync("_Pagination")
 
     @{
-        var floorOrderMap = building.Floors.ToDictionary(f => f.Id, f => f.Order);
+        var floorOrderMap = building.Floors.Where(f => !f.Deleted).ToDictionary(f => f.Id, f => f.Order);
         var balancesByFloor = balances.Items
             .GroupBy(b => b.Apt.FloorId)
             .OrderBy(g => floorOrderMap.GetValueOrDefault(g.Key, int.MaxValue));
@@ -216,7 +216,7 @@
 
     @foreach (var floorGroup in balancesByFloor)
     {
-        var floor = building.Floors.FirstOrDefault(f => f.Id == floorGroup.Key);
+        var floor = building.Floors.FirstOrDefault(f => f.Id == floorGroup.Key && !f.Deleted);
         <h6 class="mt-3 mb-2 text-primary">
             🏢 @(floor?.Label ?? Loc.T("Unknown_Floor"))
         </h6>
