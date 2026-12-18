@@ -81,14 +81,18 @@ public sealed class IdentityAccountAuthenticationService
         if (!hasResidentRole)
             return AuthResult.Fail("wrong-credentials");
 
-        match.Account.LastLoginAtUtc = now;
         if (requirePinChange)
         {
             // Recovery invalidates existing sessions and forces the resident to choose a new PIN.
             match.Account.MustChangePin = true;
             match.Account.SecurityStamp = Guid.NewGuid().ToString("N");
+            match.Account.LastLoginAtUtc = now;
+            await db.SaveChangesAsync(cancellationToken);
         }
-        await db.SaveChangesAsync(cancellationToken);
+        else
+        {
+            await SaveLastLoginAsync(db, match.Account.AccountId, now, cancellationToken);
+        }
 
         var result = AuthResult.Ok(
             uid: match.Account.AccountId.ToString("D"),
@@ -298,8 +302,7 @@ public sealed class IdentityAccountAuthenticationService
             return AuthResult.Fail("wrong-credentials");
         var primaryScope = residentScopes[0];
 
-        match.Account.LastLoginAtUtc = now;
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveLastLoginAsync(db, match.Account.AccountId, now, cancellationToken);
 
         var result = AuthResult.Ok(
             uid: match.Account.AccountId.ToString("D"),
@@ -364,8 +367,7 @@ public sealed class IdentityAccountAuthenticationService
             .Where(item => item.RoleKey == "superadmin" && item.Effect == 1)
             .Select(item => item.PermissionKey).Distinct().ToListAsync(cancellationToken);
 
-        match.Account.LastLoginAtUtc = now;
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveLastLoginAsync(db, match.Account.AccountId, now, cancellationToken);
 
         var result = AuthResult.Ok(
             match.Account.AccountId.ToString("D"), "superadmin",
@@ -623,12 +625,8 @@ public sealed class IdentityAccountAuthenticationService
                 .Select(match => match.Account.AccountId)
                 .Distinct()
                 .ToArray();
-            var trackedAccounts = await db.UserAccounts
-                .Where(account => matchedAccountIds.Contains(account.AccountId))
-                .ToListAsync(cancellationToken);
-            foreach (var account in trackedAccounts)
-                account.LastLoginAtUtc = now;
-            await db.SaveChangesAsync(cancellationToken);
+            foreach (var accountId in matchedAccountIds)
+                await SaveLastLoginAsync(db, accountId, now, cancellationToken);
         }
 
         return results;
@@ -735,8 +733,7 @@ public sealed class IdentityAccountAuthenticationService
             return current;
         }).OrderBy(value => value, StringComparer.Ordinal).ToList();
 
-        match.Account.LastLoginAtUtc = now;
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveLastLoginAsync(db, match.Account.AccountId, now, cancellationToken);
 
         var result = AuthResult.Ok(
             uid: match.Account.AccountId.ToString("D"),
@@ -1066,5 +1063,28 @@ public sealed class IdentityAccountAuthenticationService
         // An apartment QR link cannot prove which individual resident is requesting a
         // credential change. Each resident PIN must be reset against that person's account.
         return Task.FromResult(0);
+    }
+
+    /// <summary>
+    /// Records the last successful sign-in without the optimistic-concurrency round trip.
+    /// One sign-in may run several authenticators (resident, admin, tenant) that update the
+    /// same account row in parallel, and a RowVersion conflict must never reject otherwise
+    /// valid credentials. Last-login tracking is best-effort telemetry.
+    /// </summary>
+    private static async Task SaveLastLoginAsync(
+        AppDbContext db, Guid accountId, DateTime now, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.UserAccounts
+                .Where(item => item.AccountId == accountId)
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(item => item.LastLoginAtUtc, now),
+                    cancellationToken);
+        }
+        catch (Exception ex) when (ex is DbUpdateException or InvalidOperationException)
+        {
+            // Best effort only; sign-in continues with the already validated identity.
+        }
     }
 }

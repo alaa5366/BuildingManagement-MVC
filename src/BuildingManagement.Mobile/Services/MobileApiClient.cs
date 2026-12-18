@@ -9,7 +9,18 @@ namespace BuildingManagement.Mobile.Services;
 public static class MobileApiSettings
 {
     // Production API shares the existing BuildingManagement website origin.
-    public const string BaseUrl = "https://building-management.runasp.net/";
+    public const string ProductionUrl = "https://building-management.runasp.net/";
+
+    // Debug builds talk to the local development server by default: the Android
+    // emulator reaches the host machine through 10.0.2.2, other targets use localhost.
+    public static string BaseUrl { get; set; } =
+#if DEBUG
+        Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.Android
+            ? "http://10.0.2.2:8080/"
+            : "http://localhost:8080/";
+#else
+        ProductionUrl;
+#endif
 }
 
 public sealed class MobileApiClient(HttpClient http)
@@ -17,8 +28,10 @@ public sealed class MobileApiClient(HttpClient http)
     public void ConfigureBaseAddress()
     {
         var uri = new Uri(MobileApiSettings.BaseUrl, UriKind.Absolute);
+#if !DEBUG
         if (uri.Scheme != Uri.UriSchemeHttps)
             throw new InvalidOperationException("The mobile API must use HTTPS.");
+#endif
         http.BaseAddress = uri;
     }
 
