@@ -38,12 +38,17 @@ jobs:
           MONSTER_FTP_SERVER: ${{ secrets.MONSTER_FTP_SERVER }}
           MONSTER_FTP_USERNAME: ${{ secrets.MONSTER_FTP_USERNAME }}
           MONSTER_FTP_PASSWORD: ${{ secrets.MONSTER_FTP_PASSWORD }}
+          MONSTER_WEB_DEPLOY_PASSWORD: ${{ secrets.MONSTER_WEB_DEPLOY_PASSWORD }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $required = @('MONSTER_FTP_SERVER', 'MONSTER_FTP_USERNAME', 'MONSTER_FTP_PASSWORD')
+          $required = @('MONSTER_FTP_SERVER', 'MONSTER_FTP_USERNAME')
           $missing = @($required | Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) })
           if ($missing.Count -gt 0) {
             throw "Missing production deployment secrets: $($missing -join ', '). No production files were changed."
+          }
+          if ([string]::IsNullOrWhiteSpace($env:MONSTER_WEB_DEPLOY_PASSWORD) -and
+              [string]::IsNullOrWhiteSpace($env:MONSTER_FTP_PASSWORD)) {
+            throw 'Missing Web Deploy password. Add MONSTER_WEB_DEPLOY_PASSWORD (or MONSTER_FTP_PASSWORD) in Settings > Secrets and variables > Actions.'
           }
 
       - name: Check out main
@@ -69,6 +74,7 @@ jobs:
           MONSTER_FTP_SERVER: ${{ secrets.MONSTER_FTP_SERVER }}
           MONSTER_FTP_USERNAME: ${{ secrets.MONSTER_FTP_USERNAME }}
           MONSTER_FTP_PASSWORD: ${{ secrets.MONSTER_FTP_PASSWORD }}
+          MONSTER_WEB_DEPLOY_PASSWORD: ${{ secrets.MONSTER_WEB_DEPLOY_PASSWORD }}
         run: |
           $ErrorActionPreference = 'Stop'
           $msdeployCandidates = @(
@@ -78,15 +84,20 @@ jobs:
           $msdeploy = $msdeployCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $msdeploy) { throw 'msdeploy.exe (Web Deploy) is not available on this runner.' }
 
-          $hostName = ($env:MONSTER_FTP_SERVER -replace '^ftps?://', '' -replace '/.*$', '')
+          $deployPassword = if (-not [string]::IsNullOrWhiteSpace($env:MONSTER_WEB_DEPLOY_PASSWORD)) {
+            $env:MONSTER_WEB_DEPLOY_PASSWORD
+          } else {
+            $env:MONSTER_FTP_PASSWORD
+          }
           $publishPath = (Resolve-Path 'publish').Path
-          $computerName = "https://site106727.siteasp.net:8172/msdeploy.axd?site=site106727"
+          $computerName = 'https://site106727.siteasp.net:8172/msdeploy.axd?site=site106727'
 
           $deployArgs = @(
             '-verb:sync',
             "-source:contentPath=$publishPath",
-            "-dest:contentPath=site106727,computerName=$computerName,userName=$($env:MONSTER_FTP_USERNAME),password=$($env:MONSTER_FTP_PASSWORD),authType=Basic",
+            "-dest:contentPath=site106727,computerName=$computerName,userName=$($env:MONSTER_FTP_USERNAME),password=$deployPassword,authType=Basic",
             '-enableRule:AppOffline',
+            '-enableRule:DoNotDeleteRule',
             '-allowUntrusted',
             '-retryAttempts:3',
             '-skip:Directory=wwwroot\downloads\android',
@@ -99,7 +110,7 @@ jobs:
             '-verbose'
           )
           Write-Host "Deploying to $computerName via $msdeploy"
-          & $msdeploy @deployArgs
+          & $msdeploy @deployArgs 2>&1 | ForEach-Object { ($_ -replace [regex]::Escape($deployPassword), '***') }
           if ($LASTEXITCODE -ne 0) { throw "Web Deploy failed with exit code $LASTEXITCODE" }
 
       - name: Verify production website
