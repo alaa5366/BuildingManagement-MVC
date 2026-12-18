@@ -119,6 +119,24 @@
                                         <span class="label">@Loc.T("Enter_As_Resident")</span>
                                     </button>
                                 </form>
+
+                                @* 5. تعديل الشقة *@
+                                <a asp-controller="AdminApts" asp-action="Edit" asp-route-aptId="@apt.Id"
+                                   class="apt-action-btn" title="@Loc.T("Edit_Apartment")">
+                                    <span class="icon">✏️</span>
+                                    <span class="label">@Loc.T("Edit_Apartment")</span>
+                                </a>
+
+                                @* 6. إغلاق الشقة *@
+                                <form method="post" asp-controller="AdminApts" asp-action="CloseApartment" class="d-inline"
+                                      onsubmit="return confirm('@Loc.Js("Js_ConfirmCloseApt")');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="aptId" value="@apt.Id" />
+                                    <button type="submit" class="apt-action-btn">
+                                        <span class="icon">🔒</span>
+                                        <span class="label">@Loc.T("Close")</span>
+                                    </button>
+                                </form>
                             </div>
                         </div>
                     }
