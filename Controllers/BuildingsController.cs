@@ -302,7 +302,8 @@ public class BuildingsController : Controller
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "superadmin,admin")]
     public async Task<IActionResult> AddFloor(
-        string buildingId, string label, string aptOwners, string aptPhones, string aptPins)
+        string buildingId, string label, string aptOwners, string aptPhones, string aptPins,
+        string? returnUrl = null)
     {
         if (!User.IsInRole("superadmin") &&
             !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
@@ -320,7 +321,7 @@ public class BuildingsController : Controller
             string.IsNullOrWhiteSpace(a.Phone) || a.Pin.Length != 4 || !a.Pin.All(char.IsDigit)))
         {
             TempData["Error"] = Loc.T("Resident_Names_Phones_And_Pins_Must_Match");
-            return RedirectToAction("Details", new { id = buildingId });
+            return RedirectBack(buildingId, returnUrl);
         }
 
         var (_, created) = await _service.AddFloorAsync(buildingId, label, apts);
@@ -346,7 +347,7 @@ public class BuildingsController : Controller
         TempData[failed == 0 ? "Message" : "Error"] = failed == 0
             ? Loc.T("Floor_Added_Successfully")
             : Loc.T("Floor_Added_Resident_Login_Failed", failed);
-        return RedirectToAction("Details", new { id = buildingId });
+        return RedirectBack(buildingId, returnUrl);
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -361,7 +362,9 @@ public class BuildingsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "superadmin,admin")]
-    public async Task<IActionResult> AddApartment(string buildingId, string floorId, string owner, string phone, string pin)
+    public async Task<IActionResult> AddApartment(
+        string buildingId, string floorId, string owner, string phone, string pin,
+        string? returnUrl = null)
     {
         if (!User.IsInRole("superadmin") &&
             !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
@@ -372,7 +375,7 @@ public class BuildingsController : Controller
             string.IsNullOrWhiteSpace(pin) || pin.Length != 4 || !pin.All(char.IsDigit))
         {
             TempData["Error"] = Loc.T("WhatsApp_Number_And_PIN_At_Least");
-            return RedirectToAction("Details", new { id = buildingId });
+            return RedirectBack(buildingId, returnUrl);
         }
 
         var aptId = await _service.AddApartmentAsync(buildingId, floorId, owner, phone);
@@ -397,7 +400,7 @@ public class BuildingsController : Controller
             TempData["Error"] = Loc.T("Apartment_Added_Resident_Login_Failed");
         }
 
-        return RedirectToAction("Details", new { id = buildingId });
+        return RedirectBack(buildingId, returnUrl);
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -409,7 +412,7 @@ public class BuildingsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "superadmin,admin")]
-    public async Task<IActionResult> DeleteApartment(string buildingId, string aptId)
+    public async Task<IActionResult> DeleteApartment(string buildingId, string aptId, string? returnUrl = null)
     {
         if (!User.IsInRole("superadmin") &&
             !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
@@ -420,7 +423,7 @@ public class BuildingsController : Controller
         await _residents.SetApartmentAccessAsync(buildingId, aptId, true, "Apartment soft-deleted", actorId);
 
         TempData["Message"] = Loc.T("Apartment_Deleted_Successfully");
-        return RedirectToAction("Details", new { id = buildingId });
+        return RedirectBack(buildingId, returnUrl);
     }
 
     /// <summary>
@@ -429,7 +432,7 @@ public class BuildingsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "superadmin,admin")]
-    public async Task<IActionResult> RestoreApartment(string buildingId, string aptId)
+    public async Task<IActionResult> RestoreApartment(string buildingId, string aptId, string? returnUrl = null)
     {
         if (!User.IsInRole("superadmin") &&
             !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
@@ -440,7 +443,7 @@ public class BuildingsController : Controller
         await _residents.SetApartmentAccessAsync(buildingId, aptId, false, "Apartment restored", actorId);
 
         TempData["Message"] = Loc.T("Apartment_Restored_Successfully");
-        return RedirectToAction("Details", new { id = buildingId });
+        return RedirectBack(buildingId, returnUrl);
     }
 
     /// <summary>
@@ -449,7 +452,7 @@ public class BuildingsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "superadmin,admin")]
-    public async Task<IActionResult> DeleteFloor(string buildingId, string floorId)
+    public async Task<IActionResult> DeleteFloor(string buildingId, string floorId, string? returnUrl = null)
     {
         if (!User.IsInRole("superadmin") &&
             !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
@@ -465,7 +468,7 @@ public class BuildingsController : Controller
             await _residents.SetApartmentAccessAsync(buildingId, aptId, true, "Floor soft-deleted", actorId);
 
         TempData["Message"] = Loc.T("Floor_Deleted_Successfully");
-        return RedirectToAction("Details", new { id = buildingId });
+        return RedirectBack(buildingId, returnUrl);
     }
 
     /// <summary>
@@ -474,7 +477,7 @@ public class BuildingsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "superadmin,admin")]
-    public async Task<IActionResult> RestoreFloor(string buildingId, string floorId)
+    public async Task<IActionResult> RestoreFloor(string buildingId, string floorId, string? returnUrl = null)
     {
         if (!User.IsInRole("superadmin") &&
             !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
@@ -490,7 +493,7 @@ public class BuildingsController : Controller
             await _residents.SetApartmentAccessAsync(buildingId, aptId, false, "Floor restored", actorId);
 
         TempData["Message"] = Loc.T("Floor_Restored_Successfully");
-        return RedirectToAction("Details", new { id = buildingId });
+        return RedirectBack(buildingId, returnUrl);
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -550,4 +553,13 @@ public class BuildingsController : Controller
             maxUses = options.MaxUses
         });
     }
+
+    /// <summary>
+    /// Returns to the page that submitted the request (for example the apartments screen),
+    /// falling back to the building details page. Only local URLs are honored.
+    /// </summary>
+    private IActionResult RedirectBack(string buildingId, string? returnUrl)
+        => !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? Redirect(returnUrl)
+            : RedirectToAction("Details", new { id = buildingId });
 }

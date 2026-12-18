@@ -394,7 +394,7 @@ public class AdminAptsController : Controller
     /// </remarks>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CloseApartment(string aptId, string? reason)
+    public async Task<IActionResult> CloseApartment(string aptId, string? reason, string? returnUrl = null)
     {
         var building = await _buildings.GetByIdAsync(BuildingId);
         if (building == null) return NotFound();
@@ -402,10 +402,14 @@ public class AdminAptsController : Controller
         var apt = building.Apartments.FirstOrDefault(a => a.Id == aptId);
         if (apt == null) return NotFound();
 
+        IActionResult Back() => !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? Redirect(returnUrl)
+            : RedirectToAction("Index", "AdminHome");
+
         if (apt.Closed)
         {
             TempData["Error"] = Loc.T("The_Apartment_Is_Already_Closed");
-            return RedirectToAction("Index", "AdminHome");
+            return Back();
         }
 
         apt.Closed = true;
@@ -437,7 +441,7 @@ public class AdminAptsController : Controller
             severity: "warning");
 
         TempData["Message"] = Loc.T("Apartment_N_Was_Closed", apt.Number);
-        return RedirectToAction("Index", "AdminHome");
+        return Back();
     }
 
     // ============================================================

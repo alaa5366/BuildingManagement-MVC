@@ -13,7 +13,17 @@
 @Html.AntiForgeryToken()
 
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <h3>@Model.BuildingNumber — @Model.Name</h3>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <h3 class="mb-0">@Model.BuildingNumber — @Model.Name</h3>
+        @if (User.IsInRole("superadmin") ||
+            (User.IsInRole("admin") && User.FindFirst("buildingId")?.Value == Model.Id))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-brand">
+                <i class="bi bi-pencil-square"></i>
+                @Loc.T("Edit_Building")
+            </a>
+        }
+    </div>
     <div class="d-flex gap-2 flex-wrap">
         @if (User.IsInRole("superadmin"))
         {
@@ -27,14 +37,6 @@
                     @Loc.T("Enter_As_Admin")
                 </button>
             </form>
-        }
-        @if (User.IsInRole("superadmin") ||
-            (User.IsInRole("admin") && User.FindFirst("buildingId")?.Value == Model.Id))
-        {
-            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">
-                <i class="bi bi-pencil"></i>
-                @Loc.T("Edit_Building")
-            </a>
         }
         <a asp-action="QrCodes" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">
             📱 QR Codes
@@ -143,6 +145,7 @@
                                       onsubmit="return confirm('@Loc.Js("Js_ConfirmCloseApt")');">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="aptId" value="@apt.Id" />
+                                    <input type="hidden" name="returnUrl" value="@Url.Action("Details", "Buildings", new { id = Model.Id })" />
                                     <button type="submit" class="apt-action-btn">
                                         <span class="icon">🔒</span>
                                         <span class="label">@Loc.T("Close")</span>

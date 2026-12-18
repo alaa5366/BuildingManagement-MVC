@@ -26,8 +26,8 @@
         @if (User.IsInRole("superadmin") ||
             (User.IsInRole("admin") && User.FindFirst("buildingId")?.Value == Model.Building.Id))
         {
-            <a asp-controller="Buildings" asp-action="Edit" asp-route-id="@Model.Building.Id" class="btn btn-outline-primary btn-sm">
-                <i class="bi bi-pencil"></i>
+            <a asp-controller="Buildings" asp-action="Edit" asp-route-id="@Model.Building.Id" class="btn btn-brand btn-sm">
+                <i class="bi bi-pencil-square"></i>
                 @Loc.T("Edit_Building")
             </a>
         }
