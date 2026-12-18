@@ -13,7 +13,19 @@ if ($item.Length -ne $expectedSize) { throw "Web root APK size mismatch. Expecte
 if ($hash -ne $expectedSha256) { throw "Web root APK SHA256 mismatch. Expected $expectedSha256; got $hash." }
 $sdk = $env:ANDROID_HOME
 if (-not $sdk) { $sdk = $env:ANDROID_SDK_ROOT }
+if (-not $sdk) {
+    $sdk = @(
+        (Join-Path $env:LOCALAPPDATA 'Android\Sdk'),
+        'C:\Program Files (x86)\Android\android-sdk',
+        'C:\Android\Sdk'
+    ) | Where-Object { Test-Path (Join-Path $_ 'build-tools') } | Select-Object -First 1
+}
 if (-not $sdk) { throw 'Android SDK is required to verify the APK signature.' }
+if (-not $env:JAVA_HOME -or -not (Test-Path (Join-Path $env:JAVA_HOME 'bin\java.exe'))) {
+    $bundledJdk = Get-ChildItem (Join-Path $sdk 'openjdk') -Directory -ErrorAction SilentlyContinue |
+        Sort-Object Name -Descending | Select-Object -First 1
+    if ($bundledJdk) { $env:JAVA_HOME = $bundledJdk.FullName }
+}
 $buildTools = Get-ChildItem (Join-Path $sdk 'build-tools') -Directory | Sort-Object { [version]($_.Name -replace '-.*$','') } -Descending | Select-Object -First 1
 if (-not $buildTools) { throw 'Android SDK build-tools not found.' }
 $apksigner = Join-Path $buildTools.FullName 'apksigner.bat'
