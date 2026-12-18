@@ -289,7 +289,7 @@ public sealed class ResidentsService
         string buildingId, string apartmentId,
         string name, string phone, string whatsapp, string? email,
         bool isPrimary, bool isOwner, string createdBy,
-        Guid? existingPersonId = null, bool createLoginAccount = true, Guid? registrationPersonId = null, bool allowCrossBuildingReuse = false)
+        Guid? existingPersonId = null, bool createLoginAccount = true, Guid? registrationPersonId = null, bool allowCrossBuildingReuse = false, string? initialPin = null)
     {
         if (!existingPersonId.HasValue && (string.IsNullOrWhiteSpace(name) || name.Trim().Length < 2))
             throw new ArgumentException("A valid resident name is required for a new person.");
@@ -465,6 +465,34 @@ public sealed class ResidentsService
                     ValidFromUtc = now, GrantedAtUtc = now, GrantedByAccountId = actorId,
                     GrantReason = "Resident occupancy created"
                 });
+            }
+        }
+
+        if (account is not null && !string.IsNullOrWhiteSpace(initialPin))
+        {
+            if (!IsValidPin(initialPin))
+                throw new ArgumentException("A valid 4-digit PIN is required.", nameof(initialPin));
+
+            // Never replace a working credential: an existing resident keeps the PIN.
+            var hasActiveCredential = await db.UserCredentials.AnyAsync(item => item.AccountId == account.AccountId
+                && item.CredentialType == 0 && item.RevokedAtUtc == null
+                && (item.ExpiresAtUtc == null || item.ExpiresAtUtc > now));
+            if (!hasActiveCredential)
+            {
+                db.UserCredentials.Add(new UserCredentialEntity
+                {
+                    CredentialId = Guid.NewGuid(),
+                    AccountId = account.AccountId,
+                    CredentialType = 0,
+                    CredentialHash = _hasher.HashPin(initialPin),
+                    HashAlgorithm = "BCrypt.Net-Next",
+                    CreatedAtUtc = now
+                });
+                account.AccountStatus = 1;
+                account.MustChangePin = true;
+                account.SecurityStamp = Guid.NewGuid().ToString("N");
+                AddAudit(db, actorId, createdBy, buildingId, apartmentId, "resident.account.initial-pin.issue",
+                    new { accountId = account.AccountId, mustChangePin = true }, now);
             }
         }
 

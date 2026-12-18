@@ -5564,4 +5564,6 @@ Cette opération peut prendre quelques secondes.</value>
   <data name="Edit_Building" xml:space="preserve"><value>Edit building</value></data>
   <data name="Building_Updated_Successfully" xml:space="preserve"><value>Building updated successfully.</value></data>
   <data name="Building_Deleted_Successfully" xml:space="preserve"><value>Building deleted successfully.</value></data>
+  <data name="Apartment_Added_Resident_Login_Failed" xml:space="preserve"><value>L'appartement a été ajouté, mais la connexion du résident n'a pas pu être créée. Enregistrez le résident depuis l'écran Résidents.</value></data>
+  <data name="PIN_Applies_Only_To_New_Resident_Account" xml:space="preserve"><value>Le PIN n'est utilisé que lors de la création d'un nouveau compte résident ; un compte existant conserve son PIN actuel.</value></data>
 </root>

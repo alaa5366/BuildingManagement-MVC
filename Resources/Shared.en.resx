@@ -3198,4 +3198,6 @@
   <data name="Edit_Building" xml:space="preserve"><value>Edit building</value></data>
   <data name="Building_Updated_Successfully" xml:space="preserve"><value>Building updated successfully.</value></data>
   <data name="Building_Deleted_Successfully" xml:space="preserve"><value>Building deleted successfully.</value></data>
+  <data name="Apartment_Added_Resident_Login_Failed" xml:space="preserve"><value>The apartment was added, but the resident login could not be created. Register the resident from the Residents screen.</value></data>
+  <data name="PIN_Applies_Only_To_New_Resident_Account" xml:space="preserve"><value>The PIN is used only when a new resident account is created; an existing account keeps its current PIN.</value></data>
 </root>

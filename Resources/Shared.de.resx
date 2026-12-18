@@ -2790,4 +2790,6 @@ Dieser Vorgang kann einige Sekunden dauern.</value>
   <data name="Edit_Building" xml:space="preserve"><value>Edit building</value></data>
   <data name="Building_Updated_Successfully" xml:space="preserve"><value>Building updated successfully.</value></data>
   <data name="Building_Deleted_Successfully" xml:space="preserve"><value>Building deleted successfully.</value></data>
+  <data name="Apartment_Added_Resident_Login_Failed" xml:space="preserve"><value>Die Wohnung wurde hinzugefügt, aber die Anmeldung des Bewohners konnte nicht erstellt werden. Registrieren Sie den Bewohner über die Bewohnerverwaltung.</value></data>
+  <data name="PIN_Applies_Only_To_New_Resident_Account" xml:space="preserve"><value>Die PIN wird nur beim Anlegen eines neuen Bewohnerkontos verwendet; ein bestehendes Konto behält seine aktuelle PIN.</value></data>
 </root>

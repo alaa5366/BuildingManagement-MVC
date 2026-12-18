@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using BuildingManagementMvc.Attributes;
 using BuildingManagementMvc.Services;
 using BuildingManagementMvc.Models;
+using System.Security.Claims;
 
 namespace BuildingManagementMvc.Controllers;
 // ============================================================
@@ -19,14 +20,22 @@ public class BuildingsController : Controller
 {
     private readonly BuildingsService _service;
     private readonly QrCodePdfService _qrPdf;
+    private readonly ResidentsService _residents;
+    private readonly ILogger<BuildingsController> _log;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BuildingsController"/> class.
     /// </summary>
-    public BuildingsController(BuildingsService service, QrCodePdfService qrPdf)
+    public BuildingsController(
+        BuildingsService service,
+        QrCodePdfService qrPdf,
+        ResidentsService residents,
+        ILogger<BuildingsController> log)
     {
         _service = service;
         _qrPdf = qrPdf;
+        _residents = residents;
+        _log = log;
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -328,20 +337,42 @@ public class BuildingsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "superadmin,admin")]
-    public async Task<IActionResult> AddApartment(string buildingId, string floorId, string phone, string pin)
+    public async Task<IActionResult> AddApartment(string buildingId, string floorId, string owner, string phone, string pin)
     {
         if (!User.IsInRole("superadmin") &&
             !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
             return Forbid();
 
-        if (string.IsNullOrWhiteSpace(phone) || string.IsNullOrWhiteSpace(pin) || pin.Length < 4)
+        if (string.IsNullOrWhiteSpace(owner) || owner.Trim().Length < 2 ||
+            string.IsNullOrWhiteSpace(phone) ||
+            string.IsNullOrWhiteSpace(pin) || pin.Length != 4 || !pin.All(char.IsDigit))
         {
             TempData["Error"] = Loc.T("WhatsApp_Number_And_PIN_At_Least");
             return RedirectToAction("Details", new { id = buildingId });
         }
 
-        await _service.AddApartmentAsync(buildingId, floorId, phone, pin);
-        TempData["Message"] = Loc.T("Apartment_Added_Successfully");
+        var aptId = await _service.AddApartmentAsync(buildingId, floorId, owner, phone);
+
+        try
+        {
+            // Register the resident identity as well; otherwise the apartment never
+            // appears in the login contexts (they are built from identity rows only).
+            await _residents.CreateAsync(
+                buildingId, aptId, owner.Trim(), phone, phone, email: null,
+                isPrimary: true, isOwner: true,
+                createdBy: User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+                initialPin: pin);
+
+            TempData["Message"] = Loc.T("Apartment_Added_Successfully");
+        }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex,
+                "Resident registration failed for the new apartment {ApartmentId} in building {BuildingId}",
+                aptId, buildingId);
+            TempData["Error"] = Loc.T("Apartment_Added_Resident_Login_Failed");
+        }
+
         return RedirectToAction("Details", new { id = buildingId });
     }
 

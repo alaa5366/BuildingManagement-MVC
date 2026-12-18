@@ -142,13 +142,25 @@
                     }
                 </div>
 
-                <form method="post" asp-action="AddApartment" class="d-flex gap-2 mt-3">
+                <form method="post" asp-action="AddApartment" class="row g-2 mt-3">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="buildingId" value="@Model.Id" />
                     <input type="hidden" name="floorId" value="@floor.Id" />
-                    <input name="phone" class="form-control form-control-sm" placeholder="@Loc.T("New_Apartment_WhatsApp")" required />
-                    <input name="pin" class="form-control form-control-sm" placeholder="PIN" required />
-                    <button class="btn btn-sm btn-brand text-nowrap">@Loc.T("Apartment_2")</button>
+                    <div class="col-md-4">
+                        <input name="owner" class="form-control form-control-sm" placeholder="@Loc.T("Name")" required minlength="2" maxlength="160" />
+                    </div>
+                    <div class="col-md-4">
+                        <input name="phone" class="form-control form-control-sm" placeholder="@Loc.T("New_Apartment_WhatsApp")" required />
+                    </div>
+                    <div class="col-md-2">
+                        <input name="pin" class="form-control form-control-sm" placeholder="@Loc.T("Pin_Label")" required minlength="4" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" />
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-sm btn-brand w-100 text-nowrap">@Loc.T("Apartment_2")</button>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-text">@Loc.T("PIN_Applies_Only_To_New_Resident_Account")</div>
+                    </div>
                 </form>
             </div>
         </div>

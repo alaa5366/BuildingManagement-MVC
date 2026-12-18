@@ -254,7 +254,8 @@ public class BuildingsService
     /// <summary>
     /// يضيف شقة واحدة لدور موجود.
     /// </summary>
-    public async Task AddApartmentAsync(string buildingId, string floorId, string phoneRaw, string pin)
+    /// <returns>معرّف الشقة الجديدة.</returns>
+    public async Task<string> AddApartmentAsync(string buildingId, string floorId, string owner, string phoneRaw)
     {
         var building = await GetByIdAsync(buildingId)
             ?? throw new InvalidOperationException("building-not-found");
@@ -267,19 +268,22 @@ public class BuildingsService
             : building.Apartments.Max(a => a.Number) + 1;
         var phone = AuthHelpers.NormalizePhone(phoneRaw);
 
-        building.Apartments.Add(new Apartment
+        var apartment = new Apartment
         {
             Id = Guid.NewGuid().ToString("N"),
             FloorId = floorId,
             Number = nextNum,
+            Owner = (owner ?? "").Trim(),
             Phone = phone,
             MonthlyFee = 0,
             Pin = "",
             Closed = false,
             OpenDate = DateTime.UtcNow.ToString("o")
-        });
+        };
+        building.Apartments.Add(apartment);
 
         await SaveFullAsync(building);
+        return apartment.Id;
     }
 
     // ============================================================
