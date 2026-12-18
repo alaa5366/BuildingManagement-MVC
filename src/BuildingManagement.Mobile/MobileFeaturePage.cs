@@ -2338,10 +2338,16 @@ public sealed class MobileFeaturePage : ContentPage
         "buildings" => "Buildings",
         "demos" => "Demo requests",
         "finance" => MobileLocalization.Get("expenses"),
+        "reports" => "Financial reports",
+        "qr" => "QR access",
         "building-management" => "Building management",
         "residents" => MobileLocalization.Get("resident"),
         "cameras" => "DVR & Cameras",
         "backups" => "Backups & Restore",
+        "languages" => "Languages",
+        "phone-corrections" => "Phone updates",
+        "resident-home" => "Home summary",
+        "settings" => MobileLocalization.Get("settings"),
         _ => "BuildingManagement"
     };
 }

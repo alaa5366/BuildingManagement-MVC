@@ -51,13 +51,13 @@ private void OnLanguageChanged(object sender, EventArgs e)
         FooterLabel.Text = MobileLocalization.Get("footer");
     }
 
-    private async void OnContextCardClicked(object sender, EventArgs e)
+    private async void OnContextCardTapped(object sender, TappedEventArgs e)
     {
-        if (sender is not Button { CommandParameter: MobileContextOption context }) return;
+        if (sender is not TapGestureRecognizer { CommandParameter: MobileContextOption context }) return;
         _selectedContext = context;
         ContextField.IsVisible = false;
         await Task.Yield();
-        OnLoginClicked(sender, e);
+        OnLoginClicked(sender, EventArgs.Empty);
     }
     private async void OnLoginClicked(object sender, EventArgs e)
     {
@@ -103,8 +103,16 @@ private void OnLanguageChanged(object sender, EventArgs e)
                     StatusLabel.Text = "لم يتم العثور على سياق دخول صالح لهذا الحساب.";
                     return;
                 }
-                ContextCardsView.ItemsSource = response.AvailableContexts.Select(x => new MobileContextOption(x)).ToList();
-                ContextCardsView.HeightRequest = Math.Max(100, ((response.AvailableContexts.Count + 1) / 2) * 102);
+                // Group by building: its apartments (ordered) first, then the building admin,
+                // then tenant/platform workspaces.
+                var orderedContexts = response.AvailableContexts
+                    .OrderBy(c => string.IsNullOrWhiteSpace(c.BuildingId) ? 1 : 0)
+                    .ThenBy(c => c.BuildingName ?? c.BuildingNumber ?? c.BuildingId ?? "", StringComparer.Ordinal)
+                    .ThenBy(c => ContextRoleRank(c.Role))
+                    .ThenBy(c => c.ApartmentNumber ?? int.MaxValue)
+                    .ToList();
+                ContextCardsView.ItemsSource = orderedContexts.Select(x => new MobileContextOption(x)).ToList();
+                ContextCardsView.HeightRequest = Math.Max(120, ((orderedContexts.Count + 1) / 2) * 124);
                 _selectedContext = null;
                 ContextField.IsVisible = true;
                 StatusLabel.TextColor = Color.FromArgb("#B54708");
@@ -233,50 +241,74 @@ private void OnLanguageChanged(object sender, EventArgs e)
             LogoutButton.IsEnabled = true;
         }
     }
+
+    private static int ContextRoleRank(string? role) => role?.ToLowerInvariant() switch
+    {
+        "resident" => 0,
+        "admin" or "building-admin" => 1,
+        "tenantbilling" => 2,
+        "superadmin" => 3,
+        _ => 4
+    };
 }
 
 public sealed class MobileContextOption
 {
-    public MobileContextOption(MobileContextDto context) => Context = context;
-    public MobileContextDto Context { get; }
-    public string Label
+    public MobileContextOption(MobileContextDto context)
     {
-        get
+        Context = context;
+        var isArabic = MobileLocalization.CurrentLanguage == "ar";
+        var isResident = string.Equals(Context.Role, "resident", StringComparison.OrdinalIgnoreCase);
+        var isSuperAdmin = string.Equals(Context.Role, "superadmin", StringComparison.OrdinalIgnoreCase);
+        var isTenant = string.Equals(Context.Role, "tenantbilling", StringComparison.OrdinalIgnoreCase);
+
+        Icon = isResident ? "🏠" : isSuperAdmin ? "🛡️" : isTenant ? "💳" : "🏢";
+        RoleLabel = isResident
+            ? (isArabic ? "ساكن" : "Resident")
+            : isSuperAdmin
+                ? (isArabic ? "مسؤول المنصة" : "Platform admin")
+                : isTenant
+                    ? (isArabic ? "حساب المستأجر" : "Tenant account")
+                    : (isArabic ? "مسؤول العمارة" : "Building admin");
+
+        var building = !string.IsNullOrWhiteSpace(Context.BuildingName) && !Guid.TryParse(Context.BuildingName.Trim(), out _)
+            ? Context.BuildingName.Trim()
+            : !string.IsNullOrWhiteSpace(Context.BuildingNumber)
+                ? $"{(isArabic ? "عمارة" : "Building")} {Context.BuildingNumber}"
+                : "";
+
+        if (isResident)
         {
-            var isArabic = MobileLocalization.CurrentLanguage == "ar";
-            var isResident = string.Equals(Context.Role, "resident", StringComparison.OrdinalIgnoreCase);
-            var isSuperAdmin = string.Equals(Context.Role, "superadmin", StringComparison.OrdinalIgnoreCase);
-            var roleLabel = isResident
-                ? (isArabic ? "ساكن" : "Resident")
-                : isSuperAdmin
-                    ? (isArabic ? "مسؤول المنصة" : "Platform administrator")
-                    : (isArabic ? "مسؤول المبنى" : "Building administrator");
-            var displayName = !string.IsNullOrWhiteSpace(Context.DisplayName) && !Guid.TryParse(Context.DisplayName.Trim(), out _)
-                ? Context.DisplayName.Trim()
-                : roleLabel;
-            var parts = new List<string> { displayName, roleLabel };
-
-            if (!string.IsNullOrWhiteSpace(Context.BuildingId))
-            {
-                var building = !string.IsNullOrWhiteSpace(Context.BuildingName) && !Guid.TryParse(Context.BuildingName.Trim(), out _)
-                    ? Context.BuildingName.Trim()
-                    : !string.IsNullOrWhiteSpace(Context.BuildingNumber)
-                        ? $"{(isArabic ? "مبنى" : "Building")} {Context.BuildingNumber}"
-                        : (isArabic ? "المبنى" : "Building");
-                parts.Add(building);
-            }
-
-            if (isResident)
-            {
-                var apartment = !string.IsNullOrWhiteSpace(Context.ApartmentLabel)
+            var apartment = Context.ApartmentNumber.HasValue
+                ? $"{(isArabic ? "شقة" : "Apartment")} {Context.ApartmentNumber.Value}"
+                : !string.IsNullOrWhiteSpace(Context.ApartmentLabel)
                     ? Context.ApartmentLabel.Trim()
-                    : Context.ApartmentNumber.HasValue
-                        ? $"{(isArabic ? "شقة" : "Apartment")} {Context.ApartmentNumber.Value}"
-                        : (isArabic ? "الشقة" : "Apartment");
-                parts.Add(apartment);
-            }
-
-            return string.Join(Environment.NewLine, parts.Distinct(StringComparer.OrdinalIgnoreCase));
+                    : (isArabic ? "الشقة" : "Apartment");
+            PrimaryText = apartment;
+            SecondaryText = string.IsNullOrWhiteSpace(building) ? RoleLabel : building + " · " + RoleLabel;
+        }
+        else if (isSuperAdmin)
+        {
+            PrimaryText = isArabic ? "لوحة المنصة" : "Platform console";
+            SecondaryText = RoleLabel;
+        }
+        else if (isTenant)
+        {
+            PrimaryText = isArabic ? "مساحة الاشتراكات" : "Subscription workspace";
+            SecondaryText = RoleLabel;
+        }
+        else
+        {
+            PrimaryText = string.IsNullOrWhiteSpace(building)
+                ? (isArabic ? "العمارة" : "Building")
+                : building;
+            SecondaryText = RoleLabel;
         }
     }
+
+    public MobileContextDto Context { get; }
+    public string Icon { get; }
+    public string RoleLabel { get; }
+    public string PrimaryText { get; }
+    public string SecondaryText { get; }
 }
