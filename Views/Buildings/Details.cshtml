@@ -48,12 +48,23 @@
 </div>
 
 <div class="row mb-4">
-    @foreach (var floor in Model.Floors.OrderBy(f => f.Order))
+    @foreach (var floor in Model.Floors.Where(f => !f.Deleted).OrderBy(f => f.Order))
     {
-        var apts = Model.Apartments.Where(a => a.FloorId == floor.Id).OrderBy(a => a.Number).ToList();
+        var apts = Model.Apartments.Where(a => a.FloorId == floor.Id && !a.Deleted).OrderBy(a => a.Number).ToList();
         <div class="col-lg-6 mb-3">
             <div class="bg-white rounded shadow-sm p-3">
-                <h5 class="mb-3">@floor.Label <span class="text-muted small">@Loc.T("Floor_No_N", floor.Order)</span></h5>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">@floor.Label <span class="text-muted small">@Loc.T("Floor_No_N", floor.Order)</span></h5>
+                    <form method="post" asp-action="DeleteFloor" class="d-inline"
+                          onsubmit="return confirm('@Loc.Js("Js_ConfirmDeleteFloor")');">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="buildingId" value="@Model.Id" />
+                        <input type="hidden" name="floorId" value="@floor.Id" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="@Loc.T("Delete_Floor")">
+                            <i class="bi bi-trash"></i> @Loc.T("Delete_Floor")
+                        </button>
+                    </form>
+                </div>
 
                 <div class="apt-list">
                     @foreach (var apt in apts)
@@ -137,6 +148,18 @@
                                         <span class="label">@Loc.T("Close")</span>
                                     </button>
                                 </form>
+
+                                @* 7. مسح الشقة (مع إمكانية الاسترجاع) *@
+                                <form method="post" asp-action="DeleteApartment" class="d-inline"
+                                      onsubmit="return confirm('@Loc.Js("Js_ConfirmDeleteApartment")');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="buildingId" value="@Model.Id" />
+                                    <input type="hidden" name="aptId" value="@apt.Id" />
+                                    <button type="submit" class="apt-action-btn">
+                                        <span class="icon">🗑️</span>
+                                        <span class="label">@Loc.T("Delete_Apartment")</span>
+                                    </button>
+                                </form>
                             </div>
                         </div>
                     }
@@ -167,6 +190,46 @@
     }
 </div>
 
+@{
+    var deletedFloors = Model.Floors.Where(f => f.Deleted).OrderBy(f => f.Order).ToList();
+    var deletedApts = Model.Apartments
+        .Where(a => a.Deleted && !deletedFloors.Any(f => f.Id == a.FloorId))
+        .OrderBy(a => a.Number).ToList();
+}
+@if (deletedFloors.Count > 0 || deletedApts.Count > 0)
+{
+    <div class="bg-white rounded shadow-sm p-3 mb-4 border border-danger border-opacity-25">
+        <h5 class="text-danger">@Loc.T("Deleted_Structure")</h5>
+        <p class="text-muted small mb-2">@Loc.T("Deleted_Structure_Hint")</p>
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (var floor in deletedFloors)
+            {
+                <form method="post" asp-action="RestoreFloor" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="buildingId" value="@Model.Id" />
+                    <input type="hidden" name="floorId" value="@floor.Id" />
+                    <button type="submit" class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                        @Loc.T("Restore_Floor_N", floor.Label)
+                    </button>
+                </form>
+            }
+            @foreach (var apt in deletedApts)
+            {
+                <form method="post" asp-action="RestoreApartment" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="buildingId" value="@Model.Id" />
+                    <input type="hidden" name="aptId" value="@apt.Id" />
+                    <button type="submit" class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                        @Loc.T("Restore_Apartment_N", apt.Number)
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+}
+
 <div class="bg-white rounded shadow-sm p-3">
     <h5>@Loc.T("Add_A_New_Floor")</h5>
     <form method="post" asp-action="AddFloor">
@@ -177,15 +240,19 @@
                 <label class="form-label small">@Loc.T("Floor_Name")</label>
                 <input name="label" class="form-control" required />
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
+                <label class="form-label small">@Loc.T("Resident_Names_Comma_Separated")</label>
+                <input name="aptOwners" class="form-control" placeholder="@Loc.T("Name"), @Loc.T("Name")" required />
+            </div>
+            <div class="col-md-3">
                 <label class="form-label small">@Loc.T("Apartment_WhatsApp_Numbers_Comma_Separated")</label>
                 <input name="aptPhones" class="form-control" placeholder="+2010..., +2011..." required />
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label small">@Loc.T("PIN_For_Each_Apartment_In_The")</label>
                 <input name="aptPins" class="form-control" placeholder="1234, 5678" required />
             </div>
-            <div class="col-md-2">
+            <div class="col-md-1">
                 <button class="btn btn-brand w-100">@Loc.T("Add")</button>
             </div>
         </div>

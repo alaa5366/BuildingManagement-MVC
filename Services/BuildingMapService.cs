@@ -51,14 +51,14 @@ public class BuildingMapService
         // 2. إحصائيات عامة
         var stats = new MapStatsVm
         {
-            FloorsCount = building.Floors.Count,
-            AptsCount = building.Apartments.Count,
-            OpenAptsCount = building.Apartments.Count(a => !a.Closed),
-            ClosedAptsCount = building.Apartments.Count(a => a.Closed)
+            FloorsCount = building.Floors.Count(f => !f.Deleted),
+            AptsCount = building.Apartments.Count(a => !a.Deleted),
+            OpenAptsCount = building.Apartments.Count(a => !a.Deleted && !a.Closed),
+            ClosedAptsCount = building.Apartments.Count(a => !a.Deleted && a.Closed)
         };
 
         // 3. لكل دور
-        foreach (var floor in building.Floors.OrderBy(f => f.Order))
+        foreach (var floor in building.Floors.Where(f => !f.Deleted).OrderBy(f => f.Order))
         {
             var floorVm = new FloorMapVm
             {
@@ -68,7 +68,7 @@ public class BuildingMapService
             };
 
             var apts = building.Apartments
-                .Where(a => a.FloorId == floor.Id)
+                .Where(a => a.FloorId == floor.Id && !a.Deleted)
                 .OrderBy(a => a.Number);
 
             foreach (var apt in apts)

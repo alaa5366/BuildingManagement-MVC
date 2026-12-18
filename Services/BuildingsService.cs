@@ -212,10 +212,11 @@ public class BuildingsService
     // ============================================================
 
     /// <summary>
-    /// يضيف دور جديد مع شقق (phone + pin لكل شقة).
+    /// يضيف دور جديد مع شقق (اسم + هاتف + PIN مؤقت لكل شقة).
     /// </summary>
-    /// <returns>معرّف الدور الجديد.</returns>
-    public async Task<string> AddFloorAsync(string buildingId, string label, List<(string Phone, string Pin)> apartments)
+    /// <returns>معرّف الدور الجديد ومعرّفات الشقق المُنشأة.</returns>
+    public async Task<(string FloorId, List<(string ApartmentId, string Owner, string Phone, string Pin)> CreatedApartments)> AddFloorAsync(
+        string buildingId, string label, List<(string Name, string Phone, string Pin)> apartments)
     {
         var building = await GetByIdAsync(buildingId)
             ?? throw new InvalidOperationException("building-not-found");
@@ -229,26 +230,31 @@ public class BuildingsService
             ? 1
             : building.Apartments.Max(a => a.Number) + 1;
 
-        foreach (var (phoneRaw, pin) in apartments)
+        var created = new List<(string ApartmentId, string Owner, string Phone, string Pin)>();
+        foreach (var (nameRaw, phoneRaw, pin) in apartments)
         {
             var phone = AuthHelpers.NormalizePhone(phoneRaw);
-            building.Apartments.Add(new Apartment
+            var owner = (nameRaw ?? "").Trim();
+            var apartment = new Apartment
             {
                 Id = Guid.NewGuid().ToString("N"),
                 FloorId = floorId,
                 Number = number,
+                Owner = owner,
                 Phone = phone,
                 MonthlyFee = 0,
                 Pin = "",
                 Closed = false,
                 OpenDate = DateTime.UtcNow.ToString("o")
-            });
+            };
+            building.Apartments.Add(apartment);
+            created.Add((apartment.Id, owner, phone, pin));
 
             number++;
         }
 
         await SaveFullAsync(building);
-        return floorId;
+        return (floorId, created);
     }
 
     /// <summary>
@@ -284,6 +290,97 @@ public class BuildingsService
 
         await SaveFullAsync(building);
         return apartment.Id;
+    }
+
+    /// <summary>
+    /// Soft-deletes an apartment: it stays in storage but is hidden from the active lists.
+    /// </summary>
+    public async Task DeleteApartmentAsync(string buildingId, string aptId, string deletedBy)
+    {
+        var building = await GetByIdAsync(buildingId)
+            ?? throw new InvalidOperationException("building-not-found");
+        var apt = building.Apartments.FirstOrDefault(a => a.Id == aptId)
+            ?? throw new InvalidOperationException("apt-not-found");
+        if (apt.Deleted) return;
+
+        apt.Deleted = true;
+        apt.DeletedAtUtc = DateTime.UtcNow;
+        apt.DeletedBy = deletedBy ?? "";
+        apt.Closed = true;
+        apt.CloseDate ??= apt.DeletedAtUtc.Value.ToString("o");
+        await SaveFullAsync(building);
+    }
+
+    /// <summary>
+    /// Restores a soft-deleted apartment and reopens it.
+    /// </summary>
+    public async Task RestoreApartmentAsync(string buildingId, string aptId)
+    {
+        var building = await GetByIdAsync(buildingId)
+            ?? throw new InvalidOperationException("building-not-found");
+        var apt = building.Apartments.FirstOrDefault(a => a.Id == aptId)
+            ?? throw new InvalidOperationException("apt-not-found");
+        if (!apt.Deleted) return;
+
+        apt.Deleted = false;
+        apt.DeletedAtUtc = null;
+        apt.DeletedBy = "";
+        apt.Closed = false;
+        apt.CloseDate = null;
+        apt.OpenDate = DateTime.UtcNow.ToString("o");
+        await SaveFullAsync(building);
+    }
+
+    /// <summary>
+    /// Soft-deletes a floor together with all its apartments.
+    /// </summary>
+    public async Task DeleteFloorAsync(string buildingId, string floorId, string deletedBy)
+    {
+        var building = await GetByIdAsync(buildingId)
+            ?? throw new InvalidOperationException("building-not-found");
+        var floor = building.Floors.FirstOrDefault(f => f.Id == floorId)
+            ?? throw new InvalidOperationException("floor-not-found");
+        if (floor.Deleted) return;
+
+        var now = DateTime.UtcNow;
+        floor.Deleted = true;
+        floor.DeletedAtUtc = now;
+        floor.DeletedBy = deletedBy ?? "";
+        foreach (var apt in building.Apartments.Where(a => a.FloorId == floorId && !a.Deleted))
+        {
+            apt.Deleted = true;
+            apt.DeletedAtUtc = now;
+            apt.DeletedBy = deletedBy ?? "";
+            apt.Closed = true;
+            apt.CloseDate ??= now.ToString("o");
+        }
+        await SaveFullAsync(building);
+    }
+
+    /// <summary>
+    /// Restores a soft-deleted floor together with all its apartments.
+    /// </summary>
+    public async Task RestoreFloorAsync(string buildingId, string floorId)
+    {
+        var building = await GetByIdAsync(buildingId)
+            ?? throw new InvalidOperationException("building-not-found");
+        var floor = building.Floors.FirstOrDefault(f => f.Id == floorId)
+            ?? throw new InvalidOperationException("floor-not-found");
+        if (!floor.Deleted) return;
+
+        floor.Deleted = false;
+        floor.DeletedAtUtc = null;
+        floor.DeletedBy = "";
+        foreach (var apt in building.Apartments.Where(a => a.FloorId == floorId && a.Deleted))
+        {
+            apt.Deleted = false;
+            apt.DeletedAtUtc = null;
+            apt.DeletedBy = "";
+            apt.Closed = false;
+            apt.CloseDate = null;
+            apt.OpenDate = DateTime.UtcNow.ToString("o");
+        }
+        await SaveFullAsync(building);
     }
 
     // ============================================================

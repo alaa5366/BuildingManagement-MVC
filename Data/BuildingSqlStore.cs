@@ -153,7 +153,7 @@ public class BuildingSqlStore
     /// <summary>
     /// Saves the full.
     /// </summary>
-    public async Task SaveFullAsync(Building building, CancellationToken ct = default)
+    public virtual async Task SaveFullAsync(Building building, CancellationToken ct = default)
     {
         await using var db = await _factory.CreateDbContextAsync(ct);
         var warnings = await BuildingSqlMapper.SaveAsync(db, building, ct);

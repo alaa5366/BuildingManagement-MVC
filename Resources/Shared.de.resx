@@ -2792,4 +2792,19 @@ Dieser Vorgang kann einige Sekunden dauern.</value>
   <data name="Building_Deleted_Successfully" xml:space="preserve"><value>Building deleted successfully.</value></data>
   <data name="Apartment_Added_Resident_Login_Failed" xml:space="preserve"><value>Die Wohnung wurde hinzugefügt, aber die Anmeldung des Bewohners konnte nicht erstellt werden. Registrieren Sie den Bewohner über die Bewohnerverwaltung.</value></data>
   <data name="PIN_Applies_Only_To_New_Resident_Account" xml:space="preserve"><value>Die PIN wird nur beim Anlegen eines neuen Bewohnerkontos verwendet; ein bestehendes Konto behält seine aktuelle PIN.</value></data>
+  <data name="Resident_Names_Comma_Separated" xml:space="preserve"><value>Bewohnernamen (durch Kommas getrennt)</value></data>
+  <data name="Resident_Names_Phones_And_Pins_Must_Match" xml:space="preserve"><value>Geben Sie für jede Wohnung einen Namen, eine WhatsApp-Nummer und eine 4-stellige PIN ein, jeweils durch Kommas getrennt und in derselben Reihenfolge.</value></data>
+  <data name="Floor_Added_Resident_Login_Failed" xml:space="preserve"><value>Die Etage wurde hinzugefügt, aber {0} Bewohnerkonto/Konten konnten nicht erstellt werden. Registrieren Sie diese Bewohner über die Bewohnerverwaltung.</value></data>
+  <data name="Delete_Apartment" xml:space="preserve"><value>Wohnung löschen</value></data>
+  <data name="Delete_Floor" xml:space="preserve"><value>Etage löschen</value></data>
+  <data name="Deleted_Structure" xml:space="preserve"><value>Gelöschte Struktur (wiederherstellbar)</value></data>
+  <data name="Deleted_Structure_Hint" xml:space="preserve"><value>Gelöschte Etagen und Wohnungen bleiben in der Datenbank gespeichert und können jederzeit wiederhergestellt werden.</value></data>
+  <data name="Restore_Floor_N" xml:space="preserve"><value>Etage {0} wiederherstellen</value></data>
+  <data name="Restore_Apartment_N" xml:space="preserve"><value>Wohnung {0} wiederherstellen</value></data>
+  <data name="Js_ConfirmDeleteApartment" xml:space="preserve"><value>Diese Wohnung löschen? Sie wird ausgeblendet, bleibt aber wiederherstellbar; der Bewohnerzugang wird entzogen.</value></data>
+  <data name="Js_ConfirmDeleteFloor" xml:space="preserve"><value>Diese Etage und alle ihre Wohnungen löschen? Alles bleibt wiederherstellbar und der Bewohnerzugang wird entzogen.</value></data>
+  <data name="Apartment_Deleted_Successfully" xml:space="preserve"><value>Wohnung gelöscht. Sie kann über den Bereich „Gelöschte Struktur“ wiederhergestellt werden.</value></data>
+  <data name="Apartment_Restored_Successfully" xml:space="preserve"><value>Wohnung erfolgreich wiederhergestellt.</value></data>
+  <data name="Floor_Deleted_Successfully" xml:space="preserve"><value>Etage gelöscht. Er kann über den Bereich „Gelöschte Struktur“ wiederhergestellt werden.</value></data>
+  <data name="Floor_Restored_Successfully" xml:space="preserve"><value>Etage erfolgreich wiederhergestellt.</value></data>
 </root>

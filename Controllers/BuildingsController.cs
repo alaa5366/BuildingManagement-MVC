@@ -301,27 +301,51 @@ public class BuildingsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "superadmin,admin")]
-    public async Task<IActionResult> AddFloor(string buildingId, string label, string aptPhones, string aptPins)
+    public async Task<IActionResult> AddFloor(
+        string buildingId, string label, string aptOwners, string aptPhones, string aptPins)
     {
         if (!User.IsInRole("superadmin") &&
             !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
             return Forbid();
 
+        var owners = (aptOwners ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var phones = (aptPhones ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var pins = (aptPins ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-        var count = Math.Min(phones.Length, pins.Length);
-        var apts = new List<(string, string)>();
-        for (var i = 0; i < count; i++) apts.Add((phones[i], pins[i]));
+        var count = Math.Min(Math.Min(owners.Length, phones.Length), pins.Length);
+        var apts = new List<(string Name, string Phone, string Pin)>();
+        for (var i = 0; i < count; i++) apts.Add((owners[i], phones[i], pins[i]));
 
-        if (apts.Count == 0)
+        if (apts.Count == 0 || apts.Any(a => a.Name.Length < 2 ||
+            string.IsNullOrWhiteSpace(a.Phone) || a.Pin.Length != 4 || !a.Pin.All(char.IsDigit)))
         {
-            TempData["Error"] = Loc.T("You_Must_Enter_A_WhatsApp_Number");
+            TempData["Error"] = Loc.T("Resident_Names_Phones_And_Pins_Must_Match");
             return RedirectToAction("Details", new { id = buildingId });
         }
 
-        await _service.AddFloorAsync(buildingId, label, apts);
-        TempData["Message"] = Loc.T("Floor_Added_Successfully");
+        var (_, created) = await _service.AddFloorAsync(buildingId, label, apts);
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        var failed = 0;
+        foreach (var apt in created)
+        {
+            try
+            {
+                await _residents.CreateAsync(
+                    buildingId, apt.ApartmentId, apt.Owner, apt.Phone, apt.Phone, email: null,
+                    isPrimary: true, isOwner: true, createdBy: actorId, initialPin: apt.Pin);
+            }
+            catch (Exception ex)
+            {
+                failed++;
+                _log.LogWarning(ex,
+                    "Resident registration failed for the new apartment {ApartmentId} in building {BuildingId}",
+                    apt.ApartmentId, buildingId);
+            }
+        }
+
+        TempData[failed == 0 ? "Message" : "Error"] = failed == 0
+            ? Loc.T("Floor_Added_Successfully")
+            : Loc.T("Floor_Added_Resident_Login_Failed", failed);
         return RedirectToAction("Details", new { id = buildingId });
     }
 
@@ -373,6 +397,99 @@ public class BuildingsController : Controller
             TempData["Error"] = Loc.T("Apartment_Added_Resident_Login_Failed");
         }
 
+        return RedirectToAction("Details", new { id = buildingId });
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // Soft delete / restore — SuperAdmin + Admin (own building)
+    // ═══════════════════════════════════════════════════════════
+    /// <summary>
+    /// Soft-deletes an apartment and revokes its residents' login roles.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "superadmin,admin")]
+    public async Task<IActionResult> DeleteApartment(string buildingId, string aptId)
+    {
+        if (!User.IsInRole("superadmin") &&
+            !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
+            return Forbid();
+
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        await _service.DeleteApartmentAsync(buildingId, aptId, actorId);
+        await _residents.SetApartmentAccessAsync(buildingId, aptId, true, "Apartment soft-deleted", actorId);
+
+        TempData["Message"] = Loc.T("Apartment_Deleted_Successfully");
+        return RedirectToAction("Details", new { id = buildingId });
+    }
+
+    /// <summary>
+    /// Restores a soft-deleted apartment and its residents' login roles.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "superadmin,admin")]
+    public async Task<IActionResult> RestoreApartment(string buildingId, string aptId)
+    {
+        if (!User.IsInRole("superadmin") &&
+            !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
+            return Forbid();
+
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        await _service.RestoreApartmentAsync(buildingId, aptId);
+        await _residents.SetApartmentAccessAsync(buildingId, aptId, false, "Apartment restored", actorId);
+
+        TempData["Message"] = Loc.T("Apartment_Restored_Successfully");
+        return RedirectToAction("Details", new { id = buildingId });
+    }
+
+    /// <summary>
+    /// Soft-deletes a floor together with its apartments.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "superadmin,admin")]
+    public async Task<IActionResult> DeleteFloor(string buildingId, string floorId)
+    {
+        if (!User.IsInRole("superadmin") &&
+            !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
+            return Forbid();
+
+        var building = await _service.GetByIdAsync(buildingId);
+        if (building == null) return NotFound();
+        var aptIds = building.Apartments.Where(a => a.FloorId == floorId).Select(a => a.Id).ToList();
+
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        await _service.DeleteFloorAsync(buildingId, floorId, actorId);
+        foreach (var aptId in aptIds)
+            await _residents.SetApartmentAccessAsync(buildingId, aptId, true, "Floor soft-deleted", actorId);
+
+        TempData["Message"] = Loc.T("Floor_Deleted_Successfully");
+        return RedirectToAction("Details", new { id = buildingId });
+    }
+
+    /// <summary>
+    /// Restores a soft-deleted floor together with its apartments.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "superadmin,admin")]
+    public async Task<IActionResult> RestoreFloor(string buildingId, string floorId)
+    {
+        if (!User.IsInRole("superadmin") &&
+            !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
+            return Forbid();
+
+        var building = await _service.GetByIdAsync(buildingId);
+        if (building == null) return NotFound();
+        var aptIds = building.Apartments.Where(a => a.FloorId == floorId).Select(a => a.Id).ToList();
+
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        await _service.RestoreFloorAsync(buildingId, floorId);
+        foreach (var aptId in aptIds)
+            await _residents.SetApartmentAccessAsync(buildingId, aptId, false, "Floor restored", actorId);
+
+        TempData["Message"] = Loc.T("Floor_Restored_Successfully");
         return RedirectToAction("Details", new { id = buildingId });
     }
 

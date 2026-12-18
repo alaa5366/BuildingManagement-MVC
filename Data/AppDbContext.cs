@@ -1,4 +1,4 @@
-﻿﻿// =====================================================================
+﻿// =====================================================================
 //  AppDbContext - مطابق لسكربت BuildingManagement-Schema.sql
 // =====================================================================
 using BuildingManagementMvc.Data.Entities;
@@ -194,10 +194,12 @@ public class AppDbContext : DbContext
 
         mb.Entity<FloorEntity>().Property(x => x.BuildingId).HasMaxLength(64);
         mb.Entity<FloorEntity>().Property(x => x.Id).HasMaxLength(64);
+        mb.Entity<FloorEntity>().Property(x => x.DeletedBy).HasMaxLength(200);
 
         mb.Entity<ApartmentEntity>().Property(x => x.BuildingId).HasMaxLength(64);
         mb.Entity<ApartmentEntity>().Property(x => x.Id).HasMaxLength(64);
         mb.Entity<ApartmentEntity>().Property(x => x.FloorId).HasMaxLength(64);
+        mb.Entity<ApartmentEntity>().Property(x => x.DeletedBy).HasMaxLength(200);
 
         mb.Entity<FinancialCategoryEntity>().Property(x => x.BuildingId).HasMaxLength(64);
         mb.Entity<FinancialCategoryEntity>().Property(x => x.Id).HasMaxLength(64);

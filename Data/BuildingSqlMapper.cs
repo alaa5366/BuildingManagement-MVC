@@ -182,7 +182,11 @@ public static class BuildingSqlMapper
             },
             AdminUids = new List<string>(),
             Floors = floors.OrderBy(x => x.SortOrder)
-                .Select(x => new Floor { Id = x.Id, Label = x.Label, Order = x.SortOrder }).ToList(),
+                .Select(x => new Floor
+                {
+                    Id = x.Id, Label = x.Label, Order = x.SortOrder,
+                    Deleted = x.IsDeleted, DeletedAtUtc = x.DeletedAtUtc, DeletedBy = x.DeletedBy
+                }).ToList(),
             Apartments = apts.Select(a => new Apartment
             {
                 Id = a.Id,
@@ -200,6 +204,9 @@ public static class BuildingSqlMapper
                 CloseDate = FormatDate(a.CloseDate),
                 Disabled = a.IsDisabled,
                 DisabledReason = a.DisabledReason,
+                Deleted = a.IsDeleted,
+                DeletedAtUtc = a.DeletedAtUtc,
+                DeletedBy = a.DeletedBy,
                 Settings = ToSettings(a)
             }).ToList(),
             ExpenseCategories = cats.Where(x => x.Kind == "expense").OrderBy(x => x.SortOrder)
@@ -400,7 +407,10 @@ public static class BuildingSqlMapper
                 BuildingId = buildingId,
                 Id = Cut(x.Id, 64),
                 Label = Cut(x.Label, 100),
-                SortOrder = x.Order
+                SortOrder = x.Order,
+                IsDeleted = x.Deleted,
+                DeletedAtUtc = x.DeletedAtUtc,
+                DeletedBy = Cut(x.DeletedBy, 200)
             }).ToList();
         var floorIds = floors.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
         var existingFloors = await db.Floors.Where(x => x.BuildingId == buildingId).ToListAsync(ct);
@@ -451,6 +461,9 @@ public static class BuildingSqlMapper
                 CloseDate = ParseDate(apartment.CloseDate),
                 IsDisabled = apartment.Disabled,
                 DisabledReason = Cut(apartment.DisabledReason, 500),
+                IsDeleted = apartment.Deleted,
+                DeletedAtUtc = apartment.DeletedAtUtc,
+                DeletedBy = Cut(apartment.DeletedBy, 200),
                 Language = Cut(settings?.Language ?? "ar", 10),
                 NotifyWhatsApp = settings?.NotificationPreferences?.WhatsApp ?? true,
                 NotifyEmail = settings?.NotificationPreferences?.Email ?? false,

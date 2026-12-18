@@ -603,6 +603,19 @@ public sealed class ResidentsService
         await db.SaveChangesAsync();
     }
 
+    /// <summary>
+    /// Revokes or restores the resident role for every active occupant of an apartment.
+    /// Used when an apartment/floor is soft-deleted or restored so that its login contexts
+    /// disappear and come back together with the structure record.
+    /// </summary>
+    public async Task SetApartmentAccessAsync(
+        string buildingId, string apartmentId, bool disabled, string? reason, string updatedBy)
+    {
+        var residents = await GetByApartmentAsync(buildingId, apartmentId);
+        foreach (var resident in residents)
+            await SetDisabledAsync(resident.Id, disabled, reason, updatedBy);
+    }
+
     /// <summary>Moves an existing person to another apartment in the same building without replacing the person or account.</summary>
     public async Task<Guid> MoveAsync(string occupancyId, string targetApartmentId, string movedBy)
     {

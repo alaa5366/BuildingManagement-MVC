@@ -5488,4 +5488,19 @@ This operation can take a few seconds.</value>
   <data name="Building_Deleted_Successfully" xml:space="preserve"><value>Building deleted successfully.</value></data>
   <data name="Apartment_Added_Resident_Login_Failed" xml:space="preserve"><value>The apartment was added, but the resident login could not be created. Register the resident from the Residents screen.</value></data>
   <data name="PIN_Applies_Only_To_New_Resident_Account" xml:space="preserve"><value>The PIN is used only when a new resident account is created; an existing account keeps its current PIN.</value></data>
+  <data name="Resident_Names_Comma_Separated" xml:space="preserve"><value>Resident names (comma separated)</value></data>
+  <data name="Resident_Names_Phones_And_Pins_Must_Match" xml:space="preserve"><value>Enter one name, WhatsApp number and 4-digit PIN for each apartment, separated by commas in the same order.</value></data>
+  <data name="Floor_Added_Resident_Login_Failed" xml:space="preserve"><value>The floor was added, but {0} resident login(s) could not be created. Register those residents from the Residents screen.</value></data>
+  <data name="Delete_Apartment" xml:space="preserve"><value>Delete apartment</value></data>
+  <data name="Delete_Floor" xml:space="preserve"><value>Delete floor</value></data>
+  <data name="Deleted_Structure" xml:space="preserve"><value>Deleted structure (restorable)</value></data>
+  <data name="Deleted_Structure_Hint" xml:space="preserve"><value>Deleted floors and apartments are kept in the database and can be restored at any time.</value></data>
+  <data name="Restore_Floor_N" xml:space="preserve"><value>Restore floor {0}</value></data>
+  <data name="Restore_Apartment_N" xml:space="preserve"><value>Restore apartment {0}</value></data>
+  <data name="Js_ConfirmDeleteApartment" xml:space="preserve"><value>Delete this apartment? It will be hidden but kept for restore, and resident access will be revoked.</value></data>
+  <data name="Js_ConfirmDeleteFloor" xml:space="preserve"><value>Delete this floor and all its apartments? Everything is kept for restore and resident access will be revoked.</value></data>
+  <data name="Apartment_Deleted_Successfully" xml:space="preserve"><value>Apartment deleted. It can be restored from the deleted structure section.</value></data>
+  <data name="Apartment_Restored_Successfully" xml:space="preserve"><value>Apartment restored successfully.</value></data>
+  <data name="Floor_Deleted_Successfully" xml:space="preserve"><value>Floor deleted. It can be restored from the deleted structure section.</value></data>
+  <data name="Floor_Restored_Successfully" xml:space="preserve"><value>Floor restored successfully.</value></data>
 </root>

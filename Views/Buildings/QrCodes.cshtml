@@ -62,10 +62,10 @@
 <!-- ============================================================ -->
 <!-- صفحات الشقق (مشفّرة) -->
 <!-- ============================================================ -->
-@foreach (var floor in Model.Floors.OrderBy(f => f.Order))
+@foreach (var floor in Model.Floors.Where(f => !f.Deleted).OrderBy(f => f.Order))
 {
     var apts = Model.Apartments
-        .Where(a => a.FloorId == floor.Id)
+        .Where(a => a.FloorId == floor.Id && !a.Deleted)
         .OrderBy(a => a.Number)
         .ToList();
 

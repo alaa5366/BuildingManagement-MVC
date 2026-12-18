@@ -1552,7 +1552,7 @@ endpoints.MapPost("/api/v1/mobile/superadmin/buildings/{buildingId}/floors", asy
     if (building is null) return Results.NotFound();
     try
     {
-        var floorId = await buildings.AddFloorAsync(buildingId, label, []);
+        var (floorId, _) = await buildings.AddFloorAsync(buildingId, label, []);
         await audit.LogAsync("floor.created", buildingId, null,
             user.FindFirstValue(ClaimTypes.NameIdentifier), "superadmin", new { floorId, label }, "info");
         return Results.Ok(new { floorId, label });

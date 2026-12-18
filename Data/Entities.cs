@@ -157,6 +157,12 @@ public class FloorEntity
     /// Gets or sets the sort order.
     /// </summary>
     public int SortOrder { get; set; }
+    /// <summary>Gets or sets a value indicating whether the floor was soft-deleted.</summary>
+    public bool IsDeleted { get; set; }
+    /// <summary>Gets or sets the soft-deletion timestamp.</summary>
+    public DateTime? DeletedAtUtc { get; set; }
+    /// <summary>Gets or sets who soft-deleted the floor.</summary>
+    public string DeletedBy { get; set; } = "";
 
     /// <summary>
     /// Gets or sets the building.
@@ -237,6 +243,12 @@ public class ApartmentEntity
     /// Gets or sets the disabled reason.
     /// </summary>
     public string DisabledReason { get; set; } = "";
+    /// <summary>Gets or sets a value indicating whether the apartment was soft-deleted.</summary>
+    public bool IsDeleted { get; set; }
+    /// <summary>Gets or sets the soft-deletion timestamp.</summary>
+    public DateTime? DeletedAtUtc { get; set; }
+    /// <summary>Gets or sets who soft-deleted the apartment.</summary>
+    public string DeletedBy { get; set; } = "";
 
     // إعدادات الساكن (UserSettingsDoc)
     /// <summary>

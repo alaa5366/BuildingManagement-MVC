@@ -5566,4 +5566,19 @@ Cette opération peut prendre quelques secondes.</value>
   <data name="Building_Deleted_Successfully" xml:space="preserve"><value>Building deleted successfully.</value></data>
   <data name="Apartment_Added_Resident_Login_Failed" xml:space="preserve"><value>L'appartement a été ajouté, mais la connexion du résident n'a pas pu être créée. Enregistrez le résident depuis l'écran Résidents.</value></data>
   <data name="PIN_Applies_Only_To_New_Resident_Account" xml:space="preserve"><value>Le PIN n'est utilisé que lors de la création d'un nouveau compte résident ; un compte existant conserve son PIN actuel.</value></data>
+  <data name="Resident_Names_Comma_Separated" xml:space="preserve"><value>Noms des résidents (séparés par des virgules)</value></data>
+  <data name="Resident_Names_Phones_And_Pins_Must_Match" xml:space="preserve"><value>Saisissez un nom, un numéro WhatsApp et un PIN à 4 chiffres pour chaque appartement, séparés par des virgules dans le même ordre.</value></data>
+  <data name="Floor_Added_Resident_Login_Failed" xml:space="preserve"><value>L'étage a été ajouté, mais {0} compte(s) résident n'ont pas pu être créés. Enregistrez ces résidents depuis l'écran Résidents.</value></data>
+  <data name="Delete_Apartment" xml:space="preserve"><value>Supprimer l'appartement</value></data>
+  <data name="Delete_Floor" xml:space="preserve"><value>Supprimer l'étage</value></data>
+  <data name="Deleted_Structure" xml:space="preserve"><value>Structure supprimée (récupérable)</value></data>
+  <data name="Deleted_Structure_Hint" xml:space="preserve"><value>Les étages et appartements supprimés sont conservés dans la base de données et peuvent être restaurés à tout moment.</value></data>
+  <data name="Restore_Floor_N" xml:space="preserve"><value>Restaurer l’étage {0}</value></data>
+  <data name="Restore_Apartment_N" xml:space="preserve"><value>Restaurer l'appartement {0}</value></data>
+  <data name="Js_ConfirmDeleteApartment" xml:space="preserve"><value>Supprimer cet appartement ? Il sera masqué mais conservé pour restauration, et l'accès des résidents sera révoqué.</value></data>
+  <data name="Js_ConfirmDeleteFloor" xml:space="preserve"><value>Supprimer cet étage et tous ses appartements ? Tout est conservé pour restauration et l'accès des résidents sera révoqué.</value></data>
+  <data name="Apartment_Deleted_Successfully" xml:space="preserve"><value>Appartement supprimé. Il peut être restauré depuis la section des éléments supprimés.</value></data>
+  <data name="Apartment_Restored_Successfully" xml:space="preserve"><value>Appartement restauré avec succès.</value></data>
+  <data name="Floor_Deleted_Successfully" xml:space="preserve"><value>Étage supprimé. Il peut être restauré depuis la section des éléments supprimés.</value></data>
+  <data name="Floor_Restored_Successfully" xml:space="preserve"><value>Étage restauré avec succès.</value></data>
 </root>
