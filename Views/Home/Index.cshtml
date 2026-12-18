@@ -131,8 +131,34 @@
 
         <section class="marketing-section product-demo-video-section" id="video-tour" aria-labelledby="product-video-title">
             <div class="section-heading">
-                <span class="eyebrow">@(isArabic ? "شاهد جولة النظام" : "WATCH THE PRODUCT TOUR")</span>
-                <h2 id="product-video-title">@(isArabic ? "جولة مصوّرة داخل المنصة" : "A visual tour of the platform")</h2>
+                <span class="eyebrow">@(isArabic ? "شاهد المنصة" : "WATCH THE PLATFORM")</span>
+                <h2 id="product-video-title">@(isArabic ? "جولة حقيقية داخل شاشات المنصة" : "A real walkthrough of the platform screens")</h2>
+                <p>@(isArabic ? "لقطات فعلية من التشغيل: خريطة العمارة، إدارة الشقق والسكان، المحفظة والتقارير، محفظة الساكن، ومنصة SaaS للسوبر أدمن." : "Actual running screens: the building map, apartment and resident management, wallet and reports, the resident wallet and the superadmin SaaS platform.")</p>
+            </div>
+            <div class="product-demo-video-frame">
+                <video controls playsinline preload="metadata" poster="/videos/product-screens-ar-poster.jpg" aria-label="@(isArabic ? "جولة مصورة في شاشات المنصة الحقيقية" : "A walkthrough of the real platform screens")">
+                    <source src="/videos/product-screens-ar.mp4" type="video/mp4" />
+                    @(isArabic ? "متصفحك لا يدعم تشغيل الفيديو." : "Your browser does not support HTML video.")
+                </video>
+            </div>
+            <p class="product-demo-video-note">@(isArabic ? "تعليقات عربية على الشاشة وبدون صوت. البيانات المعروضة من بيئة تجريبية." : "Arabic on-screen captions; no voice-over. Data shown is from a demo environment.")</p>
+
+            <div class="section-heading mt-5">
+                <span class="eyebrow">@(isArabic ? "شرح حسب الأدوار" : "EXPLAINED BY ROLE")</span>
+                <h3>@(isArabic ? "دور الساكن ثم الأدمن ثم السوبر أدمن" : "Resident, then admin, then superadmin")</h3>
+                <p>@(isArabic ? "فيديو يشرح ماذا يفعل كل دور، وكيف تترابط الأدوار لإدارة العمارة والكمبوند بالكامل." : "What each role does and how they work together to run a building or compound.")</p>
+            </div>
+            <div class="product-demo-video-frame">
+                <video controls playsinline preload="metadata" poster="/videos/platform-explainer-ar-poster.jpg" aria-label="@(isArabic ? "شرح المنصة حسب الأدوار باللغة العربية" : "Arabic role-by-role explanation of the BuildingManagement platform")">
+                    <source src="/videos/platform-explainer-ar.mp4" type="video/mp4" />
+                    @(isArabic ? "متصفحك لا يدعم تشغيل الفيديو." : "Your browser does not support HTML video.")
+                </video>
+            </div>
+            <p class="product-demo-video-note">@(isArabic ? "الفيديو باللغة العربية مع عناوين توضيحية على الشاشة وبدون تعليق صوتي." : "Arabic on-screen captions; no voice-over.")</p>
+
+            <div class="section-heading mt-5">
+                <span class="eyebrow">@(isArabic ? "جولة داخل النظام" : "A QUICK PRODUCT TOUR")</span>
+                <h3>@(isArabic ? "جولة سريعة في ملامح المنصة" : "A quick look around the product")</h3>
                 <p>@(isArabic ? "فيديو قصير من النسخة المحلية الفعلية يمر على المميزات والباقات ودليل الكاميرات وطلب التجربة." : "A short recording from the running local application, covering features, plans, the camera guide and the free-trial request.")</p>
             </div>
             <div class="product-demo-video-frame">
