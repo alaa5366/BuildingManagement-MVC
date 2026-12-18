@@ -200,6 +200,11 @@ public sealed class ResidentsService
                     "building.admin.excel_import.grant",
                     new { accountId, personId, roleKey = "building-admin" }, now);
             }
+
+            await TenantMembershipProvisioner.EnsureForBuildingAsync(
+                db, buildingId, accountId,
+                imported.IsBuildingAdmin ? TenantMembershipRole.Administrator : TenantMembershipRole.Viewer,
+                now, cancellationToken);
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -495,6 +500,12 @@ public sealed class ResidentsService
                     new { accountId = account.AccountId, mustChangePin = true }, now);
             }
         }
+
+        // Sign-in resolves the building scope against the tenant, so a resident added
+        // after tenant provisioning still needs a membership to enter immediately.
+        if (account is not null)
+            await TenantMembershipProvisioner.EnsureForBuildingAsync(
+                db, buildingId, account.AccountId, TenantMembershipRole.Viewer, now);
 
         if (personCreated)
             AddAudit(db, actorId, createdBy, buildingId, apartmentId, "resident.person.create",

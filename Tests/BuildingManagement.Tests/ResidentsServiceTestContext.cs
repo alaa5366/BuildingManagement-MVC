@@ -27,11 +27,19 @@ internal sealed class ResidentsServiceTestContext : IAsyncDisposable
     }
 
     public async Task SeedApartmentAsync(string buildingId = "b1", string apartmentId = "a1",
-        string owner = "Owner", string phone = "01001234567")
+        string owner = "Owner", string phone = "01001234567", Guid? tenantId = null)
     {
         await using var db = CreateDb();
         if (!await db.Buildings.AnyAsync(item => item.Id == buildingId))
-            db.Buildings.Add(new BuildingEntity { Id = buildingId, Name = "Test Building", BuildingNumber = buildingId });
+            db.Buildings.Add(new BuildingEntity
+            {
+                Id = buildingId, Name = "Test Building", BuildingNumber = buildingId, TenantId = tenantId
+            });
+        else if (tenantId.HasValue)
+        {
+            var building = await db.Buildings.SingleAsync(item => item.Id == buildingId);
+            building.TenantId = tenantId;
+        }
         if (!await db.Floors.AnyAsync(item => item.BuildingId == buildingId && item.Id == "f1"))
             db.Floors.Add(new FloorEntity { BuildingId = buildingId, Id = "f1", Label = "Floor 1", SortOrder = 1 });
         if (!await db.Apartments.AnyAsync(item => item.BuildingId == buildingId && item.Id == apartmentId))

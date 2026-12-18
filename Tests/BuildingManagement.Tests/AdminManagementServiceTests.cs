@@ -241,6 +241,39 @@ public sealed class AdminManagementServiceTests
         Assert.NotNull(await service.GetAdminAsync(secondId));
     }
 
+    [Fact]
+    public async Task CreateAdminAsync_AddsAdministratorTenantMembership_WhenBuildingBelongsToTenant()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options;
+        var factory = new TestFactory(options);
+        var hasher = new BcryptPasswordHasher();
+        var tenantId = Guid.NewGuid();
+
+        await using (var db = new AppDbContext(options))
+        {
+            db.Buildings.Add(new BuildingEntity
+            {
+                Id = "building-1", Name = "Test Building", BuildingNumber = "1", TenantId = tenantId
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var service = new AdminManagementService(factory, hasher);
+        var accountId = await service.CreateAdminAsync(
+            "Admin One", "01000000999", "building-1", "583921",
+            new List<string> { AdminPermissions.ManageResidents }, "superadmin-test");
+
+        await using var check = new AppDbContext(options);
+        var membership = await check.TenantMemberships.SingleAsync();
+        Assert.Equal(tenantId, membership.TenantId);
+        Assert.Equal(Guid.Parse(accountId), membership.AccountId);
+        Assert.Equal(TenantMembershipRole.Administrator, membership.Role);
+        Assert.Equal(TenantMembershipStatus.Active, membership.Status);
+    }
+
     private sealed class TestFactory : IDbContextFactory<AppDbContext>
     {
         private readonly DbContextOptions<AppDbContext> _options;

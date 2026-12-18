@@ -28,6 +28,49 @@ public sealed class ResidentsServiceTests
     }
 
     [Fact]
+    public async Task CreateAsync_AddsActiveViewerTenantMembership_WhenBuildingBelongsToTenant()
+    {
+        await using var context = new ResidentsServiceTestContext();
+        var tenantId = Guid.NewGuid();
+        await context.SeedApartmentAsync(tenantId: tenantId);
+        await Create(context);
+        await using var db = context.CreateDb();
+        var membership = await db.TenantMemberships.SingleAsync();
+        var account = await db.UserAccounts.SingleAsync();
+        Assert.Equal(tenantId, membership.TenantId);
+        Assert.Equal(account.AccountId, membership.AccountId);
+        Assert.Equal(TenantMembershipRole.Viewer, membership.Role);
+        Assert.Equal(TenantMembershipStatus.Active, membership.Status);
+    }
+
+    [Fact]
+    public async Task CreateAsync_DoesNotAddTenantMembership_WhenBuildingHasNoTenant()
+    {
+        await using var context = new ResidentsServiceTestContext();
+        await context.SeedApartmentAsync();
+        await Create(context);
+        await using var db = context.CreateDb();
+        Assert.Empty(await db.TenantMemberships.ToListAsync());
+    }
+
+    [Fact]
+    public async Task CreateAsync_DoesNotDuplicateTenantMembership_ForSecondApartmentOfSameResident()
+    {
+        await using var context = new ResidentsServiceTestContext();
+        var tenantId = Guid.NewGuid();
+        await context.SeedApartmentAsync(tenantId: tenantId);
+        await context.SeedApartmentAsync(apartmentId: "a2");
+        await Create(context, apartment: "a1");
+        await using (var before = context.CreateDb())
+        {
+            var personId = await before.Persons.Select(x => x.PersonId).SingleAsync();
+            await Create(context, apartment: "a2", personId: personId);
+        }
+        await using var db = context.CreateDb();
+        Assert.Single(await db.TenantMemberships.ToListAsync());
+    }
+
+    [Fact]
     public async Task SamePersonCanOccupyAnotherApartmentWithOneAccountAndAnotherScope()
     {
         await using var context = new ResidentsServiceTestContext();
