@@ -221,7 +221,7 @@ public sealed class ResidentRow
     public string Contact { get; }
     public string Status { get; }
     public string StatusColor { get; }
-    public string StatusNote { get; }
+    public string StatusNote { get; } = "";
     public string ToggleStatusText { get; }
     public bool HasContact => !string.IsNullOrWhiteSpace(Contact);
     public bool HasStatusNote => !string.IsNullOrWhiteSpace(StatusNote);

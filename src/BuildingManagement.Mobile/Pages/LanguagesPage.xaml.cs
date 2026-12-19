@@ -40,7 +40,7 @@ public partial class LanguagesPage : ContentPage
                 || !_profile.Permissions.Contains("settings.manage.global", StringComparer.OrdinalIgnoreCase))
             {
                 SummaryLabel.Text = "إدارة اللغات متاحة لمسؤول المنصة بصلاحية إدارة الإعدادات العامة فقط.";
-                Content.Children.Clear();
+                Sections.Children.Clear();
                 return;
             }
             SummaryLabel.Text = "اللغات والترجمات";
@@ -58,7 +58,7 @@ public partial class LanguagesPage : ContentPage
         var page = await Task.Run(() => _api.GetLanguageAdminPageAsync(
             _token, _selectedCulture, _selectedCategory, _searchText, _missingOnly));
         if (page is null) throw new UnauthorizedAccessException();
-        Content.Children.Clear();
+        Sections.Children.Clear();
 
         var languages = page.Value.TryGetProperty("languages", out var languageArray) && languageArray.ValueKind == JsonValueKind.Array
             ? languageArray.EnumerateArray().ToArray() : [];
@@ -318,7 +318,7 @@ public partial class LanguagesPage : ContentPage
     // ---------------- layout helpers ----------------
     private void AddSection(string text)
     {
-        Content.Children.Add(new Label
+        Sections.Children.Add(new Label
         {
             Text = text,
             FontSize = 16,
@@ -330,7 +330,7 @@ public partial class LanguagesPage : ContentPage
 
     private void AddText(string text)
     {
-        Content.Children.Add(new Label
+        Sections.Children.Add(new Label
         {
             Text = text,
             FontSize = 12,
@@ -375,7 +375,7 @@ public partial class LanguagesPage : ContentPage
             Padding = new Thickness(14),
             Content = stack
         };
-        Content.Children.Add(card);
+        Sections.Children.Add(card);
         return card;
     }
 
@@ -404,7 +404,7 @@ public partial class LanguagesPage : ContentPage
             finally { button.IsEnabled = true; }
         };
         if (parent?.Content is VerticalStackLayout stack) stack.Children.Add(button);
-        else Content.Children.Add(button);
+        else Sections.Children.Add(button);
         return button;
     }
 

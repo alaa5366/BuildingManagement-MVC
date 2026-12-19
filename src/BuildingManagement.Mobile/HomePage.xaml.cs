@@ -158,7 +158,11 @@ public partial class HomePage : ContentPage
 
     private void ShowProfile(MobileMeResponse profile, bool offline)
     {
-        WelcomeLabel.Text = $"{MobileLocalization.Get("welcome")} {GetReadableDisplayName(profile)}";
+        var isArabic = MobileLocalization.CurrentLanguage == "ar";
+        var name = GetReadableDisplayName(profile);
+        WelcomeLabel.Text = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase)
+            ? (isArabic ? $"مرحبًا بك في {name}" : $"Welcome to {name}")
+            : $"{MobileLocalization.Get("welcome")} {name}";
         ContextLabel.Text = BuildReadableContext(profile, MobileLocalization.Get(profile.Role), offline);
         DashboardNavigation.IsVisible = true;
         foreach (var tile in _tiles)
@@ -268,35 +272,16 @@ public partial class HomePage : ContentPage
 
     private static string BuildReadableContext(MobileMeResponse profile, string roleLabel, bool offline = false)
     {
-        var parts = new List<string>
-        {
-            string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase)
-                ? GetReadableDisplayName(profile)
-                : roleLabel
-        };
+        var isArabic = MobileLocalization.CurrentLanguage == "ar";
+        var isResident = string.Equals(profile.Role, "resident", StringComparison.OrdinalIgnoreCase);
+        // The apartment is already in the welcome line; the context adds the workspace scope.
+        var parts = new List<string> { isResident ? (isArabic ? "ساكن" : "Resident") : roleLabel };
         if (IsReadableLabel(profile.BuildingName))
             parts.Add(profile.BuildingName!.Trim());
         else if (!string.IsNullOrWhiteSpace(profile.BuildingNumber))
-        {
-            var buildingPrefix = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "مبنى" : "Building";
-            parts.Add($"{buildingPrefix} {profile.BuildingNumber.Trim()}");
-        }
-
-        var apartment = IsReadableLabel(profile.ApartmentLabel)
-            ? profile.ApartmentLabel!.Trim()
-            : profile.ApartmentNumber?.ToString(CultureInfo.CurrentCulture);
-        if (!string.IsNullOrWhiteSpace(apartment))
-        {
-            var apartmentPrefix = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "شقة" : "Apt.";
-            parts.Add($"{apartmentPrefix} {apartment}");
-        }
-
+            parts.Add((isArabic ? "مبنى " : "Building ") + profile.BuildingNumber.Trim());
         if (IsReadableLabel(profile.FloorLabel))
-        {
-            var floorPrefix = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "الدور" : "Floor";
-            parts.Add($"{floorPrefix} {profile.FloorLabel!.Trim()}");
-        }
-
+            parts.Add((isArabic ? "الدور " : "Floor ") + profile.FloorLabel!.Trim());
         if (offline) parts.Add(MobileLocalization.Get("offlineReadOnly"));
         return string.Join("  •  ", parts);
     }

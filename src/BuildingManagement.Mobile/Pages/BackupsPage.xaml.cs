@@ -33,7 +33,7 @@ public partial class BackupsPage : ContentPage
             if (string.IsNullOrWhiteSpace(_token)) throw new UnauthorizedAccessException();
             _profile = await Task.Run(() => _api.GetMeAsync(_token));
             if (_profile is null) throw new UnauthorizedAccessException();
-            Content.Children.Clear();
+            Sections.Children.Clear();
             if (!string.Equals(_profile.Role, "superadmin", StringComparison.OrdinalIgnoreCase))
             {
                 SummaryLabel.Text = "إدارة النسخ الاحتياطي متاحة لمسؤول المنصة فقط.";
@@ -309,7 +309,7 @@ public partial class BackupsPage : ContentPage
     }
 
     // ---------------- layout helpers ----------------
-    private void AddSection(string text) => Content.Children.Add(new Label
+    private void AddSection(string text) => Sections.Children.Add(new Label
     {
         Text = text,
         FontSize = 16,
@@ -318,7 +318,7 @@ public partial class BackupsPage : ContentPage
         Margin = new Thickness(1, 8, 1, 0)
     });
 
-    private void AddText(string text) => Content.Children.Add(new Label
+    private void AddText(string text) => Sections.Children.Add(new Label
     {
         Text = text,
         FontSize = 12,
@@ -354,7 +354,7 @@ public partial class BackupsPage : ContentPage
             Padding = new Thickness(14),
             Content = stack
         };
-        Content.Children.Add(card);
+        Sections.Children.Add(card);
         return card;
     }
 
@@ -383,7 +383,7 @@ public partial class BackupsPage : ContentPage
             finally { button.IsEnabled = true; }
         };
         if (parent?.Content is VerticalStackLayout stack) stack.Children.Add(button);
-        else Content.Children.Add(button);
+        else Sections.Children.Add(button);
         return button;
     }
 

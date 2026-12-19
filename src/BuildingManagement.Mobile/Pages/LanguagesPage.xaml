@@ -17,7 +17,7 @@
                            TextColor="{StaticResource MistText}" />
                 </VerticalStackLayout>
             </Border>
-            <VerticalStackLayout x:Name="Content" Spacing="10" />
+            <VerticalStackLayout x:Name="Sections" Spacing="10" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
