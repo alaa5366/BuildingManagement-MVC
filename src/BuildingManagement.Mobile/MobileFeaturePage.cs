@@ -55,7 +55,6 @@ public sealed class MobileFeaturePage : ContentPage
             {
                 case "announcements": await LoadAnnouncementsAsync(); break;
                 case "maintenance": await LoadMaintenanceAsync(); break;
-                case "wallet": await LoadWalletAsync(); break;
                 case "polls": await LoadPollsAsync(); break;
                 case "platform": await LoadPlatformAsync(); break;
                 case "subscriptions": await LoadSubscriptionsAsync(); break;
@@ -873,127 +872,6 @@ public sealed class MobileFeaturePage : ContentPage
                 }, card);
             }
         }
-    }
-
-    private async Task LoadWalletAsync()
-    {
-        if (IsResident)
-        {
-            string? fromMonth = null, toMonth = null, type = null, status = null;
-            var currentPage = 1;
-            MobileResidentWalletResponse? wallet = null;
-            async Task LoadStatementPageAsync(int requestedPage, bool append)
-            {
-                wallet = await _api.GetResidentWalletAsync(_token, fromMonth, toMonth, type, status, requestedPage, 20);
-                if (wallet is null) { if (!append) AddEmpty(MobileLocalization.Get("walletUnavailable")); return; }
-                if (!append)
-                {
-                    AddMetric(MobileLocalization.Get("balance"), wallet.Balance.ToString("N2"));
-                    AddMetric(MobileLocalization.Get("pendingDeposits"), wallet.PendingDeposits.Count.ToString());
-                    AddText(MobileLocalization.Get("transactions"), 17, "#12433C", true);
-                }
-                foreach (var item in wallet.Transactions)
-                    AddCard(item.Type, $"{item.Note}  •  {item.Status}", $"{item.Amount:N2}  •  {item.CreatedAt}");
-                currentPage = wallet.Page;
-                if (!append && wallet.TotalTransactions == 0) AddEmpty("لا توجد حركات مطابقة للفلاتر.");
-                if (wallet.HasMore)
-                    AddButton("عرض المزيد", async () => await LoadStatementPageAsync(currentPage + 1, true));
-            }
-            AddButton("تصفية كشف الحساب", async () =>
-            {
-                var from = await DisplayPromptAsync("كشف الحساب", "من شهر YYYY-MM (اتركه فارغاً للكل)", initialValue: fromMonth ?? "");
-                if (from is null) return;
-                var to = await DisplayPromptAsync("كشف الحساب", "إلى شهر YYYY-MM (اتركه فارغاً للكل)", initialValue: toMonth ?? "");
-                if (to is null) return;
-                var selectedType = await DisplayPromptAsync("نوع الحركة", "deposit / expense / revenue / adjustment / carry_over / monthly_fee_due", initialValue: type ?? "");
-                if (selectedType is null) return;
-                var selectedStatus = await DisplayPromptAsync("حالة الحركة", "confirmed / pending / cancelled / reversed", initialValue: status ?? "");
-                if (selectedStatus is null) return;
-                fromMonth = string.IsNullOrWhiteSpace(from) ? null : from.Trim();
-                toMonth = string.IsNullOrWhiteSpace(to) ? null : to.Trim();
-                type = string.IsNullOrWhiteSpace(selectedType) ? null : selectedType.Trim();
-                status = string.IsNullOrWhiteSpace(selectedStatus) ? null : selectedStatus.Trim();
-                await LoadStatementPageAsync(1, false);
-            });
-            AddButton("مسح التصفية", async () =>
-            {
-                fromMonth = toMonth = type = status = null;
-                await LoadStatementPageAsync(1, false);
-            });
-            await LoadStatementPageAsync(1, false);
-            AddButton("تسجيل إيداع", async () =>
-            {
-                var amountText = await DisplayPromptAsync("إيداع جديد", "المبلغ", keyboard: Keyboard.Numeric);
-                if (!decimal.TryParse(amountText, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var amount) || amount <= 0) return;
-                var month = await DisplayPromptAsync("إيداع جديد", "الشهر بصيغة YYYY-MM", initialValue: DateTime.Now.ToString("yyyy-MM"));
-                if (string.IsNullOrWhiteSpace(month)) return;
-                var note = await DisplayPromptAsync("إيداع جديد", "ملاحظة (اختياري)");
-                var deposit = await _api.CreateDepositAsync(_token, new MobileDepositCreateRequest(amount, note, month, Guid.NewGuid().ToString("N")));
-                if (deposit is null) throw new InvalidOperationException("Deposit was not created.");
-                var attachReceipt = await DisplayAlertAsync("إيصال الدفع", "هل تريد إرفاق صورة إيصال الآن؟", "إرفاق", "لاحقاً");
-                if (attachReceipt)
-                {
-                    var file = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = "اختر صورة الإيصال" });
-                    if (file is not null)
-                    {
-                        await using var stream = await file.OpenReadAsync();
-                        var uploaded = await _api.UploadDepositReceiptAsync(_token, deposit.Id, stream, file.FileName);
-                        if (!uploaded) await DisplayAlertAsync("إيصال الدفع", "تم تسجيل الإيداع لكن تعذر رفع الإيصال.", "حسناً");
-                    }
-                }
-                await LoadAsync();
-            });
-            AddButton("إصدار فاتورة الشهر", async () =>
-            {
-                var month = await DisplayPromptAsync("الفاتورة", "الشهر بصيغة YYYY-MM", initialValue: DateTime.Now.ToString("yyyy-MM"));
-                if (string.IsNullOrWhiteSpace(month)) return;
-                var invoice = await _api.IssueInvoiceAsync(_token, month);
-                if (invoice is null) { await DisplayAlertAsync("الفاتورة", "تعذر إصدار الفاتورة.", "حسناً"); return; }
-                var pdf = await _api.DownloadInvoicePdfAsync(_token, invoice.Month);
-                if (pdf is null || pdf.Length == 0) { await DisplayAlertAsync("الفاتورة", $"رقم الفاتورة: {invoice.InvoiceNumber}", "حسناً"); return; }
-                var path = System.IO.Path.Combine(FileSystem.CacheDirectory, $"invoice-{invoice.InvoiceNumber}.pdf");
-                await File.WriteAllBytesAsync(path, pdf);
-                await Share.Default.RequestAsync(new ShareFileRequest("فاتورة المبنى", new ShareFile(path, "application/pdf")));
-            });
-        }
-        else if (IsAdmin)
-        {
-            var wallet = await _api.GetAdminWalletAsync(_token);
-            if (wallet is null) { AddEmpty(MobileLocalization.Get("walletUnavailable")); return; }
-            AddMetric("إجمالي المحافظ", wallet.TotalWallet.ToString("N2"));
-            AddMetric(MobileLocalization.Get("collected"), wallet.Collected.ToString("N2"));
-            AddMetric(MobileLocalization.Get("expenses"), wallet.Expenses.ToString("N2"));
-            AddMetric("الإيرادات", wallet.Revenues.ToString("N2"));
-            AddMetric(MobileLocalization.Get("pendingDeposits"), wallet.PendingDeposits.ToString());
-            var canReviewDeposits = _profile!.Permissions.Contains("deposit.read", StringComparer.OrdinalIgnoreCase) ||
-                _profile.Permissions.Contains("deposit.confirm", StringComparer.OrdinalIgnoreCase) ||
-                _profile.Permissions.Contains("deposit.cancel", StringComparer.OrdinalIgnoreCase);
-            if (canReviewDeposits)
-            {
-                try
-                {
-                    var pending = await _api.GetPendingDepositsAsync(_token);
-                    if (pending is not null)
-                    {
-                        AddText("الإيداعات المعلقة", 17, "#12433C", true);
-                        foreach (var item in pending.Items)
-                        {
-                            var card = AddCard(item.ApartmentLabel, item.Note, $"{item.Amount:N2} {item.CurrencyCode}  •  {item.Month}");
-                            if (_profile.Permissions.Contains("deposit.confirm", StringComparer.OrdinalIgnoreCase))
-                                AddButton("تأكيد الإيداع", async () => { await _api.ConfirmDepositAsync(_token, item.Id); await LoadAsync(); }, card);
-                            if (_profile.Permissions.Contains("deposit.cancel", StringComparer.OrdinalIgnoreCase))
-                                AddButton("إلغاء الإيداع", async () =>
-                                {
-                                    var reason = await DisplayPromptAsync("إلغاء الإيداع", "سبب الإلغاء");
-                                    if (!string.IsNullOrWhiteSpace(reason)) { await _api.CancelDepositAsync(_token, item.Id, reason); await LoadAsync(); }
-                                }, card);
-                        }
-                    }
-                }
-                catch (HttpRequestException ex) { System.Diagnostics.Debug.WriteLine($"Deposit review unavailable: {ex}"); }
-            }
-        }
-        else AddText("هذه المحفظة غير متاحة لهذا الدور.", 14);
     }
 
     private async Task LoadPollsAsync()

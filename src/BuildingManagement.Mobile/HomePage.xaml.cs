@@ -130,6 +130,11 @@ public partial class HomePage : ContentPage
             await Navigation.PushAsync(new Pages.NotificationsPage(_api));
             return;
         }
+        if (section == "wallet")
+        {
+            await Navigation.PushAsync(new Pages.WalletPage(_api));
+            return;
+        }
         var pageSection = section switch
         {
             "platform-overview" => "platform",

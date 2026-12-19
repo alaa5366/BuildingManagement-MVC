@@ -36,14 +36,14 @@ public sealed class AppShell : Shell
         switch (context.Role?.ToLowerInvariant())
         {
             case "resident":
-                AddTab(L("المحفظة", "Wallet"), () => new MobileFeaturePage(api, "wallet"));
+                AddTab(L("المحفظة", "Wallet"), () => new Pages.WalletPage(api));
                 AddTab(L("الصيانة", "Maintenance"), () => new MobileFeaturePage(api, "maintenance"));
                 AddTab(L("الإشعارات", "Notifications"), () => new Pages.NotificationsPage(api));
                 break;
             case "admin":
                 AddTab(L("الشقق", "Apartments"), () => new MobileFeaturePage(api, "building-management"));
                 AddTab(L("السكان", "Residents"), () => new MobileFeaturePage(api, "residents"));
-                AddTab(L("المحفظة", "Wallet"), () => new MobileFeaturePage(api, "wallet"));
+                AddTab(L("المحفظة", "Wallet"), () => new Pages.WalletPage(api));
                 break;
             case "tenantbilling":
                 AddTab(L("الاشتراكات", "Subscriptions"), () => new MobileFeaturePage(api, "subscriptions"));
