@@ -111,7 +111,7 @@ Before migrating `UserPermissions`, choose one of these explicit models:
 
 ## 8. Profiling gates and required outputs
 
-Run `Database/Diagnostics/DatabaseRedesign-ReadOnly-Profiling.sql` against the disposable restored database and retain all ten result sets. Required review items:
+Run `scripts/database/diagnostics/DatabaseRedesign-ReadOnly-Profiling.sql` against the disposable restored database and retain all ten result sets. Required review items:
 
 - Duplicate UID/email/phone groups and cross-table UID matches.
 - Residents without valid apartment references; apartments without building/floor references.

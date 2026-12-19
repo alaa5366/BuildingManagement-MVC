@@ -160,7 +160,7 @@ The source-level findings are documented in `Wallet-and-Credential-Code-Review-2
 
 PIN source review found that application startup invokes `PinMigrationService.MigrateLegacySecretsAsync`. It hashes non-BCrypt-prefixed Users PIN and Residents PinHash values, clears non-empty Buildings.AdminPin values, and migrates/clears Apartments.Pin values. The resident loop treats every non-prefixed non-empty value as raw PIN; this can corrupt access if the stored value is malformed or uses another encoding. The routine also clears source PIN fields without a durable per-record migration audit/verification proof. Do not start the application against the restore for inspection before reviewing the new SQL-only format diagnostic. The previous counts (5 non-empty User PINs and 79 non-empty Resident PinHash values) do not prove their current formats.
 
-New read-only runner and SQL: `Database/Diagnostics/Run-Wallet-and-Credential-ReadOnly-Validation.ps1` and `Wallet-and-Credential-ReadOnly-Validation.sql`. Results are pending. No app startup, credential rewrite, DDL/DML, view creation, or migration was performed.
+New read-only runner and SQL: `scripts/database/diagnostics/Run-Wallet-and-Credential-ReadOnly-Validation.ps1` and `Wallet-and-Credential-ReadOnly-Validation.sql`. Results are pending. No app startup, credential rewrite, DDL/DML, view creation, or migration was performed.
 
 
 
@@ -197,6 +197,6 @@ Next action is a read-only per-apartment reconciliation diagnostic; no source co
 
 ## 17. Per-apartment financial reconciliation runner prepared — 2026-11-18
 
-Added `Database/Diagnostics/Financial-Reconciliation-ReadOnly-Validation.sql` and `Database/Diagnostics/Run-Financial-Reconciliation-ReadOnly-Validation.ps1`. This read-only batch is designed to resolve the building/month share variances with five result sets: database identity; monthly source-ledger vs share totals; per-apartment stored inputs; deterministic candidate allocation (ApartmentId order, explicitly not historical proof); and missing/orphan share rows.
+Added `scripts/database/diagnostics/Financial-Reconciliation-ReadOnly-Validation.sql` and `scripts/database/diagnostics/Run-Financial-Reconciliation-ReadOnly-Validation.ps1`. This read-only batch is designed to resolve the building/month share variances with five result sets: database identity; monthly source-ledger vs share totals; per-apartment stored inputs; deterministic candidate allocation (ApartmentId order, explicitly not historical proof); and missing/orphan share rows.
 
 The runner is restricted to `BuildingManagement_RestoreTest`, exports CSV files, and auto-commits/pushes only the timestamped results folder to the discovery branch. It has not yet been executed. No stored share, wallet, or ledger row has been changed. Review the output before making any financial migration decision.

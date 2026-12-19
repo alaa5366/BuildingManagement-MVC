@@ -51,12 +51,12 @@ Services/IdentityAccountAuthenticationService.cs
 Services/SessionRevalidator.cs
 Tests/BuildingManagement.Tests/FinanceModelConfigurationTests.cs
 Tests/BuildingManagement.Tests/IdentityAccountAuthenticationServiceTests.cs
-Database/Redesign/Financial-Ledger-and-Wallet-Target-Design.md
-Database/Redesign/Phase06-Identity-Authorization-Migration-Recheck-2026-11-18.md
-Database/Redesign/README.md
-Database/Redesign/Unified-Implementation-Plan-2026-11-18.md
-Database/Redesign/Full-Database-Migration-Baseline-2026-11-18.md
-Database/Redesign/GateA-Phase06-Review.sql
+docs/database-redesign/Financial-Ledger-and-Wallet-Target-Design.md
+docs/database-redesign/Phase06-Identity-Authorization-Migration-Recheck-2026-11-18.md
+docs/database-redesign/README.md
+docs/database-redesign/Unified-Implementation-Plan-2026-11-18.md
+docs/database-redesign/Full-Database-Migration-Baseline-2026-11-18.md
+scripts/database/sql/GateA-Phase06-Review.sql
 Phase08-Finance-Review.txt
 
 ## Safety

@@ -90,7 +90,7 @@ The checked-in `BuildingManagement-FullSchema.sql` is a generated schema artifac
 
 ## Read-only live database inventory
 
-Run `Database/Diagnostics/DatabaseRedesign-Discovery.sql` against the intended SQL Server database using a read-only login where possible. It returns metadata only:
+Run `scripts/database/diagnostics/DatabaseRedesign-Discovery.sql` against the intended SQL Server database using a read-only login where possible. It returns metadata only:
 
 1. Server/database/version identity
 2. User tables and approximate row counts
@@ -127,7 +127,7 @@ The live inventory result files have now been reviewed:
 They contain the seven discovery result groups (database identity, row counts, columns, keys, FKs, indexes, and migration history). They are **not** the ten data-profiling result sets emitted by `DatabaseRedesign-ReadOnly-Profiling.sql`. The distinction and the exact missing evidence are documented in `Live-Inventory-Assessment.md`.
 
 A first additive Gate A SQL foundation has been authored:
-- `Database/Redesign/GateA-Additive-Identity-Foundation.sql`.
+- `scripts/database/sql/GateA-Additive-Identity-Foundation.sql`.
 
 It creates the new Person/Account/Credential/MFA/Role and dated Apartment Ownership/Occupancy/Access tables only if absent, with restrictive FKs and no legacy-table changes. It performs no data backfill, no legacy-column retirement, and no application cutover. It is a review/rehearsal script, **not an EF Core migration and not yet executed**. Do not run it against production.
 
@@ -139,47 +139,47 @@ Current safe boundary:
 
 ## Additional design artifacts
 
-- Read-only local collector: `Database/Diagnostics/Run-Redesign-Schema-Parity.ps1` — exports database identity, tables/row counts, columns, PK/UK/FK/CHECK/default constraints, indexes, views/definitions/dependencies, legacy key metadata, and EF migration history. It requires the exact restore DB/branch/remote and a clean worktree; it does not execute DDL/DML.
+- Read-only local collector: `scripts/database/diagnostics/Run-Redesign-Schema-Parity.ps1` — exports database identity, tables/row counts, columns, PK/UK/FK/CHECK/default constraints, indexes, views/definitions/dependencies, legacy key metadata, and EF migration history. It requires the exact restore DB/branch/remote and a clean worktree; it does not execute DDL/DML.
 
-- `Database/Redesign/Owner-Decision-Summary.md` — concise owner-facing summary of the highest-impact open decisions with recommended defaults; unrelated design work continues while decisions remain open.
+- `docs/database-redesign/Owner-Decision-Summary.md` — concise owner-facing summary of the highest-impact open decisions with recommended defaults; unrelated design work continues while decisions remain open.
 
-- `Database/Redesign/Audit-Outbox-and-Observability-Target-Design.md` — durable business/security audit, transactional outbox/inbox, diagnostic log separation, scope-based access, retention, redaction, and operational tests.
+- `docs/database-redesign/Audit-Outbox-and-Observability-Target-Design.md` — durable business/security audit, transactional outbox/inbox, diagnostic log separation, scope-based access, retention, redaction, and operational tests.
 
-- `Database/Redesign/Target-Entity-Inventory-and-Phased-Schema-Roadmap.md` — whole-system target entity inventory, Gate A vs later entities, legacy coexistence, and phased schema delivery boundaries.
+- `docs/database-redesign/Target-Entity-Inventory-and-Phased-Schema-Roadmap.md` — whole-system target entity inventory, Gate A vs later entities, legacy coexistence, and phased schema delivery boundaries.
 
-- `Database/Redesign/Financial-Ledger-and-Wallet-Target-Design.md` — legacy wallet formula, financial command state machines, immutable ledger concepts, allocation/rounding, period semantics, reconciliation, and owner decisions DEC-15/16/17.
+- `docs/database-redesign/Financial-Ledger-and-Wallet-Target-Design.md` — legacy wallet formula, financial command state machines, immutable ledger concepts, allocation/rounding, period semantics, reconciliation, and owner decisions DEC-15/16/17.
 
-- `Database/Redesign/Sql-Deployment-and-View-Reconciliation-Decision.md` — confirms the EF mapping/FullSchema/restore mismatch for vw_ApartmentWalletMovements and recommends one authoritative deployment path (EF migrations by default); owner decision DEC-28 remains open.
+- `docs/database-redesign/Sql-Deployment-and-View-Reconciliation-Decision.md` — confirms the EF mapping/FullSchema/restore mismatch for vw_ApartmentWalletMovements and recommends one authoritative deployment path (EF migrations by default); owner decision DEC-28 remains open.
 
-- `Database/Redesign/Authorization-Evaluation-Contract-and-Precedence.md` — centralized server-side authorization algorithm, scope inheritance, Deny precedence, SuperAdmin semantics, privileged step-up, revocation/cache rules, and security test matrix.
+- `docs/database-redesign/Authorization-Evaluation-Contract-and-Precedence.md` — centralized server-side authorization algorithm, scope inheritance, Deny precedence, SuperAdmin semantics, privileged step-up, revocation/cache rules, and security test matrix.
 
-- `Database/Redesign/Legacy-Class-to-Target-Module-Refactoring-Map.md` — observed legacy Controllers/Services mapped to target modules with Replace/Split/Adapt/Retire dispositions, missing workflows, and migration order.
+- `docs/database-redesign/Legacy-Class-to-Target-Module-Refactoring-Map.md` — observed legacy Controllers/Services mapped to target modules with Replace/Split/Adapt/Retire dispositions, missing workflows, and migration order.
 
-- `Database/Redesign/GateA-Column-and-Constraint-Parity-Matrix.md` — static comparison of all 13 Gate A tables/137 columns against the data dictionary, plus constraint inventory and remaining blockers. No SQL execution; Gate A remains unauthorized.
-- `Database/Redesign/Live-Schema-Parity-Assessment-2026-11-18.md` — assessment of the 15-result-set live restore metadata collection, Gate A absence, legacy key compatibility, FK delete actions, view/migration drift, and remaining blockers. Gate A remains NOT AUTHORIZED.
+- `docs/database-redesign/GateA-Column-and-Constraint-Parity-Matrix.md` — static comparison of all 13 Gate A tables/137 columns against the data dictionary, plus constraint inventory and remaining blockers. No SQL execution; Gate A remains unauthorized.
+- `docs/database-redesign/Live-Schema-Parity-Assessment-2026-11-18.md` — assessment of the 15-result-set live restore metadata collection, Gate A absence, legacy key compatibility, FK delete actions, view/migration drift, and remaining blockers. Gate A remains NOT AUTHORIZED.
 
-- `Database/Redesign/GateA-Disposable-Restore-Rehearsal-Plan.md` — hard stops, evidence bundle, local script behavior, postflight acceptance, and rollback for a future disposable-restore rehearsal. It is preparation only; Gate A remains unauthorized.
+- `docs/database-redesign/GateA-Disposable-Restore-Rehearsal-Plan.md` — hard stops, evidence bundle, local script behavior, postflight acceptance, and rollback for a future disposable-restore rehearsal. It is preparation only; Gate A remains unauthorized.
 
-- `Database/Redesign/Domain-Glossary-and-Application-UseCase-Catalogue.md` — canonical domain language, aggregate boundaries, command/query catalogue, typed outcomes, actor context, and cross-cutting implementation constraints.
+- `docs/database-redesign/Domain-Glossary-and-Application-UseCase-Catalogue.md` — canonical domain language, aggregate boundaries, command/query catalogue, typed outcomes, actor context, and cross-cutting implementation constraints.
 
-- `Database/Redesign/Legacy-Permission-Scope-Catalogue-2026-11-18.md` — all 28 legacy permission keys mapped to proposed scopes/resources, stale catalog references, risky combined capabilities, target decomposition, and five owner decisions. Proposed only; no permission grants or code changed.
+- `docs/database-redesign/Legacy-Permission-Scope-Catalogue-2026-11-18.md` — all 28 legacy permission keys mapped to proposed scopes/resources, stale catalog references, risky combined capabilities, target decomposition, and five owner decisions. Proposed only; no permission grants or code changed.
 
-- `Database/Redesign/Cross-Document-Consistency-and-GateA-Design-Review-2026-11-18.md` — cross-check of architecture, ERD, data dictionary, mapping, Gate A SQL, and decision register; records corrections and remaining technical blockers. Documentation/design only; Gate A remains unauthorized.
+- `docs/database-redesign/Cross-Document-Consistency-and-GateA-Design-Review-2026-11-18.md` — cross-check of architecture, ERD, data dictionary, mapping, Gate A SQL, and decision register; records corrections and remaining technical blockers. Documentation/design only; Gate A remains unauthorized.
 
-- `Database/Redesign/Implementation-Backlog-and-Decision-Register.md` — sequenced epics, dependencies, phase acceptance evidence, and 30 explicit business/technical decisions with open/proposed/evidence-required/blocked states. Planning only; no implementation authorization.
+- `docs/database-redesign/Implementation-Backlog-and-Decision-Register.md` — sequenced epics, dependencies, phase acceptance evidence, and 30 explicit business/technical decisions with open/proposed/evidence-required/blocked states. Planning only; no implementation authorization.
 
-- `Database/Redesign/Target-Architecture-and-Class-Refactoring-Roadmap.md` — target modular-monolith architecture, module/class responsibilities, dependency rules, cross-cutting patterns, migration/coexistence strategy, delivery phases, acceptance tests, and blocking decisions. This is a design baseline only; it does not authorize implementation or Gate A.
+- `docs/database-redesign/Target-Architecture-and-Class-Refactoring-Roadmap.md` — target modular-monolith architecture, module/class responsibilities, dependency rules, cross-cutting patterns, migration/coexistence strategy, delivery phases, acceptance tests, and blocking decisions. This is a design baseline only; it does not authorize implementation or Gate A.
 
-- `Database/Redesign/Enterprise-Database-Redesign-Blueprint.md` — architecture principles, target domains, migration/rollback approach, and unresolved product decisions.
-- `Database/Redesign/Target-Data-Dictionary-and-ERD.md` — proposed target data dictionary, SQL Server type conventions, constraints/index strategy, and conceptual Mermaid ERD. Proposed types are not final until key metadata reconciliation is complete.
-- `Database/Diagnostics/DatabaseRedesign-ReadOnly-Profiling.sql` — read-only, privacy-conscious profiling for identity candidates, ownership/occupancy, finance reconciliation, poll integrity, camera/DVR scope, secret presence counts, wallet-view metadata, FK delete actions, and EF migration history.
+- `docs/database-redesign/Enterprise-Database-Redesign-Blueprint.md` — architecture principles, target domains, migration/rollback approach, and unresolved product decisions.
+- `docs/database-redesign/Target-Data-Dictionary-and-ERD.md` — proposed target data dictionary, SQL Server type conventions, constraints/index strategy, and conceptual Mermaid ERD. Proposed types are not final until key metadata reconciliation is complete.
+- `scripts/database/diagnostics/DatabaseRedesign-ReadOnly-Profiling.sql` — read-only, privacy-conscious profiling for identity candidates, ownership/occupancy, finance reconciliation, poll integrity, camera/DVR scope, secret presence counts, wallet-view metadata, FK delete actions, and EF migration history.
 
 These artifacts do not create or apply database changes. The profiling script is intended for the disposable `BuildingManagement_RestoreTest` database and returns aggregate counts/totals rather than personal or secret values.
 
 ## Legacy mapping and reconciliation rules — 2026-11-18
 
 Added:
-- `Database/Redesign/Legacy-to-Target-Data-Mapping.md` — field-level mapping rules for Users, Residents, Apartments, BuildingAdmins, UserPermissions, credentials, MFA, voting, and financial history.
+- `docs/database-redesign/Legacy-to-Target-Data-Mapping.md` — field-level mapping rules for Users, Residents, Apartments, BuildingAdmins, UserPermissions, credentials, MFA, voting, and financial history.
 - Explicit UID candidate-link rules; no matching by name/phone/email alone.
 - Manual-review treatment for legacy owner text and IsOwner/IsPrimary flags.
 - Credential/MFA/secret handling constraints and reconciliation acceptance criteria.
@@ -202,7 +202,7 @@ This closes the schema-design gap for preserving `UserPermissions` without broad
 
 ### Gate A metadata preflight
 
-Added `Database/Diagnostics/GateA-Preflight-Validation.sql`. It is read-only and reports:
+Added `scripts/database/diagnostics/GateA-Preflight-Validation.sql`. It is read-only and reports:
 - Actual SQL type, byte length, nullability, and collation for legacy FK columns referenced by Gate A.
 - Candidate PK/unique-key metadata for Buildings and Apartments.
 - Existing Gate A object names (to detect partial/manual prior creation).
@@ -222,7 +222,7 @@ The initial output did not report the database default collation. `GateA-Preflig
 
 ## Aggregate profiling update — 2026-11-18
 
-The read-only aggregate profiling run has completed and its 15 result sets are committed under `Database/Diagnostics/Profiling-Results/20261118-145432/`. See `Database/Redesign/Aggregate-Profiling-Assessment-2026-11-18.md` for the findings and required reconciliation actions.
+The read-only aggregate profiling run has completed and its 15 result sets are committed under `Database/Diagnostics/Profiling-Results/20261118-145432/`. See `docs/database-redesign/Aggregate-Profiling-Assessment-2026-11-18.md` for the findings and required reconciliation actions.
 
 The profiling evidence is no longer a blocker. Gate A execution is still blocked pending the updated Gate A preflight (including database default collation), credential strategy, manual identity-link decisions, finance/carry-over reconciliation, wallet-view discrepancy resolution, and retention review of cascade relationships. No DDL, EF migration, backfill, or application cutover has been executed.
 \n## Updated Gate A preflight result — 2026-11-18\n\nThe latest read-only run is committed under `Database/Diagnostics/GateA-Preflight-Results/20261118-150906/` (7 result sets). It confirms: the three referenced legacy FK key columns are non-nullable `nvarchar(64)` / 128 bytes; all use `SQL_Latin1_General_CP1_CI_AS`; the database default collation matches; expected Buildings/Apartments primary keys and indexes are present; all thirteen Gate A target objects are absent; and the four expected EF migrations remain applied.\n\nThis clears the previously pending database-default-collation check for the inspected key relationships. It does **not** clear Gate A overall. Credential strategy, manual identity-link decisions, finance/carry-over reconciliation, wallet-view discrepancy, cascade retention policy, and a disposable-restore rehearsal with rollback verification remain mandatory blockers. The run was read-only; no schema/data changes, EF migration, backfill, or cutover occurred.\n
@@ -231,7 +231,7 @@ The profiling evidence is no longer a blocker. Gate A execution is still blocked
 
 Added `Wallet-and-Credential-Code-Review-2026-11-18.md` and a read-only local runner for wallet-view metadata/dependencies and aggregate credential-format classification. Key findings: the repository defines/maps `vw_ApartmentWalletMovements`, but no EF migration creates it and no runtime consumer was found; it is not a full balance view. No repository definition for `vw_ApartmentWalletBalance` was found. Also, `Program.cs` invokes a startup PIN migration that hashes non-prefixed credential strings and clears legacy Building/Apartments PIN fields. Do not start the application on the restore before the new SQL-only diagnostic is reviewed. Results are pending; no DDL/DML or credential migration was executed.
 
-Run: `Database/Diagnostics/Run-Wallet-and-Credential-ReadOnly-Validation.ps1` after pulling the branch. The script exports aggregate-only credential classifications (never secret values) and commits/pushes only its result folder.
+Run: `scripts/database/diagnostics/Run-Wallet-and-Credential-ReadOnly-Validation.ps1` after pulling the branch. The script exports aggregate-only credential classifications (never secret values) and commits/pushes only its result folder.
 
 
 
@@ -285,8 +285,8 @@ Next step: prepare a read-only per-apartment financial reconciliation diagnostic
 ## Financial reconciliation diagnostic prepared — 2026-11-18
 
 Added read-only diagnostic files:
-- `Database/Diagnostics/Financial-Reconciliation-ReadOnly-Validation.sql`
-- `Database/Diagnostics/Run-Financial-Reconciliation-ReadOnly-Validation.ps1`
+- `scripts/database/diagnostics/Financial-Reconciliation-ReadOnly-Validation.sql`
+- `scripts/database/diagnostics/Run-Financial-Reconciliation-ReadOnly-Validation.ps1`
 
 The runner is restricted to `BuildingManagement_RestoreTest`, uses Windows Integrated Security, exports five separate CSV result sets, and commits/pushes only its own timestamped result folder under `Database/Diagnostics/Financial-Reconciliation-Results/` on `development/database-redesign-enterprise`. It refuses a different database, a different branch, or an already-staged Git index. It does not auto-pull.
 
@@ -295,7 +295,7 @@ The SQL compares source expense/revenue ledgers with stored monthly shares by bu
 Run after pulling the branch:
 
 ```powershell
-.\Database\Diagnostics\Run-Financial-Reconciliation-ReadOnly-Validation.ps1
+.\scripts\database\diagnostics\Run-Financial-Reconciliation-ReadOnly-Validation.ps1
 ```
 
 Do not modify any stored shares based on candidate results alone.
@@ -455,7 +455,7 @@ The latest read-only Gate A preflight reviewed for this work is `Database/Diagno
 
 The completed discovery and static reviews have been consolidated into one coordinated delivery program:
 
-- `Database/Redesign/Unified-Implementation-Plan-2026-11-18.md`
+- `docs/database-redesign/Unified-Implementation-Plan-2026-11-18.md`
 
 The plan groups implementation into WP0–WP7: policy/source-of-truth freeze; additive identity foundation; centralized authorization and relationship lifecycle; credentials/MFA/session security; finance/voting/retention compatibility; audit/import/export/backup/background operations; runtime/deployment foundation; and controlled migration rehearsal/cutover.
 

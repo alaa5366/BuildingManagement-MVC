@@ -148,7 +148,7 @@ AppShell
 ## 5) المخاطر
 - **تغيير واسع على تطبيق يعمل**: نُقل تدريجياً صفحة بصفحة مع بقاء `MobileFeaturePage` كاحتياطي حتى تكتمل البدائل.
 - **تأثير على اختبارات الموبايل الحالية** (`Tests/BuildingManagement.Mobile.Tests`): أي تغيير في العقد أو الخدمات يجب أن يُبقيها خضراء.
-- **إصدار APK**: بعد اكتمال مرحلة، نبني نسخة Release ونتحقق من التوقيع كما في `tools/verify-android-release.ps1`.
+- **إصدار APK**: بعد اكتمال مرحلة، نبني نسخة Release ونتحقق من التوقيع كما في `scripts/tools/verify-android-release.ps1`.
 
 ---
 

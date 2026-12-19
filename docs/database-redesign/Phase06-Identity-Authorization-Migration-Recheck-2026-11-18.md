@@ -10,8 +10,8 @@
 - `Migrations/20261118182110_Phase06_IdentityAuthorizationFoundation.cs`
 - `Migrations/20261118182110_Phase06_IdentityAuthorizationFoundation.Designer.cs`
 - `Migrations/AppDbContextModelSnapshot.cs`
-- `Database/Redesign/GateA-Phase06-Focused-20261118.sql`
-- `Database/Redesign/Phase06-Identity-Authorization-Migration-Review-2026-11-18.md`
+- `scripts/database/sql/GateA-Phase06-Focused-20261118.sql`
+- `docs/database-redesign/Phase06-Identity-Authorization-Migration-Review-2026-11-18.md`
 
 The focused SQL was generated idempotently from `20261117130000_AddUserTwoFactor` through the new Phase06 migration. It references the current migration id and does not include either superseded Phase06 id.
 
@@ -25,7 +25,7 @@ The focused SQL was generated idempotently from `20261117130000_AddUserTwoFactor
 - Read-only preflight ran on `BuildingManagement_RestoreTest` at `(localdb)\MSSQLLocalDB`; no application rows or secret values were exported.
 - A `COPY_ONLY` backup was created at `C:\Users\alaa5\AppData\Local\Temp\BuildingManagement_RestoreTest_Phase06-pre-20261118-202322.bak` and passed `RESTORE VERIFYONLY WITH CHECKSUM`.
 - The migration was applied using an explicit connection string for `BuildingManagement_RestoreTest` only.
-- Post-migration reconciliation found 13/13 expected tables, the exact Phase06 history row, all eight checked CHECK constraints enabled/trusted, and no disabled or untrusted foreign keys. Results are in `Database/Diagnostics/GateA-Preflight-Results/20261118-202453/GateA-PostMigration-Reconciliation.txt`.
+- Post-migration reconciliation found 13/13 expected tables, the exact Phase06 history row, all eight checked CHECK constraints enabled/trusted, and no disabled or untrusted foreign keys. Results are in `scripts/database/diagnostics/GateA-Preflight-Results/20261118-202453/GateA-PostMigration-Reconciliation.txt`.
 
 ## Corrected constraints confirmed
 
@@ -62,14 +62,14 @@ The original preflight confirmed that all 13 target tables were absent before th
 - The complete regression suite passed after these tests were added: 547 passed, 0 failed, 0 skipped. The first constrained test-host launch timed out; rerunning outside the restricted shell completed successfully.
 - A new COPY_ONLY backup at `C:\Users\alaa5\AppData\Local\Temp\BuildingManagement_RestoreTest_Phase07-pre-20261118-204900.bak` passed `RESTORE VERIFYONLY WITH CHECKSUM`.
 - Phase07 was applied to `BuildingManagement_RestoreTest` only. Reconciliation confirmed the migration history row, `RecordSource` as `tinyint NOT NULL` with default 0, both new checks enabled and trusted, and zero ownership rows.
-- Focused SQL is saved as `Database/Redesign/GateA-Phase07-Focused-20261118.sql`.
+- Focused SQL is saved as `scripts/database/sql/GateA-Phase07-Focused-20261118.sql`.
 
 ## Pending identity candidate staging — 2026-11-18
 
 - Read-only preflight confirmed the exact target database and schema history; source counts were Users=5 and Residents=79, with zero blank keys. `LegacyIdentityMap`, `Persons`, and `UserAccounts` were initially empty.
 - Created and verified COPY_ONLY backup `C:\Users\alaa5\AppData\Local\Temp\BuildingManagement_RestoreTest_IdentityCandidates-pre-20261118-211500.bak` (13,230,080 bytes; `RESTORE VERIFYONLY WITH CHECKSUM` passed).
-- Executed `Database/Redesign/GateA-Identity-Pending-Candidates-20261118.sql` against `BuildingManagement_RestoreTest` only. It inserted exact Users/Residents source keys as status `Pending` (0), with no PersonId or AccountId, and wrote one aggregate audit event. It performs no fuzzy matching and does not read or copy credential values.
-- Reconciliation confirmed Users=5 Pending, Residents=79 Pending, invalid/mapped rows=0, one audit event with aggregate counts, Persons=0, UserAccounts=0, and both Phase06/07 migrations still present. Results are in `Database/Diagnostics/GateA-Preflight-Results/20261118-212000/GateA-Identity-Pending-Candidates-Reconciliation.txt`.
+- Executed `scripts/database/sql/GateA-Identity-Pending-Candidates-20261118.sql` against `BuildingManagement_RestoreTest` only. It inserted exact Users/Residents source keys as status `Pending` (0), with no PersonId or AccountId, and wrote one aggregate audit event. It performs no fuzzy matching and does not read or copy credential values.
+- Reconciliation confirmed Users=5 Pending, Residents=79 Pending, invalid/mapped rows=0, one audit event with aggregate counts, Persons=0, UserAccounts=0, and both Phase06/07 migrations still present. Results are in `scripts/database/diagnostics/GateA-Preflight-Results/20261118-212000/GateA-Identity-Pending-Candidates-Reconciliation.txt`.
 - These 84 candidates remain unresolved until an authorized reviewer records evidence-backed dispositions. No permission assignments or login cutover were performed.
 
 ## Target-table resident login rehearsal — 2026-11-18

@@ -42,7 +42,7 @@ No schema change is required because `Buildings.RowVersion` already exists in th
 - stale rowversion rejected;
 - child-only save path forces the parent entity into Modified state.
 
-Local verification reported by the user on 2026-11-17: `dotnet build` succeeded and `dotnet test Tests/BuildingManagement.Tests` passed all 407 tests (0 failed, 0 skipped). The in-memory test verifies the forced-update state; SQL Server engine behavior is checked separately by `Diagnostics/Phase07-RowVersion-EngineSmokeTest.sql`.
+Local verification reported by the user on 2026-11-17: `dotnet build` succeeded and `dotnet test Tests/BuildingManagement.Tests` passed all 407 tests (0 failed, 0 skipped). The in-memory test verifies the forced-update state; SQL Server engine behavior is checked separately by `scripts/database/sql/Phase07-RowVersion-EngineSmokeTest.sql`.
 
 ## Locking boundary
 
@@ -54,7 +54,7 @@ Direct store/service paths that bypass the MVC filter remain protected when they
 
 - User-reported local `dotnet build`: succeeded.
 - User-reported `dotnet test Tests/BuildingManagement.Tests`: 407 passed, 0 failed, 0 skipped.
-- User-reported execution of `Diagnostics/Phase07-RowVersion-EngineSmokeTest.sql` against `BuildingManagement_RestoreTest`: PASS. Winning update rows = 1; stale update rows = 0; transaction rolled back = 1.
+- User-reported execution of `scripts/database/sql/Phase07-RowVersion-EngineSmokeTest.sql` against `BuildingManagement_RestoreTest`: PASS. Winning update rows = 1; stale update rows = 0; transaction rolled back = 1.
 - This confirms SQL Server's real rowversion predicate behavior without persisting changes. It is an engine smoke test, not a full EF Core two-context aggregate integration test; that remains a possible higher-confidence follow-up.
 
 ## Decision boundary

@@ -2784,116 +2784,116 @@
 
 | Table | File | Line | Reference |
 |---|---|---:|---|
-| MonthlyApartmentShares | Database\Diagnostics\Run-Financial-Reconciliation-ReadOnly-Validation.ps1 | 23 | if ($sql -notmatch 'MonthlyApartmentShares' -or $sql -notmatch 'WalletAdjustments') { throw "Safety stop: expected financial reconciliation sources missing." } |
-| WalletAdjustments | Database\Diagnostics\Run-Financial-Reconciliation-ReadOnly-Validation.ps1 | 23 | if ($sql -notmatch 'MonthlyApartmentShares' -or $sql -notmatch 'WalletAdjustments') { throw "Safety stop: expected financial reconciliation sources missing." } |
-| Deposits | Database\Diagnostics\Run-Financial-Reconciliation-ReadOnly-Validation.ps1 | 95 | - Export per-apartment stored shares, carry-over, confirmed deposits, adjustments, and CURRENT apartment fee/closed state. |
-| Apartments | Database\Diagnostics\Run-GateA-Preflight.ps1 | 109 | - Verify Buildings/Apartments key and index metadata. |
-| Buildings | Database\Diagnostics\Run-GateA-Preflight.ps1 | 109 | - Verify Buildings/Apartments key and index metadata. |
-| Buildings | Database\Diagnostics\Run-Redesign-Schema-Parity.ps1 | 291 | WHERE (t.name = N'Buildings' AND c.name = N'Id') |
-| Apartments | Database\Diagnostics\Run-Redesign-Schema-Parity.ps1 | 292 | OR (t.name = N'Apartments' AND c.name IN (N'BuildingId', N'Id')) |
-| __EFMigrationsHistory | Database\Diagnostics\Run-Redesign-Schema-Parity.ps1 | 297 | IF OBJECT_ID(N'dbo.__EFMigrationsHistory', N'U') IS NOT NULL |
-| __EFMigrationsHistory | Database\Diagnostics\Run-Redesign-Schema-Parity.ps1 | 298 | SELECT MigrationId, ProductVersion FROM dbo.__EFMigrationsHistory ORDER BY MigrationId; |
-| __EFMigrationsHistory | Database\Diagnostics\Run-Redesign-Schema-Parity.ps1 | 300 | SELECT CAST(N'__EFMigrationsHistory not found' AS nvarchar(200)) AS Status; |
-| Presence | Database\Diagnostics\Run-Wallet-and-Credential-ReadOnly-Validation.ps1 | 82 | - Inspect the presence and definitions of wallet-named SQL views. |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 129 | principalTable: "Apartments", |
-| Buildings | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 134 | principalTable: "Buildings", |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 180 | principalTable: "Apartments", |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 224 | principalTable: "Apartments", |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 263 | principalTable: "Apartments", |
-| Residents | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 304 | table.CheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
-| Users | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 304 | table.CheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
-| Residents | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 306 | table.CheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountIâ€¦ |
-| Users | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 306 | table.CheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountIâ€¦ |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 406 | principalTable: "Apartments", |
-| Buildings | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 411 | principalTable: "Buildings", |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 283 | b.ToTable("Apartments", (string)null); |
-| AuditLog | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 521 | b.ToTable("AuditLog", (string)null); |
-| BackupHistory | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 563 | b.ToTable("BackupHistory", (string)null); |
-| BuildingAdmins | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 580 | b.ToTable("BuildingAdmins", (string)null); |
-| Buildings | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 643 | b.ToTable("Buildings", (string)null); |
-| BuildingSettings | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 686 | b.ToTable("BuildingSettings", (string)null); |
-| Cameras | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 733 | b.ToTable("Cameras", (string)null); |
-| DepositEditHistory | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 785 | b.ToTable("DepositEditHistory", (string)null); |
-| Deposits | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 877 | b.ToTable("Deposits", (string)null); |
-| Dvrs | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 927 | b.ToTable("Dvrs", (string)null); |
-| Expenses | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 972 | b.ToTable("Expenses", (string)null); |
-| FinancialCategories | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1005 | b.ToTable("FinancialCategories", (string)null); |
-| Floors | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1027 | b.ToTable("Floors", (string)null); |
-| GlobalSettings | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1093 | b.ToTable("GlobalSettings", (string)null); |
-| Residents | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1184 | t.HasCheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
-| Users | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1184 | t.HasCheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
-| Residents | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1188 | t.HasCheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountIdâ€¦ |
-| Users | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1188 | t.HasCheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountIdâ€¦ |
-| MaintenanceRecords | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1240 | b.ToTable("MaintenanceRecords", (string)null); |
-| MonthlyApartmentShares | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1273 | b.ToTable("MonthlyApartmentShares", (string)null); |
-| Notifications | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1323 | b.ToTable("Notifications", (string)null); |
-| Polls | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1425 | b.ToTable("Polls", (string)null); |
-| PollOptions | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1451 | b.ToTable("PollOptions", (string)null); |
-| PollVotes | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1482 | b.ToTable("PollVotes", (string)null); |
-| Presence | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1504 | b.ToTable("Presence", (string)null); |
-| QrTokens | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1553 | b.ToTable("QrTokens", (string)null); |
-| QrUsages | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1590 | b.ToTable("QrUsages", (string)null); |
-| Residents | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1683 | b.ToTable("Residents", (string)null); |
-| Revenues | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1725 | b.ToTable("Revenues", (string)null); |
-| ScheduledBackupSettings | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1818 | b.ToTable("ScheduledBackupSettings", (string)null); |
-| SyncPendingChanges | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1865 | b.ToTable("SyncPendingChanges", (string)null); |
-| Users | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2068 | b.ToTable("Users", (string)null); |
-| UserPermissions | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2083 | b.ToTable("UserPermissions", (string)null); |
-| WalletAdjustments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2280 | b.ToTable("WalletAdjustments", (string)null); |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2341 | .WithMany("Apartments") |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2347 | .WithMany("Apartments") |
-| BuildingAdmins | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2408 | .WithMany("BuildingAdmins") |
-| Cameras | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2438 | .WithMany("Cameras") |
-| Floors | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2513 | .WithMany("Floors") |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2782 | b.Navigation("Apartments"); |
-| Floors | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2786 | b.Navigation("Floors"); |
-| Cameras | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2798 | b.Navigation("Cameras"); |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2803 | b.Navigation("Apartments"); |
-| BuildingAdmins | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2818 | b.Navigation("BuildingAdmins"); |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 280 | b.ToTable("Apartments", (string)null); |
-| AuditLog | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 518 | b.ToTable("AuditLog", (string)null); |
-| BackupHistory | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 560 | b.ToTable("BackupHistory", (string)null); |
-| BuildingAdmins | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 577 | b.ToTable("BuildingAdmins", (string)null); |
-| Buildings | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 640 | b.ToTable("Buildings", (string)null); |
-| BuildingSettings | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 683 | b.ToTable("BuildingSettings", (string)null); |
-| Cameras | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 730 | b.ToTable("Cameras", (string)null); |
-| DepositEditHistory | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 782 | b.ToTable("DepositEditHistory", (string)null); |
-| Deposits | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 874 | b.ToTable("Deposits", (string)null); |
-| Dvrs | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 924 | b.ToTable("Dvrs", (string)null); |
-| Expenses | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 969 | b.ToTable("Expenses", (string)null); |
-| FinancialCategories | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1002 | b.ToTable("FinancialCategories", (string)null); |
-| Floors | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1024 | b.ToTable("Floors", (string)null); |
-| GlobalSettings | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1090 | b.ToTable("GlobalSettings", (string)null); |
-| Residents | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1181 | t.HasCheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
-| Users | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1181 | t.HasCheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
-| Residents | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1185 | t.HasCheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountIdâ€¦ |
-| Users | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1185 | t.HasCheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountIdâ€¦ |
-| MaintenanceRecords | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1237 | b.ToTable("MaintenanceRecords", (string)null); |
-| MonthlyApartmentShares | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1270 | b.ToTable("MonthlyApartmentShares", (string)null); |
-| Notifications | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1320 | b.ToTable("Notifications", (string)null); |
-| Polls | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1422 | b.ToTable("Polls", (string)null); |
-| PollOptions | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1448 | b.ToTable("PollOptions", (string)null); |
-| PollVotes | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1479 | b.ToTable("PollVotes", (string)null); |
-| Presence | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1501 | b.ToTable("Presence", (string)null); |
-| QrTokens | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1550 | b.ToTable("QrTokens", (string)null); |
-| QrUsages | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1587 | b.ToTable("QrUsages", (string)null); |
-| Residents | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1680 | b.ToTable("Residents", (string)null); |
-| Revenues | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1722 | b.ToTable("Revenues", (string)null); |
-| ScheduledBackupSettings | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1815 | b.ToTable("ScheduledBackupSettings", (string)null); |
-| SyncPendingChanges | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1862 | b.ToTable("SyncPendingChanges", (string)null); |
-| Users | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2065 | b.ToTable("Users", (string)null); |
-| UserPermissions | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2080 | b.ToTable("UserPermissions", (string)null); |
-| WalletAdjustments | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2277 | b.ToTable("WalletAdjustments", (string)null); |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2338 | .WithMany("Apartments") |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2344 | .WithMany("Apartments") |
-| BuildingAdmins | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2405 | .WithMany("BuildingAdmins") |
-| Cameras | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2435 | .WithMany("Cameras") |
-| Floors | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2510 | .WithMany("Floors") |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2779 | b.Navigation("Apartments"); |
-| Floors | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2783 | b.Navigation("Floors"); |
-| Cameras | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2795 | b.Navigation("Cameras"); |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2800 | b.Navigation("Apartments"); |
-| BuildingAdmins | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2815 | b.Navigation("BuildingAdmins"); |
+| MonthlyApartmentShares | scripts\database\diagnostics\Run-Financial-Reconciliation-ReadOnly-Validation.ps1 | 23 | if ($sql -notmatch 'MonthlyApartmentShares' -or $sql -notmatch 'WalletAdjustments') { throw "Safety stop: expected financial reconciliation sources missing." } |
+| WalletAdjustments | scripts\database\diagnostics\Run-Financial-Reconciliation-ReadOnly-Validation.ps1 | 23 | if ($sql -notmatch 'MonthlyApartmentShares' -or $sql -notmatch 'WalletAdjustments') { throw "Safety stop: expected financial reconciliation sources missing." } |
+| Deposits | scripts\database\diagnostics\Run-Financial-Reconciliation-ReadOnly-Validation.ps1 | 95 | - Export per-apartment stored shares, carry-over, confirmed deposits, adjustments, and CURRENT apartment fee/closed state. |
+| Apartments | scripts\database\diagnostics\Run-GateA-Preflight.ps1 | 109 | - Verify Buildings/Apartments key and index metadata. |
+| Buildings | scripts\database\diagnostics\Run-GateA-Preflight.ps1 | 109 | - Verify Buildings/Apartments key and index metadata. |
+| Buildings | scripts\database\diagnostics\Run-Redesign-Schema-Parity.ps1 | 291 | WHERE (t.name = N'Buildings' AND c.name = N'Id') |
+| Apartments | scripts\database\diagnostics\Run-Redesign-Schema-Parity.ps1 | 292 | OR (t.name = N'Apartments' AND c.name IN (N'BuildingId', N'Id')) |
+| __EFMigrationsHistory | scripts\database\diagnostics\Run-Redesign-Schema-Parity.ps1 | 297 | IF OBJECT_ID(N'dbo.__EFMigrationsHistory', N'U') IS NOT NULL |
+| __EFMigrationsHistory | scripts\database\diagnostics\Run-Redesign-Schema-Parity.ps1 | 298 | SELECT MigrationId, ProductVersion FROM dbo.__EFMigrationsHistory ORDER BY MigrationId; |
+| __EFMigrationsHistory | scripts\database\diagnostics\Run-Redesign-Schema-Parity.ps1 | 300 | SELECT CAST(N'__EFMigrationsHistory not found' AS nvarchar(200)) AS Status; |
+| Presence | scripts\database\diagnostics\Run-Wallet-and-Credential-ReadOnly-Validation.ps1 | 82 | - Inspect the presence and definitions of wallet-named SQL views. |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 129 | principalTable: "Apartments", |
+| Buildings | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 134 | principalTable: "Buildings", |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 180 | principalTable: "Apartments", |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 224 | principalTable: "Apartments", |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 263 | principalTable: "Apartments", |
+| Residents | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 304 | table.CheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
+| Users | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 304 | table.CheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
+| Residents | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 306 | table.CheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountIâ€¦ |
+| Users | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 306 | table.CheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountIâ€¦ |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 406 | principalTable: "Apartments", |
+| Buildings | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 411 | principalTable: "Buildings", |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 283 | b.ToTable("Apartments", (string)null); |
+| AuditLog | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 521 | b.ToTable("AuditLog", (string)null); |
+| BackupHistory | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 563 | b.ToTable("BackupHistory", (string)null); |
+| BuildingAdmins | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 580 | b.ToTable("BuildingAdmins", (string)null); |
+| Buildings | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 643 | b.ToTable("Buildings", (string)null); |
+| BuildingSettings | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 686 | b.ToTable("BuildingSettings", (string)null); |
+| Cameras | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 733 | b.ToTable("Cameras", (string)null); |
+| DepositEditHistory | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 785 | b.ToTable("DepositEditHistory", (string)null); |
+| Deposits | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 877 | b.ToTable("Deposits", (string)null); |
+| Dvrs | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 927 | b.ToTable("Dvrs", (string)null); |
+| Expenses | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 972 | b.ToTable("Expenses", (string)null); |
+| FinancialCategories | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1005 | b.ToTable("FinancialCategories", (string)null); |
+| Floors | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1027 | b.ToTable("Floors", (string)null); |
+| GlobalSettings | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1093 | b.ToTable("GlobalSettings", (string)null); |
+| Residents | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1184 | t.HasCheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
+| Users | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1184 | t.HasCheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
+| Residents | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1188 | t.HasCheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountIdâ€¦ |
+| Users | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1188 | t.HasCheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountIdâ€¦ |
+| MaintenanceRecords | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1240 | b.ToTable("MaintenanceRecords", (string)null); |
+| MonthlyApartmentShares | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1273 | b.ToTable("MonthlyApartmentShares", (string)null); |
+| Notifications | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1323 | b.ToTable("Notifications", (string)null); |
+| Polls | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1425 | b.ToTable("Polls", (string)null); |
+| PollOptions | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1451 | b.ToTable("PollOptions", (string)null); |
+| PollVotes | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1482 | b.ToTable("PollVotes", (string)null); |
+| Presence | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1504 | b.ToTable("Presence", (string)null); |
+| QrTokens | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1553 | b.ToTable("QrTokens", (string)null); |
+| QrUsages | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1590 | b.ToTable("QrUsages", (string)null); |
+| Residents | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1683 | b.ToTable("Residents", (string)null); |
+| Revenues | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1725 | b.ToTable("Revenues", (string)null); |
+| ScheduledBackupSettings | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1818 | b.ToTable("ScheduledBackupSettings", (string)null); |
+| SyncPendingChanges | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1865 | b.ToTable("SyncPendingChanges", (string)null); |
+| Users | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2068 | b.ToTable("Users", (string)null); |
+| UserPermissions | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2083 | b.ToTable("UserPermissions", (string)null); |
+| WalletAdjustments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2280 | b.ToTable("WalletAdjustments", (string)null); |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2341 | .WithMany("Apartments") |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2347 | .WithMany("Apartments") |
+| BuildingAdmins | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2408 | .WithMany("BuildingAdmins") |
+| Cameras | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2438 | .WithMany("Cameras") |
+| Floors | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2513 | .WithMany("Floors") |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2782 | b.Navigation("Apartments"); |
+| Floors | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2786 | b.Navigation("Floors"); |
+| Cameras | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2798 | b.Navigation("Cameras"); |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2803 | b.Navigation("Apartments"); |
+| BuildingAdmins | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2818 | b.Navigation("BuildingAdmins"); |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 280 | b.ToTable("Apartments", (string)null); |
+| AuditLog | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 518 | b.ToTable("AuditLog", (string)null); |
+| BackupHistory | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 560 | b.ToTable("BackupHistory", (string)null); |
+| BuildingAdmins | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 577 | b.ToTable("BuildingAdmins", (string)null); |
+| Buildings | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 640 | b.ToTable("Buildings", (string)null); |
+| BuildingSettings | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 683 | b.ToTable("BuildingSettings", (string)null); |
+| Cameras | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 730 | b.ToTable("Cameras", (string)null); |
+| DepositEditHistory | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 782 | b.ToTable("DepositEditHistory", (string)null); |
+| Deposits | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 874 | b.ToTable("Deposits", (string)null); |
+| Dvrs | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 924 | b.ToTable("Dvrs", (string)null); |
+| Expenses | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 969 | b.ToTable("Expenses", (string)null); |
+| FinancialCategories | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1002 | b.ToTable("FinancialCategories", (string)null); |
+| Floors | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1024 | b.ToTable("Floors", (string)null); |
+| GlobalSettings | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1090 | b.ToTable("GlobalSettings", (string)null); |
+| Residents | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1181 | t.HasCheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
+| Users | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1181 | t.HasCheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
+| Residents | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1185 | t.HasCheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountIdâ€¦ |
+| Users | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1185 | t.HasCheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountIdâ€¦ |
+| MaintenanceRecords | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1237 | b.ToTable("MaintenanceRecords", (string)null); |
+| MonthlyApartmentShares | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1270 | b.ToTable("MonthlyApartmentShares", (string)null); |
+| Notifications | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1320 | b.ToTable("Notifications", (string)null); |
+| Polls | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1422 | b.ToTable("Polls", (string)null); |
+| PollOptions | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1448 | b.ToTable("PollOptions", (string)null); |
+| PollVotes | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1479 | b.ToTable("PollVotes", (string)null); |
+| Presence | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1501 | b.ToTable("Presence", (string)null); |
+| QrTokens | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1550 | b.ToTable("QrTokens", (string)null); |
+| QrUsages | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1587 | b.ToTable("QrUsages", (string)null); |
+| Residents | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1680 | b.ToTable("Residents", (string)null); |
+| Revenues | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1722 | b.ToTable("Revenues", (string)null); |
+| ScheduledBackupSettings | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1815 | b.ToTable("ScheduledBackupSettings", (string)null); |
+| SyncPendingChanges | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1862 | b.ToTable("SyncPendingChanges", (string)null); |
+| Users | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2065 | b.ToTable("Users", (string)null); |
+| UserPermissions | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2080 | b.ToTable("UserPermissions", (string)null); |
+| WalletAdjustments | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2277 | b.ToTable("WalletAdjustments", (string)null); |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2338 | .WithMany("Apartments") |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2344 | .WithMany("Apartments") |
+| BuildingAdmins | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2405 | .WithMany("BuildingAdmins") |
+| Cameras | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2435 | .WithMany("Cameras") |
+| Floors | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2510 | .WithMany("Floors") |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2779 | b.Navigation("Apartments"); |
+| Floors | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2783 | b.Navigation("Floors"); |
+| Cameras | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2795 | b.Navigation("Cameras"); |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2800 | b.Navigation("Apartments"); |
+| BuildingAdmins | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2815 | b.Navigation("BuildingAdmins"); |
 
 ## Decision rules
 

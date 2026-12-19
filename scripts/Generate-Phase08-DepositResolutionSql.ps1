@@ -9,7 +9,7 @@ $From = "20261118224524_Phase08FinanceReversalScopeIntegrity"
 $To = "20261118234143_Phase08_PaymentDepositResolutionReasonIntegrity"
 $Backup = Join-Path $env:LOCALAPPDATA "BuildingManagement\Backups\BuildingManagement_RestoreTest-Phase08-20261119-011703.bak"
 $SqlRel = "Database/Redesign/Generated-Sql/Phase08-Deposit-Resolution-20261119.sql"
-$ReportRel = "Database/Redesign/Review-Reports/Phase08-Deposit-Resolution-SQL-Review-20261119.md"
+$ReportRel = "docs/database-redesign/review-reports/Phase08-Deposit-Resolution-SQL-Review-20261119.md"
 $SqlPath = Join-Path $RepoPath $SqlRel.Replace("/", "\")
 $ReportPath = Join-Path $RepoPath $ReportRel.Replace("/", "\")
 function Invoke-Phase08DepositGit([string[]]$GitArguments) {

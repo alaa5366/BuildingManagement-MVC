@@ -998,254 +998,254 @@
 | Users | Data\UserSqlStore.cs | 152 | return await db.Users |
 | BuildingAdmins | Data\UserSqlStore.cs | 154 | .Include(u => u.BuildingAdmins) |
 | BuildingAdmins | Data\UserSqlStore.cs | 156 | .Where(u => u.BuildingAdmins.Any(ba => ba.BuildingId == buildingId)) |
-| __EFMigrationsHistory | Database\Diagnostics\DatabaseRedesign-Discovery.sql | 183 | IF OBJECT_ID(N'dbo.__EFMigrationsHistory', N'U') IS NOT NULL |
-| __EFMigrationsHistory | Database\Diagnostics\DatabaseRedesign-Discovery.sql | 186 | FROM dbo.__EFMigrationsHistory |
-| __EFMigrationsHistory | Database\Diagnostics\DatabaseRedesign-Discovery.sql | 191 | SELECT CAST(N'dbo.__EFMigrationsHistory not found' AS nvarchar(200)) AS MigrationHistoryStatus; |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 33 | FROM dbo.Residents |
-| Users | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 41 | FROM dbo.Users |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 49 | FROM dbo.Residents |
-| Users | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 57 | FROM dbo.Users |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 65 | FROM dbo.Residents |
-| Users | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 73 | FROM dbo.Users |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 78 | SELECT 'Residents' AS Entity, 'TotalRows' AS Metric, COUNT_BIG(*) AS MetricValue FROM dbo.Residents |
-| Users | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 79 | UNION ALL SELECT 'Users', 'TotalRows', COUNT_BIG(*) FROM dbo.Users |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 80 | UNION ALL SELECT 'Residents', 'DuplicateUidGroups', COUNT_BIG(*) FROM ResidentUidGroups |
-| Users | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 81 | UNION ALL SELECT 'Users', 'DuplicateUidGroups', COUNT_BIG(*) FROM UserUidGroups |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 82 | UNION ALL SELECT 'Residents', 'UidWithoutMatchingUser', COUNT_BIG(*) |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 83 | FROM dbo.Residents r |
-| Users | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 85 | AND NOT EXISTS (SELECT 1 FROM dbo.Users u WHERE u.Uid = r.Uid) |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 86 | UNION ALL SELECT 'Residents', 'UidMatchedToUser', COUNT_BIG(*) |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 87 | FROM dbo.Residents r |
-| Users | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 89 | AND EXISTS (SELECT 1 FROM dbo.Users u WHERE u.Uid = r.Uid) |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 90 | UNION ALL SELECT 'Residents', 'DuplicateNormalizedEmailGroups', COUNT_BIG(*) FROM ResidentEmailGroups |
-| Users | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 91 | UNION ALL SELECT 'Users', 'DuplicateNormalizedEmailGroups', COUNT_BIG(*) FROM UserEmailGroups |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 92 | UNION ALL SELECT 'Residents', 'DuplicatePhoneGroups', COUNT_BIG(*) FROM ResidentPhoneGroups |
-| Users | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 93 | UNION ALL SELECT 'Users', 'DuplicatePhoneGroups', COUNT_BIG(*) FROM UserPhoneGroups |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 100 | FROM dbo.Residents r |
-| Apartments | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 103 | SELECT 1 FROM dbo.Apartments a |
-| Apartments | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 110 | FROM dbo.Apartments a |
-| Buildings | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 111 | WHERE NOT EXISTS (SELECT 1 FROM dbo.Buildings b WHERE b.Id = a.BuildingId) |
-| Apartments | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 116 | FROM dbo.Apartments a |
-| Floors | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 120 | SELECT 1 FROM dbo.Floors f |
-| Apartments | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 127 | FROM dbo.Apartments |
-| Apartments | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 133 | FROM dbo.Apartments a |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 136 | SELECT 1 FROM dbo.Residents r |
-| Apartments | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 145 | FROM dbo.Apartments a |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 149 | SELECT 1 FROM dbo.Residents r |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 161 | FROM dbo.Residents |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 176 | FROM dbo.Residents |
-| Deposits | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 183 | 'Deposits' AS SourceTable, |
-| Deposits | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 189 | FROM dbo.Deposits |
-| Expenses | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 193 | 'Expenses', |
-| Expenses | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 199 | FROM dbo.Expenses |
-| Revenues | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 203 | 'Revenues', |
-| Revenues | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 209 | FROM dbo.Revenues |
-| MonthlyApartmentShares | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 220 | FROM dbo.MonthlyApartmentShares |
-| WalletAdjustments | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 228 | FROM dbo.WalletAdjustments |
-| PollVotes | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 237 | FROM dbo.PollVotes; |
-| PollVotes | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 241 | FROM dbo.PollVotes v |
-| PollOptions | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 245 | FROM dbo.PollOptions o |
-| PollVotes | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 253 | FROM dbo.PollVotes v |
-| Polls | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 257 | FROM dbo.Polls p |
-| Cameras | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 267 | FROM dbo.Cameras c |
-| Dvrs | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 268 | LEFT JOIN dbo.Dvrs d ON d.Id = c.DvrId; |
-| Presence | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 270 | -- 7. Security inventory: counts/presence only. Never select secret values. |
-| Users | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 272 | (SELECT COUNT_BIG(*) FROM dbo.Users WHERE NULLIF(LTRIM(RTRIM(Pin)), '') IS NOT NULL) AS UsersWithLegacyPlainPin, |
-| Apartments | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 273 | (SELECT COUNT_BIG(*) FROM dbo.Apartments WHERE NULLIF(LTRIM(RTRIM(Pin)), '') IS NOT NULL) AS ApartmentsWithLegacyPlainPin, |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 274 | (SELECT COUNT_BIG(*) FROM dbo.Residents WHERE NULLIF(LTRIM(RTRIM(PinHash)), '') IS NOT NULL) AS ResidentsWithPinHash, |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 275 | (SELECT COUNT_BIG(*) FROM dbo.Residents WHERE NULLIF(LTRIM(RTRIM(PasswordHash)), '') IS NOT NULL) AS ResidentsWithPasswordHash, |
-| GlobalSettings | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 276 | (SELECT COUNT_BIG(*) FROM dbo.GlobalSettings |
-| GlobalSettings | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 278 | (SELECT COUNT_BIG(*) FROM dbo.GlobalSettings |
-| Dvrs | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 280 | (SELECT COUNT_BIG(*) FROM dbo.Dvrs |
-| Presence | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 283 | -- 8. Wallet view presence and module metadata (no business values). |
-| DepositEditHistory | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 305 | 'Residents','Deposits','DepositEditHistory','Expenses','Revenues', |
-| Deposits | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 305 | 'Residents','Deposits','DepositEditHistory','Expenses','Revenues', |
-| Expenses | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 305 | 'Residents','Deposits','DepositEditHistory','Expenses','Revenues', |
-| Residents | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 305 | 'Residents','Deposits','DepositEditHistory','Expenses','Revenues', |
-| Revenues | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 305 | 'Residents','Deposits','DepositEditHistory','Expenses','Revenues', |
-| MonthlyApartmentShares | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 306 | 'MonthlyApartmentShares','WalletAdjustments','PollVotes','PollOptions', |
-| PollOptions | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 306 | 'MonthlyApartmentShares','WalletAdjustments','PollVotes','PollOptions', |
-| PollVotes | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 306 | 'MonthlyApartmentShares','WalletAdjustments','PollVotes','PollOptions', |
-| WalletAdjustments | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 306 | 'MonthlyApartmentShares','WalletAdjustments','PollVotes','PollOptions', |
-| AuditLog | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 307 | 'Cameras','QrTokens','QrUsages','AuditLog' |
-| Cameras | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 307 | 'Cameras','QrTokens','QrUsages','AuditLog' |
-| QrTokens | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 307 | 'Cameras','QrTokens','QrUsages','AuditLog' |
-| QrUsages | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 307 | 'Cameras','QrTokens','QrUsages','AuditLog' |
-| __EFMigrationsHistory | Database\Diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 313 | FROM dbo.__EFMigrationsHistory |
-| Buildings | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 13 | IF OBJECT_ID(N'dbo.Buildings', N'U') IS NULL |
-| Apartments | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 14 | OR OBJECT_ID(N'dbo.Apartments', N'U') IS NULL |
-| Expenses | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 15 | OR OBJECT_ID(N'dbo.Expenses', N'U') IS NULL |
-| Revenues | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 16 | OR OBJECT_ID(N'dbo.Revenues', N'U') IS NULL |
-| MonthlyApartmentShares | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 17 | OR OBJECT_ID(N'dbo.MonthlyApartmentShares', N'U') IS NULL |
-| Deposits | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 18 | OR OBJECT_ID(N'dbo.Deposits', N'U') IS NULL |
-| WalletAdjustments | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 19 | OR OBJECT_ID(N'dbo.WalletAdjustments', N'U') IS NULL |
-| Expenses | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 30 | SELECT BuildingId, MonthKey FROM dbo.Expenses |
-| Revenues | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 31 | UNION SELECT BuildingId, MonthKey FROM dbo.Revenues |
-| MonthlyApartmentShares | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 32 | UNION SELECT BuildingId, MonthKey FROM dbo.MonthlyApartmentShares |
-| Deposits | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 33 | UNION SELECT BuildingId, MonthKey FROM dbo.Deposits |
-| WalletAdjustments | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 34 | UNION SELECT BuildingId, MonthKey FROM dbo.WalletAdjustments |
-| Expenses | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 41 | FROM dbo.Expenses GROUP BY BuildingId, MonthKey |
-| Revenues | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 48 | FROM dbo.Revenues GROUP BY BuildingId, MonthKey |
-| MonthlyApartmentShares | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 57 | FROM dbo.MonthlyApartmentShares GROUP BY BuildingId, MonthKey |
-| Apartments | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 64 | FROM dbo.Apartments GROUP BY BuildingId |
-| Deposits | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 73 | FROM dbo.Deposits GROUP BY BuildingId, MonthKey |
-| WalletAdjustments | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 80 | FROM dbo.WalletAdjustments GROUP BY BuildingId, MonthKey |
-| Expenses | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 115 | SELECT BuildingId, MonthKey FROM dbo.Expenses |
-| Revenues | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 116 | UNION SELECT BuildingId, MonthKey FROM dbo.Revenues |
-| MonthlyApartmentShares | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 117 | UNION SELECT BuildingId, MonthKey FROM dbo.MonthlyApartmentShares |
-| Deposits | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 118 | UNION SELECT BuildingId, MonthKey FROM dbo.Deposits |
-| WalletAdjustments | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 119 | UNION SELECT BuildingId, MonthKey FROM dbo.WalletAdjustments |
-| Deposits | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 121 | Deposits AS |
-| Deposits | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 125 | FROM dbo.Deposits GROUP BY BuildingId, MonthKey, ApartmentId |
-| WalletAdjustments | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 131 | FROM dbo.WalletAdjustments GROUP BY BuildingId, MonthKey, ApartmentId |
-| Apartments | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 148 | JOIN dbo.Apartments a ON a.BuildingId=m.BuildingId |
-| MonthlyApartmentShares | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 149 | LEFT JOIN dbo.MonthlyApartmentShares s |
-| Deposits | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 151 | LEFT JOIN Deposits d |
-| Apartments | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 157 | -- 4. Candidate deterministic equal distribution using CURRENT open apartments. |
-| Expenses | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 161 | SELECT BuildingId, MonthKey FROM dbo.Expenses |
-| Revenues | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 162 | UNION SELECT BuildingId, MonthKey FROM dbo.Revenues |
-| MonthlyApartmentShares | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 163 | UNION SELECT BuildingId, MonthKey FROM dbo.MonthlyApartmentShares |
-| Expenses | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 174 | FROM dbo.Expenses GROUP BY BuildingId, MonthKey |
-| Revenues | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 179 | FROM dbo.Revenues GROUP BY BuildingId, MonthKey |
-| Apartments | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 189 | JOIN dbo.Apartments a ON a.BuildingId=t.BuildingId AND a.IsClosed=0 |
-| MonthlyApartmentShares | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 215 | LEFT JOIN dbo.MonthlyApartmentShares s |
-| Expenses | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 222 | SELECT BuildingId, MonthKey FROM dbo.Expenses |
-| Revenues | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 223 | UNION SELECT BuildingId, MonthKey FROM dbo.Revenues |
-| MonthlyApartmentShares | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 224 | UNION SELECT BuildingId, MonthKey FROM dbo.MonthlyApartmentShares |
-| Apartments | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 229 | JOIN dbo.Apartments a ON a.BuildingId=m.BuildingId |
-| MonthlyApartmentShares | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 230 | LEFT JOIN dbo.MonthlyApartmentShares s |
-| MonthlyApartmentShares | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 236 | FROM dbo.MonthlyApartmentShares s |
-| Apartments | Database\Diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 237 | LEFT JOIN dbo.Apartments a ON a.BuildingId=s.BuildingId AND a.Id=s.ApartmentId |
-| Buildings | Database\Diagnostics\GateA-Preflight-Validation.sql | 32 | (N'dbo', N'Buildings', N'Id', N'nvarchar', 128), |
-| Apartments | Database\Diagnostics\GateA-Preflight-Validation.sql | 33 | (N'dbo', N'Apartments', N'BuildingId', N'nvarchar', 128), |
-| Apartments | Database\Diagnostics\GateA-Preflight-Validation.sql | 34 | (N'dbo', N'Apartments', N'Id', N'nvarchar', 128); |
-| Presence | Database\Diagnostics\GateA-Preflight-Validation.sql | 60 | -- 2. Key/index presence for the exact referenced legacy keys. |
-| Apartments | Database\Diagnostics\GateA-Preflight-Validation.sql | 74 | AND t.name IN (N'Buildings', N'Apartments') |
-| Buildings | Database\Diagnostics\GateA-Preflight-Validation.sql | 74 | AND t.name IN (N'Buildings', N'Apartments') |
-| Buildings | Database\Diagnostics\GateA-Preflight-Validation.sql | 92 | AND ((t.name = N'Buildings' AND c.name = N'Id') |
-| Apartments | Database\Diagnostics\GateA-Preflight-Validation.sql | 93 | OR (t.name = N'Apartments' AND c.name IN (N'BuildingId', N'Id'))) |
-| __EFMigrationsHistory | Database\Diagnostics\GateA-Preflight-Validation.sql | 127 | FROM dbo.__EFMigrationsHistory |
-| MonthlyApartmentShares | Database\Diagnostics\Run-Financial-Reconciliation-ReadOnly-Validation.ps1 | 23 | if ($sql -notmatch 'MonthlyApartmentShares' -or $sql -notmatch 'WalletAdjustments') { throw "Safety stop: expected financial reconciliation sources missing." } |
-| WalletAdjustments | Database\Diagnostics\Run-Financial-Reconciliation-ReadOnly-Validation.ps1 | 23 | if ($sql -notmatch 'MonthlyApartmentShares' -or $sql -notmatch 'WalletAdjustments') { throw "Safety stop: expected financial reconciliation sources missing." } |
-| Deposits | Database\Diagnostics\Run-Financial-Reconciliation-ReadOnly-Validation.ps1 | 95 | - Export per-apartment stored shares, carry-over, confirmed deposits, adjustments, and CURRENT apartment fee/closed state. |
-| Apartments | Database\Diagnostics\Run-GateA-Preflight.ps1 | 109 | - Verify Buildings/Apartments key and index metadata. |
-| Buildings | Database\Diagnostics\Run-GateA-Preflight.ps1 | 109 | - Verify Buildings/Apartments key and index metadata. |
-| Buildings | Database\Diagnostics\Run-Redesign-Schema-Parity.ps1 | 291 | WHERE (t.name = N'Buildings' AND c.name = N'Id') |
-| Apartments | Database\Diagnostics\Run-Redesign-Schema-Parity.ps1 | 292 | OR (t.name = N'Apartments' AND c.name IN (N'BuildingId', N'Id')) |
-| __EFMigrationsHistory | Database\Diagnostics\Run-Redesign-Schema-Parity.ps1 | 297 | IF OBJECT_ID(N'dbo.__EFMigrationsHistory', N'U') IS NOT NULL |
-| __EFMigrationsHistory | Database\Diagnostics\Run-Redesign-Schema-Parity.ps1 | 298 | SELECT MigrationId, ProductVersion FROM dbo.__EFMigrationsHistory ORDER BY MigrationId; |
-| __EFMigrationsHistory | Database\Diagnostics\Run-Redesign-Schema-Parity.ps1 | 300 | SELECT CAST(N'__EFMigrationsHistory not found' AS nvarchar(200)) AS Status; |
-| Presence | Database\Diagnostics\Run-Wallet-and-Credential-ReadOnly-Validation.ps1 | 82 | - Inspect the presence and definitions of wallet-named SQL views. |
-| Presence | Database\Diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 12 | -- 1. Database identity and requested wallet-view object presence. |
-| Users | Database\Diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 63 | SELECT N'Users', COALESCE(Role,N'(null)'), N'Pin', CONVERT(nvarchar(max),Pin) |
-| Users | Database\Diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 64 | FROM dbo.Users |
-| Residents | Database\Diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 66 | SELECT N'Residents', N'(not-applicable)', N'PinHash', CONVERT(nvarchar(max),PinHash) |
-| Residents | Database\Diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 67 | FROM dbo.Residents |
-| Residents | Database\Diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 69 | SELECT N'Residents', N'(not-applicable)', N'PasswordHash', CONVERT(nvarchar(max),PasswordHash) |
-| Residents | Database\Diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 70 | FROM dbo.Residents |
-| Apartments | Database\Diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 72 | SELECT N'Apartments', N'(not-applicable)', N'Pin', CONVERT(nvarchar(max),Pin) |
-| Apartments | Database\Diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 73 | FROM dbo.Apartments |
-| Buildings | Database\Diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 75 | SELECT N'Buildings', N'(not-applicable)', N'AdminPin', CONVERT(nvarchar(max),AdminPin) |
-| Buildings | Database\Diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 76 | FROM dbo.Buildings; |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 129 | principalTable: "Apartments", |
-| Buildings | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 134 | principalTable: "Buildings", |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 180 | principalTable: "Apartments", |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 224 | principalTable: "Apartments", |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 263 | principalTable: "Apartments", |
-| Residents | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 304 | table.CheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
-| Users | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 304 | table.CheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
-| Residents | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 306 | table.CheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))"); |
-| Users | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 306 | table.CheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))"); |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 406 | principalTable: "Apartments", |
-| Buildings | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 411 | principalTable: "Buildings", |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 283 | b.ToTable("Apartments", (string)null); |
-| AuditLog | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 521 | b.ToTable("AuditLog", (string)null); |
-| BackupHistory | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 563 | b.ToTable("BackupHistory", (string)null); |
-| BuildingAdmins | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 580 | b.ToTable("BuildingAdmins", (string)null); |
-| Buildings | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 643 | b.ToTable("Buildings", (string)null); |
-| BuildingSettings | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 686 | b.ToTable("BuildingSettings", (string)null); |
-| Cameras | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 733 | b.ToTable("Cameras", (string)null); |
-| DepositEditHistory | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 785 | b.ToTable("DepositEditHistory", (string)null); |
-| Deposits | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 877 | b.ToTable("Deposits", (string)null); |
-| Dvrs | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 927 | b.ToTable("Dvrs", (string)null); |
-| Expenses | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 972 | b.ToTable("Expenses", (string)null); |
-| FinancialCategories | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1005 | b.ToTable("FinancialCategories", (string)null); |
-| Floors | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1027 | b.ToTable("Floors", (string)null); |
-| GlobalSettings | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1093 | b.ToTable("GlobalSettings", (string)null); |
-| Residents | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1184 | t.HasCheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
-| Users | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1184 | t.HasCheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
-| Residents | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1188 | t.HasCheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))"); |
-| Users | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1188 | t.HasCheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))"); |
-| MaintenanceRecords | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1240 | b.ToTable("MaintenanceRecords", (string)null); |
-| MonthlyApartmentShares | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1273 | b.ToTable("MonthlyApartmentShares", (string)null); |
-| Notifications | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1323 | b.ToTable("Notifications", (string)null); |
-| Polls | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1425 | b.ToTable("Polls", (string)null); |
-| PollOptions | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1451 | b.ToTable("PollOptions", (string)null); |
-| PollVotes | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1482 | b.ToTable("PollVotes", (string)null); |
-| Presence | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1504 | b.ToTable("Presence", (string)null); |
-| QrTokens | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1553 | b.ToTable("QrTokens", (string)null); |
-| QrUsages | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1590 | b.ToTable("QrUsages", (string)null); |
-| Residents | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1683 | b.ToTable("Residents", (string)null); |
-| Revenues | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1725 | b.ToTable("Revenues", (string)null); |
-| ScheduledBackupSettings | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1818 | b.ToTable("ScheduledBackupSettings", (string)null); |
-| SyncPendingChanges | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1865 | b.ToTable("SyncPendingChanges", (string)null); |
-| Users | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2068 | b.ToTable("Users", (string)null); |
-| UserPermissions | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2083 | b.ToTable("UserPermissions", (string)null); |
-| WalletAdjustments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2280 | b.ToTable("WalletAdjustments", (string)null); |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2341 | .WithMany("Apartments") |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2347 | .WithMany("Apartments") |
-| BuildingAdmins | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2408 | .WithMany("BuildingAdmins") |
-| Cameras | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2438 | .WithMany("Cameras") |
-| Floors | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2513 | .WithMany("Floors") |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2782 | b.Navigation("Apartments"); |
-| Floors | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2786 | b.Navigation("Floors"); |
-| Cameras | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2798 | b.Navigation("Cameras"); |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2803 | b.Navigation("Apartments"); |
-| BuildingAdmins | Database\Diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2818 | b.Navigation("BuildingAdmins"); |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 280 | b.ToTable("Apartments", (string)null); |
-| AuditLog | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 518 | b.ToTable("AuditLog", (string)null); |
-| BackupHistory | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 560 | b.ToTable("BackupHistory", (string)null); |
-| BuildingAdmins | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 577 | b.ToTable("BuildingAdmins", (string)null); |
-| Buildings | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 640 | b.ToTable("Buildings", (string)null); |
-| BuildingSettings | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 683 | b.ToTable("BuildingSettings", (string)null); |
-| Cameras | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 730 | b.ToTable("Cameras", (string)null); |
-| DepositEditHistory | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 782 | b.ToTable("DepositEditHistory", (string)null); |
-| Deposits | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 874 | b.ToTable("Deposits", (string)null); |
-| Dvrs | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 924 | b.ToTable("Dvrs", (string)null); |
-| Expenses | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 969 | b.ToTable("Expenses", (string)null); |
-| FinancialCategories | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1002 | b.ToTable("FinancialCategories", (string)null); |
-| Floors | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1024 | b.ToTable("Floors", (string)null); |
-| GlobalSettings | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1090 | b.ToTable("GlobalSettings", (string)null); |
-| Residents | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1181 | t.HasCheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
-| Users | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1181 | t.HasCheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
-| Residents | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1185 | t.HasCheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))"); |
-| Users | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1185 | t.HasCheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))"); |
-| MaintenanceRecords | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1237 | b.ToTable("MaintenanceRecords", (string)null); |
-| MonthlyApartmentShares | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1270 | b.ToTable("MonthlyApartmentShares", (string)null); |
-| Notifications | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1320 | b.ToTable("Notifications", (string)null); |
-| Polls | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1422 | b.ToTable("Polls", (string)null); |
-| PollOptions | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1448 | b.ToTable("PollOptions", (string)null); |
-| PollVotes | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1479 | b.ToTable("PollVotes", (string)null); |
-| Presence | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1501 | b.ToTable("Presence", (string)null); |
-| QrTokens | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1550 | b.ToTable("QrTokens", (string)null); |
-| QrUsages | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1587 | b.ToTable("QrUsages", (string)null); |
-| Residents | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1680 | b.ToTable("Residents", (string)null); |
-| Revenues | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1722 | b.ToTable("Revenues", (string)null); |
-| ScheduledBackupSettings | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1815 | b.ToTable("ScheduledBackupSettings", (string)null); |
-| SyncPendingChanges | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1862 | b.ToTable("SyncPendingChanges", (string)null); |
-| Users | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2065 | b.ToTable("Users", (string)null); |
-| UserPermissions | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2080 | b.ToTable("UserPermissions", (string)null); |
-| WalletAdjustments | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2277 | b.ToTable("WalletAdjustments", (string)null); |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2338 | .WithMany("Apartments") |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2344 | .WithMany("Apartments") |
-| BuildingAdmins | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2405 | .WithMany("BuildingAdmins") |
-| Cameras | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2435 | .WithMany("Cameras") |
-| Floors | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2510 | .WithMany("Floors") |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2779 | b.Navigation("Apartments"); |
-| Floors | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2783 | b.Navigation("Floors"); |
-| Cameras | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2795 | b.Navigation("Cameras"); |
-| Apartments | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2800 | b.Navigation("Apartments"); |
-| BuildingAdmins | Database\Diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2815 | b.Navigation("BuildingAdmins"); |
+| __EFMigrationsHistory | scripts\database\diagnostics\DatabaseRedesign-Discovery.sql | 183 | IF OBJECT_ID(N'dbo.__EFMigrationsHistory', N'U') IS NOT NULL |
+| __EFMigrationsHistory | scripts\database\diagnostics\DatabaseRedesign-Discovery.sql | 186 | FROM dbo.__EFMigrationsHistory |
+| __EFMigrationsHistory | scripts\database\diagnostics\DatabaseRedesign-Discovery.sql | 191 | SELECT CAST(N'dbo.__EFMigrationsHistory not found' AS nvarchar(200)) AS MigrationHistoryStatus; |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 33 | FROM dbo.Residents |
+| Users | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 41 | FROM dbo.Users |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 49 | FROM dbo.Residents |
+| Users | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 57 | FROM dbo.Users |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 65 | FROM dbo.Residents |
+| Users | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 73 | FROM dbo.Users |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 78 | SELECT 'Residents' AS Entity, 'TotalRows' AS Metric, COUNT_BIG(*) AS MetricValue FROM dbo.Residents |
+| Users | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 79 | UNION ALL SELECT 'Users', 'TotalRows', COUNT_BIG(*) FROM dbo.Users |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 80 | UNION ALL SELECT 'Residents', 'DuplicateUidGroups', COUNT_BIG(*) FROM ResidentUidGroups |
+| Users | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 81 | UNION ALL SELECT 'Users', 'DuplicateUidGroups', COUNT_BIG(*) FROM UserUidGroups |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 82 | UNION ALL SELECT 'Residents', 'UidWithoutMatchingUser', COUNT_BIG(*) |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 83 | FROM dbo.Residents r |
+| Users | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 85 | AND NOT EXISTS (SELECT 1 FROM dbo.Users u WHERE u.Uid = r.Uid) |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 86 | UNION ALL SELECT 'Residents', 'UidMatchedToUser', COUNT_BIG(*) |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 87 | FROM dbo.Residents r |
+| Users | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 89 | AND EXISTS (SELECT 1 FROM dbo.Users u WHERE u.Uid = r.Uid) |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 90 | UNION ALL SELECT 'Residents', 'DuplicateNormalizedEmailGroups', COUNT_BIG(*) FROM ResidentEmailGroups |
+| Users | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 91 | UNION ALL SELECT 'Users', 'DuplicateNormalizedEmailGroups', COUNT_BIG(*) FROM UserEmailGroups |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 92 | UNION ALL SELECT 'Residents', 'DuplicatePhoneGroups', COUNT_BIG(*) FROM ResidentPhoneGroups |
+| Users | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 93 | UNION ALL SELECT 'Users', 'DuplicatePhoneGroups', COUNT_BIG(*) FROM UserPhoneGroups |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 100 | FROM dbo.Residents r |
+| Apartments | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 103 | SELECT 1 FROM dbo.Apartments a |
+| Apartments | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 110 | FROM dbo.Apartments a |
+| Buildings | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 111 | WHERE NOT EXISTS (SELECT 1 FROM dbo.Buildings b WHERE b.Id = a.BuildingId) |
+| Apartments | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 116 | FROM dbo.Apartments a |
+| Floors | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 120 | SELECT 1 FROM dbo.Floors f |
+| Apartments | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 127 | FROM dbo.Apartments |
+| Apartments | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 133 | FROM dbo.Apartments a |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 136 | SELECT 1 FROM dbo.Residents r |
+| Apartments | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 145 | FROM dbo.Apartments a |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 149 | SELECT 1 FROM dbo.Residents r |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 161 | FROM dbo.Residents |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 176 | FROM dbo.Residents |
+| Deposits | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 183 | 'Deposits' AS SourceTable, |
+| Deposits | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 189 | FROM dbo.Deposits |
+| Expenses | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 193 | 'Expenses', |
+| Expenses | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 199 | FROM dbo.Expenses |
+| Revenues | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 203 | 'Revenues', |
+| Revenues | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 209 | FROM dbo.Revenues |
+| MonthlyApartmentShares | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 220 | FROM dbo.MonthlyApartmentShares |
+| WalletAdjustments | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 228 | FROM dbo.WalletAdjustments |
+| PollVotes | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 237 | FROM dbo.PollVotes; |
+| PollVotes | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 241 | FROM dbo.PollVotes v |
+| PollOptions | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 245 | FROM dbo.PollOptions o |
+| PollVotes | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 253 | FROM dbo.PollVotes v |
+| Polls | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 257 | FROM dbo.Polls p |
+| Cameras | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 267 | FROM dbo.Cameras c |
+| Dvrs | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 268 | LEFT JOIN dbo.Dvrs d ON d.Id = c.DvrId; |
+| Presence | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 270 | -- 7. Security inventory: counts/presence only. Never select secret values. |
+| Users | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 272 | (SELECT COUNT_BIG(*) FROM dbo.Users WHERE NULLIF(LTRIM(RTRIM(Pin)), '') IS NOT NULL) AS UsersWithLegacyPlainPin, |
+| Apartments | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 273 | (SELECT COUNT_BIG(*) FROM dbo.Apartments WHERE NULLIF(LTRIM(RTRIM(Pin)), '') IS NOT NULL) AS ApartmentsWithLegacyPlainPin, |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 274 | (SELECT COUNT_BIG(*) FROM dbo.Residents WHERE NULLIF(LTRIM(RTRIM(PinHash)), '') IS NOT NULL) AS ResidentsWithPinHash, |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 275 | (SELECT COUNT_BIG(*) FROM dbo.Residents WHERE NULLIF(LTRIM(RTRIM(PasswordHash)), '') IS NOT NULL) AS ResidentsWithPasswordHash, |
+| GlobalSettings | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 276 | (SELECT COUNT_BIG(*) FROM dbo.GlobalSettings |
+| GlobalSettings | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 278 | (SELECT COUNT_BIG(*) FROM dbo.GlobalSettings |
+| Dvrs | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 280 | (SELECT COUNT_BIG(*) FROM dbo.Dvrs |
+| Presence | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 283 | -- 8. Wallet view presence and module metadata (no business values). |
+| DepositEditHistory | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 305 | 'Residents','Deposits','DepositEditHistory','Expenses','Revenues', |
+| Deposits | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 305 | 'Residents','Deposits','DepositEditHistory','Expenses','Revenues', |
+| Expenses | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 305 | 'Residents','Deposits','DepositEditHistory','Expenses','Revenues', |
+| Residents | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 305 | 'Residents','Deposits','DepositEditHistory','Expenses','Revenues', |
+| Revenues | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 305 | 'Residents','Deposits','DepositEditHistory','Expenses','Revenues', |
+| MonthlyApartmentShares | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 306 | 'MonthlyApartmentShares','WalletAdjustments','PollVotes','PollOptions', |
+| PollOptions | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 306 | 'MonthlyApartmentShares','WalletAdjustments','PollVotes','PollOptions', |
+| PollVotes | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 306 | 'MonthlyApartmentShares','WalletAdjustments','PollVotes','PollOptions', |
+| WalletAdjustments | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 306 | 'MonthlyApartmentShares','WalletAdjustments','PollVotes','PollOptions', |
+| AuditLog | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 307 | 'Cameras','QrTokens','QrUsages','AuditLog' |
+| Cameras | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 307 | 'Cameras','QrTokens','QrUsages','AuditLog' |
+| QrTokens | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 307 | 'Cameras','QrTokens','QrUsages','AuditLog' |
+| QrUsages | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 307 | 'Cameras','QrTokens','QrUsages','AuditLog' |
+| __EFMigrationsHistory | scripts\database\diagnostics\DatabaseRedesign-ReadOnly-Profiling.sql | 313 | FROM dbo.__EFMigrationsHistory |
+| Buildings | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 13 | IF OBJECT_ID(N'dbo.Buildings', N'U') IS NULL |
+| Apartments | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 14 | OR OBJECT_ID(N'dbo.Apartments', N'U') IS NULL |
+| Expenses | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 15 | OR OBJECT_ID(N'dbo.Expenses', N'U') IS NULL |
+| Revenues | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 16 | OR OBJECT_ID(N'dbo.Revenues', N'U') IS NULL |
+| MonthlyApartmentShares | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 17 | OR OBJECT_ID(N'dbo.MonthlyApartmentShares', N'U') IS NULL |
+| Deposits | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 18 | OR OBJECT_ID(N'dbo.Deposits', N'U') IS NULL |
+| WalletAdjustments | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 19 | OR OBJECT_ID(N'dbo.WalletAdjustments', N'U') IS NULL |
+| Expenses | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 30 | SELECT BuildingId, MonthKey FROM dbo.Expenses |
+| Revenues | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 31 | UNION SELECT BuildingId, MonthKey FROM dbo.Revenues |
+| MonthlyApartmentShares | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 32 | UNION SELECT BuildingId, MonthKey FROM dbo.MonthlyApartmentShares |
+| Deposits | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 33 | UNION SELECT BuildingId, MonthKey FROM dbo.Deposits |
+| WalletAdjustments | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 34 | UNION SELECT BuildingId, MonthKey FROM dbo.WalletAdjustments |
+| Expenses | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 41 | FROM dbo.Expenses GROUP BY BuildingId, MonthKey |
+| Revenues | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 48 | FROM dbo.Revenues GROUP BY BuildingId, MonthKey |
+| MonthlyApartmentShares | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 57 | FROM dbo.MonthlyApartmentShares GROUP BY BuildingId, MonthKey |
+| Apartments | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 64 | FROM dbo.Apartments GROUP BY BuildingId |
+| Deposits | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 73 | FROM dbo.Deposits GROUP BY BuildingId, MonthKey |
+| WalletAdjustments | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 80 | FROM dbo.WalletAdjustments GROUP BY BuildingId, MonthKey |
+| Expenses | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 115 | SELECT BuildingId, MonthKey FROM dbo.Expenses |
+| Revenues | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 116 | UNION SELECT BuildingId, MonthKey FROM dbo.Revenues |
+| MonthlyApartmentShares | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 117 | UNION SELECT BuildingId, MonthKey FROM dbo.MonthlyApartmentShares |
+| Deposits | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 118 | UNION SELECT BuildingId, MonthKey FROM dbo.Deposits |
+| WalletAdjustments | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 119 | UNION SELECT BuildingId, MonthKey FROM dbo.WalletAdjustments |
+| Deposits | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 121 | Deposits AS |
+| Deposits | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 125 | FROM dbo.Deposits GROUP BY BuildingId, MonthKey, ApartmentId |
+| WalletAdjustments | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 131 | FROM dbo.WalletAdjustments GROUP BY BuildingId, MonthKey, ApartmentId |
+| Apartments | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 148 | JOIN dbo.Apartments a ON a.BuildingId=m.BuildingId |
+| MonthlyApartmentShares | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 149 | LEFT JOIN dbo.MonthlyApartmentShares s |
+| Deposits | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 151 | LEFT JOIN Deposits d |
+| Apartments | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 157 | -- 4. Candidate deterministic equal distribution using CURRENT open apartments. |
+| Expenses | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 161 | SELECT BuildingId, MonthKey FROM dbo.Expenses |
+| Revenues | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 162 | UNION SELECT BuildingId, MonthKey FROM dbo.Revenues |
+| MonthlyApartmentShares | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 163 | UNION SELECT BuildingId, MonthKey FROM dbo.MonthlyApartmentShares |
+| Expenses | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 174 | FROM dbo.Expenses GROUP BY BuildingId, MonthKey |
+| Revenues | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 179 | FROM dbo.Revenues GROUP BY BuildingId, MonthKey |
+| Apartments | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 189 | JOIN dbo.Apartments a ON a.BuildingId=t.BuildingId AND a.IsClosed=0 |
+| MonthlyApartmentShares | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 215 | LEFT JOIN dbo.MonthlyApartmentShares s |
+| Expenses | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 222 | SELECT BuildingId, MonthKey FROM dbo.Expenses |
+| Revenues | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 223 | UNION SELECT BuildingId, MonthKey FROM dbo.Revenues |
+| MonthlyApartmentShares | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 224 | UNION SELECT BuildingId, MonthKey FROM dbo.MonthlyApartmentShares |
+| Apartments | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 229 | JOIN dbo.Apartments a ON a.BuildingId=m.BuildingId |
+| MonthlyApartmentShares | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 230 | LEFT JOIN dbo.MonthlyApartmentShares s |
+| MonthlyApartmentShares | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 236 | FROM dbo.MonthlyApartmentShares s |
+| Apartments | scripts\database\diagnostics\Financial-Reconciliation-ReadOnly-Validation.sql | 237 | LEFT JOIN dbo.Apartments a ON a.BuildingId=s.BuildingId AND a.Id=s.ApartmentId |
+| Buildings | scripts\database\diagnostics\GateA-Preflight-Validation.sql | 32 | (N'dbo', N'Buildings', N'Id', N'nvarchar', 128), |
+| Apartments | scripts\database\diagnostics\GateA-Preflight-Validation.sql | 33 | (N'dbo', N'Apartments', N'BuildingId', N'nvarchar', 128), |
+| Apartments | scripts\database\diagnostics\GateA-Preflight-Validation.sql | 34 | (N'dbo', N'Apartments', N'Id', N'nvarchar', 128); |
+| Presence | scripts\database\diagnostics\GateA-Preflight-Validation.sql | 60 | -- 2. Key/index presence for the exact referenced legacy keys. |
+| Apartments | scripts\database\diagnostics\GateA-Preflight-Validation.sql | 74 | AND t.name IN (N'Buildings', N'Apartments') |
+| Buildings | scripts\database\diagnostics\GateA-Preflight-Validation.sql | 74 | AND t.name IN (N'Buildings', N'Apartments') |
+| Buildings | scripts\database\diagnostics\GateA-Preflight-Validation.sql | 92 | AND ((t.name = N'Buildings' AND c.name = N'Id') |
+| Apartments | scripts\database\diagnostics\GateA-Preflight-Validation.sql | 93 | OR (t.name = N'Apartments' AND c.name IN (N'BuildingId', N'Id'))) |
+| __EFMigrationsHistory | scripts\database\diagnostics\GateA-Preflight-Validation.sql | 127 | FROM dbo.__EFMigrationsHistory |
+| MonthlyApartmentShares | scripts\database\diagnostics\Run-Financial-Reconciliation-ReadOnly-Validation.ps1 | 23 | if ($sql -notmatch 'MonthlyApartmentShares' -or $sql -notmatch 'WalletAdjustments') { throw "Safety stop: expected financial reconciliation sources missing." } |
+| WalletAdjustments | scripts\database\diagnostics\Run-Financial-Reconciliation-ReadOnly-Validation.ps1 | 23 | if ($sql -notmatch 'MonthlyApartmentShares' -or $sql -notmatch 'WalletAdjustments') { throw "Safety stop: expected financial reconciliation sources missing." } |
+| Deposits | scripts\database\diagnostics\Run-Financial-Reconciliation-ReadOnly-Validation.ps1 | 95 | - Export per-apartment stored shares, carry-over, confirmed deposits, adjustments, and CURRENT apartment fee/closed state. |
+| Apartments | scripts\database\diagnostics\Run-GateA-Preflight.ps1 | 109 | - Verify Buildings/Apartments key and index metadata. |
+| Buildings | scripts\database\diagnostics\Run-GateA-Preflight.ps1 | 109 | - Verify Buildings/Apartments key and index metadata. |
+| Buildings | scripts\database\diagnostics\Run-Redesign-Schema-Parity.ps1 | 291 | WHERE (t.name = N'Buildings' AND c.name = N'Id') |
+| Apartments | scripts\database\diagnostics\Run-Redesign-Schema-Parity.ps1 | 292 | OR (t.name = N'Apartments' AND c.name IN (N'BuildingId', N'Id')) |
+| __EFMigrationsHistory | scripts\database\diagnostics\Run-Redesign-Schema-Parity.ps1 | 297 | IF OBJECT_ID(N'dbo.__EFMigrationsHistory', N'U') IS NOT NULL |
+| __EFMigrationsHistory | scripts\database\diagnostics\Run-Redesign-Schema-Parity.ps1 | 298 | SELECT MigrationId, ProductVersion FROM dbo.__EFMigrationsHistory ORDER BY MigrationId; |
+| __EFMigrationsHistory | scripts\database\diagnostics\Run-Redesign-Schema-Parity.ps1 | 300 | SELECT CAST(N'__EFMigrationsHistory not found' AS nvarchar(200)) AS Status; |
+| Presence | scripts\database\diagnostics\Run-Wallet-and-Credential-ReadOnly-Validation.ps1 | 82 | - Inspect the presence and definitions of wallet-named SQL views. |
+| Presence | scripts\database\diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 12 | -- 1. Database identity and requested wallet-view object presence. |
+| Users | scripts\database\diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 63 | SELECT N'Users', COALESCE(Role,N'(null)'), N'Pin', CONVERT(nvarchar(max),Pin) |
+| Users | scripts\database\diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 64 | FROM dbo.Users |
+| Residents | scripts\database\diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 66 | SELECT N'Residents', N'(not-applicable)', N'PinHash', CONVERT(nvarchar(max),PinHash) |
+| Residents | scripts\database\diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 67 | FROM dbo.Residents |
+| Residents | scripts\database\diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 69 | SELECT N'Residents', N'(not-applicable)', N'PasswordHash', CONVERT(nvarchar(max),PasswordHash) |
+| Residents | scripts\database\diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 70 | FROM dbo.Residents |
+| Apartments | scripts\database\diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 72 | SELECT N'Apartments', N'(not-applicable)', N'Pin', CONVERT(nvarchar(max),Pin) |
+| Apartments | scripts\database\diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 73 | FROM dbo.Apartments |
+| Buildings | scripts\database\diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 75 | SELECT N'Buildings', N'(not-applicable)', N'AdminPin', CONVERT(nvarchar(max),AdminPin) |
+| Buildings | scripts\database\diagnostics\Wallet-and-Credential-ReadOnly-Validation.sql | 76 | FROM dbo.Buildings; |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 129 | principalTable: "Apartments", |
+| Buildings | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 134 | principalTable: "Buildings", |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 180 | principalTable: "Apartments", |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 224 | principalTable: "Apartments", |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 263 | principalTable: "Apartments", |
+| Residents | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 304 | table.CheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
+| Users | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 304 | table.CheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
+| Residents | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 306 | table.CheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))"); |
+| Users | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 306 | table.CheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))"); |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 406 | principalTable: "Apartments", |
+| Buildings | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.cs | 411 | principalTable: "Buildings", |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 283 | b.ToTable("Apartments", (string)null); |
+| AuditLog | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 521 | b.ToTable("AuditLog", (string)null); |
+| BackupHistory | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 563 | b.ToTable("BackupHistory", (string)null); |
+| BuildingAdmins | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 580 | b.ToTable("BuildingAdmins", (string)null); |
+| Buildings | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 643 | b.ToTable("Buildings", (string)null); |
+| BuildingSettings | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 686 | b.ToTable("BuildingSettings", (string)null); |
+| Cameras | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 733 | b.ToTable("Cameras", (string)null); |
+| DepositEditHistory | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 785 | b.ToTable("DepositEditHistory", (string)null); |
+| Deposits | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 877 | b.ToTable("Deposits", (string)null); |
+| Dvrs | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 927 | b.ToTable("Dvrs", (string)null); |
+| Expenses | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 972 | b.ToTable("Expenses", (string)null); |
+| FinancialCategories | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1005 | b.ToTable("FinancialCategories", (string)null); |
+| Floors | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1027 | b.ToTable("Floors", (string)null); |
+| GlobalSettings | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1093 | b.ToTable("GlobalSettings", (string)null); |
+| Residents | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1184 | t.HasCheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
+| Users | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1184 | t.HasCheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
+| Residents | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1188 | t.HasCheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))"); |
+| Users | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1188 | t.HasCheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))"); |
+| MaintenanceRecords | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1240 | b.ToTable("MaintenanceRecords", (string)null); |
+| MonthlyApartmentShares | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1273 | b.ToTable("MonthlyApartmentShares", (string)null); |
+| Notifications | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1323 | b.ToTable("Notifications", (string)null); |
+| Polls | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1425 | b.ToTable("Polls", (string)null); |
+| PollOptions | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1451 | b.ToTable("PollOptions", (string)null); |
+| PollVotes | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1482 | b.ToTable("PollVotes", (string)null); |
+| Presence | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1504 | b.ToTable("Presence", (string)null); |
+| QrTokens | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1553 | b.ToTable("QrTokens", (string)null); |
+| QrUsages | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1590 | b.ToTable("QrUsages", (string)null); |
+| Residents | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1683 | b.ToTable("Residents", (string)null); |
+| Revenues | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1725 | b.ToTable("Revenues", (string)null); |
+| ScheduledBackupSettings | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1818 | b.ToTable("ScheduledBackupSettings", (string)null); |
+| SyncPendingChanges | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 1865 | b.ToTable("SyncPendingChanges", (string)null); |
+| Users | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2068 | b.ToTable("Users", (string)null); |
+| UserPermissions | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2083 | b.ToTable("UserPermissions", (string)null); |
+| WalletAdjustments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2280 | b.ToTable("WalletAdjustments", (string)null); |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2341 | .WithMany("Apartments") |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2347 | .WithMany("Apartments") |
+| BuildingAdmins | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2408 | .WithMany("BuildingAdmins") |
+| Cameras | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2438 | .WithMany("Cameras") |
+| Floors | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2513 | .WithMany("Floors") |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2782 | b.Navigation("Apartments"); |
+| Floors | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2786 | b.Navigation("Floors"); |
+| Cameras | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2798 | b.Navigation("Cameras"); |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2803 | b.Navigation("Apartments"); |
+| BuildingAdmins | scripts\database\diagnostics\Phase06-Review-20261118-193249\20261118172211_Phase06_IdentityAuthorizationFoundation.Designer.cs | 2818 | b.Navigation("BuildingAdmins"); |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 280 | b.ToTable("Apartments", (string)null); |
+| AuditLog | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 518 | b.ToTable("AuditLog", (string)null); |
+| BackupHistory | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 560 | b.ToTable("BackupHistory", (string)null); |
+| BuildingAdmins | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 577 | b.ToTable("BuildingAdmins", (string)null); |
+| Buildings | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 640 | b.ToTable("Buildings", (string)null); |
+| BuildingSettings | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 683 | b.ToTable("BuildingSettings", (string)null); |
+| Cameras | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 730 | b.ToTable("Cameras", (string)null); |
+| DepositEditHistory | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 782 | b.ToTable("DepositEditHistory", (string)null); |
+| Deposits | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 874 | b.ToTable("Deposits", (string)null); |
+| Dvrs | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 924 | b.ToTable("Dvrs", (string)null); |
+| Expenses | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 969 | b.ToTable("Expenses", (string)null); |
+| FinancialCategories | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1002 | b.ToTable("FinancialCategories", (string)null); |
+| Floors | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1024 | b.ToTable("Floors", (string)null); |
+| GlobalSettings | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1090 | b.ToTable("GlobalSettings", (string)null); |
+| Residents | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1181 | t.HasCheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
+| Users | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1181 | t.HasCheckConstraint("CK_LegacyIdentityMap_SourceTable", "[SourceTable] IN (N'Users', N'Residents')"); |
+| Residents | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1185 | t.HasCheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))"); |
+| Users | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1185 | t.HasCheckConstraint("CK_LegacyIdentityMap_UserAccountTarget", "(([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))"); |
+| MaintenanceRecords | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1237 | b.ToTable("MaintenanceRecords", (string)null); |
+| MonthlyApartmentShares | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1270 | b.ToTable("MonthlyApartmentShares", (string)null); |
+| Notifications | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1320 | b.ToTable("Notifications", (string)null); |
+| Polls | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1422 | b.ToTable("Polls", (string)null); |
+| PollOptions | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1448 | b.ToTable("PollOptions", (string)null); |
+| PollVotes | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1479 | b.ToTable("PollVotes", (string)null); |
+| Presence | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1501 | b.ToTable("Presence", (string)null); |
+| QrTokens | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1550 | b.ToTable("QrTokens", (string)null); |
+| QrUsages | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1587 | b.ToTable("QrUsages", (string)null); |
+| Residents | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1680 | b.ToTable("Residents", (string)null); |
+| Revenues | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1722 | b.ToTable("Revenues", (string)null); |
+| ScheduledBackupSettings | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1815 | b.ToTable("ScheduledBackupSettings", (string)null); |
+| SyncPendingChanges | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 1862 | b.ToTable("SyncPendingChanges", (string)null); |
+| Users | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2065 | b.ToTable("Users", (string)null); |
+| UserPermissions | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2080 | b.ToTable("UserPermissions", (string)null); |
+| WalletAdjustments | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2277 | b.ToTable("WalletAdjustments", (string)null); |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2338 | .WithMany("Apartments") |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2344 | .WithMany("Apartments") |
+| BuildingAdmins | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2405 | .WithMany("BuildingAdmins") |
+| Cameras | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2435 | .WithMany("Cameras") |
+| Floors | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2510 | .WithMany("Floors") |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2779 | b.Navigation("Apartments"); |
+| Floors | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2783 | b.Navigation("Floors"); |
+| Cameras | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2795 | b.Navigation("Cameras"); |
+| Apartments | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2800 | b.Navigation("Apartments"); |
+| BuildingAdmins | scripts\database\diagnostics\Phase06-Review-20261118-193249\AppDbContextModelSnapshot.cs | 2815 | b.Navigation("BuildingAdmins"); |
 | __EFMigrationsHistory | Database\Diagnostics\Phase06-Review-20261118-193249\GateA-Phase06-Review.sql | 1 | IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL |
 | __EFMigrationsHistory | Database\Diagnostics\Phase06-Review-20261118-193249\GateA-Phase06-Review.sql | 3 | CREATE TABLE [__EFMigrationsHistory] ( |
 | __EFMigrationsHistory | Database\Diagnostics\Phase06-Review-20261118-193249\GateA-Phase06-Review.sql | 15 | SELECT * FROM [__EFMigrationsHistory] |
@@ -2228,1084 +2228,1084 @@
 | __EFMigrationsHistory | Database\Diagnostics\Phase06-Review-20261118-193249\GateA-Phase06-Review.sql | 3620 | SELECT * FROM [__EFMigrationsHistory] |
 | __EFMigrationsHistory | Database\Diagnostics\Phase06-Review-20261118-193249\GateA-Phase06-Review.sql | 3629 | SELECT * FROM [__EFMigrationsHistory] |
 | __EFMigrationsHistory | Database\Diagnostics\Phase06-Review-20261118-193249\GateA-Phase06-Review.sql | 3633 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
-| Users | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 22 | IF OBJECT_ID(N'dbo.Users', N'U') IS NULL |
-| Residents | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 23 | OR OBJECT_ID(N'dbo.Residents', N'U') IS NULL |
-| Buildings | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 24 | OR OBJECT_ID(N'dbo.Buildings', N'U') IS NULL |
-| Apartments | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 25 | OR OBJECT_ID(N'dbo.Apartments', N'U') IS NULL |
-| __EFMigrationsHistory | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 26 | OR OBJECT_ID(N'dbo.__EFMigrationsHistory', N'U') IS NULL |
-| __EFMigrationsHistory | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 29 | IF (SELECT COUNT(*) FROM dbo.__EFMigrationsHistory |
-| Buildings | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 230 | REFERENCES dbo.Buildings(Id) ON DELETE NO ACTION, |
-| Apartments | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 232 | REFERENCES dbo.Apartments(BuildingId, Id) ON DELETE NO ACTION, |
-| Apartments | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 272 | REFERENCES dbo.Apartments(BuildingId, Id) ON DELETE NO ACTION, |
-| Apartments | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 305 | REFERENCES dbo.Apartments(BuildingId, Id) ON DELETE NO ACTION, |
-| Apartments | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 342 | REFERENCES dbo.Apartments(BuildingId, Id) ON DELETE NO ACTION, |
-| UserPermissions | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 363 | -- Preserve legacy UserPermissions semantics here; never promote them to global role grants. |
-| Buildings | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 387 | REFERENCES dbo.Buildings(Id) ON DELETE NO ACTION, |
-| Apartments | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 389 | REFERENCES dbo.Apartments(BuildingId, Id) ON DELETE NO ACTION, |
-| Residents | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 417 | -- Residents rows may map many-to-one to Person; Users rows map to Person + Account. |
-| Users | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 417 | -- Residents rows may map many-to-one to Person; Users rows map to Person + Account. |
-| Residents | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 447 | CONSTRAINT CK_LegacyIdentityMap_SourceTable CHECK (SourceTable IN (N'Users', N'Residents')), |
-| Users | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 447 | CONSTRAINT CK_LegacyIdentityMap_SourceTable CHECK (SourceTable IN (N'Users', N'Residents')), |
-| Users | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 466 | (SourceTable <> N'Users' OR MappingStatus NOT IN (1,2) OR AccountId IS NOT NULL) |
-| Residents | Database\Redesign\GateA-Additive-Identity-Foundation.sql | 467 | AND (SourceTable <> N'Residents' OR AccountId IS NULL) |
-| __EFMigrationsHistory | Database\Redesign\GateA-Identity-Pending-Candidates-20261118.sql | 14 | IF NOT EXISTS (SELECT 1 FROM dbo.__EFMigrationsHistory WHERE MigrationId = N'20261118182110_Phase06_IdentityAuthorizationFoundation') |
-| __EFMigrationsHistory | Database\Redesign\GateA-Identity-Pending-Candidates-20261118.sql | 15 | OR NOT EXISTS (SELECT 1 FROM dbo.__EFMigrationsHistory WHERE MigrationId = N'20261118184850_Phase07_OwnershipRecordProvenance') |
-| Users | Database\Redesign\GateA-Identity-Pending-Candidates-20261118.sql | 18 | IF EXISTS (SELECT 1 FROM dbo.Users WHERE Uid IS NULL OR LEN(LTRIM(RTRIM(Uid))) = 0) |
-| Residents | Database\Redesign\GateA-Identity-Pending-Candidates-20261118.sql | 19 | OR EXISTS (SELECT 1 FROM dbo.Residents WHERE Id IS NULL OR LEN(LTRIM(RTRIM(Id))) = 0) |
-| Users | Database\Redesign\GateA-Identity-Pending-Candidates-20261118.sql | 33 | SELECT NEWID(), N'legacy-sql', N'Users', source.Uid, NULL, NULL, 0, @NowUtc |
-| Users | Database\Redesign\GateA-Identity-Pending-Candidates-20261118.sql | 34 | FROM dbo.Users AS source |
-| Users | Database\Redesign\GateA-Identity-Pending-Candidates-20261118.sql | 40 | AND existing.SourceTable = N'Users' |
-| Residents | Database\Redesign\GateA-Identity-Pending-Candidates-20261118.sql | 47 | SELECT NEWID(), N'legacy-sql', N'Residents', source.Id, NULL, NULL, 0, @NowUtc |
-| Residents | Database\Redesign\GateA-Identity-Pending-Candidates-20261118.sql | 48 | FROM dbo.Residents AS source |
-| Residents | Database\Redesign\GateA-Identity-Pending-Candidates-20261118.sql | 54 | AND existing.SourceTable = N'Residents' |
-| AuditLog | Database\Redesign\GateA-Identity-Pending-Candidates-20261118.sql | 61 | INSERT INTO dbo.AuditLog |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 5 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 29 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 44 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 69 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 85 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 111 | CONSTRAINT [FK_AccountPermissionOverrides_Apartments_ScopeBuildingId_ScopeApartmentId] FOREIGN KEY ([ScopeBuildingId], [ScopeApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
-| Buildings | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 112 | CONSTRAINT [FK_AccountPermissionOverrides_Buildings_ScopeBuildingId] FOREIGN KEY ([ScopeBuildingId]) REFERENCES [Buildings] ([Id]), |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 121 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 147 | CONSTRAINT [FK_ApartmentAccessGrants_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 156 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 176 | CONSTRAINT [FK_ApartmentOccupancies_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 184 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 210 | CONSTRAINT [FK_ApartmentOwnerships_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 219 | SELECT * FROM [__EFMigrationsHistory] |
-| Residents | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 244 | CONSTRAINT [CK_LegacyIdentityMap_SourceTable] CHECK ([SourceTable] IN (N'Users', N'Residents')), |
-| Users | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 244 | CONSTRAINT [CK_LegacyIdentityMap_SourceTable] CHECK ([SourceTable] IN (N'Users', N'Residents')), |
-| Residents | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 246 | CONSTRAINT [CK_LegacyIdentityMap_UserAccountTarget] CHECK ((([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))), |
-| Users | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 246 | CONSTRAINT [CK_LegacyIdentityMap_UserAccountTarget] CHECK ((([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))), |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 255 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 281 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 298 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 322 | CONSTRAINT [FK_UserRoleAssignments_Apartments_ScopeBuildingId_ScopeApartmentId] FOREIGN KEY ([ScopeBuildingId], [ScopeApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
-| Buildings | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 323 | CONSTRAINT [FK_UserRoleAssignments_Buildings_ScopeBuildingId] FOREIGN KEY ([ScopeBuildingId]) REFERENCES [Buildings] ([Id]), |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 333 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 355 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 364 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 373 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 382 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 391 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 400 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 409 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 418 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 427 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 436 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 445 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 454 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 463 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 472 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 481 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 490 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 499 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 508 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 517 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 526 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 535 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 544 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 553 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 562 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 571 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 580 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 589 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 598 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 607 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 616 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 625 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 634 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 643 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 652 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 661 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Focused-20261118.sql | 665 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1 | IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3 | CREATE TABLE [__EFMigrationsHistory] ( |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 15 | SELECT * FROM [__EFMigrationsHistory] |
-| BackupHistory | Database\Redesign\GateA-Phase06-Review.sql | 19 | CREATE TABLE [BackupHistory] ( |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 36 | SELECT * FROM [__EFMigrationsHistory] |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 40 | CREATE TABLE [Buildings] ( |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 60 | SELECT * FROM [__EFMigrationsHistory] |
-| GlobalSettings | Database\Redesign\GateA-Phase06-Review.sql | 64 | CREATE TABLE [GlobalSettings] ( |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 88 | SELECT * FROM [__EFMigrationsHistory] |
-| Presence | Database\Redesign\GateA-Phase06-Review.sql | 92 | CREATE TABLE [Presence] ( |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 103 | SELECT * FROM [__EFMigrationsHistory] |
-| QrUsages | Database\Redesign\GateA-Phase06-Review.sql | 107 | CREATE TABLE [QrUsages] ( |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 121 | SELECT * FROM [__EFMigrationsHistory] |
-| ScheduledBackupSettings | Database\Redesign\GateA-Phase06-Review.sql | 125 | CREATE TABLE [ScheduledBackupSettings] ( |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 144 | SELECT * FROM [__EFMigrationsHistory] |
-| SyncPendingChanges | Database\Redesign\GateA-Phase06-Review.sql | 148 | CREATE TABLE [SyncPendingChanges] ( |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 165 | SELECT * FROM [__EFMigrationsHistory] |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 169 | CREATE TABLE [Users] ( |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 192 | SELECT * FROM [__EFMigrationsHistory] |
-| AuditLog | Database\Redesign\GateA-Phase06-Review.sql | 196 | CREATE TABLE [AuditLog] ( |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 212 | CONSTRAINT [FK_AuditLog_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE SET NULL |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 218 | SELECT * FROM [__EFMigrationsHistory] |
-| BuildingSettings | Database\Redesign\GateA-Phase06-Review.sql | 222 | CREATE TABLE [BuildingSettings] ( |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 234 | CONSTRAINT [FK_BuildingSettings_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 240 | SELECT * FROM [__EFMigrationsHistory] |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 244 | CREATE TABLE [Dvrs] ( |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 257 | CONSTRAINT [FK_Dvrs_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 263 | SELECT * FROM [__EFMigrationsHistory] |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 267 | CREATE TABLE [FinancialCategories] ( |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 276 | CONSTRAINT [FK_FinancialCategories_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 282 | SELECT * FROM [__EFMigrationsHistory] |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 286 | CREATE TABLE [Floors] ( |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 292 | CONSTRAINT [FK_Floors_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 298 | SELECT * FROM [__EFMigrationsHistory] |
-| MaintenanceRecords | Database\Redesign\GateA-Phase06-Review.sql | 302 | CREATE TABLE [MaintenanceRecords] ( |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 316 | CONSTRAINT [FK_MaintenanceRecords_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 322 | SELECT * FROM [__EFMigrationsHistory] |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 326 | CREATE TABLE [Polls] ( |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 336 | CONSTRAINT [FK_Polls_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 342 | SELECT * FROM [__EFMigrationsHistory] |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 346 | CREATE TABLE [BuildingAdmins] ( |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 350 | CONSTRAINT [FK_BuildingAdmins_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE, |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 351 | CONSTRAINT [FK_BuildingAdmins_Users_AdminUid] FOREIGN KEY ([AdminUid]) REFERENCES [Users] ([Uid]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 357 | SELECT * FROM [__EFMigrationsHistory] |
-| UserPermissions | Database\Redesign\GateA-Phase06-Review.sql | 361 | CREATE TABLE [UserPermissions] ( |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 365 | CONSTRAINT [FK_UserPermissions_Users_Uid] FOREIGN KEY ([Uid]) REFERENCES [Users] ([Uid]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 371 | SELECT * FROM [__EFMigrationsHistory] |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 375 | CREATE TABLE [Cameras] ( |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 386 | CONSTRAINT [FK_Cameras_Dvrs_DvrId] FOREIGN KEY ([DvrId]) REFERENCES [Dvrs] ([Id]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 392 | SELECT * FROM [__EFMigrationsHistory] |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 396 | CREATE TABLE [Expenses] ( |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 407 | CONSTRAINT [FK_Expenses_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE, |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 408 | CONSTRAINT [FK_Expenses_FinancialCategories_BuildingId_CategoryKind_CategoryId] FOREIGN KEY ([BuildingId], [CategoryKind], [CategoryId]) REFERENCES [FinancialCategories] ([BuildingId], [Kind], [Id]) |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 414 | SELECT * FROM [__EFMigrationsHistory] |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 418 | CREATE TABLE [Revenues] ( |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 428 | CONSTRAINT [FK_Revenues_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE, |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 429 | CONSTRAINT [FK_Revenues_FinancialCategories_BuildingId_CategoryKind_CategoryId] FOREIGN KEY ([BuildingId], [CategoryKind], [CategoryId]) REFERENCES [FinancialCategories] ([BuildingId], [Kind], [Id]) |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 435 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 439 | CREATE TABLE [Apartments] ( |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 464 | CONSTRAINT [FK_Apartments_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE, |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 465 | CONSTRAINT [FK_Apartments_Floors_BuildingId_FloorId] FOREIGN KEY ([BuildingId], [FloorId]) REFERENCES [Floors] ([BuildingId], [Id]) |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 471 | SELECT * FROM [__EFMigrationsHistory] |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 475 | CREATE TABLE [PollOptions] ( |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 482 | CONSTRAINT [FK_PollOptions_Polls_BuildingId_PollId] FOREIGN KEY ([BuildingId], [PollId]) REFERENCES [Polls] ([BuildingId], [Id]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 488 | SELECT * FROM [__EFMigrationsHistory] |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 492 | CREATE TABLE [Deposits] ( |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 518 | CONSTRAINT [FK_Deposits_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 519 | CONSTRAINT [FK_Deposits_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 525 | SELECT * FROM [__EFMigrationsHistory] |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 529 | CREATE TABLE [MonthlyApartmentShares] ( |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 537 | CONSTRAINT [FK_MonthlyApartmentShares_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 538 | CONSTRAINT [FK_MonthlyApartmentShares_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 544 | SELECT * FROM [__EFMigrationsHistory] |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 548 | CREATE TABLE [Notifications] ( |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 561 | CONSTRAINT [FK_Notifications_Apartments_BuildingId_RecipientApartmentId] FOREIGN KEY ([BuildingId], [RecipientApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 562 | CONSTRAINT [FK_Notifications_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 568 | SELECT * FROM [__EFMigrationsHistory] |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 572 | CREATE TABLE [QrTokens] ( |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 585 | CONSTRAINT [FK_QrTokens_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 586 | CONSTRAINT [FK_QrTokens_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 592 | SELECT * FROM [__EFMigrationsHistory] |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 596 | CREATE TABLE [Residents] ( |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 619 | CONSTRAINT [FK_Residents_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 625 | SELECT * FROM [__EFMigrationsHistory] |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 629 | CREATE TABLE [WalletAdjustments] ( |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 639 | CONSTRAINT [FK_WalletAdjustments_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 640 | CONSTRAINT [FK_WalletAdjustments_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 646 | SELECT * FROM [__EFMigrationsHistory] |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 650 | CREATE TABLE [PollVotes] ( |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 657 | CONSTRAINT [FK_PollVotes_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 658 | CONSTRAINT [FK_PollVotes_PollOptions_BuildingId_PollId_OptionId] FOREIGN KEY ([BuildingId], [PollId], [OptionId]) REFERENCES [PollOptions] ([BuildingId], [PollId], [Id]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 664 | SELECT * FROM [__EFMigrationsHistory] |
-| DepositEditHistory | Database\Redesign\GateA-Phase06-Review.sql | 668 | CREATE TABLE [DepositEditHistory] ( |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 680 | CONSTRAINT [FK_DepositEditHistory_Deposits_BuildingId_DepositId] FOREIGN KEY ([BuildingId], [DepositId]) REFERENCES [Deposits] ([BuildingId], [Id]) ON DELETE CASCADE |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 686 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 690 | CREATE INDEX [IX_Apartments_BuildingId_FloorId] ON [Apartments] ([BuildingId], [FloorId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 695 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 699 | CREATE UNIQUE INDEX [IX_Apartments_BuildingId_Number] ON [Apartments] ([BuildingId], [Number]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 704 | SELECT * FROM [__EFMigrationsHistory] |
-| AuditLog | Database\Redesign\GateA-Phase06-Review.sql | 708 | CREATE INDEX [IX_AuditLog_ApartmentId_Ts] ON [AuditLog] ([ApartmentId], [Ts]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 713 | SELECT * FROM [__EFMigrationsHistory] |
-| AuditLog | Database\Redesign\GateA-Phase06-Review.sql | 717 | CREATE INDEX [IX_AuditLog_BuildingId_Ts] ON [AuditLog] ([BuildingId], [Ts]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 722 | SELECT * FROM [__EFMigrationsHistory] |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 726 | CREATE INDEX [IX_BuildingAdmins_AdminUid] ON [BuildingAdmins] ([AdminUid]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 731 | SELECT * FROM [__EFMigrationsHistory] |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 735 | CREATE UNIQUE INDEX [IX_Buildings_BuildingNumber] ON [Buildings] ([BuildingNumber]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 740 | SELECT * FROM [__EFMigrationsHistory] |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 744 | CREATE INDEX [IX_Cameras_BuildingId] ON [Cameras] ([BuildingId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 749 | SELECT * FROM [__EFMigrationsHistory] |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 753 | CREATE UNIQUE INDEX [IX_Cameras_DvrId_Channel] ON [Cameras] ([DvrId], [Channel]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 758 | SELECT * FROM [__EFMigrationsHistory] |
-| DepositEditHistory | Database\Redesign\GateA-Phase06-Review.sql | 762 | CREATE INDEX [IX_DepositEditHistory_BuildingId_DepositId] ON [DepositEditHistory] ([BuildingId], [DepositId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 767 | SELECT * FROM [__EFMigrationsHistory] |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 771 | CREATE INDEX [IX_Deposits_BuildingId_ApartmentId] ON [Deposits] ([BuildingId], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 776 | SELECT * FROM [__EFMigrationsHistory] |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 780 | CREATE INDEX [IX_Dvrs_BuildingId] ON [Dvrs] ([BuildingId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 785 | SELECT * FROM [__EFMigrationsHistory] |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 789 | CREATE INDEX [IX_Expenses_BuildingId_CategoryKind_CategoryId] ON [Expenses] ([BuildingId], [CategoryKind], [CategoryId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 794 | SELECT * FROM [__EFMigrationsHistory] |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 798 | CREATE INDEX [IX_MonthlyApartmentShares_BuildingId_ApartmentId] ON [MonthlyApartmentShares] ([BuildingId], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 803 | SELECT * FROM [__EFMigrationsHistory] |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 807 | CREATE INDEX [IX_Notifications_BuildingId_RecipientApartmentId] ON [Notifications] ([BuildingId], [RecipientApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 812 | SELECT * FROM [__EFMigrationsHistory] |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 816 | CREATE INDEX [IX_PollVotes_BuildingId_ApartmentId] ON [PollVotes] ([BuildingId], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 821 | SELECT * FROM [__EFMigrationsHistory] |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 825 | CREATE INDEX [IX_PollVotes_BuildingId_PollId_OptionId] ON [PollVotes] ([BuildingId], [PollId], [OptionId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 830 | SELECT * FROM [__EFMigrationsHistory] |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 834 | CREATE INDEX [IX_QrTokens_BuildingId_ApartmentId] ON [QrTokens] ([BuildingId], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 839 | SELECT * FROM [__EFMigrationsHistory] |
-| QrUsages | Database\Redesign\GateA-Phase06-Review.sql | 843 | CREATE INDEX [IX_QrUsages_CreatedAt] ON [QrUsages] ([CreatedAt]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 848 | SELECT * FROM [__EFMigrationsHistory] |
-| QrUsages | Database\Redesign\GateA-Phase06-Review.sql | 852 | CREATE INDEX [IX_QrUsages_TokenId] ON [QrUsages] ([TokenId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 857 | SELECT * FROM [__EFMigrationsHistory] |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 861 | CREATE INDEX [IX_Residents_ApartmentId] ON [Residents] ([ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 866 | SELECT * FROM [__EFMigrationsHistory] |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 870 | CREATE INDEX [IX_Residents_BuildingId] ON [Residents] ([BuildingId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 875 | SELECT * FROM [__EFMigrationsHistory] |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 879 | CREATE INDEX [IX_Residents_BuildingId_ApartmentId] ON [Residents] ([BuildingId], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 884 | SELECT * FROM [__EFMigrationsHistory] |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 888 | CREATE INDEX [IX_Residents_BuildingId_Phone] ON [Residents] ([BuildingId], [Phone]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 893 | SELECT * FROM [__EFMigrationsHistory] |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 897 | CREATE INDEX [IX_Residents_Phone] ON [Residents] ([Phone]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 902 | SELECT * FROM [__EFMigrationsHistory] |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 906 | CREATE UNIQUE INDEX [IX_Residents_Uid] ON [Residents] ([Uid]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 911 | SELECT * FROM [__EFMigrationsHistory] |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 915 | CREATE INDEX [IX_Revenues_BuildingId_CategoryKind_CategoryId] ON [Revenues] ([BuildingId], [CategoryKind], [CategoryId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 920 | SELECT * FROM [__EFMigrationsHistory] |
-| SyncPendingChanges | Database\Redesign\GateA-Phase06-Review.sql | 924 | CREATE INDEX [IX_SyncPendingChanges_Applied_CreatedAt] ON [SyncPendingChanges] ([Applied], [CreatedAt]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 929 | SELECT * FROM [__EFMigrationsHistory] |
-| SyncPendingChanges | Database\Redesign\GateA-Phase06-Review.sql | 933 | CREATE INDEX [IX_SyncPendingChanges_EntityType_EntityId] ON [SyncPendingChanges] ([EntityType], [EntityId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 938 | SELECT * FROM [__EFMigrationsHistory] |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 942 | CREATE INDEX [IX_WalletAdjustments_BuildingId_ApartmentId] ON [WalletAdjustments] ([BuildingId], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 947 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 951 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 963 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 972 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND â€¦ |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 972 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND â€¦ |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 973 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Apartments -> dbo.Buildings.', 1; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 973 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Apartments -> dbo.Buildings.', 1; |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 974 | SET @sql = N'ALTER TABLE [dbo].[Apartments] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 976 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Floors') AND fk.delete_referential_action = 0 AND fk.â€¦ |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 976 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Floors') AND fk.delete_referential_action = 0 AND fk.â€¦ |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 977 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Apartments -> dbo.Floors.', 1; |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 977 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Apartments -> dbo.Floors.', 1; |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 978 | SET @sql = N'ALTER TABLE [dbo].[Apartments] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| AuditLog | Database\Redesign\GateA-Phase06-Review.sql | 980 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.AuditLog') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 2 AND fkâ€¦ |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 980 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.AuditLog') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 2 AND fkâ€¦ |
-| AuditLog | Database\Redesign\GateA-Phase06-Review.sql | 981 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.AuditLog -> dbo.Buildings.', 1; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 981 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.AuditLog -> dbo.Buildings.', 1; |
-| AuditLog | Database\Redesign\GateA-Phase06-Review.sql | 982 | SET @sql = N'ALTER TABLE [dbo].[AuditLog] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 984 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.BuildingAdmins') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 â€¦ |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 984 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.BuildingAdmins') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 â€¦ |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 985 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.BuildingAdmins -> dbo.Buildings.', 1; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 985 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.BuildingAdmins -> dbo.Buildings.', 1; |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 986 | SET @sql = N'ALTER TABLE [dbo].[BuildingAdmins] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 988 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.BuildingAdmins') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Users') AND fk.delete_referential_action = 1 AND â€¦ |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 988 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.BuildingAdmins') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Users') AND fk.delete_referential_action = 1 AND â€¦ |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 989 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.BuildingAdmins -> dbo.Users.', 1; |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 989 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.BuildingAdmins -> dbo.Users.', 1; |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 990 | SET @sql = N'ALTER TABLE [dbo].[BuildingAdmins] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 992 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.BuildingSettings') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = â€¦ |
-| BuildingSettings | Database\Redesign\GateA-Phase06-Review.sql | 992 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.BuildingSettings') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = â€¦ |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 993 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.BuildingSettings -> dbo.Buildings.', 1; |
-| BuildingSettings | Database\Redesign\GateA-Phase06-Review.sql | 993 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.BuildingSettings -> dbo.Buildings.', 1; |
-| BuildingSettings | Database\Redesign\GateA-Phase06-Review.sql | 994 | SET @sql = N'ALTER TABLE [dbo].[BuildingSettings] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 996 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Cameras') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Dvrs') AND fk.delete_referential_action = 1 AND fk.is_diâ€¦ |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 996 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Cameras') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Dvrs') AND fk.delete_referential_action = 1 AND fk.is_diâ€¦ |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 997 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Cameras -> dbo.Dvrs.', 1; |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 997 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Cameras -> dbo.Dvrs.', 1; |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 998 | SET @sql = N'ALTER TABLE [dbo].[Cameras] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| DepositEditHistory | Database\Redesign\GateA-Phase06-Review.sql | 1000 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.DepositEditHistory') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Deposits') AND fk.delete_referential_action =â€¦ |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 1000 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.DepositEditHistory') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Deposits') AND fk.delete_referential_action =â€¦ |
-| DepositEditHistory | Database\Redesign\GateA-Phase06-Review.sql | 1001 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.DepositEditHistory -> dbo.Deposits.', 1; |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 1001 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.DepositEditHistory -> dbo.Deposits.', 1; |
-| DepositEditHistory | Database\Redesign\GateA-Phase06-Review.sql | 1002 | SET @sql = N'ALTER TABLE [dbo].[DepositEditHistory] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 1004 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Deposits') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 0 AND fâ€¦ |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 1004 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Deposits') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 0 AND fâ€¦ |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 1005 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Deposits -> dbo.Apartments.', 1; |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 1005 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Deposits -> dbo.Apartments.', 1; |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 1006 | SET @sql = N'ALTER TABLE [dbo].[Deposits] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1008 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Deposits') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fkâ€¦ |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 1008 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Deposits') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fkâ€¦ |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1009 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Deposits -> dbo.Buildings.', 1; |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 1009 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Deposits -> dbo.Buildings.', 1; |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 1010 | SET @sql = N'ALTER TABLE [dbo].[Deposits] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1012 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Dvrs') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fk.is_â€¦ |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 1012 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Dvrs') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fk.is_â€¦ |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1013 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Dvrs -> dbo.Buildings.', 1; |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 1013 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Dvrs -> dbo.Buildings.', 1; |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 1014 | SET @sql = N'ALTER TABLE [dbo].[Dvrs] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1016 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Expenses') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fkâ€¦ |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1016 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Expenses') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fkâ€¦ |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1017 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Expenses -> dbo.Buildings.', 1; |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1017 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Expenses -> dbo.Buildings.', 1; |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1018 | SET @sql = N'ALTER TABLE [dbo].[Expenses] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1020 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Expenses') AND fk.referenced_object_id = OBJECT_ID(N'dbo.FinancialCategories') AND fk.delete_referential_action â€¦ |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1020 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Expenses') AND fk.referenced_object_id = OBJECT_ID(N'dbo.FinancialCategories') AND fk.delete_referential_action â€¦ |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1021 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Expenses -> dbo.FinancialCategories.', 1; |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1021 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Expenses -> dbo.FinancialCategories.', 1; |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1022 | SET @sql = N'ALTER TABLE [dbo].[Expenses] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1024 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.FinancialCategories') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_actionâ€¦ |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1024 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.FinancialCategories') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_actionâ€¦ |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1025 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.FinancialCategories -> dbo.Buildings.', 1; |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1025 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.FinancialCategories -> dbo.Buildings.', 1; |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1026 | SET @sql = N'ALTER TABLE [dbo].[FinancialCategories] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1028 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Floors') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fk.iâ€¦ |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 1028 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Floors') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fk.iâ€¦ |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1029 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Floors -> dbo.Buildings.', 1; |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 1029 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Floors -> dbo.Buildings.', 1; |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 1030 | SET @sql = N'ALTER TABLE [dbo].[Floors] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1032 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.MaintenanceRecords') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action â€¦ |
-| MaintenanceRecords | Database\Redesign\GateA-Phase06-Review.sql | 1032 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.MaintenanceRecords') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action â€¦ |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1033 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.MaintenanceRecords -> dbo.Buildings.', 1; |
-| MaintenanceRecords | Database\Redesign\GateA-Phase06-Review.sql | 1033 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.MaintenanceRecords -> dbo.Buildings.', 1; |
-| MaintenanceRecords | Database\Redesign\GateA-Phase06-Review.sql | 1034 | SET @sql = N'ALTER TABLE [dbo].[MaintenanceRecords] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 1036 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.MonthlyApartmentShares') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_acâ€¦ |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1036 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.MonthlyApartmentShares') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_acâ€¦ |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 1037 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.MonthlyApartmentShares -> dbo.Apartments.', 1; |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1037 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.MonthlyApartmentShares -> dbo.Apartments.', 1; |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1038 | SET @sql = N'ALTER TABLE [dbo].[MonthlyApartmentShares] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1040 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.MonthlyApartmentShares') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_actâ€¦ |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1040 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.MonthlyApartmentShares') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_actâ€¦ |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1041 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.MonthlyApartmentShares -> dbo.Buildings.', 1; |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1041 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.MonthlyApartmentShares -> dbo.Buildings.', 1; |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1042 | SET @sql = N'ALTER TABLE [dbo].[MonthlyApartmentShares] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 1044 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Notifications') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 0 â€¦ |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1044 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Notifications') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 0 â€¦ |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 1045 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Notifications -> dbo.Apartments.', 1; |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1045 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Notifications -> dbo.Apartments.', 1; |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1046 | SET @sql = N'ALTER TABLE [dbo].[Notifications] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1048 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Notifications') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 Aâ€¦ |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1048 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Notifications') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 Aâ€¦ |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1049 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Notifications -> dbo.Buildings.', 1; |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1049 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Notifications -> dbo.Buildings.', 1; |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1050 | SET @sql = N'ALTER TABLE [dbo].[Notifications] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 1052 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.PollOptions') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Polls') AND fk.delete_referential_action = 1 AND fk.â€¦ |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 1052 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.PollOptions') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Polls') AND fk.delete_referential_action = 1 AND fk.â€¦ |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 1053 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.PollOptions -> dbo.Polls.', 1; |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 1053 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.PollOptions -> dbo.Polls.', 1; |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 1054 | SET @sql = N'ALTER TABLE [dbo].[PollOptions] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1056 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Polls') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fk.isâ€¦ |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 1056 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Polls') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fk.isâ€¦ |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1057 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Polls -> dbo.Buildings.', 1; |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 1057 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Polls -> dbo.Buildings.', 1; |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 1058 | SET @sql = N'ALTER TABLE [dbo].[Polls] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 1060 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.PollVotes') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 0 AND â€¦ |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1060 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.PollVotes') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 0 AND â€¦ |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 1061 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.PollVotes -> dbo.Apartments.', 1; |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1061 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.PollVotes -> dbo.Apartments.', 1; |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1062 | SET @sql = N'ALTER TABLE [dbo].[PollVotes] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 1064 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.PollVotes') AND fk.referenced_object_id = OBJECT_ID(N'dbo.PollOptions') AND fk.delete_referential_action = 1 ANDâ€¦ |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1064 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.PollVotes') AND fk.referenced_object_id = OBJECT_ID(N'dbo.PollOptions') AND fk.delete_referential_action = 1 ANDâ€¦ |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 1065 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.PollVotes -> dbo.PollOptions.', 1; |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1065 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.PollVotes -> dbo.PollOptions.', 1; |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1066 | SET @sql = N'ALTER TABLE [dbo].[PollVotes] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 1068 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.QrTokens') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 0 AND fâ€¦ |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1068 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.QrTokens') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 0 AND fâ€¦ |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 1069 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.QrTokens -> dbo.Apartments.', 1; |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1069 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.QrTokens -> dbo.Apartments.', 1; |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1070 | SET @sql = N'ALTER TABLE [dbo].[QrTokens] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1072 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.QrTokens') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fkâ€¦ |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1072 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.QrTokens') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fkâ€¦ |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1073 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.QrTokens -> dbo.Buildings.', 1; |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1073 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.QrTokens -> dbo.Buildings.', 1; |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1074 | SET @sql = N'ALTER TABLE [dbo].[QrTokens] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 1076 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Residents') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 1 AND â€¦ |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1076 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Residents') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 1 AND â€¦ |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 1077 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Residents -> dbo.Apartments.', 1; |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1077 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Residents -> dbo.Apartments.', 1; |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1078 | SET @sql = N'ALTER TABLE [dbo].[Residents] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1080 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Revenues') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fkâ€¦ |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1080 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Revenues') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fkâ€¦ |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1081 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Revenues -> dbo.Buildings.', 1; |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1081 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Revenues -> dbo.Buildings.', 1; |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1082 | SET @sql = N'ALTER TABLE [dbo].[Revenues] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1084 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Revenues') AND fk.referenced_object_id = OBJECT_ID(N'dbo.FinancialCategories') AND fk.delete_referential_action â€¦ |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1084 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Revenues') AND fk.referenced_object_id = OBJECT_ID(N'dbo.FinancialCategories') AND fk.delete_referential_action â€¦ |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1085 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Revenues -> dbo.FinancialCategories.', 1; |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1085 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Revenues -> dbo.FinancialCategories.', 1; |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1086 | SET @sql = N'ALTER TABLE [dbo].[Revenues] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| UserPermissions | Database\Redesign\GateA-Phase06-Review.sql | 1088 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.UserPermissions') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Users') AND fk.delete_referential_action = 1 ANDâ€¦ |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 1088 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.UserPermissions') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Users') AND fk.delete_referential_action = 1 ANDâ€¦ |
-| UserPermissions | Database\Redesign\GateA-Phase06-Review.sql | 1089 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.UserPermissions -> dbo.Users.', 1; |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 1089 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.UserPermissions -> dbo.Users.', 1; |
-| UserPermissions | Database\Redesign\GateA-Phase06-Review.sql | 1090 | SET @sql = N'ALTER TABLE [dbo].[UserPermissions] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 1092 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.WalletAdjustments') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action â€¦ |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1092 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.WalletAdjustments') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action â€¦ |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 1093 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.WalletAdjustments -> dbo.Apartments.', 1; |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1093 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.WalletAdjustments -> dbo.Apartments.', 1; |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1094 | SET @sql = N'ALTER TABLE [dbo].[WalletAdjustments] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1096 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.WalletAdjustments') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action =â€¦ |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1096 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.WalletAdjustments') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action =â€¦ |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1097 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.WalletAdjustments -> dbo.Buildings.', 1; |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1097 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.WalletAdjustments -> dbo.Buildings.', 1; |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1098 | SET @sql = N'ALTER TABLE [dbo].[WalletAdjustments] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 1101 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Apartments') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_objecâ€¦ |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 1102 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Apartments.', 1; |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 1103 | SET @sql = N'ALTER TABLE [dbo].[Apartments] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| BackupHistory | Database\Redesign\GateA-Phase06-Review.sql | 1105 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.BackupHistory') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_obâ€¦ |
-| BackupHistory | Database\Redesign\GateA-Phase06-Review.sql | 1106 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.BackupHistory.', 1; |
-| BackupHistory | Database\Redesign\GateA-Phase06-Review.sql | 1107 | SET @sql = N'ALTER TABLE [dbo].[BackupHistory] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 1109 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.BuildingAdmins') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_oâ€¦ |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 1110 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.BuildingAdmins.', 1; |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 1111 | SET @sql = N'ALTER TABLE [dbo].[BuildingAdmins] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1113 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Buildings') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_objectâ€¦ |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1114 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Buildings.', 1; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 1115 | SET @sql = N'ALTER TABLE [dbo].[Buildings] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| BuildingSettings | Database\Redesign\GateA-Phase06-Review.sql | 1117 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.BuildingSettings') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parentâ€¦ |
-| BuildingSettings | Database\Redesign\GateA-Phase06-Review.sql | 1118 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.BuildingSettings.', 1; |
-| BuildingSettings | Database\Redesign\GateA-Phase06-Review.sql | 1119 | SET @sql = N'ALTER TABLE [dbo].[BuildingSettings] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 1121 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Cameras') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_iâ€¦ |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 1122 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Cameras.', 1; |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 1123 | SET @sql = N'ALTER TABLE [dbo].[Cameras] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 1125 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Deposits') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_â€¦ |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 1126 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Deposits.', 1; |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 1127 | SET @sql = N'ALTER TABLE [dbo].[Deposits] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 1129 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Dvrs') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_id Aâ€¦ |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 1130 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Dvrs.', 1; |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 1131 | SET @sql = N'ALTER TABLE [dbo].[Dvrs] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1133 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Expenses') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_â€¦ |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1134 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Expenses.', 1; |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1135 | SET @sql = N'ALTER TABLE [dbo].[Expenses] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1137 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.FinancialCategories') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parâ€¦ |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1138 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.FinancialCategories.', 1; |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1139 | SET @sql = N'ALTER TABLE [dbo].[FinancialCategories] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 1141 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Floors') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_idâ€¦ |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 1142 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Floors.', 1; |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 1143 | SET @sql = N'ALTER TABLE [dbo].[Floors] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| GlobalSettings | Database\Redesign\GateA-Phase06-Review.sql | 1145 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.GlobalSettings') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_oâ€¦ |
-| GlobalSettings | Database\Redesign\GateA-Phase06-Review.sql | 1146 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.GlobalSettings.', 1; |
-| GlobalSettings | Database\Redesign\GateA-Phase06-Review.sql | 1147 | SET @sql = N'ALTER TABLE [dbo].[GlobalSettings] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| MaintenanceRecords | Database\Redesign\GateA-Phase06-Review.sql | 1149 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.MaintenanceRecords') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.pareâ€¦ |
-| MaintenanceRecords | Database\Redesign\GateA-Phase06-Review.sql | 1150 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.MaintenanceRecords.', 1; |
-| MaintenanceRecords | Database\Redesign\GateA-Phase06-Review.sql | 1151 | SET @sql = N'ALTER TABLE [dbo].[MaintenanceRecords] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1153 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.MonthlyApartmentShares') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.â€¦ |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1154 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.MonthlyApartmentShares.', 1; |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1155 | SET @sql = N'ALTER TABLE [dbo].[MonthlyApartmentShares] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1157 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Notifications') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_obâ€¦ |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1158 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Notifications.', 1; |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1159 | SET @sql = N'ALTER TABLE [dbo].[Notifications] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 1161 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.PollOptions') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_objeâ€¦ |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 1162 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.PollOptions.', 1; |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 1163 | SET @sql = N'ALTER TABLE [dbo].[PollOptions] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 1165 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Polls') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_id â€¦ |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 1166 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Polls.', 1; |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 1167 | SET @sql = N'ALTER TABLE [dbo].[Polls] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1169 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.PollVotes') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_objectâ€¦ |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1170 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.PollVotes.', 1; |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1171 | SET @sql = N'ALTER TABLE [dbo].[PollVotes] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Presence | Database\Redesign\GateA-Phase06-Review.sql | 1173 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Presence') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_â€¦ |
-| Presence | Database\Redesign\GateA-Phase06-Review.sql | 1174 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Presence.', 1; |
-| Presence | Database\Redesign\GateA-Phase06-Review.sql | 1175 | SET @sql = N'ALTER TABLE [dbo].[Presence] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1177 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.QrTokens') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_â€¦ |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1178 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.QrTokens.', 1; |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1179 | SET @sql = N'ALTER TABLE [dbo].[QrTokens] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1181 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Residents') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_objectâ€¦ |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1182 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Residents.', 1; |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1183 | SET @sql = N'ALTER TABLE [dbo].[Residents] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1185 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Revenues') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_â€¦ |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1186 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Revenues.', 1; |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1187 | SET @sql = N'ALTER TABLE [dbo].[Revenues] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| ScheduledBackupSettings | Database\Redesign\GateA-Phase06-Review.sql | 1189 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.ScheduledBackupSettings') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kcâ€¦ |
-| ScheduledBackupSettings | Database\Redesign\GateA-Phase06-Review.sql | 1190 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.ScheduledBackupSettings.', 1; |
-| ScheduledBackupSettings | Database\Redesign\GateA-Phase06-Review.sql | 1191 | SET @sql = N'ALTER TABLE [dbo].[ScheduledBackupSettings] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| UserPermissions | Database\Redesign\GateA-Phase06-Review.sql | 1193 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.UserPermissions') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_â€¦ |
-| UserPermissions | Database\Redesign\GateA-Phase06-Review.sql | 1194 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.UserPermissions.', 1; |
-| UserPermissions | Database\Redesign\GateA-Phase06-Review.sql | 1195 | SET @sql = N'ALTER TABLE [dbo].[UserPermissions] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 1197 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Users') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_id â€¦ |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 1198 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Users.', 1; |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 1199 | SET @sql = N'ALTER TABLE [dbo].[Users] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1201 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.WalletAdjustments') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parenâ€¦ |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1202 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.WalletAdjustments.', 1; |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1203 | SET @sql = N'ALTER TABLE [dbo].[WalletAdjustments] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1209 | SELECT * FROM [__EFMigrationsHistory] |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1217 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[WalletAdjustments]') AND [c].[name] = N'MonthKey'); |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1218 | IF @var0 IS NOT NULL EXEC(N'ALTER TABLE [WalletAdjustments] DROP CONSTRAINT [' + @var0 + '];'); |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1219 | ALTER TABLE [WalletAdjustments] ALTER COLUMN [MonthKey] char(7) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1224 | SELECT * FROM [__EFMigrationsHistory] |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1228 | DROP INDEX [IX_WalletAdjustments_BuildingId_ApartmentId] ON [WalletAdjustments]; |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1233 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[WalletAdjustments]') AND [c].[name] = N'ApartmentId'); |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1234 | IF @var1 IS NOT NULL EXEC(N'ALTER TABLE [WalletAdjustments] DROP CONSTRAINT [' + @var1 + '];'); |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1235 | ALTER TABLE [WalletAdjustments] ALTER COLUMN [ApartmentId] nvarchar(64) NOT NULL; |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1236 | CREATE INDEX [IX_WalletAdjustments_BuildingId_ApartmentId] ON [WalletAdjustments] ([BuildingId], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1241 | SELECT * FROM [__EFMigrationsHistory] |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1249 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[WalletAdjustments]') AND [c].[name] = N'Id'); |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1250 | IF @var2 IS NOT NULL EXEC(N'ALTER TABLE [WalletAdjustments] DROP CONSTRAINT [' + @var2 + '];'); |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1251 | ALTER TABLE [WalletAdjustments] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1256 | SELECT * FROM [__EFMigrationsHistory] |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1260 | DROP INDEX [IX_WalletAdjustments_BuildingId_ApartmentId] ON [WalletAdjustments]; |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1265 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[WalletAdjustments]') AND [c].[name] = N'BuildingId'); |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1266 | IF @var3 IS NOT NULL EXEC(N'ALTER TABLE [WalletAdjustments] DROP CONSTRAINT [' + @var3 + '];'); |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1267 | ALTER TABLE [WalletAdjustments] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 1268 | CREATE INDEX [IX_WalletAdjustments_BuildingId_ApartmentId] ON [WalletAdjustments] ([BuildingId], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1273 | SELECT * FROM [__EFMigrationsHistory] |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 1281 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Users]') AND [c].[name] = N'Uid'); |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 1282 | IF @var4 IS NOT NULL EXEC(N'ALTER TABLE [Users] DROP CONSTRAINT [' + @var4 + '];'); |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 1283 | ALTER TABLE [Users] ALTER COLUMN [Uid] nvarchar(128) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1288 | SELECT * FROM [__EFMigrationsHistory] |
-| UserPermissions | Database\Redesign\GateA-Phase06-Review.sql | 1296 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[UserPermissions]') AND [c].[name] = N'Permission'); |
-| UserPermissions | Database\Redesign\GateA-Phase06-Review.sql | 1297 | IF @var5 IS NOT NULL EXEC(N'ALTER TABLE [UserPermissions] DROP CONSTRAINT [' + @var5 + '];'); |
-| UserPermissions | Database\Redesign\GateA-Phase06-Review.sql | 1298 | ALTER TABLE [UserPermissions] ALTER COLUMN [Permission] nvarchar(60) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1303 | SELECT * FROM [__EFMigrationsHistory] |
-| UserPermissions | Database\Redesign\GateA-Phase06-Review.sql | 1311 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[UserPermissions]') AND [c].[name] = N'Uid'); |
-| UserPermissions | Database\Redesign\GateA-Phase06-Review.sql | 1312 | IF @var6 IS NOT NULL EXEC(N'ALTER TABLE [UserPermissions] DROP CONSTRAINT [' + @var6 + '];'); |
-| UserPermissions | Database\Redesign\GateA-Phase06-Review.sql | 1313 | ALTER TABLE [UserPermissions] ALTER COLUMN [Uid] nvarchar(128) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1318 | SELECT * FROM [__EFMigrationsHistory] |
-| ScheduledBackupSettings | Database\Redesign\GateA-Phase06-Review.sql | 1326 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[ScheduledBackupSettings]') AND [c].[name] = N'Id'); |
-| ScheduledBackupSettings | Database\Redesign\GateA-Phase06-Review.sql | 1327 | IF @var7 IS NOT NULL EXEC(N'ALTER TABLE [ScheduledBackupSettings] DROP CONSTRAINT [' + @var7 + '];'); |
-| ScheduledBackupSettings | Database\Redesign\GateA-Phase06-Review.sql | 1328 | ALTER TABLE [ScheduledBackupSettings] ALTER COLUMN [Id] nvarchar(20) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1333 | SELECT * FROM [__EFMigrationsHistory] |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1341 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Revenues]') AND [c].[name] = N'MonthKey'); |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1342 | IF @var8 IS NOT NULL EXEC(N'ALTER TABLE [Revenues] DROP CONSTRAINT [' + @var8 + '];'); |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1343 | ALTER TABLE [Revenues] ALTER COLUMN [MonthKey] char(7) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1348 | SELECT * FROM [__EFMigrationsHistory] |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1352 | DROP INDEX [IX_Revenues_BuildingId_CategoryKind_CategoryId] ON [Revenues]; |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1357 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Revenues]') AND [c].[name] = N'CategoryKind'); |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1358 | IF @var9 IS NOT NULL EXEC(N'ALTER TABLE [Revenues] DROP CONSTRAINT [' + @var9 + '];'); |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1359 | ALTER TABLE [Revenues] ALTER COLUMN [CategoryKind] nvarchar(10) NOT NULL; |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1360 | CREATE INDEX [IX_Revenues_BuildingId_CategoryKind_CategoryId] ON [Revenues] ([BuildingId], [CategoryKind], [CategoryId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1365 | SELECT * FROM [__EFMigrationsHistory] |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1369 | DROP INDEX [IX_Revenues_BuildingId_CategoryKind_CategoryId] ON [Revenues]; |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1374 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Revenues]') AND [c].[name] = N'CategoryId'); |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1375 | IF @var10 IS NOT NULL EXEC(N'ALTER TABLE [Revenues] DROP CONSTRAINT [' + @var10 + '];'); |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1376 | ALTER TABLE [Revenues] ALTER COLUMN [CategoryId] nvarchar(64) NULL; |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1377 | CREATE INDEX [IX_Revenues_BuildingId_CategoryKind_CategoryId] ON [Revenues] ([BuildingId], [CategoryKind], [CategoryId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1382 | SELECT * FROM [__EFMigrationsHistory] |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1390 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Revenues]') AND [c].[name] = N'Id'); |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1391 | IF @var11 IS NOT NULL EXEC(N'ALTER TABLE [Revenues] DROP CONSTRAINT [' + @var11 + '];'); |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1392 | ALTER TABLE [Revenues] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1397 | SELECT * FROM [__EFMigrationsHistory] |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1401 | DROP INDEX [IX_Revenues_BuildingId_CategoryKind_CategoryId] ON [Revenues]; |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1406 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Revenues]') AND [c].[name] = N'BuildingId'); |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1407 | IF @var12 IS NOT NULL EXEC(N'ALTER TABLE [Revenues] DROP CONSTRAINT [' + @var12 + '];'); |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1408 | ALTER TABLE [Revenues] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 1409 | CREATE INDEX [IX_Revenues_BuildingId_CategoryKind_CategoryId] ON [Revenues] ([BuildingId], [CategoryKind], [CategoryId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1414 | SELECT * FROM [__EFMigrationsHistory] |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1418 | DROP INDEX [IX_Residents_Uid] ON [Residents]; |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1423 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Residents]') AND [c].[name] = N'Uid'); |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1424 | IF @var13 IS NOT NULL EXEC(N'ALTER TABLE [Residents] DROP CONSTRAINT [' + @var13 + '];'); |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1425 | ALTER TABLE [Residents] ALTER COLUMN [Uid] nvarchar(128) NOT NULL; |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1426 | CREATE UNIQUE INDEX [IX_Residents_Uid] ON [Residents] ([Uid]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1431 | SELECT * FROM [__EFMigrationsHistory] |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1435 | DROP INDEX [IX_Residents_BuildingId] ON [Residents]; |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1436 | DROP INDEX [IX_Residents_BuildingId_ApartmentId] ON [Residents]; |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1437 | DROP INDEX [IX_Residents_BuildingId_Phone] ON [Residents]; |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1442 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Residents]') AND [c].[name] = N'BuildingId'); |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1443 | IF @var14 IS NOT NULL EXEC(N'ALTER TABLE [Residents] DROP CONSTRAINT [' + @var14 + '];'); |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1444 | ALTER TABLE [Residents] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1445 | CREATE INDEX [IX_Residents_BuildingId] ON [Residents] ([BuildingId]); |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1446 | CREATE INDEX [IX_Residents_BuildingId_ApartmentId] ON [Residents] ([BuildingId], [ApartmentId]); |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1447 | CREATE INDEX [IX_Residents_BuildingId_Phone] ON [Residents] ([BuildingId], [Phone]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1452 | SELECT * FROM [__EFMigrationsHistory] |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1456 | DROP INDEX [IX_Residents_ApartmentId] ON [Residents]; |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1457 | DROP INDEX [IX_Residents_BuildingId_ApartmentId] ON [Residents]; |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1462 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Residents]') AND [c].[name] = N'ApartmentId'); |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1463 | IF @var15 IS NOT NULL EXEC(N'ALTER TABLE [Residents] DROP CONSTRAINT [' + @var15 + '];'); |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1464 | ALTER TABLE [Residents] ALTER COLUMN [ApartmentId] nvarchar(64) NOT NULL; |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1465 | CREATE INDEX [IX_Residents_ApartmentId] ON [Residents] ([ApartmentId]); |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1466 | CREATE INDEX [IX_Residents_BuildingId_ApartmentId] ON [Residents] ([BuildingId], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1471 | SELECT * FROM [__EFMigrationsHistory] |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1479 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Residents]') AND [c].[name] = N'Id'); |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1480 | IF @var16 IS NOT NULL EXEC(N'ALTER TABLE [Residents] DROP CONSTRAINT [' + @var16 + '];'); |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 1481 | ALTER TABLE [Residents] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1486 | SELECT * FROM [__EFMigrationsHistory] |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1490 | DROP INDEX [IX_QrTokens_BuildingId_ApartmentId] ON [QrTokens]; |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1495 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[QrTokens]') AND [c].[name] = N'BuildingId'); |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1496 | IF @var17 IS NOT NULL EXEC(N'ALTER TABLE [QrTokens] DROP CONSTRAINT [' + @var17 + '];'); |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1497 | ALTER TABLE [QrTokens] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1498 | CREATE INDEX [IX_QrTokens_BuildingId_ApartmentId] ON [QrTokens] ([BuildingId], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1503 | SELECT * FROM [__EFMigrationsHistory] |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1507 | DROP INDEX [IX_QrTokens_BuildingId_ApartmentId] ON [QrTokens]; |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1512 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[QrTokens]') AND [c].[name] = N'ApartmentId'); |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1513 | IF @var18 IS NOT NULL EXEC(N'ALTER TABLE [QrTokens] DROP CONSTRAINT [' + @var18 + '];'); |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1514 | ALTER TABLE [QrTokens] ALTER COLUMN [ApartmentId] nvarchar(64) NOT NULL; |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1515 | CREATE INDEX [IX_QrTokens_BuildingId_ApartmentId] ON [QrTokens] ([BuildingId], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1520 | SELECT * FROM [__EFMigrationsHistory] |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1528 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[QrTokens]') AND [c].[name] = N'Uid'); |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1529 | IF @var19 IS NOT NULL EXEC(N'ALTER TABLE [QrTokens] DROP CONSTRAINT [' + @var19 + '];'); |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 1530 | ALTER TABLE [QrTokens] ALTER COLUMN [Uid] nvarchar(128) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1535 | SELECT * FROM [__EFMigrationsHistory] |
-| Presence | Database\Redesign\GateA-Phase06-Review.sql | 1543 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Presence]') AND [c].[name] = N'BuildingId'); |
-| Presence | Database\Redesign\GateA-Phase06-Review.sql | 1544 | IF @var20 IS NOT NULL EXEC(N'ALTER TABLE [Presence] DROP CONSTRAINT [' + @var20 + '];'); |
-| Presence | Database\Redesign\GateA-Phase06-Review.sql | 1545 | ALTER TABLE [Presence] ALTER COLUMN [BuildingId] nvarchar(64) NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1550 | SELECT * FROM [__EFMigrationsHistory] |
-| Presence | Database\Redesign\GateA-Phase06-Review.sql | 1558 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Presence]') AND [c].[name] = N'ApartmentId'); |
-| Presence | Database\Redesign\GateA-Phase06-Review.sql | 1559 | IF @var21 IS NOT NULL EXEC(N'ALTER TABLE [Presence] DROP CONSTRAINT [' + @var21 + '];'); |
-| Presence | Database\Redesign\GateA-Phase06-Review.sql | 1560 | ALTER TABLE [Presence] ALTER COLUMN [ApartmentId] nvarchar(64) NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1565 | SELECT * FROM [__EFMigrationsHistory] |
-| Presence | Database\Redesign\GateA-Phase06-Review.sql | 1573 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Presence]') AND [c].[name] = N'Uid'); |
-| Presence | Database\Redesign\GateA-Phase06-Review.sql | 1574 | IF @var22 IS NOT NULL EXEC(N'ALTER TABLE [Presence] DROP CONSTRAINT [' + @var22 + '];'); |
-| Presence | Database\Redesign\GateA-Phase06-Review.sql | 1575 | ALTER TABLE [Presence] ALTER COLUMN [Uid] nvarchar(128) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1580 | SELECT * FROM [__EFMigrationsHistory] |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1584 | DROP INDEX [IX_PollVotes_BuildingId_PollId_OptionId] ON [PollVotes]; |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1589 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[PollVotes]') AND [c].[name] = N'OptionId'); |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1590 | IF @var23 IS NOT NULL EXEC(N'ALTER TABLE [PollVotes] DROP CONSTRAINT [' + @var23 + '];'); |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1591 | ALTER TABLE [PollVotes] ALTER COLUMN [OptionId] nvarchar(64) NOT NULL; |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1592 | CREATE INDEX [IX_PollVotes_BuildingId_PollId_OptionId] ON [PollVotes] ([BuildingId], [PollId], [OptionId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1597 | SELECT * FROM [__EFMigrationsHistory] |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1601 | DROP INDEX [IX_PollVotes_BuildingId_ApartmentId] ON [PollVotes]; |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1606 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[PollVotes]') AND [c].[name] = N'ApartmentId'); |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1607 | IF @var24 IS NOT NULL EXEC(N'ALTER TABLE [PollVotes] DROP CONSTRAINT [' + @var24 + '];'); |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1608 | ALTER TABLE [PollVotes] ALTER COLUMN [ApartmentId] nvarchar(64) NOT NULL; |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1609 | CREATE INDEX [IX_PollVotes_BuildingId_ApartmentId] ON [PollVotes] ([BuildingId], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1614 | SELECT * FROM [__EFMigrationsHistory] |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1618 | DROP INDEX [IX_PollVotes_BuildingId_PollId_OptionId] ON [PollVotes]; |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1623 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[PollVotes]') AND [c].[name] = N'PollId'); |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1624 | IF @var25 IS NOT NULL EXEC(N'ALTER TABLE [PollVotes] DROP CONSTRAINT [' + @var25 + '];'); |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1625 | ALTER TABLE [PollVotes] ALTER COLUMN [PollId] nvarchar(64) NOT NULL; |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1626 | CREATE INDEX [IX_PollVotes_BuildingId_PollId_OptionId] ON [PollVotes] ([BuildingId], [PollId], [OptionId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1631 | SELECT * FROM [__EFMigrationsHistory] |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1635 | DROP INDEX [IX_PollVotes_BuildingId_ApartmentId] ON [PollVotes]; |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1636 | DROP INDEX [IX_PollVotes_BuildingId_PollId_OptionId] ON [PollVotes]; |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1641 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[PollVotes]') AND [c].[name] = N'BuildingId'); |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1642 | IF @var26 IS NOT NULL EXEC(N'ALTER TABLE [PollVotes] DROP CONSTRAINT [' + @var26 + '];'); |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1643 | ALTER TABLE [PollVotes] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1644 | CREATE INDEX [IX_PollVotes_BuildingId_ApartmentId] ON [PollVotes] ([BuildingId], [ApartmentId]); |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 1645 | CREATE INDEX [IX_PollVotes_BuildingId_PollId_OptionId] ON [PollVotes] ([BuildingId], [PollId], [OptionId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1650 | SELECT * FROM [__EFMigrationsHistory] |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 1658 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Polls]') AND [c].[name] = N'Id'); |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 1659 | IF @var27 IS NOT NULL EXEC(N'ALTER TABLE [Polls] DROP CONSTRAINT [' + @var27 + '];'); |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 1660 | ALTER TABLE [Polls] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1665 | SELECT * FROM [__EFMigrationsHistory] |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 1673 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Polls]') AND [c].[name] = N'BuildingId'); |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 1674 | IF @var28 IS NOT NULL EXEC(N'ALTER TABLE [Polls] DROP CONSTRAINT [' + @var28 + '];'); |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 1675 | ALTER TABLE [Polls] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1680 | SELECT * FROM [__EFMigrationsHistory] |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 1688 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[PollOptions]') AND [c].[name] = N'Id'); |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 1689 | IF @var29 IS NOT NULL EXEC(N'ALTER TABLE [PollOptions] DROP CONSTRAINT [' + @var29 + '];'); |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 1690 | ALTER TABLE [PollOptions] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1695 | SELECT * FROM [__EFMigrationsHistory] |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 1703 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[PollOptions]') AND [c].[name] = N'PollId'); |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 1704 | IF @var30 IS NOT NULL EXEC(N'ALTER TABLE [PollOptions] DROP CONSTRAINT [' + @var30 + '];'); |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 1705 | ALTER TABLE [PollOptions] ALTER COLUMN [PollId] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1710 | SELECT * FROM [__EFMigrationsHistory] |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 1718 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[PollOptions]') AND [c].[name] = N'BuildingId'); |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 1719 | IF @var31 IS NOT NULL EXEC(N'ALTER TABLE [PollOptions] DROP CONSTRAINT [' + @var31 + '];'); |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 1720 | ALTER TABLE [PollOptions] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1725 | SELECT * FROM [__EFMigrationsHistory] |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1729 | DROP INDEX [IX_Notifications_BuildingId_RecipientApartmentId] ON [Notifications]; |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1734 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Notifications]') AND [c].[name] = N'RecipientApartmentId'); |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1735 | IF @var32 IS NOT NULL EXEC(N'ALTER TABLE [Notifications] DROP CONSTRAINT [' + @var32 + '];'); |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1736 | ALTER TABLE [Notifications] ALTER COLUMN [RecipientApartmentId] nvarchar(64) NULL; |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1737 | CREATE INDEX [IX_Notifications_BuildingId_RecipientApartmentId] ON [Notifications] ([BuildingId], [RecipientApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1742 | SELECT * FROM [__EFMigrationsHistory] |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1750 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Notifications]') AND [c].[name] = N'Id'); |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1751 | IF @var33 IS NOT NULL EXEC(N'ALTER TABLE [Notifications] DROP CONSTRAINT [' + @var33 + '];'); |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1752 | ALTER TABLE [Notifications] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1757 | SELECT * FROM [__EFMigrationsHistory] |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1761 | DROP INDEX [IX_Notifications_BuildingId_RecipientApartmentId] ON [Notifications]; |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1766 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Notifications]') AND [c].[name] = N'BuildingId'); |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1767 | IF @var34 IS NOT NULL EXEC(N'ALTER TABLE [Notifications] DROP CONSTRAINT [' + @var34 + '];'); |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1768 | ALTER TABLE [Notifications] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 1769 | CREATE INDEX [IX_Notifications_BuildingId_RecipientApartmentId] ON [Notifications] ([BuildingId], [RecipientApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1774 | SELECT * FROM [__EFMigrationsHistory] |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1778 | DROP INDEX [IX_MonthlyApartmentShares_BuildingId_ApartmentId] ON [MonthlyApartmentShares]; |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1783 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[MonthlyApartmentShares]') AND [c].[name] = N'ApartmentId'); |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1784 | IF @var35 IS NOT NULL EXEC(N'ALTER TABLE [MonthlyApartmentShares] DROP CONSTRAINT [' + @var35 + '];'); |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1785 | ALTER TABLE [MonthlyApartmentShares] ALTER COLUMN [ApartmentId] nvarchar(64) NOT NULL; |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1786 | CREATE INDEX [IX_MonthlyApartmentShares_BuildingId_ApartmentId] ON [MonthlyApartmentShares] ([BuildingId], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1791 | SELECT * FROM [__EFMigrationsHistory] |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1799 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[MonthlyApartmentShares]') AND [c].[name] = N'MonthKey'); |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1800 | IF @var36 IS NOT NULL EXEC(N'ALTER TABLE [MonthlyApartmentShares] DROP CONSTRAINT [' + @var36 + '];'); |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1801 | ALTER TABLE [MonthlyApartmentShares] ALTER COLUMN [MonthKey] char(7) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1806 | SELECT * FROM [__EFMigrationsHistory] |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1810 | DROP INDEX [IX_MonthlyApartmentShares_BuildingId_ApartmentId] ON [MonthlyApartmentShares]; |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1815 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[MonthlyApartmentShares]') AND [c].[name] = N'BuildingId'); |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1816 | IF @var37 IS NOT NULL EXEC(N'ALTER TABLE [MonthlyApartmentShares] DROP CONSTRAINT [' + @var37 + '];'); |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1817 | ALTER TABLE [MonthlyApartmentShares] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 1818 | CREATE INDEX [IX_MonthlyApartmentShares_BuildingId_ApartmentId] ON [MonthlyApartmentShares] ([BuildingId], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1823 | SELECT * FROM [__EFMigrationsHistory] |
-| MaintenanceRecords | Database\Redesign\GateA-Phase06-Review.sql | 1831 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[MaintenanceRecords]') AND [c].[name] = N'Id'); |
-| MaintenanceRecords | Database\Redesign\GateA-Phase06-Review.sql | 1832 | IF @var38 IS NOT NULL EXEC(N'ALTER TABLE [MaintenanceRecords] DROP CONSTRAINT [' + @var38 + '];'); |
-| MaintenanceRecords | Database\Redesign\GateA-Phase06-Review.sql | 1833 | ALTER TABLE [MaintenanceRecords] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1838 | SELECT * FROM [__EFMigrationsHistory] |
-| MaintenanceRecords | Database\Redesign\GateA-Phase06-Review.sql | 1846 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[MaintenanceRecords]') AND [c].[name] = N'BuildingId'); |
-| MaintenanceRecords | Database\Redesign\GateA-Phase06-Review.sql | 1847 | IF @var39 IS NOT NULL EXEC(N'ALTER TABLE [MaintenanceRecords] DROP CONSTRAINT [' + @var39 + '];'); |
-| MaintenanceRecords | Database\Redesign\GateA-Phase06-Review.sql | 1848 | ALTER TABLE [MaintenanceRecords] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1853 | SELECT * FROM [__EFMigrationsHistory] |
-| GlobalSettings | Database\Redesign\GateA-Phase06-Review.sql | 1861 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[GlobalSettings]') AND [c].[name] = N'Id'); |
-| GlobalSettings | Database\Redesign\GateA-Phase06-Review.sql | 1862 | IF @var40 IS NOT NULL EXEC(N'ALTER TABLE [GlobalSettings] DROP CONSTRAINT [' + @var40 + '];'); |
-| GlobalSettings | Database\Redesign\GateA-Phase06-Review.sql | 1863 | ALTER TABLE [GlobalSettings] ALTER COLUMN [Id] nvarchar(20) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1868 | SELECT * FROM [__EFMigrationsHistory] |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 1876 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Floors]') AND [c].[name] = N'Id'); |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 1877 | IF @var41 IS NOT NULL EXEC(N'ALTER TABLE [Floors] DROP CONSTRAINT [' + @var41 + '];'); |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 1878 | ALTER TABLE [Floors] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1883 | SELECT * FROM [__EFMigrationsHistory] |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 1891 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Floors]') AND [c].[name] = N'BuildingId'); |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 1892 | IF @var42 IS NOT NULL EXEC(N'ALTER TABLE [Floors] DROP CONSTRAINT [' + @var42 + '];'); |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 1893 | ALTER TABLE [Floors] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1898 | SELECT * FROM [__EFMigrationsHistory] |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1906 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[FinancialCategories]') AND [c].[name] = N'Id'); |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1907 | IF @var43 IS NOT NULL EXEC(N'ALTER TABLE [FinancialCategories] DROP CONSTRAINT [' + @var43 + '];'); |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1908 | ALTER TABLE [FinancialCategories] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1913 | SELECT * FROM [__EFMigrationsHistory] |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1921 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[FinancialCategories]') AND [c].[name] = N'Kind'); |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1922 | IF @var44 IS NOT NULL EXEC(N'ALTER TABLE [FinancialCategories] DROP CONSTRAINT [' + @var44 + '];'); |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1923 | ALTER TABLE [FinancialCategories] ALTER COLUMN [Kind] nvarchar(10) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1928 | SELECT * FROM [__EFMigrationsHistory] |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1936 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[FinancialCategories]') AND [c].[name] = N'BuildingId'); |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1937 | IF @var45 IS NOT NULL EXEC(N'ALTER TABLE [FinancialCategories] DROP CONSTRAINT [' + @var45 + '];'); |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 1938 | ALTER TABLE [FinancialCategories] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1943 | SELECT * FROM [__EFMigrationsHistory] |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1951 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Expenses]') AND [c].[name] = N'MonthKey'); |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1952 | IF @var46 IS NOT NULL EXEC(N'ALTER TABLE [Expenses] DROP CONSTRAINT [' + @var46 + '];'); |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1953 | ALTER TABLE [Expenses] ALTER COLUMN [MonthKey] char(7) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1958 | SELECT * FROM [__EFMigrationsHistory] |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1962 | DROP INDEX [IX_Expenses_BuildingId_CategoryKind_CategoryId] ON [Expenses]; |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1967 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Expenses]') AND [c].[name] = N'CategoryKind'); |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1968 | IF @var47 IS NOT NULL EXEC(N'ALTER TABLE [Expenses] DROP CONSTRAINT [' + @var47 + '];'); |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1969 | ALTER TABLE [Expenses] ALTER COLUMN [CategoryKind] nvarchar(10) NOT NULL; |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1970 | CREATE INDEX [IX_Expenses_BuildingId_CategoryKind_CategoryId] ON [Expenses] ([BuildingId], [CategoryKind], [CategoryId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1975 | SELECT * FROM [__EFMigrationsHistory] |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1979 | DROP INDEX [IX_Expenses_BuildingId_CategoryKind_CategoryId] ON [Expenses]; |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1984 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Expenses]') AND [c].[name] = N'CategoryId'); |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1985 | IF @var48 IS NOT NULL EXEC(N'ALTER TABLE [Expenses] DROP CONSTRAINT [' + @var48 + '];'); |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1986 | ALTER TABLE [Expenses] ALTER COLUMN [CategoryId] nvarchar(64) NULL; |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 1987 | CREATE INDEX [IX_Expenses_BuildingId_CategoryKind_CategoryId] ON [Expenses] ([BuildingId], [CategoryKind], [CategoryId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 1992 | SELECT * FROM [__EFMigrationsHistory] |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 2000 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Expenses]') AND [c].[name] = N'Id'); |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 2001 | IF @var49 IS NOT NULL EXEC(N'ALTER TABLE [Expenses] DROP CONSTRAINT [' + @var49 + '];'); |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 2002 | ALTER TABLE [Expenses] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2007 | SELECT * FROM [__EFMigrationsHistory] |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 2011 | DROP INDEX [IX_Expenses_BuildingId_CategoryKind_CategoryId] ON [Expenses]; |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 2016 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Expenses]') AND [c].[name] = N'BuildingId'); |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 2017 | IF @var50 IS NOT NULL EXEC(N'ALTER TABLE [Expenses] DROP CONSTRAINT [' + @var50 + '];'); |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 2018 | ALTER TABLE [Expenses] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 2019 | CREATE INDEX [IX_Expenses_BuildingId_CategoryKind_CategoryId] ON [Expenses] ([BuildingId], [CategoryKind], [CategoryId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2024 | SELECT * FROM [__EFMigrationsHistory] |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 2028 | DROP INDEX [IX_Dvrs_BuildingId] ON [Dvrs]; |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 2033 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Dvrs]') AND [c].[name] = N'BuildingId'); |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 2034 | IF @var51 IS NOT NULL EXEC(N'ALTER TABLE [Dvrs] DROP CONSTRAINT [' + @var51 + '];'); |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 2035 | ALTER TABLE [Dvrs] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 2036 | CREATE INDEX [IX_Dvrs_BuildingId] ON [Dvrs] ([BuildingId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2041 | SELECT * FROM [__EFMigrationsHistory] |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 2049 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Dvrs]') AND [c].[name] = N'Id'); |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 2050 | IF @var52 IS NOT NULL EXEC(N'ALTER TABLE [Dvrs] DROP CONSTRAINT [' + @var52 + '];'); |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 2051 | ALTER TABLE [Dvrs] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2056 | SELECT * FROM [__EFMigrationsHistory] |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2064 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Deposits]') AND [c].[name] = N'MonthKey'); |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2065 | IF @var53 IS NOT NULL EXEC(N'ALTER TABLE [Deposits] DROP CONSTRAINT [' + @var53 + '];'); |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2066 | ALTER TABLE [Deposits] ALTER COLUMN [MonthKey] char(7) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2071 | SELECT * FROM [__EFMigrationsHistory] |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2075 | DROP INDEX [IX_Deposits_BuildingId_ApartmentId] ON [Deposits]; |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2080 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Deposits]') AND [c].[name] = N'ApartmentId'); |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2081 | IF @var54 IS NOT NULL EXEC(N'ALTER TABLE [Deposits] DROP CONSTRAINT [' + @var54 + '];'); |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2082 | ALTER TABLE [Deposits] ALTER COLUMN [ApartmentId] nvarchar(64) NOT NULL; |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2083 | CREATE INDEX [IX_Deposits_BuildingId_ApartmentId] ON [Deposits] ([BuildingId], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2088 | SELECT * FROM [__EFMigrationsHistory] |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2096 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Deposits]') AND [c].[name] = N'Id'); |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2097 | IF @var55 IS NOT NULL EXEC(N'ALTER TABLE [Deposits] DROP CONSTRAINT [' + @var55 + '];'); |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2098 | ALTER TABLE [Deposits] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2103 | SELECT * FROM [__EFMigrationsHistory] |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2107 | DROP INDEX [IX_Deposits_BuildingId_ApartmentId] ON [Deposits]; |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2112 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Deposits]') AND [c].[name] = N'BuildingId'); |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2113 | IF @var56 IS NOT NULL EXEC(N'ALTER TABLE [Deposits] DROP CONSTRAINT [' + @var56 + '];'); |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2114 | ALTER TABLE [Deposits] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2115 | CREATE INDEX [IX_Deposits_BuildingId_ApartmentId] ON [Deposits] ([BuildingId], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2120 | SELECT * FROM [__EFMigrationsHistory] |
-| DepositEditHistory | Database\Redesign\GateA-Phase06-Review.sql | 2124 | DROP INDEX [IX_DepositEditHistory_BuildingId_DepositId] ON [DepositEditHistory]; |
-| DepositEditHistory | Database\Redesign\GateA-Phase06-Review.sql | 2129 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[DepositEditHistory]') AND [c].[name] = N'DepositId'); |
-| DepositEditHistory | Database\Redesign\GateA-Phase06-Review.sql | 2130 | IF @var57 IS NOT NULL EXEC(N'ALTER TABLE [DepositEditHistory] DROP CONSTRAINT [' + @var57 + '];'); |
-| DepositEditHistory | Database\Redesign\GateA-Phase06-Review.sql | 2131 | ALTER TABLE [DepositEditHistory] ALTER COLUMN [DepositId] nvarchar(64) NOT NULL; |
-| DepositEditHistory | Database\Redesign\GateA-Phase06-Review.sql | 2132 | CREATE INDEX [IX_DepositEditHistory_BuildingId_DepositId] ON [DepositEditHistory] ([BuildingId], [DepositId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2137 | SELECT * FROM [__EFMigrationsHistory] |
-| DepositEditHistory | Database\Redesign\GateA-Phase06-Review.sql | 2141 | DROP INDEX [IX_DepositEditHistory_BuildingId_DepositId] ON [DepositEditHistory]; |
-| DepositEditHistory | Database\Redesign\GateA-Phase06-Review.sql | 2146 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[DepositEditHistory]') AND [c].[name] = N'BuildingId'); |
-| DepositEditHistory | Database\Redesign\GateA-Phase06-Review.sql | 2147 | IF @var58 IS NOT NULL EXEC(N'ALTER TABLE [DepositEditHistory] DROP CONSTRAINT [' + @var58 + '];'); |
-| DepositEditHistory | Database\Redesign\GateA-Phase06-Review.sql | 2148 | ALTER TABLE [DepositEditHistory] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| DepositEditHistory | Database\Redesign\GateA-Phase06-Review.sql | 2149 | CREATE INDEX [IX_DepositEditHistory_BuildingId_DepositId] ON [DepositEditHistory] ([BuildingId], [DepositId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2154 | SELECT * FROM [__EFMigrationsHistory] |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 2158 | DROP INDEX [IX_Cameras_DvrId_Channel] ON [Cameras]; |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 2163 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Cameras]') AND [c].[name] = N'DvrId'); |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 2164 | IF @var59 IS NOT NULL EXEC(N'ALTER TABLE [Cameras] DROP CONSTRAINT [' + @var59 + '];'); |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 2165 | ALTER TABLE [Cameras] ALTER COLUMN [DvrId] nvarchar(64) NOT NULL; |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 2166 | CREATE UNIQUE INDEX [IX_Cameras_DvrId_Channel] ON [Cameras] ([DvrId], [Channel]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2171 | SELECT * FROM [__EFMigrationsHistory] |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 2175 | DROP INDEX [IX_Cameras_BuildingId] ON [Cameras]; |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 2180 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Cameras]') AND [c].[name] = N'BuildingId'); |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 2181 | IF @var60 IS NOT NULL EXEC(N'ALTER TABLE [Cameras] DROP CONSTRAINT [' + @var60 + '];'); |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 2182 | ALTER TABLE [Cameras] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 2183 | CREATE INDEX [IX_Cameras_BuildingId] ON [Cameras] ([BuildingId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2188 | SELECT * FROM [__EFMigrationsHistory] |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 2196 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Cameras]') AND [c].[name] = N'Id'); |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 2197 | IF @var61 IS NOT NULL EXEC(N'ALTER TABLE [Cameras] DROP CONSTRAINT [' + @var61 + '];'); |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 2198 | ALTER TABLE [Cameras] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2203 | SELECT * FROM [__EFMigrationsHistory] |
-| BuildingSettings | Database\Redesign\GateA-Phase06-Review.sql | 2211 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[BuildingSettings]') AND [c].[name] = N'BuildingId'); |
-| BuildingSettings | Database\Redesign\GateA-Phase06-Review.sql | 2212 | IF @var62 IS NOT NULL EXEC(N'ALTER TABLE [BuildingSettings] DROP CONSTRAINT [' + @var62 + '];'); |
-| BuildingSettings | Database\Redesign\GateA-Phase06-Review.sql | 2213 | ALTER TABLE [BuildingSettings] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2218 | SELECT * FROM [__EFMigrationsHistory] |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2226 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Buildings]') AND [c].[name] = N'Id'); |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2227 | IF @var63 IS NOT NULL EXEC(N'ALTER TABLE [Buildings] DROP CONSTRAINT [' + @var63 + '];'); |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2228 | ALTER TABLE [Buildings] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2233 | SELECT * FROM [__EFMigrationsHistory] |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 2237 | DROP INDEX [IX_BuildingAdmins_AdminUid] ON [BuildingAdmins]; |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 2242 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[BuildingAdmins]') AND [c].[name] = N'AdminUid'); |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 2243 | IF @var64 IS NOT NULL EXEC(N'ALTER TABLE [BuildingAdmins] DROP CONSTRAINT [' + @var64 + '];'); |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 2244 | ALTER TABLE [BuildingAdmins] ALTER COLUMN [AdminUid] nvarchar(128) NOT NULL; |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 2245 | CREATE INDEX [IX_BuildingAdmins_AdminUid] ON [BuildingAdmins] ([AdminUid]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2250 | SELECT * FROM [__EFMigrationsHistory] |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 2258 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[BuildingAdmins]') AND [c].[name] = N'BuildingId'); |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 2259 | IF @var65 IS NOT NULL EXEC(N'ALTER TABLE [BuildingAdmins] DROP CONSTRAINT [' + @var65 + '];'); |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 2260 | ALTER TABLE [BuildingAdmins] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2265 | SELECT * FROM [__EFMigrationsHistory] |
-| BackupHistory | Database\Redesign\GateA-Phase06-Review.sql | 2273 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[BackupHistory]') AND [c].[name] = N'Id'); |
-| BackupHistory | Database\Redesign\GateA-Phase06-Review.sql | 2274 | IF @var66 IS NOT NULL EXEC(N'ALTER TABLE [BackupHistory] DROP CONSTRAINT [' + @var66 + '];'); |
-| BackupHistory | Database\Redesign\GateA-Phase06-Review.sql | 2275 | ALTER TABLE [BackupHistory] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2280 | SELECT * FROM [__EFMigrationsHistory] |
-| AuditLog | Database\Redesign\GateA-Phase06-Review.sql | 2288 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[AuditLog]') AND [c].[name] = N'MonthKey'); |
-| AuditLog | Database\Redesign\GateA-Phase06-Review.sql | 2289 | IF @var67 IS NOT NULL EXEC(N'ALTER TABLE [AuditLog] DROP CONSTRAINT [' + @var67 + '];'); |
-| AuditLog | Database\Redesign\GateA-Phase06-Review.sql | 2290 | ALTER TABLE [AuditLog] ALTER COLUMN [MonthKey] nvarchar(7) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2295 | SELECT * FROM [__EFMigrationsHistory] |
-| AuditLog | Database\Redesign\GateA-Phase06-Review.sql | 2299 | DROP INDEX [IX_AuditLog_BuildingId_Ts] ON [AuditLog]; |
-| AuditLog | Database\Redesign\GateA-Phase06-Review.sql | 2304 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[AuditLog]') AND [c].[name] = N'BuildingId'); |
-| AuditLog | Database\Redesign\GateA-Phase06-Review.sql | 2305 | IF @var68 IS NOT NULL EXEC(N'ALTER TABLE [AuditLog] DROP CONSTRAINT [' + @var68 + '];'); |
-| AuditLog | Database\Redesign\GateA-Phase06-Review.sql | 2306 | ALTER TABLE [AuditLog] ALTER COLUMN [BuildingId] nvarchar(64) NULL; |
-| AuditLog | Database\Redesign\GateA-Phase06-Review.sql | 2307 | CREATE INDEX [IX_AuditLog_BuildingId_Ts] ON [AuditLog] ([BuildingId], [Ts]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2312 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2316 | DROP INDEX [IX_Apartments_BuildingId_FloorId] ON [Apartments]; |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2321 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Apartments]') AND [c].[name] = N'FloorId'); |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2322 | IF @var69 IS NOT NULL EXEC(N'ALTER TABLE [Apartments] DROP CONSTRAINT [' + @var69 + '];'); |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2323 | ALTER TABLE [Apartments] ALTER COLUMN [FloorId] nvarchar(64) NOT NULL; |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2324 | CREATE INDEX [IX_Apartments_BuildingId_FloorId] ON [Apartments] ([BuildingId], [FloorId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2329 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2337 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Apartments]') AND [c].[name] = N'Id'); |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2338 | IF @var70 IS NOT NULL EXEC(N'ALTER TABLE [Apartments] DROP CONSTRAINT [' + @var70 + '];'); |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2339 | ALTER TABLE [Apartments] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2344 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2348 | DROP INDEX [IX_Apartments_BuildingId_FloorId] ON [Apartments]; |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2349 | DROP INDEX [IX_Apartments_BuildingId_Number] ON [Apartments]; |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2354 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Apartments]') AND [c].[name] = N'BuildingId'); |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2355 | IF @var71 IS NOT NULL EXEC(N'ALTER TABLE [Apartments] DROP CONSTRAINT [' + @var71 + '];'); |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2356 | ALTER TABLE [Apartments] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2357 | CREATE INDEX [IX_Apartments_BuildingId_FloorId] ON [Apartments] ([BuildingId], [FloorId]); |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2358 | CREATE UNIQUE INDEX [IX_Apartments_BuildingId_Number] ON [Apartments] ([BuildingId], [Number]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2363 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2367 | ALTER TABLE [Apartments] ADD CONSTRAINT [PK_Apartments] PRIMARY KEY ([BuildingId], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2372 | SELECT * FROM [__EFMigrationsHistory] |
-| BackupHistory | Database\Redesign\GateA-Phase06-Review.sql | 2376 | ALTER TABLE [BackupHistory] ADD CONSTRAINT [PK_BackupHistory] PRIMARY KEY ([Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2381 | SELECT * FROM [__EFMigrationsHistory] |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 2385 | ALTER TABLE [BuildingAdmins] ADD CONSTRAINT [PK_BuildingAdmins] PRIMARY KEY ([BuildingId], [AdminUid]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2390 | SELECT * FROM [__EFMigrationsHistory] |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2394 | ALTER TABLE [Buildings] ADD CONSTRAINT [PK_Buildings] PRIMARY KEY ([Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2399 | SELECT * FROM [__EFMigrationsHistory] |
-| BuildingSettings | Database\Redesign\GateA-Phase06-Review.sql | 2403 | ALTER TABLE [BuildingSettings] ADD CONSTRAINT [PK_BuildingSettings] PRIMARY KEY ([BuildingId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2408 | SELECT * FROM [__EFMigrationsHistory] |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 2412 | ALTER TABLE [Cameras] ADD CONSTRAINT [PK_Cameras] PRIMARY KEY ([Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2417 | SELECT * FROM [__EFMigrationsHistory] |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2421 | ALTER TABLE [Deposits] ADD CONSTRAINT [PK_Deposits] PRIMARY KEY ([BuildingId], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2426 | SELECT * FROM [__EFMigrationsHistory] |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 2430 | ALTER TABLE [Dvrs] ADD CONSTRAINT [PK_Dvrs] PRIMARY KEY ([Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2435 | SELECT * FROM [__EFMigrationsHistory] |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 2439 | ALTER TABLE [Expenses] ADD CONSTRAINT [PK_Expenses] PRIMARY KEY ([BuildingId], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2444 | SELECT * FROM [__EFMigrationsHistory] |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 2448 | ALTER TABLE [FinancialCategories] ADD CONSTRAINT [PK_FinancialCategories] PRIMARY KEY ([BuildingId], [Kind], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2453 | SELECT * FROM [__EFMigrationsHistory] |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 2457 | ALTER TABLE [Floors] ADD CONSTRAINT [PK_Floors] PRIMARY KEY ([BuildingId], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2462 | SELECT * FROM [__EFMigrationsHistory] |
-| GlobalSettings | Database\Redesign\GateA-Phase06-Review.sql | 2466 | ALTER TABLE [GlobalSettings] ADD CONSTRAINT [PK_GlobalSettings] PRIMARY KEY ([Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2471 | SELECT * FROM [__EFMigrationsHistory] |
-| MaintenanceRecords | Database\Redesign\GateA-Phase06-Review.sql | 2475 | ALTER TABLE [MaintenanceRecords] ADD CONSTRAINT [PK_MaintenanceRecords] PRIMARY KEY ([BuildingId], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2480 | SELECT * FROM [__EFMigrationsHistory] |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 2484 | ALTER TABLE [MonthlyApartmentShares] ADD CONSTRAINT [PK_MonthlyApartmentShares] PRIMARY KEY ([BuildingId], [MonthKey], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2489 | SELECT * FROM [__EFMigrationsHistory] |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 2493 | ALTER TABLE [Notifications] ADD CONSTRAINT [PK_Notifications] PRIMARY KEY ([BuildingId], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2498 | SELECT * FROM [__EFMigrationsHistory] |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 2502 | ALTER TABLE [PollOptions] ADD CONSTRAINT [PK_PollOptions] PRIMARY KEY ([BuildingId], [PollId], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2507 | SELECT * FROM [__EFMigrationsHistory] |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 2511 | ALTER TABLE [Polls] ADD CONSTRAINT [PK_Polls] PRIMARY KEY ([BuildingId], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2516 | SELECT * FROM [__EFMigrationsHistory] |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 2520 | ALTER TABLE [PollVotes] ADD CONSTRAINT [PK_PollVotes] PRIMARY KEY ([BuildingId], [PollId], [ApartmentId]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2525 | SELECT * FROM [__EFMigrationsHistory] |
-| Presence | Database\Redesign\GateA-Phase06-Review.sql | 2529 | ALTER TABLE [Presence] ADD CONSTRAINT [PK_Presence] PRIMARY KEY ([Uid]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2534 | SELECT * FROM [__EFMigrationsHistory] |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 2538 | ALTER TABLE [QrTokens] ADD CONSTRAINT [PK_QrTokens] PRIMARY KEY ([Uid]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2543 | SELECT * FROM [__EFMigrationsHistory] |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 2547 | ALTER TABLE [Residents] ADD CONSTRAINT [PK_Residents] PRIMARY KEY ([Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2552 | SELECT * FROM [__EFMigrationsHistory] |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 2556 | ALTER TABLE [Revenues] ADD CONSTRAINT [PK_Revenues] PRIMARY KEY ([BuildingId], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2561 | SELECT * FROM [__EFMigrationsHistory] |
-| ScheduledBackupSettings | Database\Redesign\GateA-Phase06-Review.sql | 2565 | ALTER TABLE [ScheduledBackupSettings] ADD CONSTRAINT [PK_ScheduledBackupSettings] PRIMARY KEY ([Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2570 | SELECT * FROM [__EFMigrationsHistory] |
-| UserPermissions | Database\Redesign\GateA-Phase06-Review.sql | 2574 | ALTER TABLE [UserPermissions] ADD CONSTRAINT [PK_UserPermissions] PRIMARY KEY ([Uid], [Permission]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2579 | SELECT * FROM [__EFMigrationsHistory] |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 2583 | ALTER TABLE [Users] ADD CONSTRAINT [PK_Users] PRIMARY KEY ([Uid]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2588 | SELECT * FROM [__EFMigrationsHistory] |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 2592 | ALTER TABLE [WalletAdjustments] ADD CONSTRAINT [PK_WalletAdjustments] PRIMARY KEY ([BuildingId], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2597 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2601 | ALTER TABLE [Apartments] ADD CONSTRAINT [FK_Apartments_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2601 | ALTER TABLE [Apartments] ADD CONSTRAINT [FK_Apartments_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2606 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2610 | ALTER TABLE [Apartments] ADD CONSTRAINT [FK_Apartments_Floors_BuildingId_FloorId] FOREIGN KEY ([BuildingId], [FloorId]) REFERENCES [Floors] ([BuildingId], [Id]); |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 2610 | ALTER TABLE [Apartments] ADD CONSTRAINT [FK_Apartments_Floors_BuildingId_FloorId] FOREIGN KEY ([BuildingId], [FloorId]) REFERENCES [Floors] ([BuildingId], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2615 | SELECT * FROM [__EFMigrationsHistory] |
-| AuditLog | Database\Redesign\GateA-Phase06-Review.sql | 2619 | ALTER TABLE [AuditLog] ADD CONSTRAINT [FK_AuditLog_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE SET NULL; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2619 | ALTER TABLE [AuditLog] ADD CONSTRAINT [FK_AuditLog_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE SET NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2624 | SELECT * FROM [__EFMigrationsHistory] |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 2628 | ALTER TABLE [BuildingAdmins] ADD CONSTRAINT [FK_BuildingAdmins_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2628 | ALTER TABLE [BuildingAdmins] ADD CONSTRAINT [FK_BuildingAdmins_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2633 | SELECT * FROM [__EFMigrationsHistory] |
-| BuildingAdmins | Database\Redesign\GateA-Phase06-Review.sql | 2637 | ALTER TABLE [BuildingAdmins] ADD CONSTRAINT [FK_BuildingAdmins_Users_AdminUid] FOREIGN KEY ([AdminUid]) REFERENCES [Users] ([Uid]) ON DELETE CASCADE; |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 2637 | ALTER TABLE [BuildingAdmins] ADD CONSTRAINT [FK_BuildingAdmins_Users_AdminUid] FOREIGN KEY ([AdminUid]) REFERENCES [Users] ([Uid]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2642 | SELECT * FROM [__EFMigrationsHistory] |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2646 | ALTER TABLE [BuildingSettings] ADD CONSTRAINT [FK_BuildingSettings_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| BuildingSettings | Database\Redesign\GateA-Phase06-Review.sql | 2646 | ALTER TABLE [BuildingSettings] ADD CONSTRAINT [FK_BuildingSettings_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2651 | SELECT * FROM [__EFMigrationsHistory] |
-| Cameras | Database\Redesign\GateA-Phase06-Review.sql | 2655 | ALTER TABLE [Cameras] ADD CONSTRAINT [FK_Cameras_Dvrs_DvrId] FOREIGN KEY ([DvrId]) REFERENCES [Dvrs] ([Id]) ON DELETE CASCADE; |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 2655 | ALTER TABLE [Cameras] ADD CONSTRAINT [FK_Cameras_Dvrs_DvrId] FOREIGN KEY ([DvrId]) REFERENCES [Dvrs] ([Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2660 | SELECT * FROM [__EFMigrationsHistory] |
-| DepositEditHistory | Database\Redesign\GateA-Phase06-Review.sql | 2664 | ALTER TABLE [DepositEditHistory] ADD CONSTRAINT [FK_DepositEditHistory_Deposits_BuildingId_DepositId] FOREIGN KEY ([BuildingId], [DepositId]) REFERENCES [Deposits] ([BuildingId], [Id]) ON DELETE CASCADE; |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2664 | ALTER TABLE [DepositEditHistory] ADD CONSTRAINT [FK_DepositEditHistory_Deposits_BuildingId_DepositId] FOREIGN KEY ([BuildingId], [DepositId]) REFERENCES [Deposits] ([BuildingId], [Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2669 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2673 | ALTER TABLE [Deposits] ADD CONSTRAINT [FK_Deposits_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2673 | ALTER TABLE [Deposits] ADD CONSTRAINT [FK_Deposits_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2678 | SELECT * FROM [__EFMigrationsHistory] |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2682 | ALTER TABLE [Deposits] ADD CONSTRAINT [FK_Deposits_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| Deposits | Database\Redesign\GateA-Phase06-Review.sql | 2682 | ALTER TABLE [Deposits] ADD CONSTRAINT [FK_Deposits_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2687 | SELECT * FROM [__EFMigrationsHistory] |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2691 | ALTER TABLE [Dvrs] ADD CONSTRAINT [FK_Dvrs_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| Dvrs | Database\Redesign\GateA-Phase06-Review.sql | 2691 | ALTER TABLE [Dvrs] ADD CONSTRAINT [FK_Dvrs_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2696 | SELECT * FROM [__EFMigrationsHistory] |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2700 | ALTER TABLE [Expenses] ADD CONSTRAINT [FK_Expenses_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 2700 | ALTER TABLE [Expenses] ADD CONSTRAINT [FK_Expenses_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2705 | SELECT * FROM [__EFMigrationsHistory] |
-| Expenses | Database\Redesign\GateA-Phase06-Review.sql | 2709 | ALTER TABLE [Expenses] ADD CONSTRAINT [FK_Expenses_FinancialCategories_BuildingId_CategoryKind_CategoryId] FOREIGN KEY ([BuildingId], [CategoryKind], [CategoryId]) REFERENCES [FinancialCategories] ([BuildingId], [Kind], [Id]); |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 2709 | ALTER TABLE [Expenses] ADD CONSTRAINT [FK_Expenses_FinancialCategories_BuildingId_CategoryKind_CategoryId] FOREIGN KEY ([BuildingId], [CategoryKind], [CategoryId]) REFERENCES [FinancialCategories] ([BuildingId], [Kind], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2714 | SELECT * FROM [__EFMigrationsHistory] |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2718 | ALTER TABLE [FinancialCategories] ADD CONSTRAINT [FK_FinancialCategories_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 2718 | ALTER TABLE [FinancialCategories] ADD CONSTRAINT [FK_FinancialCategories_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2723 | SELECT * FROM [__EFMigrationsHistory] |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2727 | ALTER TABLE [Floors] ADD CONSTRAINT [FK_Floors_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| Floors | Database\Redesign\GateA-Phase06-Review.sql | 2727 | ALTER TABLE [Floors] ADD CONSTRAINT [FK_Floors_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2732 | SELECT * FROM [__EFMigrationsHistory] |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2736 | ALTER TABLE [MaintenanceRecords] ADD CONSTRAINT [FK_MaintenanceRecords_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| MaintenanceRecords | Database\Redesign\GateA-Phase06-Review.sql | 2736 | ALTER TABLE [MaintenanceRecords] ADD CONSTRAINT [FK_MaintenanceRecords_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2741 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2745 | ALTER TABLE [MonthlyApartmentShares] ADD CONSTRAINT [FK_MonthlyApartmentShares_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 2745 | ALTER TABLE [MonthlyApartmentShares] ADD CONSTRAINT [FK_MonthlyApartmentShares_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2750 | SELECT * FROM [__EFMigrationsHistory] |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2754 | ALTER TABLE [MonthlyApartmentShares] ADD CONSTRAINT [FK_MonthlyApartmentShares_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| MonthlyApartmentShares | Database\Redesign\GateA-Phase06-Review.sql | 2754 | ALTER TABLE [MonthlyApartmentShares] ADD CONSTRAINT [FK_MonthlyApartmentShares_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2759 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2763 | ALTER TABLE [Notifications] ADD CONSTRAINT [FK_Notifications_Apartments_BuildingId_RecipientApartmentId] FOREIGN KEY ([BuildingId], [RecipientApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 2763 | ALTER TABLE [Notifications] ADD CONSTRAINT [FK_Notifications_Apartments_BuildingId_RecipientApartmentId] FOREIGN KEY ([BuildingId], [RecipientApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2768 | SELECT * FROM [__EFMigrationsHistory] |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2772 | ALTER TABLE [Notifications] ADD CONSTRAINT [FK_Notifications_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| Notifications | Database\Redesign\GateA-Phase06-Review.sql | 2772 | ALTER TABLE [Notifications] ADD CONSTRAINT [FK_Notifications_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2777 | SELECT * FROM [__EFMigrationsHistory] |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 2781 | ALTER TABLE [PollOptions] ADD CONSTRAINT [FK_PollOptions_Polls_BuildingId_PollId] FOREIGN KEY ([BuildingId], [PollId]) REFERENCES [Polls] ([BuildingId], [Id]) ON DELETE CASCADE; |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 2781 | ALTER TABLE [PollOptions] ADD CONSTRAINT [FK_PollOptions_Polls_BuildingId_PollId] FOREIGN KEY ([BuildingId], [PollId]) REFERENCES [Polls] ([BuildingId], [Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2786 | SELECT * FROM [__EFMigrationsHistory] |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2790 | ALTER TABLE [Polls] ADD CONSTRAINT [FK_Polls_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| Polls | Database\Redesign\GateA-Phase06-Review.sql | 2790 | ALTER TABLE [Polls] ADD CONSTRAINT [FK_Polls_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2795 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2799 | ALTER TABLE [PollVotes] ADD CONSTRAINT [FK_PollVotes_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 2799 | ALTER TABLE [PollVotes] ADD CONSTRAINT [FK_PollVotes_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2804 | SELECT * FROM [__EFMigrationsHistory] |
-| PollOptions | Database\Redesign\GateA-Phase06-Review.sql | 2808 | ALTER TABLE [PollVotes] ADD CONSTRAINT [FK_PollVotes_PollOptions_BuildingId_PollId_OptionId] FOREIGN KEY ([BuildingId], [PollId], [OptionId]) REFERENCES [PollOptions] ([BuildingId], [PollId], [Id]) ON DELETE CASCADE; |
-| PollVotes | Database\Redesign\GateA-Phase06-Review.sql | 2808 | ALTER TABLE [PollVotes] ADD CONSTRAINT [FK_PollVotes_PollOptions_BuildingId_PollId_OptionId] FOREIGN KEY ([BuildingId], [PollId], [OptionId]) REFERENCES [PollOptions] ([BuildingId], [PollId], [Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2813 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2817 | ALTER TABLE [QrTokens] ADD CONSTRAINT [FK_QrTokens_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 2817 | ALTER TABLE [QrTokens] ADD CONSTRAINT [FK_QrTokens_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2822 | SELECT * FROM [__EFMigrationsHistory] |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2826 | ALTER TABLE [QrTokens] ADD CONSTRAINT [FK_QrTokens_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| QrTokens | Database\Redesign\GateA-Phase06-Review.sql | 2826 | ALTER TABLE [QrTokens] ADD CONSTRAINT [FK_QrTokens_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2831 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2835 | ALTER TABLE [Residents] ADD CONSTRAINT [FK_Residents_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]) ON DELETE CASCADE; |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 2835 | ALTER TABLE [Residents] ADD CONSTRAINT [FK_Residents_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2840 | SELECT * FROM [__EFMigrationsHistory] |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2844 | ALTER TABLE [Revenues] ADD CONSTRAINT [FK_Revenues_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 2844 | ALTER TABLE [Revenues] ADD CONSTRAINT [FK_Revenues_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2849 | SELECT * FROM [__EFMigrationsHistory] |
-| FinancialCategories | Database\Redesign\GateA-Phase06-Review.sql | 2853 | ALTER TABLE [Revenues] ADD CONSTRAINT [FK_Revenues_FinancialCategories_BuildingId_CategoryKind_CategoryId] FOREIGN KEY ([BuildingId], [CategoryKind], [CategoryId]) REFERENCES [FinancialCategories] ([BuildingId], [Kind], [Id]); |
-| Revenues | Database\Redesign\GateA-Phase06-Review.sql | 2853 | ALTER TABLE [Revenues] ADD CONSTRAINT [FK_Revenues_FinancialCategories_BuildingId_CategoryKind_CategoryId] FOREIGN KEY ([BuildingId], [CategoryKind], [CategoryId]) REFERENCES [FinancialCategories] ([BuildingId], [Kind], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2858 | SELECT * FROM [__EFMigrationsHistory] |
-| UserPermissions | Database\Redesign\GateA-Phase06-Review.sql | 2862 | ALTER TABLE [UserPermissions] ADD CONSTRAINT [FK_UserPermissions_Users_Uid] FOREIGN KEY ([Uid]) REFERENCES [Users] ([Uid]) ON DELETE CASCADE; |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 2862 | ALTER TABLE [UserPermissions] ADD CONSTRAINT [FK_UserPermissions_Users_Uid] FOREIGN KEY ([Uid]) REFERENCES [Users] ([Uid]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2867 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 2871 | ALTER TABLE [WalletAdjustments] ADD CONSTRAINT [FK_WalletAdjustments_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 2871 | ALTER TABLE [WalletAdjustments] ADD CONSTRAINT [FK_WalletAdjustments_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2876 | SELECT * FROM [__EFMigrationsHistory] |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 2880 | ALTER TABLE [WalletAdjustments] ADD CONSTRAINT [FK_WalletAdjustments_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| WalletAdjustments | Database\Redesign\GateA-Phase06-Review.sql | 2880 | ALTER TABLE [WalletAdjustments] ADD CONSTRAINT [FK_WalletAdjustments_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2885 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2889 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2901 | SELECT * FROM [__EFMigrationsHistory] |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 2905 | IF OBJECT_ID(N'dbo.Residents', N'U') IS NOT NULL |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 2910 | AND object_id = OBJECT_ID(N'dbo.Residents') |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 2912 | DROP INDEX [IX_Residents_ApartmentId] ON [dbo].[Residents]; |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 2917 | AND object_id = OBJECT_ID(N'dbo.Residents') |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 2919 | DROP INDEX [IX_Residents_BuildingId] ON [dbo].[Residents]; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2925 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2929 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2941 | SELECT * FROM [__EFMigrationsHistory] |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 2945 | ALTER TABLE [Users] ADD [TwoFactorEnabled] bit NOT NULL DEFAULT CAST(0 AS bit); |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2950 | SELECT * FROM [__EFMigrationsHistory] |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 2954 | ALTER TABLE [Users] ADD [TwoFactorSecretEncrypted] nvarchar(512) NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2959 | SELECT * FROM [__EFMigrationsHistory] |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 2963 | ALTER TABLE [Users] ADD [TwoFactorRecoveryCodesJson] nvarchar(4000) NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2968 | SELECT * FROM [__EFMigrationsHistory] |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 2972 | ALTER TABLE [Users] ADD [TwoFactorLastUsedStep] bigint NULL; |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2977 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2981 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 2993 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3017 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3032 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3057 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3073 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 3099 | CONSTRAINT [FK_AccountPermissionOverrides_Apartments_ScopeBuildingId_ScopeApartmentId] FOREIGN KEY ([ScopeBuildingId], [ScopeApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 3100 | CONSTRAINT [FK_AccountPermissionOverrides_Buildings_ScopeBuildingId] FOREIGN KEY ([ScopeBuildingId]) REFERENCES [Buildings] ([Id]), |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3109 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 3131 | CONSTRAINT [FK_ApartmentAccessGrants_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3140 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 3160 | CONSTRAINT [FK_ApartmentOccupancies_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3168 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 3188 | CONSTRAINT [FK_ApartmentOwnerships_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3196 | SELECT * FROM [__EFMigrationsHistory] |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 3221 | CONSTRAINT [CK_LegacyIdentityMap_SourceTable] CHECK ([SourceTable] IN (N'Users', N'Residents')), |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 3221 | CONSTRAINT [CK_LegacyIdentityMap_SourceTable] CHECK ([SourceTable] IN (N'Users', N'Residents')), |
-| Residents | Database\Redesign\GateA-Phase06-Review.sql | 3223 | CONSTRAINT [CK_LegacyIdentityMap_UserAccountTarget] CHECK ((([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))), |
-| Users | Database\Redesign\GateA-Phase06-Review.sql | 3223 | CONSTRAINT [CK_LegacyIdentityMap_UserAccountTarget] CHECK ((([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))), |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3232 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3258 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3275 | SELECT * FROM [__EFMigrationsHistory] |
-| Apartments | Database\Redesign\GateA-Phase06-Review.sql | 3299 | CONSTRAINT [FK_UserRoleAssignments_Apartments_ScopeBuildingId_ScopeApartmentId] FOREIGN KEY ([ScopeBuildingId], [ScopeApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
-| Buildings | Database\Redesign\GateA-Phase06-Review.sql | 3300 | CONSTRAINT [FK_UserRoleAssignments_Buildings_ScopeBuildingId] FOREIGN KEY ([ScopeBuildingId]) REFERENCES [Buildings] ([Id]), |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3310 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3332 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3341 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3350 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3359 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3368 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3377 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3386 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3395 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3404 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3413 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3422 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3431 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3440 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3449 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3458 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3467 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3476 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3485 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3494 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3503 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3512 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3521 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3530 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3539 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3548 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3557 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3566 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3575 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3584 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3593 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3602 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3611 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3620 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3629 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase06-Review.sql | 3633 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase07-Focused-20261118.sql | 5 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase07-Focused-20261118.sql | 14 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase07-Focused-20261118.sql | 23 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase07-Focused-20261118.sql | 32 | SELECT * FROM [__EFMigrationsHistory] |
-| __EFMigrationsHistory | Database\Redesign\GateA-Phase07-Focused-20261118.sql | 36 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
+| Users | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 22 | IF OBJECT_ID(N'dbo.Users', N'U') IS NULL |
+| Residents | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 23 | OR OBJECT_ID(N'dbo.Residents', N'U') IS NULL |
+| Buildings | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 24 | OR OBJECT_ID(N'dbo.Buildings', N'U') IS NULL |
+| Apartments | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 25 | OR OBJECT_ID(N'dbo.Apartments', N'U') IS NULL |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 26 | OR OBJECT_ID(N'dbo.__EFMigrationsHistory', N'U') IS NULL |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 29 | IF (SELECT COUNT(*) FROM dbo.__EFMigrationsHistory |
+| Buildings | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 230 | REFERENCES dbo.Buildings(Id) ON DELETE NO ACTION, |
+| Apartments | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 232 | REFERENCES dbo.Apartments(BuildingId, Id) ON DELETE NO ACTION, |
+| Apartments | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 272 | REFERENCES dbo.Apartments(BuildingId, Id) ON DELETE NO ACTION, |
+| Apartments | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 305 | REFERENCES dbo.Apartments(BuildingId, Id) ON DELETE NO ACTION, |
+| Apartments | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 342 | REFERENCES dbo.Apartments(BuildingId, Id) ON DELETE NO ACTION, |
+| UserPermissions | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 363 | -- Preserve legacy UserPermissions semantics here; never promote them to global role grants. |
+| Buildings | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 387 | REFERENCES dbo.Buildings(Id) ON DELETE NO ACTION, |
+| Apartments | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 389 | REFERENCES dbo.Apartments(BuildingId, Id) ON DELETE NO ACTION, |
+| Residents | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 417 | -- Residents rows may map many-to-one to Person; Users rows map to Person + Account. |
+| Users | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 417 | -- Residents rows may map many-to-one to Person; Users rows map to Person + Account. |
+| Residents | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 447 | CONSTRAINT CK_LegacyIdentityMap_SourceTable CHECK (SourceTable IN (N'Users', N'Residents')), |
+| Users | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 447 | CONSTRAINT CK_LegacyIdentityMap_SourceTable CHECK (SourceTable IN (N'Users', N'Residents')), |
+| Users | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 466 | (SourceTable <> N'Users' OR MappingStatus NOT IN (1,2) OR AccountId IS NOT NULL) |
+| Residents | scripts\database\sql\GateA-Additive-Identity-Foundation.sql | 467 | AND (SourceTable <> N'Residents' OR AccountId IS NULL) |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Identity-Pending-Candidates-20261118.sql | 14 | IF NOT EXISTS (SELECT 1 FROM dbo.__EFMigrationsHistory WHERE MigrationId = N'20261118182110_Phase06_IdentityAuthorizationFoundation') |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Identity-Pending-Candidates-20261118.sql | 15 | OR NOT EXISTS (SELECT 1 FROM dbo.__EFMigrationsHistory WHERE MigrationId = N'20261118184850_Phase07_OwnershipRecordProvenance') |
+| Users | scripts\database\sql\GateA-Identity-Pending-Candidates-20261118.sql | 18 | IF EXISTS (SELECT 1 FROM dbo.Users WHERE Uid IS NULL OR LEN(LTRIM(RTRIM(Uid))) = 0) |
+| Residents | scripts\database\sql\GateA-Identity-Pending-Candidates-20261118.sql | 19 | OR EXISTS (SELECT 1 FROM dbo.Residents WHERE Id IS NULL OR LEN(LTRIM(RTRIM(Id))) = 0) |
+| Users | scripts\database\sql\GateA-Identity-Pending-Candidates-20261118.sql | 33 | SELECT NEWID(), N'legacy-sql', N'Users', source.Uid, NULL, NULL, 0, @NowUtc |
+| Users | scripts\database\sql\GateA-Identity-Pending-Candidates-20261118.sql | 34 | FROM dbo.Users AS source |
+| Users | scripts\database\sql\GateA-Identity-Pending-Candidates-20261118.sql | 40 | AND existing.SourceTable = N'Users' |
+| Residents | scripts\database\sql\GateA-Identity-Pending-Candidates-20261118.sql | 47 | SELECT NEWID(), N'legacy-sql', N'Residents', source.Id, NULL, NULL, 0, @NowUtc |
+| Residents | scripts\database\sql\GateA-Identity-Pending-Candidates-20261118.sql | 48 | FROM dbo.Residents AS source |
+| Residents | scripts\database\sql\GateA-Identity-Pending-Candidates-20261118.sql | 54 | AND existing.SourceTable = N'Residents' |
+| AuditLog | scripts\database\sql\GateA-Identity-Pending-Candidates-20261118.sql | 61 | INSERT INTO dbo.AuditLog |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 5 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 29 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 44 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 69 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 85 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 111 | CONSTRAINT [FK_AccountPermissionOverrides_Apartments_ScopeBuildingId_ScopeApartmentId] FOREIGN KEY ([ScopeBuildingId], [ScopeApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
+| Buildings | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 112 | CONSTRAINT [FK_AccountPermissionOverrides_Buildings_ScopeBuildingId] FOREIGN KEY ([ScopeBuildingId]) REFERENCES [Buildings] ([Id]), |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 121 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 147 | CONSTRAINT [FK_ApartmentAccessGrants_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 156 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 176 | CONSTRAINT [FK_ApartmentOccupancies_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 184 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 210 | CONSTRAINT [FK_ApartmentOwnerships_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 219 | SELECT * FROM [__EFMigrationsHistory] |
+| Residents | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 244 | CONSTRAINT [CK_LegacyIdentityMap_SourceTable] CHECK ([SourceTable] IN (N'Users', N'Residents')), |
+| Users | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 244 | CONSTRAINT [CK_LegacyIdentityMap_SourceTable] CHECK ([SourceTable] IN (N'Users', N'Residents')), |
+| Residents | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 246 | CONSTRAINT [CK_LegacyIdentityMap_UserAccountTarget] CHECK ((([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))), |
+| Users | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 246 | CONSTRAINT [CK_LegacyIdentityMap_UserAccountTarget] CHECK ((([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))), |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 255 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 281 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 298 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 322 | CONSTRAINT [FK_UserRoleAssignments_Apartments_ScopeBuildingId_ScopeApartmentId] FOREIGN KEY ([ScopeBuildingId], [ScopeApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
+| Buildings | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 323 | CONSTRAINT [FK_UserRoleAssignments_Buildings_ScopeBuildingId] FOREIGN KEY ([ScopeBuildingId]) REFERENCES [Buildings] ([Id]), |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 333 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 355 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 364 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 373 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 382 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 391 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 400 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 409 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 418 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 427 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 436 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 445 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 454 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 463 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 472 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 481 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 490 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 499 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 508 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 517 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 526 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 535 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 544 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 553 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 562 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 571 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 580 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 589 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 598 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 607 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 616 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 625 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 634 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 643 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 652 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 661 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Focused-20261118.sql | 665 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1 | IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3 | CREATE TABLE [__EFMigrationsHistory] ( |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 15 | SELECT * FROM [__EFMigrationsHistory] |
+| BackupHistory | scripts\database\sql\GateA-Phase06-Review.sql | 19 | CREATE TABLE [BackupHistory] ( |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 36 | SELECT * FROM [__EFMigrationsHistory] |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 40 | CREATE TABLE [Buildings] ( |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 60 | SELECT * FROM [__EFMigrationsHistory] |
+| GlobalSettings | scripts\database\sql\GateA-Phase06-Review.sql | 64 | CREATE TABLE [GlobalSettings] ( |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 88 | SELECT * FROM [__EFMigrationsHistory] |
+| Presence | scripts\database\sql\GateA-Phase06-Review.sql | 92 | CREATE TABLE [Presence] ( |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 103 | SELECT * FROM [__EFMigrationsHistory] |
+| QrUsages | scripts\database\sql\GateA-Phase06-Review.sql | 107 | CREATE TABLE [QrUsages] ( |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 121 | SELECT * FROM [__EFMigrationsHistory] |
+| ScheduledBackupSettings | scripts\database\sql\GateA-Phase06-Review.sql | 125 | CREATE TABLE [ScheduledBackupSettings] ( |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 144 | SELECT * FROM [__EFMigrationsHistory] |
+| SyncPendingChanges | scripts\database\sql\GateA-Phase06-Review.sql | 148 | CREATE TABLE [SyncPendingChanges] ( |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 165 | SELECT * FROM [__EFMigrationsHistory] |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 169 | CREATE TABLE [Users] ( |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 192 | SELECT * FROM [__EFMigrationsHistory] |
+| AuditLog | scripts\database\sql\GateA-Phase06-Review.sql | 196 | CREATE TABLE [AuditLog] ( |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 212 | CONSTRAINT [FK_AuditLog_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE SET NULL |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 218 | SELECT * FROM [__EFMigrationsHistory] |
+| BuildingSettings | scripts\database\sql\GateA-Phase06-Review.sql | 222 | CREATE TABLE [BuildingSettings] ( |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 234 | CONSTRAINT [FK_BuildingSettings_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 240 | SELECT * FROM [__EFMigrationsHistory] |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 244 | CREATE TABLE [Dvrs] ( |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 257 | CONSTRAINT [FK_Dvrs_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 263 | SELECT * FROM [__EFMigrationsHistory] |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 267 | CREATE TABLE [FinancialCategories] ( |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 276 | CONSTRAINT [FK_FinancialCategories_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 282 | SELECT * FROM [__EFMigrationsHistory] |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 286 | CREATE TABLE [Floors] ( |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 292 | CONSTRAINT [FK_Floors_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 298 | SELECT * FROM [__EFMigrationsHistory] |
+| MaintenanceRecords | scripts\database\sql\GateA-Phase06-Review.sql | 302 | CREATE TABLE [MaintenanceRecords] ( |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 316 | CONSTRAINT [FK_MaintenanceRecords_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 322 | SELECT * FROM [__EFMigrationsHistory] |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 326 | CREATE TABLE [Polls] ( |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 336 | CONSTRAINT [FK_Polls_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 342 | SELECT * FROM [__EFMigrationsHistory] |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 346 | CREATE TABLE [BuildingAdmins] ( |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 350 | CONSTRAINT [FK_BuildingAdmins_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE, |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 351 | CONSTRAINT [FK_BuildingAdmins_Users_AdminUid] FOREIGN KEY ([AdminUid]) REFERENCES [Users] ([Uid]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 357 | SELECT * FROM [__EFMigrationsHistory] |
+| UserPermissions | scripts\database\sql\GateA-Phase06-Review.sql | 361 | CREATE TABLE [UserPermissions] ( |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 365 | CONSTRAINT [FK_UserPermissions_Users_Uid] FOREIGN KEY ([Uid]) REFERENCES [Users] ([Uid]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 371 | SELECT * FROM [__EFMigrationsHistory] |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 375 | CREATE TABLE [Cameras] ( |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 386 | CONSTRAINT [FK_Cameras_Dvrs_DvrId] FOREIGN KEY ([DvrId]) REFERENCES [Dvrs] ([Id]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 392 | SELECT * FROM [__EFMigrationsHistory] |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 396 | CREATE TABLE [Expenses] ( |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 407 | CONSTRAINT [FK_Expenses_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE, |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 408 | CONSTRAINT [FK_Expenses_FinancialCategories_BuildingId_CategoryKind_CategoryId] FOREIGN KEY ([BuildingId], [CategoryKind], [CategoryId]) REFERENCES [FinancialCategories] ([BuildingId], [Kind], [Id]) |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 414 | SELECT * FROM [__EFMigrationsHistory] |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 418 | CREATE TABLE [Revenues] ( |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 428 | CONSTRAINT [FK_Revenues_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE, |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 429 | CONSTRAINT [FK_Revenues_FinancialCategories_BuildingId_CategoryKind_CategoryId] FOREIGN KEY ([BuildingId], [CategoryKind], [CategoryId]) REFERENCES [FinancialCategories] ([BuildingId], [Kind], [Id]) |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 435 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 439 | CREATE TABLE [Apartments] ( |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 464 | CONSTRAINT [FK_Apartments_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE, |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 465 | CONSTRAINT [FK_Apartments_Floors_BuildingId_FloorId] FOREIGN KEY ([BuildingId], [FloorId]) REFERENCES [Floors] ([BuildingId], [Id]) |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 471 | SELECT * FROM [__EFMigrationsHistory] |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 475 | CREATE TABLE [PollOptions] ( |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 482 | CONSTRAINT [FK_PollOptions_Polls_BuildingId_PollId] FOREIGN KEY ([BuildingId], [PollId]) REFERENCES [Polls] ([BuildingId], [Id]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 488 | SELECT * FROM [__EFMigrationsHistory] |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 492 | CREATE TABLE [Deposits] ( |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 518 | CONSTRAINT [FK_Deposits_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 519 | CONSTRAINT [FK_Deposits_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 525 | SELECT * FROM [__EFMigrationsHistory] |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 529 | CREATE TABLE [MonthlyApartmentShares] ( |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 537 | CONSTRAINT [FK_MonthlyApartmentShares_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 538 | CONSTRAINT [FK_MonthlyApartmentShares_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 544 | SELECT * FROM [__EFMigrationsHistory] |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 548 | CREATE TABLE [Notifications] ( |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 561 | CONSTRAINT [FK_Notifications_Apartments_BuildingId_RecipientApartmentId] FOREIGN KEY ([BuildingId], [RecipientApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 562 | CONSTRAINT [FK_Notifications_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 568 | SELECT * FROM [__EFMigrationsHistory] |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 572 | CREATE TABLE [QrTokens] ( |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 585 | CONSTRAINT [FK_QrTokens_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 586 | CONSTRAINT [FK_QrTokens_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 592 | SELECT * FROM [__EFMigrationsHistory] |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 596 | CREATE TABLE [Residents] ( |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 619 | CONSTRAINT [FK_Residents_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 625 | SELECT * FROM [__EFMigrationsHistory] |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 629 | CREATE TABLE [WalletAdjustments] ( |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 639 | CONSTRAINT [FK_WalletAdjustments_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 640 | CONSTRAINT [FK_WalletAdjustments_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 646 | SELECT * FROM [__EFMigrationsHistory] |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 650 | CREATE TABLE [PollVotes] ( |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 657 | CONSTRAINT [FK_PollVotes_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 658 | CONSTRAINT [FK_PollVotes_PollOptions_BuildingId_PollId_OptionId] FOREIGN KEY ([BuildingId], [PollId], [OptionId]) REFERENCES [PollOptions] ([BuildingId], [PollId], [Id]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 664 | SELECT * FROM [__EFMigrationsHistory] |
+| DepositEditHistory | scripts\database\sql\GateA-Phase06-Review.sql | 668 | CREATE TABLE [DepositEditHistory] ( |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 680 | CONSTRAINT [FK_DepositEditHistory_Deposits_BuildingId_DepositId] FOREIGN KEY ([BuildingId], [DepositId]) REFERENCES [Deposits] ([BuildingId], [Id]) ON DELETE CASCADE |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 686 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 690 | CREATE INDEX [IX_Apartments_BuildingId_FloorId] ON [Apartments] ([BuildingId], [FloorId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 695 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 699 | CREATE UNIQUE INDEX [IX_Apartments_BuildingId_Number] ON [Apartments] ([BuildingId], [Number]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 704 | SELECT * FROM [__EFMigrationsHistory] |
+| AuditLog | scripts\database\sql\GateA-Phase06-Review.sql | 708 | CREATE INDEX [IX_AuditLog_ApartmentId_Ts] ON [AuditLog] ([ApartmentId], [Ts]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 713 | SELECT * FROM [__EFMigrationsHistory] |
+| AuditLog | scripts\database\sql\GateA-Phase06-Review.sql | 717 | CREATE INDEX [IX_AuditLog_BuildingId_Ts] ON [AuditLog] ([BuildingId], [Ts]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 722 | SELECT * FROM [__EFMigrationsHistory] |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 726 | CREATE INDEX [IX_BuildingAdmins_AdminUid] ON [BuildingAdmins] ([AdminUid]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 731 | SELECT * FROM [__EFMigrationsHistory] |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 735 | CREATE UNIQUE INDEX [IX_Buildings_BuildingNumber] ON [Buildings] ([BuildingNumber]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 740 | SELECT * FROM [__EFMigrationsHistory] |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 744 | CREATE INDEX [IX_Cameras_BuildingId] ON [Cameras] ([BuildingId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 749 | SELECT * FROM [__EFMigrationsHistory] |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 753 | CREATE UNIQUE INDEX [IX_Cameras_DvrId_Channel] ON [Cameras] ([DvrId], [Channel]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 758 | SELECT * FROM [__EFMigrationsHistory] |
+| DepositEditHistory | scripts\database\sql\GateA-Phase06-Review.sql | 762 | CREATE INDEX [IX_DepositEditHistory_BuildingId_DepositId] ON [DepositEditHistory] ([BuildingId], [DepositId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 767 | SELECT * FROM [__EFMigrationsHistory] |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 771 | CREATE INDEX [IX_Deposits_BuildingId_ApartmentId] ON [Deposits] ([BuildingId], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 776 | SELECT * FROM [__EFMigrationsHistory] |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 780 | CREATE INDEX [IX_Dvrs_BuildingId] ON [Dvrs] ([BuildingId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 785 | SELECT * FROM [__EFMigrationsHistory] |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 789 | CREATE INDEX [IX_Expenses_BuildingId_CategoryKind_CategoryId] ON [Expenses] ([BuildingId], [CategoryKind], [CategoryId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 794 | SELECT * FROM [__EFMigrationsHistory] |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 798 | CREATE INDEX [IX_MonthlyApartmentShares_BuildingId_ApartmentId] ON [MonthlyApartmentShares] ([BuildingId], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 803 | SELECT * FROM [__EFMigrationsHistory] |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 807 | CREATE INDEX [IX_Notifications_BuildingId_RecipientApartmentId] ON [Notifications] ([BuildingId], [RecipientApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 812 | SELECT * FROM [__EFMigrationsHistory] |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 816 | CREATE INDEX [IX_PollVotes_BuildingId_ApartmentId] ON [PollVotes] ([BuildingId], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 821 | SELECT * FROM [__EFMigrationsHistory] |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 825 | CREATE INDEX [IX_PollVotes_BuildingId_PollId_OptionId] ON [PollVotes] ([BuildingId], [PollId], [OptionId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 830 | SELECT * FROM [__EFMigrationsHistory] |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 834 | CREATE INDEX [IX_QrTokens_BuildingId_ApartmentId] ON [QrTokens] ([BuildingId], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 839 | SELECT * FROM [__EFMigrationsHistory] |
+| QrUsages | scripts\database\sql\GateA-Phase06-Review.sql | 843 | CREATE INDEX [IX_QrUsages_CreatedAt] ON [QrUsages] ([CreatedAt]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 848 | SELECT * FROM [__EFMigrationsHistory] |
+| QrUsages | scripts\database\sql\GateA-Phase06-Review.sql | 852 | CREATE INDEX [IX_QrUsages_TokenId] ON [QrUsages] ([TokenId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 857 | SELECT * FROM [__EFMigrationsHistory] |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 861 | CREATE INDEX [IX_Residents_ApartmentId] ON [Residents] ([ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 866 | SELECT * FROM [__EFMigrationsHistory] |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 870 | CREATE INDEX [IX_Residents_BuildingId] ON [Residents] ([BuildingId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 875 | SELECT * FROM [__EFMigrationsHistory] |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 879 | CREATE INDEX [IX_Residents_BuildingId_ApartmentId] ON [Residents] ([BuildingId], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 884 | SELECT * FROM [__EFMigrationsHistory] |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 888 | CREATE INDEX [IX_Residents_BuildingId_Phone] ON [Residents] ([BuildingId], [Phone]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 893 | SELECT * FROM [__EFMigrationsHistory] |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 897 | CREATE INDEX [IX_Residents_Phone] ON [Residents] ([Phone]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 902 | SELECT * FROM [__EFMigrationsHistory] |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 906 | CREATE UNIQUE INDEX [IX_Residents_Uid] ON [Residents] ([Uid]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 911 | SELECT * FROM [__EFMigrationsHistory] |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 915 | CREATE INDEX [IX_Revenues_BuildingId_CategoryKind_CategoryId] ON [Revenues] ([BuildingId], [CategoryKind], [CategoryId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 920 | SELECT * FROM [__EFMigrationsHistory] |
+| SyncPendingChanges | scripts\database\sql\GateA-Phase06-Review.sql | 924 | CREATE INDEX [IX_SyncPendingChanges_Applied_CreatedAt] ON [SyncPendingChanges] ([Applied], [CreatedAt]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 929 | SELECT * FROM [__EFMigrationsHistory] |
+| SyncPendingChanges | scripts\database\sql\GateA-Phase06-Review.sql | 933 | CREATE INDEX [IX_SyncPendingChanges_EntityType_EntityId] ON [SyncPendingChanges] ([EntityType], [EntityId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 938 | SELECT * FROM [__EFMigrationsHistory] |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 942 | CREATE INDEX [IX_WalletAdjustments_BuildingId_ApartmentId] ON [WalletAdjustments] ([BuildingId], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 947 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 951 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 963 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 972 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND â€¦ |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 972 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND â€¦ |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 973 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Apartments -> dbo.Buildings.', 1; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 973 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Apartments -> dbo.Buildings.', 1; |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 974 | SET @sql = N'ALTER TABLE [dbo].[Apartments] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 976 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Floors') AND fk.delete_referential_action = 0 AND fk.â€¦ |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 976 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Floors') AND fk.delete_referential_action = 0 AND fk.â€¦ |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 977 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Apartments -> dbo.Floors.', 1; |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 977 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Apartments -> dbo.Floors.', 1; |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 978 | SET @sql = N'ALTER TABLE [dbo].[Apartments] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| AuditLog | scripts\database\sql\GateA-Phase06-Review.sql | 980 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.AuditLog') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 2 AND fkâ€¦ |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 980 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.AuditLog') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 2 AND fkâ€¦ |
+| AuditLog | scripts\database\sql\GateA-Phase06-Review.sql | 981 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.AuditLog -> dbo.Buildings.', 1; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 981 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.AuditLog -> dbo.Buildings.', 1; |
+| AuditLog | scripts\database\sql\GateA-Phase06-Review.sql | 982 | SET @sql = N'ALTER TABLE [dbo].[AuditLog] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 984 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.BuildingAdmins') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 â€¦ |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 984 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.BuildingAdmins') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 â€¦ |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 985 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.BuildingAdmins -> dbo.Buildings.', 1; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 985 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.BuildingAdmins -> dbo.Buildings.', 1; |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 986 | SET @sql = N'ALTER TABLE [dbo].[BuildingAdmins] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 988 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.BuildingAdmins') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Users') AND fk.delete_referential_action = 1 AND â€¦ |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 988 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.BuildingAdmins') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Users') AND fk.delete_referential_action = 1 AND â€¦ |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 989 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.BuildingAdmins -> dbo.Users.', 1; |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 989 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.BuildingAdmins -> dbo.Users.', 1; |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 990 | SET @sql = N'ALTER TABLE [dbo].[BuildingAdmins] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 992 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.BuildingSettings') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = â€¦ |
+| BuildingSettings | scripts\database\sql\GateA-Phase06-Review.sql | 992 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.BuildingSettings') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = â€¦ |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 993 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.BuildingSettings -> dbo.Buildings.', 1; |
+| BuildingSettings | scripts\database\sql\GateA-Phase06-Review.sql | 993 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.BuildingSettings -> dbo.Buildings.', 1; |
+| BuildingSettings | scripts\database\sql\GateA-Phase06-Review.sql | 994 | SET @sql = N'ALTER TABLE [dbo].[BuildingSettings] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 996 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Cameras') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Dvrs') AND fk.delete_referential_action = 1 AND fk.is_diâ€¦ |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 996 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Cameras') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Dvrs') AND fk.delete_referential_action = 1 AND fk.is_diâ€¦ |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 997 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Cameras -> dbo.Dvrs.', 1; |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 997 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Cameras -> dbo.Dvrs.', 1; |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 998 | SET @sql = N'ALTER TABLE [dbo].[Cameras] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| DepositEditHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1000 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.DepositEditHistory') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Deposits') AND fk.delete_referential_action =â€¦ |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 1000 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.DepositEditHistory') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Deposits') AND fk.delete_referential_action =â€¦ |
+| DepositEditHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1001 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.DepositEditHistory -> dbo.Deposits.', 1; |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 1001 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.DepositEditHistory -> dbo.Deposits.', 1; |
+| DepositEditHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1002 | SET @sql = N'ALTER TABLE [dbo].[DepositEditHistory] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 1004 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Deposits') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 0 AND fâ€¦ |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 1004 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Deposits') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 0 AND fâ€¦ |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 1005 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Deposits -> dbo.Apartments.', 1; |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 1005 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Deposits -> dbo.Apartments.', 1; |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 1006 | SET @sql = N'ALTER TABLE [dbo].[Deposits] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1008 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Deposits') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fkâ€¦ |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 1008 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Deposits') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fkâ€¦ |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1009 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Deposits -> dbo.Buildings.', 1; |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 1009 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Deposits -> dbo.Buildings.', 1; |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 1010 | SET @sql = N'ALTER TABLE [dbo].[Deposits] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1012 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Dvrs') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fk.is_â€¦ |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 1012 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Dvrs') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fk.is_â€¦ |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1013 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Dvrs -> dbo.Buildings.', 1; |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 1013 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Dvrs -> dbo.Buildings.', 1; |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 1014 | SET @sql = N'ALTER TABLE [dbo].[Dvrs] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1016 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Expenses') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fkâ€¦ |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1016 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Expenses') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fkâ€¦ |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1017 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Expenses -> dbo.Buildings.', 1; |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1017 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Expenses -> dbo.Buildings.', 1; |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1018 | SET @sql = N'ALTER TABLE [dbo].[Expenses] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1020 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Expenses') AND fk.referenced_object_id = OBJECT_ID(N'dbo.FinancialCategories') AND fk.delete_referential_action â€¦ |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1020 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Expenses') AND fk.referenced_object_id = OBJECT_ID(N'dbo.FinancialCategories') AND fk.delete_referential_action â€¦ |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1021 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Expenses -> dbo.FinancialCategories.', 1; |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1021 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Expenses -> dbo.FinancialCategories.', 1; |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1022 | SET @sql = N'ALTER TABLE [dbo].[Expenses] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1024 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.FinancialCategories') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_actionâ€¦ |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1024 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.FinancialCategories') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_actionâ€¦ |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1025 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.FinancialCategories -> dbo.Buildings.', 1; |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1025 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.FinancialCategories -> dbo.Buildings.', 1; |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1026 | SET @sql = N'ALTER TABLE [dbo].[FinancialCategories] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1028 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Floors') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fk.iâ€¦ |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 1028 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Floors') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fk.iâ€¦ |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1029 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Floors -> dbo.Buildings.', 1; |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 1029 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Floors -> dbo.Buildings.', 1; |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 1030 | SET @sql = N'ALTER TABLE [dbo].[Floors] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1032 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.MaintenanceRecords') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action â€¦ |
+| MaintenanceRecords | scripts\database\sql\GateA-Phase06-Review.sql | 1032 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.MaintenanceRecords') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action â€¦ |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1033 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.MaintenanceRecords -> dbo.Buildings.', 1; |
+| MaintenanceRecords | scripts\database\sql\GateA-Phase06-Review.sql | 1033 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.MaintenanceRecords -> dbo.Buildings.', 1; |
+| MaintenanceRecords | scripts\database\sql\GateA-Phase06-Review.sql | 1034 | SET @sql = N'ALTER TABLE [dbo].[MaintenanceRecords] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 1036 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.MonthlyApartmentShares') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_acâ€¦ |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1036 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.MonthlyApartmentShares') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_acâ€¦ |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 1037 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.MonthlyApartmentShares -> dbo.Apartments.', 1; |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1037 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.MonthlyApartmentShares -> dbo.Apartments.', 1; |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1038 | SET @sql = N'ALTER TABLE [dbo].[MonthlyApartmentShares] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1040 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.MonthlyApartmentShares') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_actâ€¦ |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1040 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.MonthlyApartmentShares') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_actâ€¦ |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1041 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.MonthlyApartmentShares -> dbo.Buildings.', 1; |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1041 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.MonthlyApartmentShares -> dbo.Buildings.', 1; |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1042 | SET @sql = N'ALTER TABLE [dbo].[MonthlyApartmentShares] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 1044 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Notifications') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 0 â€¦ |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1044 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Notifications') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 0 â€¦ |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 1045 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Notifications -> dbo.Apartments.', 1; |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1045 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Notifications -> dbo.Apartments.', 1; |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1046 | SET @sql = N'ALTER TABLE [dbo].[Notifications] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1048 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Notifications') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 Aâ€¦ |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1048 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Notifications') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 Aâ€¦ |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1049 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Notifications -> dbo.Buildings.', 1; |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1049 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Notifications -> dbo.Buildings.', 1; |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1050 | SET @sql = N'ALTER TABLE [dbo].[Notifications] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 1052 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.PollOptions') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Polls') AND fk.delete_referential_action = 1 AND fk.â€¦ |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 1052 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.PollOptions') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Polls') AND fk.delete_referential_action = 1 AND fk.â€¦ |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 1053 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.PollOptions -> dbo.Polls.', 1; |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 1053 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.PollOptions -> dbo.Polls.', 1; |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 1054 | SET @sql = N'ALTER TABLE [dbo].[PollOptions] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1056 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Polls') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fk.isâ€¦ |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 1056 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Polls') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fk.isâ€¦ |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1057 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Polls -> dbo.Buildings.', 1; |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 1057 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Polls -> dbo.Buildings.', 1; |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 1058 | SET @sql = N'ALTER TABLE [dbo].[Polls] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 1060 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.PollVotes') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 0 AND â€¦ |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1060 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.PollVotes') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 0 AND â€¦ |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 1061 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.PollVotes -> dbo.Apartments.', 1; |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1061 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.PollVotes -> dbo.Apartments.', 1; |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1062 | SET @sql = N'ALTER TABLE [dbo].[PollVotes] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 1064 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.PollVotes') AND fk.referenced_object_id = OBJECT_ID(N'dbo.PollOptions') AND fk.delete_referential_action = 1 ANDâ€¦ |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1064 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.PollVotes') AND fk.referenced_object_id = OBJECT_ID(N'dbo.PollOptions') AND fk.delete_referential_action = 1 ANDâ€¦ |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 1065 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.PollVotes -> dbo.PollOptions.', 1; |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1065 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.PollVotes -> dbo.PollOptions.', 1; |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1066 | SET @sql = N'ALTER TABLE [dbo].[PollVotes] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 1068 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.QrTokens') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 0 AND fâ€¦ |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1068 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.QrTokens') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 0 AND fâ€¦ |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 1069 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.QrTokens -> dbo.Apartments.', 1; |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1069 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.QrTokens -> dbo.Apartments.', 1; |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1070 | SET @sql = N'ALTER TABLE [dbo].[QrTokens] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1072 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.QrTokens') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fkâ€¦ |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1072 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.QrTokens') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fkâ€¦ |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1073 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.QrTokens -> dbo.Buildings.', 1; |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1073 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.QrTokens -> dbo.Buildings.', 1; |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1074 | SET @sql = N'ALTER TABLE [dbo].[QrTokens] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 1076 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Residents') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 1 AND â€¦ |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1076 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Residents') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action = 1 AND â€¦ |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 1077 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Residents -> dbo.Apartments.', 1; |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1077 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Residents -> dbo.Apartments.', 1; |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1078 | SET @sql = N'ALTER TABLE [dbo].[Residents] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1080 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Revenues') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fkâ€¦ |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1080 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Revenues') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action = 1 AND fkâ€¦ |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1081 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Revenues -> dbo.Buildings.', 1; |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1081 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Revenues -> dbo.Buildings.', 1; |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1082 | SET @sql = N'ALTER TABLE [dbo].[Revenues] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1084 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Revenues') AND fk.referenced_object_id = OBJECT_ID(N'dbo.FinancialCategories') AND fk.delete_referential_action â€¦ |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1084 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.Revenues') AND fk.referenced_object_id = OBJECT_ID(N'dbo.FinancialCategories') AND fk.delete_referential_action â€¦ |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1085 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Revenues -> dbo.FinancialCategories.', 1; |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1085 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.Revenues -> dbo.FinancialCategories.', 1; |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1086 | SET @sql = N'ALTER TABLE [dbo].[Revenues] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| UserPermissions | scripts\database\sql\GateA-Phase06-Review.sql | 1088 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.UserPermissions') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Users') AND fk.delete_referential_action = 1 ANDâ€¦ |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 1088 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.UserPermissions') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Users') AND fk.delete_referential_action = 1 ANDâ€¦ |
+| UserPermissions | scripts\database\sql\GateA-Phase06-Review.sql | 1089 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.UserPermissions -> dbo.Users.', 1; |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 1089 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.UserPermissions -> dbo.Users.', 1; |
+| UserPermissions | scripts\database\sql\GateA-Phase06-Review.sql | 1090 | SET @sql = N'ALTER TABLE [dbo].[UserPermissions] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 1092 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.WalletAdjustments') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action â€¦ |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1092 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.WalletAdjustments') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Apartments') AND fk.delete_referential_action â€¦ |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 1093 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.WalletAdjustments -> dbo.Apartments.', 1; |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1093 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.WalletAdjustments -> dbo.Apartments.', 1; |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1094 | SET @sql = N'ALTER TABLE [dbo].[WalletAdjustments] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1096 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.WalletAdjustments') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action =â€¦ |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1096 | SELECT @matches = COUNT(*), @constraintName = MAX(fk.name) FROM sys.foreign_keys fk WHERE fk.parent_object_id = OBJECT_ID(N'dbo.WalletAdjustments') AND fk.referenced_object_id = OBJECT_ID(N'dbo.Buildings') AND fk.delete_referential_action =â€¦ |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1097 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.WalletAdjustments -> dbo.Buildings.', 1; |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1097 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one FK: dbo.WalletAdjustments -> dbo.Buildings.', 1; |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1098 | SET @sql = N'ALTER TABLE [dbo].[WalletAdjustments] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 1101 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Apartments') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_objecâ€¦ |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 1102 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Apartments.', 1; |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 1103 | SET @sql = N'ALTER TABLE [dbo].[Apartments] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| BackupHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1105 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.BackupHistory') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_obâ€¦ |
+| BackupHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1106 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.BackupHistory.', 1; |
+| BackupHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1107 | SET @sql = N'ALTER TABLE [dbo].[BackupHistory] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 1109 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.BuildingAdmins') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_oâ€¦ |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 1110 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.BuildingAdmins.', 1; |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 1111 | SET @sql = N'ALTER TABLE [dbo].[BuildingAdmins] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1113 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Buildings') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_objectâ€¦ |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1114 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Buildings.', 1; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 1115 | SET @sql = N'ALTER TABLE [dbo].[Buildings] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| BuildingSettings | scripts\database\sql\GateA-Phase06-Review.sql | 1117 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.BuildingSettings') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parentâ€¦ |
+| BuildingSettings | scripts\database\sql\GateA-Phase06-Review.sql | 1118 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.BuildingSettings.', 1; |
+| BuildingSettings | scripts\database\sql\GateA-Phase06-Review.sql | 1119 | SET @sql = N'ALTER TABLE [dbo].[BuildingSettings] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 1121 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Cameras') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_iâ€¦ |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 1122 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Cameras.', 1; |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 1123 | SET @sql = N'ALTER TABLE [dbo].[Cameras] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 1125 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Deposits') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_â€¦ |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 1126 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Deposits.', 1; |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 1127 | SET @sql = N'ALTER TABLE [dbo].[Deposits] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 1129 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Dvrs') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_id Aâ€¦ |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 1130 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Dvrs.', 1; |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 1131 | SET @sql = N'ALTER TABLE [dbo].[Dvrs] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1133 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Expenses') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_â€¦ |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1134 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Expenses.', 1; |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1135 | SET @sql = N'ALTER TABLE [dbo].[Expenses] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1137 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.FinancialCategories') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parâ€¦ |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1138 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.FinancialCategories.', 1; |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1139 | SET @sql = N'ALTER TABLE [dbo].[FinancialCategories] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 1141 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Floors') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_idâ€¦ |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 1142 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Floors.', 1; |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 1143 | SET @sql = N'ALTER TABLE [dbo].[Floors] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| GlobalSettings | scripts\database\sql\GateA-Phase06-Review.sql | 1145 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.GlobalSettings') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_oâ€¦ |
+| GlobalSettings | scripts\database\sql\GateA-Phase06-Review.sql | 1146 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.GlobalSettings.', 1; |
+| GlobalSettings | scripts\database\sql\GateA-Phase06-Review.sql | 1147 | SET @sql = N'ALTER TABLE [dbo].[GlobalSettings] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| MaintenanceRecords | scripts\database\sql\GateA-Phase06-Review.sql | 1149 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.MaintenanceRecords') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.pareâ€¦ |
+| MaintenanceRecords | scripts\database\sql\GateA-Phase06-Review.sql | 1150 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.MaintenanceRecords.', 1; |
+| MaintenanceRecords | scripts\database\sql\GateA-Phase06-Review.sql | 1151 | SET @sql = N'ALTER TABLE [dbo].[MaintenanceRecords] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1153 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.MonthlyApartmentShares') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.â€¦ |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1154 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.MonthlyApartmentShares.', 1; |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1155 | SET @sql = N'ALTER TABLE [dbo].[MonthlyApartmentShares] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1157 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Notifications') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_obâ€¦ |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1158 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Notifications.', 1; |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1159 | SET @sql = N'ALTER TABLE [dbo].[Notifications] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 1161 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.PollOptions') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_objeâ€¦ |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 1162 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.PollOptions.', 1; |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 1163 | SET @sql = N'ALTER TABLE [dbo].[PollOptions] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 1165 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Polls') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_id â€¦ |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 1166 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Polls.', 1; |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 1167 | SET @sql = N'ALTER TABLE [dbo].[Polls] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1169 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.PollVotes') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_objectâ€¦ |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1170 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.PollVotes.', 1; |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1171 | SET @sql = N'ALTER TABLE [dbo].[PollVotes] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Presence | scripts\database\sql\GateA-Phase06-Review.sql | 1173 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Presence') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_â€¦ |
+| Presence | scripts\database\sql\GateA-Phase06-Review.sql | 1174 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Presence.', 1; |
+| Presence | scripts\database\sql\GateA-Phase06-Review.sql | 1175 | SET @sql = N'ALTER TABLE [dbo].[Presence] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1177 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.QrTokens') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_â€¦ |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1178 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.QrTokens.', 1; |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1179 | SET @sql = N'ALTER TABLE [dbo].[QrTokens] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1181 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Residents') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_objectâ€¦ |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1182 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Residents.', 1; |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1183 | SET @sql = N'ALTER TABLE [dbo].[Residents] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1185 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Revenues') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_â€¦ |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1186 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Revenues.', 1; |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1187 | SET @sql = N'ALTER TABLE [dbo].[Revenues] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| ScheduledBackupSettings | scripts\database\sql\GateA-Phase06-Review.sql | 1189 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.ScheduledBackupSettings') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kcâ€¦ |
+| ScheduledBackupSettings | scripts\database\sql\GateA-Phase06-Review.sql | 1190 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.ScheduledBackupSettings.', 1; |
+| ScheduledBackupSettings | scripts\database\sql\GateA-Phase06-Review.sql | 1191 | SET @sql = N'ALTER TABLE [dbo].[ScheduledBackupSettings] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| UserPermissions | scripts\database\sql\GateA-Phase06-Review.sql | 1193 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.UserPermissions') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_â€¦ |
+| UserPermissions | scripts\database\sql\GateA-Phase06-Review.sql | 1194 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.UserPermissions.', 1; |
+| UserPermissions | scripts\database\sql\GateA-Phase06-Review.sql | 1195 | SET @sql = N'ALTER TABLE [dbo].[UserPermissions] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 1197 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.Users') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parent_object_id â€¦ |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 1198 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.Users.', 1; |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 1199 | SET @sql = N'ALTER TABLE [dbo].[Users] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1201 | SELECT @matches = COUNT(*), @constraintName = MAX(kc.name) FROM sys.key_constraints kc WHERE kc.type='PK' AND kc.parent_object_id=OBJECT_ID(N'dbo.WalletAdjustments') AND (SELECT COUNT(*) FROM sys.index_columns ix WHERE ix.object_id=kc.parenâ€¦ |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1202 | IF @matches <> 1 THROW 51000, N'Phase04 expected exactly one PK on dbo.WalletAdjustments.', 1; |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1203 | SET @sql = N'ALTER TABLE [dbo].[WalletAdjustments] DROP CONSTRAINT ' + QUOTENAME(@constraintName); EXEC sys.sp_executesql @sql; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1209 | SELECT * FROM [__EFMigrationsHistory] |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1217 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[WalletAdjustments]') AND [c].[name] = N'MonthKey'); |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1218 | IF @var0 IS NOT NULL EXEC(N'ALTER TABLE [WalletAdjustments] DROP CONSTRAINT [' + @var0 + '];'); |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1219 | ALTER TABLE [WalletAdjustments] ALTER COLUMN [MonthKey] char(7) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1224 | SELECT * FROM [__EFMigrationsHistory] |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1228 | DROP INDEX [IX_WalletAdjustments_BuildingId_ApartmentId] ON [WalletAdjustments]; |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1233 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[WalletAdjustments]') AND [c].[name] = N'ApartmentId'); |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1234 | IF @var1 IS NOT NULL EXEC(N'ALTER TABLE [WalletAdjustments] DROP CONSTRAINT [' + @var1 + '];'); |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1235 | ALTER TABLE [WalletAdjustments] ALTER COLUMN [ApartmentId] nvarchar(64) NOT NULL; |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1236 | CREATE INDEX [IX_WalletAdjustments_BuildingId_ApartmentId] ON [WalletAdjustments] ([BuildingId], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1241 | SELECT * FROM [__EFMigrationsHistory] |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1249 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[WalletAdjustments]') AND [c].[name] = N'Id'); |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1250 | IF @var2 IS NOT NULL EXEC(N'ALTER TABLE [WalletAdjustments] DROP CONSTRAINT [' + @var2 + '];'); |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1251 | ALTER TABLE [WalletAdjustments] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1256 | SELECT * FROM [__EFMigrationsHistory] |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1260 | DROP INDEX [IX_WalletAdjustments_BuildingId_ApartmentId] ON [WalletAdjustments]; |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1265 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[WalletAdjustments]') AND [c].[name] = N'BuildingId'); |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1266 | IF @var3 IS NOT NULL EXEC(N'ALTER TABLE [WalletAdjustments] DROP CONSTRAINT [' + @var3 + '];'); |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1267 | ALTER TABLE [WalletAdjustments] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 1268 | CREATE INDEX [IX_WalletAdjustments_BuildingId_ApartmentId] ON [WalletAdjustments] ([BuildingId], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1273 | SELECT * FROM [__EFMigrationsHistory] |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 1281 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Users]') AND [c].[name] = N'Uid'); |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 1282 | IF @var4 IS NOT NULL EXEC(N'ALTER TABLE [Users] DROP CONSTRAINT [' + @var4 + '];'); |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 1283 | ALTER TABLE [Users] ALTER COLUMN [Uid] nvarchar(128) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1288 | SELECT * FROM [__EFMigrationsHistory] |
+| UserPermissions | scripts\database\sql\GateA-Phase06-Review.sql | 1296 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[UserPermissions]') AND [c].[name] = N'Permission'); |
+| UserPermissions | scripts\database\sql\GateA-Phase06-Review.sql | 1297 | IF @var5 IS NOT NULL EXEC(N'ALTER TABLE [UserPermissions] DROP CONSTRAINT [' + @var5 + '];'); |
+| UserPermissions | scripts\database\sql\GateA-Phase06-Review.sql | 1298 | ALTER TABLE [UserPermissions] ALTER COLUMN [Permission] nvarchar(60) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1303 | SELECT * FROM [__EFMigrationsHistory] |
+| UserPermissions | scripts\database\sql\GateA-Phase06-Review.sql | 1311 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[UserPermissions]') AND [c].[name] = N'Uid'); |
+| UserPermissions | scripts\database\sql\GateA-Phase06-Review.sql | 1312 | IF @var6 IS NOT NULL EXEC(N'ALTER TABLE [UserPermissions] DROP CONSTRAINT [' + @var6 + '];'); |
+| UserPermissions | scripts\database\sql\GateA-Phase06-Review.sql | 1313 | ALTER TABLE [UserPermissions] ALTER COLUMN [Uid] nvarchar(128) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1318 | SELECT * FROM [__EFMigrationsHistory] |
+| ScheduledBackupSettings | scripts\database\sql\GateA-Phase06-Review.sql | 1326 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[ScheduledBackupSettings]') AND [c].[name] = N'Id'); |
+| ScheduledBackupSettings | scripts\database\sql\GateA-Phase06-Review.sql | 1327 | IF @var7 IS NOT NULL EXEC(N'ALTER TABLE [ScheduledBackupSettings] DROP CONSTRAINT [' + @var7 + '];'); |
+| ScheduledBackupSettings | scripts\database\sql\GateA-Phase06-Review.sql | 1328 | ALTER TABLE [ScheduledBackupSettings] ALTER COLUMN [Id] nvarchar(20) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1333 | SELECT * FROM [__EFMigrationsHistory] |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1341 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Revenues]') AND [c].[name] = N'MonthKey'); |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1342 | IF @var8 IS NOT NULL EXEC(N'ALTER TABLE [Revenues] DROP CONSTRAINT [' + @var8 + '];'); |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1343 | ALTER TABLE [Revenues] ALTER COLUMN [MonthKey] char(7) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1348 | SELECT * FROM [__EFMigrationsHistory] |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1352 | DROP INDEX [IX_Revenues_BuildingId_CategoryKind_CategoryId] ON [Revenues]; |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1357 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Revenues]') AND [c].[name] = N'CategoryKind'); |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1358 | IF @var9 IS NOT NULL EXEC(N'ALTER TABLE [Revenues] DROP CONSTRAINT [' + @var9 + '];'); |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1359 | ALTER TABLE [Revenues] ALTER COLUMN [CategoryKind] nvarchar(10) NOT NULL; |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1360 | CREATE INDEX [IX_Revenues_BuildingId_CategoryKind_CategoryId] ON [Revenues] ([BuildingId], [CategoryKind], [CategoryId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1365 | SELECT * FROM [__EFMigrationsHistory] |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1369 | DROP INDEX [IX_Revenues_BuildingId_CategoryKind_CategoryId] ON [Revenues]; |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1374 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Revenues]') AND [c].[name] = N'CategoryId'); |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1375 | IF @var10 IS NOT NULL EXEC(N'ALTER TABLE [Revenues] DROP CONSTRAINT [' + @var10 + '];'); |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1376 | ALTER TABLE [Revenues] ALTER COLUMN [CategoryId] nvarchar(64) NULL; |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1377 | CREATE INDEX [IX_Revenues_BuildingId_CategoryKind_CategoryId] ON [Revenues] ([BuildingId], [CategoryKind], [CategoryId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1382 | SELECT * FROM [__EFMigrationsHistory] |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1390 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Revenues]') AND [c].[name] = N'Id'); |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1391 | IF @var11 IS NOT NULL EXEC(N'ALTER TABLE [Revenues] DROP CONSTRAINT [' + @var11 + '];'); |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1392 | ALTER TABLE [Revenues] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1397 | SELECT * FROM [__EFMigrationsHistory] |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1401 | DROP INDEX [IX_Revenues_BuildingId_CategoryKind_CategoryId] ON [Revenues]; |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1406 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Revenues]') AND [c].[name] = N'BuildingId'); |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1407 | IF @var12 IS NOT NULL EXEC(N'ALTER TABLE [Revenues] DROP CONSTRAINT [' + @var12 + '];'); |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1408 | ALTER TABLE [Revenues] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 1409 | CREATE INDEX [IX_Revenues_BuildingId_CategoryKind_CategoryId] ON [Revenues] ([BuildingId], [CategoryKind], [CategoryId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1414 | SELECT * FROM [__EFMigrationsHistory] |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1418 | DROP INDEX [IX_Residents_Uid] ON [Residents]; |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1423 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Residents]') AND [c].[name] = N'Uid'); |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1424 | IF @var13 IS NOT NULL EXEC(N'ALTER TABLE [Residents] DROP CONSTRAINT [' + @var13 + '];'); |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1425 | ALTER TABLE [Residents] ALTER COLUMN [Uid] nvarchar(128) NOT NULL; |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1426 | CREATE UNIQUE INDEX [IX_Residents_Uid] ON [Residents] ([Uid]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1431 | SELECT * FROM [__EFMigrationsHistory] |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1435 | DROP INDEX [IX_Residents_BuildingId] ON [Residents]; |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1436 | DROP INDEX [IX_Residents_BuildingId_ApartmentId] ON [Residents]; |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1437 | DROP INDEX [IX_Residents_BuildingId_Phone] ON [Residents]; |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1442 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Residents]') AND [c].[name] = N'BuildingId'); |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1443 | IF @var14 IS NOT NULL EXEC(N'ALTER TABLE [Residents] DROP CONSTRAINT [' + @var14 + '];'); |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1444 | ALTER TABLE [Residents] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1445 | CREATE INDEX [IX_Residents_BuildingId] ON [Residents] ([BuildingId]); |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1446 | CREATE INDEX [IX_Residents_BuildingId_ApartmentId] ON [Residents] ([BuildingId], [ApartmentId]); |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1447 | CREATE INDEX [IX_Residents_BuildingId_Phone] ON [Residents] ([BuildingId], [Phone]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1452 | SELECT * FROM [__EFMigrationsHistory] |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1456 | DROP INDEX [IX_Residents_ApartmentId] ON [Residents]; |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1457 | DROP INDEX [IX_Residents_BuildingId_ApartmentId] ON [Residents]; |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1462 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Residents]') AND [c].[name] = N'ApartmentId'); |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1463 | IF @var15 IS NOT NULL EXEC(N'ALTER TABLE [Residents] DROP CONSTRAINT [' + @var15 + '];'); |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1464 | ALTER TABLE [Residents] ALTER COLUMN [ApartmentId] nvarchar(64) NOT NULL; |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1465 | CREATE INDEX [IX_Residents_ApartmentId] ON [Residents] ([ApartmentId]); |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1466 | CREATE INDEX [IX_Residents_BuildingId_ApartmentId] ON [Residents] ([BuildingId], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1471 | SELECT * FROM [__EFMigrationsHistory] |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1479 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Residents]') AND [c].[name] = N'Id'); |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1480 | IF @var16 IS NOT NULL EXEC(N'ALTER TABLE [Residents] DROP CONSTRAINT [' + @var16 + '];'); |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 1481 | ALTER TABLE [Residents] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1486 | SELECT * FROM [__EFMigrationsHistory] |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1490 | DROP INDEX [IX_QrTokens_BuildingId_ApartmentId] ON [QrTokens]; |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1495 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[QrTokens]') AND [c].[name] = N'BuildingId'); |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1496 | IF @var17 IS NOT NULL EXEC(N'ALTER TABLE [QrTokens] DROP CONSTRAINT [' + @var17 + '];'); |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1497 | ALTER TABLE [QrTokens] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1498 | CREATE INDEX [IX_QrTokens_BuildingId_ApartmentId] ON [QrTokens] ([BuildingId], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1503 | SELECT * FROM [__EFMigrationsHistory] |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1507 | DROP INDEX [IX_QrTokens_BuildingId_ApartmentId] ON [QrTokens]; |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1512 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[QrTokens]') AND [c].[name] = N'ApartmentId'); |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1513 | IF @var18 IS NOT NULL EXEC(N'ALTER TABLE [QrTokens] DROP CONSTRAINT [' + @var18 + '];'); |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1514 | ALTER TABLE [QrTokens] ALTER COLUMN [ApartmentId] nvarchar(64) NOT NULL; |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1515 | CREATE INDEX [IX_QrTokens_BuildingId_ApartmentId] ON [QrTokens] ([BuildingId], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1520 | SELECT * FROM [__EFMigrationsHistory] |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1528 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[QrTokens]') AND [c].[name] = N'Uid'); |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1529 | IF @var19 IS NOT NULL EXEC(N'ALTER TABLE [QrTokens] DROP CONSTRAINT [' + @var19 + '];'); |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 1530 | ALTER TABLE [QrTokens] ALTER COLUMN [Uid] nvarchar(128) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1535 | SELECT * FROM [__EFMigrationsHistory] |
+| Presence | scripts\database\sql\GateA-Phase06-Review.sql | 1543 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Presence]') AND [c].[name] = N'BuildingId'); |
+| Presence | scripts\database\sql\GateA-Phase06-Review.sql | 1544 | IF @var20 IS NOT NULL EXEC(N'ALTER TABLE [Presence] DROP CONSTRAINT [' + @var20 + '];'); |
+| Presence | scripts\database\sql\GateA-Phase06-Review.sql | 1545 | ALTER TABLE [Presence] ALTER COLUMN [BuildingId] nvarchar(64) NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1550 | SELECT * FROM [__EFMigrationsHistory] |
+| Presence | scripts\database\sql\GateA-Phase06-Review.sql | 1558 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Presence]') AND [c].[name] = N'ApartmentId'); |
+| Presence | scripts\database\sql\GateA-Phase06-Review.sql | 1559 | IF @var21 IS NOT NULL EXEC(N'ALTER TABLE [Presence] DROP CONSTRAINT [' + @var21 + '];'); |
+| Presence | scripts\database\sql\GateA-Phase06-Review.sql | 1560 | ALTER TABLE [Presence] ALTER COLUMN [ApartmentId] nvarchar(64) NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1565 | SELECT * FROM [__EFMigrationsHistory] |
+| Presence | scripts\database\sql\GateA-Phase06-Review.sql | 1573 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Presence]') AND [c].[name] = N'Uid'); |
+| Presence | scripts\database\sql\GateA-Phase06-Review.sql | 1574 | IF @var22 IS NOT NULL EXEC(N'ALTER TABLE [Presence] DROP CONSTRAINT [' + @var22 + '];'); |
+| Presence | scripts\database\sql\GateA-Phase06-Review.sql | 1575 | ALTER TABLE [Presence] ALTER COLUMN [Uid] nvarchar(128) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1580 | SELECT * FROM [__EFMigrationsHistory] |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1584 | DROP INDEX [IX_PollVotes_BuildingId_PollId_OptionId] ON [PollVotes]; |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1589 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[PollVotes]') AND [c].[name] = N'OptionId'); |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1590 | IF @var23 IS NOT NULL EXEC(N'ALTER TABLE [PollVotes] DROP CONSTRAINT [' + @var23 + '];'); |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1591 | ALTER TABLE [PollVotes] ALTER COLUMN [OptionId] nvarchar(64) NOT NULL; |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1592 | CREATE INDEX [IX_PollVotes_BuildingId_PollId_OptionId] ON [PollVotes] ([BuildingId], [PollId], [OptionId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1597 | SELECT * FROM [__EFMigrationsHistory] |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1601 | DROP INDEX [IX_PollVotes_BuildingId_ApartmentId] ON [PollVotes]; |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1606 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[PollVotes]') AND [c].[name] = N'ApartmentId'); |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1607 | IF @var24 IS NOT NULL EXEC(N'ALTER TABLE [PollVotes] DROP CONSTRAINT [' + @var24 + '];'); |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1608 | ALTER TABLE [PollVotes] ALTER COLUMN [ApartmentId] nvarchar(64) NOT NULL; |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1609 | CREATE INDEX [IX_PollVotes_BuildingId_ApartmentId] ON [PollVotes] ([BuildingId], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1614 | SELECT * FROM [__EFMigrationsHistory] |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1618 | DROP INDEX [IX_PollVotes_BuildingId_PollId_OptionId] ON [PollVotes]; |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1623 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[PollVotes]') AND [c].[name] = N'PollId'); |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1624 | IF @var25 IS NOT NULL EXEC(N'ALTER TABLE [PollVotes] DROP CONSTRAINT [' + @var25 + '];'); |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1625 | ALTER TABLE [PollVotes] ALTER COLUMN [PollId] nvarchar(64) NOT NULL; |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1626 | CREATE INDEX [IX_PollVotes_BuildingId_PollId_OptionId] ON [PollVotes] ([BuildingId], [PollId], [OptionId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1631 | SELECT * FROM [__EFMigrationsHistory] |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1635 | DROP INDEX [IX_PollVotes_BuildingId_ApartmentId] ON [PollVotes]; |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1636 | DROP INDEX [IX_PollVotes_BuildingId_PollId_OptionId] ON [PollVotes]; |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1641 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[PollVotes]') AND [c].[name] = N'BuildingId'); |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1642 | IF @var26 IS NOT NULL EXEC(N'ALTER TABLE [PollVotes] DROP CONSTRAINT [' + @var26 + '];'); |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1643 | ALTER TABLE [PollVotes] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1644 | CREATE INDEX [IX_PollVotes_BuildingId_ApartmentId] ON [PollVotes] ([BuildingId], [ApartmentId]); |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 1645 | CREATE INDEX [IX_PollVotes_BuildingId_PollId_OptionId] ON [PollVotes] ([BuildingId], [PollId], [OptionId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1650 | SELECT * FROM [__EFMigrationsHistory] |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 1658 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Polls]') AND [c].[name] = N'Id'); |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 1659 | IF @var27 IS NOT NULL EXEC(N'ALTER TABLE [Polls] DROP CONSTRAINT [' + @var27 + '];'); |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 1660 | ALTER TABLE [Polls] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1665 | SELECT * FROM [__EFMigrationsHistory] |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 1673 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Polls]') AND [c].[name] = N'BuildingId'); |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 1674 | IF @var28 IS NOT NULL EXEC(N'ALTER TABLE [Polls] DROP CONSTRAINT [' + @var28 + '];'); |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 1675 | ALTER TABLE [Polls] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1680 | SELECT * FROM [__EFMigrationsHistory] |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 1688 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[PollOptions]') AND [c].[name] = N'Id'); |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 1689 | IF @var29 IS NOT NULL EXEC(N'ALTER TABLE [PollOptions] DROP CONSTRAINT [' + @var29 + '];'); |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 1690 | ALTER TABLE [PollOptions] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1695 | SELECT * FROM [__EFMigrationsHistory] |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 1703 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[PollOptions]') AND [c].[name] = N'PollId'); |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 1704 | IF @var30 IS NOT NULL EXEC(N'ALTER TABLE [PollOptions] DROP CONSTRAINT [' + @var30 + '];'); |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 1705 | ALTER TABLE [PollOptions] ALTER COLUMN [PollId] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1710 | SELECT * FROM [__EFMigrationsHistory] |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 1718 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[PollOptions]') AND [c].[name] = N'BuildingId'); |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 1719 | IF @var31 IS NOT NULL EXEC(N'ALTER TABLE [PollOptions] DROP CONSTRAINT [' + @var31 + '];'); |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 1720 | ALTER TABLE [PollOptions] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1725 | SELECT * FROM [__EFMigrationsHistory] |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1729 | DROP INDEX [IX_Notifications_BuildingId_RecipientApartmentId] ON [Notifications]; |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1734 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Notifications]') AND [c].[name] = N'RecipientApartmentId'); |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1735 | IF @var32 IS NOT NULL EXEC(N'ALTER TABLE [Notifications] DROP CONSTRAINT [' + @var32 + '];'); |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1736 | ALTER TABLE [Notifications] ALTER COLUMN [RecipientApartmentId] nvarchar(64) NULL; |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1737 | CREATE INDEX [IX_Notifications_BuildingId_RecipientApartmentId] ON [Notifications] ([BuildingId], [RecipientApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1742 | SELECT * FROM [__EFMigrationsHistory] |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1750 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Notifications]') AND [c].[name] = N'Id'); |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1751 | IF @var33 IS NOT NULL EXEC(N'ALTER TABLE [Notifications] DROP CONSTRAINT [' + @var33 + '];'); |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1752 | ALTER TABLE [Notifications] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1757 | SELECT * FROM [__EFMigrationsHistory] |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1761 | DROP INDEX [IX_Notifications_BuildingId_RecipientApartmentId] ON [Notifications]; |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1766 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Notifications]') AND [c].[name] = N'BuildingId'); |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1767 | IF @var34 IS NOT NULL EXEC(N'ALTER TABLE [Notifications] DROP CONSTRAINT [' + @var34 + '];'); |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1768 | ALTER TABLE [Notifications] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 1769 | CREATE INDEX [IX_Notifications_BuildingId_RecipientApartmentId] ON [Notifications] ([BuildingId], [RecipientApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1774 | SELECT * FROM [__EFMigrationsHistory] |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1778 | DROP INDEX [IX_MonthlyApartmentShares_BuildingId_ApartmentId] ON [MonthlyApartmentShares]; |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1783 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[MonthlyApartmentShares]') AND [c].[name] = N'ApartmentId'); |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1784 | IF @var35 IS NOT NULL EXEC(N'ALTER TABLE [MonthlyApartmentShares] DROP CONSTRAINT [' + @var35 + '];'); |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1785 | ALTER TABLE [MonthlyApartmentShares] ALTER COLUMN [ApartmentId] nvarchar(64) NOT NULL; |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1786 | CREATE INDEX [IX_MonthlyApartmentShares_BuildingId_ApartmentId] ON [MonthlyApartmentShares] ([BuildingId], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1791 | SELECT * FROM [__EFMigrationsHistory] |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1799 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[MonthlyApartmentShares]') AND [c].[name] = N'MonthKey'); |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1800 | IF @var36 IS NOT NULL EXEC(N'ALTER TABLE [MonthlyApartmentShares] DROP CONSTRAINT [' + @var36 + '];'); |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1801 | ALTER TABLE [MonthlyApartmentShares] ALTER COLUMN [MonthKey] char(7) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1806 | SELECT * FROM [__EFMigrationsHistory] |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1810 | DROP INDEX [IX_MonthlyApartmentShares_BuildingId_ApartmentId] ON [MonthlyApartmentShares]; |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1815 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[MonthlyApartmentShares]') AND [c].[name] = N'BuildingId'); |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1816 | IF @var37 IS NOT NULL EXEC(N'ALTER TABLE [MonthlyApartmentShares] DROP CONSTRAINT [' + @var37 + '];'); |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1817 | ALTER TABLE [MonthlyApartmentShares] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 1818 | CREATE INDEX [IX_MonthlyApartmentShares_BuildingId_ApartmentId] ON [MonthlyApartmentShares] ([BuildingId], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1823 | SELECT * FROM [__EFMigrationsHistory] |
+| MaintenanceRecords | scripts\database\sql\GateA-Phase06-Review.sql | 1831 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[MaintenanceRecords]') AND [c].[name] = N'Id'); |
+| MaintenanceRecords | scripts\database\sql\GateA-Phase06-Review.sql | 1832 | IF @var38 IS NOT NULL EXEC(N'ALTER TABLE [MaintenanceRecords] DROP CONSTRAINT [' + @var38 + '];'); |
+| MaintenanceRecords | scripts\database\sql\GateA-Phase06-Review.sql | 1833 | ALTER TABLE [MaintenanceRecords] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1838 | SELECT * FROM [__EFMigrationsHistory] |
+| MaintenanceRecords | scripts\database\sql\GateA-Phase06-Review.sql | 1846 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[MaintenanceRecords]') AND [c].[name] = N'BuildingId'); |
+| MaintenanceRecords | scripts\database\sql\GateA-Phase06-Review.sql | 1847 | IF @var39 IS NOT NULL EXEC(N'ALTER TABLE [MaintenanceRecords] DROP CONSTRAINT [' + @var39 + '];'); |
+| MaintenanceRecords | scripts\database\sql\GateA-Phase06-Review.sql | 1848 | ALTER TABLE [MaintenanceRecords] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1853 | SELECT * FROM [__EFMigrationsHistory] |
+| GlobalSettings | scripts\database\sql\GateA-Phase06-Review.sql | 1861 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[GlobalSettings]') AND [c].[name] = N'Id'); |
+| GlobalSettings | scripts\database\sql\GateA-Phase06-Review.sql | 1862 | IF @var40 IS NOT NULL EXEC(N'ALTER TABLE [GlobalSettings] DROP CONSTRAINT [' + @var40 + '];'); |
+| GlobalSettings | scripts\database\sql\GateA-Phase06-Review.sql | 1863 | ALTER TABLE [GlobalSettings] ALTER COLUMN [Id] nvarchar(20) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1868 | SELECT * FROM [__EFMigrationsHistory] |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 1876 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Floors]') AND [c].[name] = N'Id'); |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 1877 | IF @var41 IS NOT NULL EXEC(N'ALTER TABLE [Floors] DROP CONSTRAINT [' + @var41 + '];'); |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 1878 | ALTER TABLE [Floors] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1883 | SELECT * FROM [__EFMigrationsHistory] |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 1891 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Floors]') AND [c].[name] = N'BuildingId'); |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 1892 | IF @var42 IS NOT NULL EXEC(N'ALTER TABLE [Floors] DROP CONSTRAINT [' + @var42 + '];'); |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 1893 | ALTER TABLE [Floors] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1898 | SELECT * FROM [__EFMigrationsHistory] |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1906 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[FinancialCategories]') AND [c].[name] = N'Id'); |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1907 | IF @var43 IS NOT NULL EXEC(N'ALTER TABLE [FinancialCategories] DROP CONSTRAINT [' + @var43 + '];'); |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1908 | ALTER TABLE [FinancialCategories] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1913 | SELECT * FROM [__EFMigrationsHistory] |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1921 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[FinancialCategories]') AND [c].[name] = N'Kind'); |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1922 | IF @var44 IS NOT NULL EXEC(N'ALTER TABLE [FinancialCategories] DROP CONSTRAINT [' + @var44 + '];'); |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1923 | ALTER TABLE [FinancialCategories] ALTER COLUMN [Kind] nvarchar(10) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1928 | SELECT * FROM [__EFMigrationsHistory] |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1936 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[FinancialCategories]') AND [c].[name] = N'BuildingId'); |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1937 | IF @var45 IS NOT NULL EXEC(N'ALTER TABLE [FinancialCategories] DROP CONSTRAINT [' + @var45 + '];'); |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 1938 | ALTER TABLE [FinancialCategories] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1943 | SELECT * FROM [__EFMigrationsHistory] |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1951 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Expenses]') AND [c].[name] = N'MonthKey'); |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1952 | IF @var46 IS NOT NULL EXEC(N'ALTER TABLE [Expenses] DROP CONSTRAINT [' + @var46 + '];'); |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1953 | ALTER TABLE [Expenses] ALTER COLUMN [MonthKey] char(7) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1958 | SELECT * FROM [__EFMigrationsHistory] |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1962 | DROP INDEX [IX_Expenses_BuildingId_CategoryKind_CategoryId] ON [Expenses]; |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1967 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Expenses]') AND [c].[name] = N'CategoryKind'); |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1968 | IF @var47 IS NOT NULL EXEC(N'ALTER TABLE [Expenses] DROP CONSTRAINT [' + @var47 + '];'); |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1969 | ALTER TABLE [Expenses] ALTER COLUMN [CategoryKind] nvarchar(10) NOT NULL; |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1970 | CREATE INDEX [IX_Expenses_BuildingId_CategoryKind_CategoryId] ON [Expenses] ([BuildingId], [CategoryKind], [CategoryId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1975 | SELECT * FROM [__EFMigrationsHistory] |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1979 | DROP INDEX [IX_Expenses_BuildingId_CategoryKind_CategoryId] ON [Expenses]; |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1984 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Expenses]') AND [c].[name] = N'CategoryId'); |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1985 | IF @var48 IS NOT NULL EXEC(N'ALTER TABLE [Expenses] DROP CONSTRAINT [' + @var48 + '];'); |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1986 | ALTER TABLE [Expenses] ALTER COLUMN [CategoryId] nvarchar(64) NULL; |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 1987 | CREATE INDEX [IX_Expenses_BuildingId_CategoryKind_CategoryId] ON [Expenses] ([BuildingId], [CategoryKind], [CategoryId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 1992 | SELECT * FROM [__EFMigrationsHistory] |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 2000 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Expenses]') AND [c].[name] = N'Id'); |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 2001 | IF @var49 IS NOT NULL EXEC(N'ALTER TABLE [Expenses] DROP CONSTRAINT [' + @var49 + '];'); |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 2002 | ALTER TABLE [Expenses] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2007 | SELECT * FROM [__EFMigrationsHistory] |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 2011 | DROP INDEX [IX_Expenses_BuildingId_CategoryKind_CategoryId] ON [Expenses]; |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 2016 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Expenses]') AND [c].[name] = N'BuildingId'); |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 2017 | IF @var50 IS NOT NULL EXEC(N'ALTER TABLE [Expenses] DROP CONSTRAINT [' + @var50 + '];'); |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 2018 | ALTER TABLE [Expenses] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 2019 | CREATE INDEX [IX_Expenses_BuildingId_CategoryKind_CategoryId] ON [Expenses] ([BuildingId], [CategoryKind], [CategoryId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2024 | SELECT * FROM [__EFMigrationsHistory] |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 2028 | DROP INDEX [IX_Dvrs_BuildingId] ON [Dvrs]; |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 2033 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Dvrs]') AND [c].[name] = N'BuildingId'); |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 2034 | IF @var51 IS NOT NULL EXEC(N'ALTER TABLE [Dvrs] DROP CONSTRAINT [' + @var51 + '];'); |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 2035 | ALTER TABLE [Dvrs] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 2036 | CREATE INDEX [IX_Dvrs_BuildingId] ON [Dvrs] ([BuildingId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2041 | SELECT * FROM [__EFMigrationsHistory] |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 2049 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Dvrs]') AND [c].[name] = N'Id'); |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 2050 | IF @var52 IS NOT NULL EXEC(N'ALTER TABLE [Dvrs] DROP CONSTRAINT [' + @var52 + '];'); |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 2051 | ALTER TABLE [Dvrs] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2056 | SELECT * FROM [__EFMigrationsHistory] |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2064 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Deposits]') AND [c].[name] = N'MonthKey'); |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2065 | IF @var53 IS NOT NULL EXEC(N'ALTER TABLE [Deposits] DROP CONSTRAINT [' + @var53 + '];'); |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2066 | ALTER TABLE [Deposits] ALTER COLUMN [MonthKey] char(7) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2071 | SELECT * FROM [__EFMigrationsHistory] |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2075 | DROP INDEX [IX_Deposits_BuildingId_ApartmentId] ON [Deposits]; |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2080 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Deposits]') AND [c].[name] = N'ApartmentId'); |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2081 | IF @var54 IS NOT NULL EXEC(N'ALTER TABLE [Deposits] DROP CONSTRAINT [' + @var54 + '];'); |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2082 | ALTER TABLE [Deposits] ALTER COLUMN [ApartmentId] nvarchar(64) NOT NULL; |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2083 | CREATE INDEX [IX_Deposits_BuildingId_ApartmentId] ON [Deposits] ([BuildingId], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2088 | SELECT * FROM [__EFMigrationsHistory] |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2096 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Deposits]') AND [c].[name] = N'Id'); |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2097 | IF @var55 IS NOT NULL EXEC(N'ALTER TABLE [Deposits] DROP CONSTRAINT [' + @var55 + '];'); |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2098 | ALTER TABLE [Deposits] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2103 | SELECT * FROM [__EFMigrationsHistory] |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2107 | DROP INDEX [IX_Deposits_BuildingId_ApartmentId] ON [Deposits]; |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2112 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Deposits]') AND [c].[name] = N'BuildingId'); |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2113 | IF @var56 IS NOT NULL EXEC(N'ALTER TABLE [Deposits] DROP CONSTRAINT [' + @var56 + '];'); |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2114 | ALTER TABLE [Deposits] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2115 | CREATE INDEX [IX_Deposits_BuildingId_ApartmentId] ON [Deposits] ([BuildingId], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2120 | SELECT * FROM [__EFMigrationsHistory] |
+| DepositEditHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2124 | DROP INDEX [IX_DepositEditHistory_BuildingId_DepositId] ON [DepositEditHistory]; |
+| DepositEditHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2129 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[DepositEditHistory]') AND [c].[name] = N'DepositId'); |
+| DepositEditHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2130 | IF @var57 IS NOT NULL EXEC(N'ALTER TABLE [DepositEditHistory] DROP CONSTRAINT [' + @var57 + '];'); |
+| DepositEditHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2131 | ALTER TABLE [DepositEditHistory] ALTER COLUMN [DepositId] nvarchar(64) NOT NULL; |
+| DepositEditHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2132 | CREATE INDEX [IX_DepositEditHistory_BuildingId_DepositId] ON [DepositEditHistory] ([BuildingId], [DepositId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2137 | SELECT * FROM [__EFMigrationsHistory] |
+| DepositEditHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2141 | DROP INDEX [IX_DepositEditHistory_BuildingId_DepositId] ON [DepositEditHistory]; |
+| DepositEditHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2146 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[DepositEditHistory]') AND [c].[name] = N'BuildingId'); |
+| DepositEditHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2147 | IF @var58 IS NOT NULL EXEC(N'ALTER TABLE [DepositEditHistory] DROP CONSTRAINT [' + @var58 + '];'); |
+| DepositEditHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2148 | ALTER TABLE [DepositEditHistory] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| DepositEditHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2149 | CREATE INDEX [IX_DepositEditHistory_BuildingId_DepositId] ON [DepositEditHistory] ([BuildingId], [DepositId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2154 | SELECT * FROM [__EFMigrationsHistory] |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 2158 | DROP INDEX [IX_Cameras_DvrId_Channel] ON [Cameras]; |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 2163 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Cameras]') AND [c].[name] = N'DvrId'); |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 2164 | IF @var59 IS NOT NULL EXEC(N'ALTER TABLE [Cameras] DROP CONSTRAINT [' + @var59 + '];'); |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 2165 | ALTER TABLE [Cameras] ALTER COLUMN [DvrId] nvarchar(64) NOT NULL; |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 2166 | CREATE UNIQUE INDEX [IX_Cameras_DvrId_Channel] ON [Cameras] ([DvrId], [Channel]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2171 | SELECT * FROM [__EFMigrationsHistory] |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 2175 | DROP INDEX [IX_Cameras_BuildingId] ON [Cameras]; |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 2180 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Cameras]') AND [c].[name] = N'BuildingId'); |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 2181 | IF @var60 IS NOT NULL EXEC(N'ALTER TABLE [Cameras] DROP CONSTRAINT [' + @var60 + '];'); |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 2182 | ALTER TABLE [Cameras] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 2183 | CREATE INDEX [IX_Cameras_BuildingId] ON [Cameras] ([BuildingId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2188 | SELECT * FROM [__EFMigrationsHistory] |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 2196 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Cameras]') AND [c].[name] = N'Id'); |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 2197 | IF @var61 IS NOT NULL EXEC(N'ALTER TABLE [Cameras] DROP CONSTRAINT [' + @var61 + '];'); |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 2198 | ALTER TABLE [Cameras] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2203 | SELECT * FROM [__EFMigrationsHistory] |
+| BuildingSettings | scripts\database\sql\GateA-Phase06-Review.sql | 2211 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[BuildingSettings]') AND [c].[name] = N'BuildingId'); |
+| BuildingSettings | scripts\database\sql\GateA-Phase06-Review.sql | 2212 | IF @var62 IS NOT NULL EXEC(N'ALTER TABLE [BuildingSettings] DROP CONSTRAINT [' + @var62 + '];'); |
+| BuildingSettings | scripts\database\sql\GateA-Phase06-Review.sql | 2213 | ALTER TABLE [BuildingSettings] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2218 | SELECT * FROM [__EFMigrationsHistory] |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2226 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Buildings]') AND [c].[name] = N'Id'); |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2227 | IF @var63 IS NOT NULL EXEC(N'ALTER TABLE [Buildings] DROP CONSTRAINT [' + @var63 + '];'); |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2228 | ALTER TABLE [Buildings] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2233 | SELECT * FROM [__EFMigrationsHistory] |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 2237 | DROP INDEX [IX_BuildingAdmins_AdminUid] ON [BuildingAdmins]; |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 2242 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[BuildingAdmins]') AND [c].[name] = N'AdminUid'); |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 2243 | IF @var64 IS NOT NULL EXEC(N'ALTER TABLE [BuildingAdmins] DROP CONSTRAINT [' + @var64 + '];'); |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 2244 | ALTER TABLE [BuildingAdmins] ALTER COLUMN [AdminUid] nvarchar(128) NOT NULL; |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 2245 | CREATE INDEX [IX_BuildingAdmins_AdminUid] ON [BuildingAdmins] ([AdminUid]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2250 | SELECT * FROM [__EFMigrationsHistory] |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 2258 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[BuildingAdmins]') AND [c].[name] = N'BuildingId'); |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 2259 | IF @var65 IS NOT NULL EXEC(N'ALTER TABLE [BuildingAdmins] DROP CONSTRAINT [' + @var65 + '];'); |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 2260 | ALTER TABLE [BuildingAdmins] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2265 | SELECT * FROM [__EFMigrationsHistory] |
+| BackupHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2273 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[BackupHistory]') AND [c].[name] = N'Id'); |
+| BackupHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2274 | IF @var66 IS NOT NULL EXEC(N'ALTER TABLE [BackupHistory] DROP CONSTRAINT [' + @var66 + '];'); |
+| BackupHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2275 | ALTER TABLE [BackupHistory] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2280 | SELECT * FROM [__EFMigrationsHistory] |
+| AuditLog | scripts\database\sql\GateA-Phase06-Review.sql | 2288 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[AuditLog]') AND [c].[name] = N'MonthKey'); |
+| AuditLog | scripts\database\sql\GateA-Phase06-Review.sql | 2289 | IF @var67 IS NOT NULL EXEC(N'ALTER TABLE [AuditLog] DROP CONSTRAINT [' + @var67 + '];'); |
+| AuditLog | scripts\database\sql\GateA-Phase06-Review.sql | 2290 | ALTER TABLE [AuditLog] ALTER COLUMN [MonthKey] nvarchar(7) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2295 | SELECT * FROM [__EFMigrationsHistory] |
+| AuditLog | scripts\database\sql\GateA-Phase06-Review.sql | 2299 | DROP INDEX [IX_AuditLog_BuildingId_Ts] ON [AuditLog]; |
+| AuditLog | scripts\database\sql\GateA-Phase06-Review.sql | 2304 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[AuditLog]') AND [c].[name] = N'BuildingId'); |
+| AuditLog | scripts\database\sql\GateA-Phase06-Review.sql | 2305 | IF @var68 IS NOT NULL EXEC(N'ALTER TABLE [AuditLog] DROP CONSTRAINT [' + @var68 + '];'); |
+| AuditLog | scripts\database\sql\GateA-Phase06-Review.sql | 2306 | ALTER TABLE [AuditLog] ALTER COLUMN [BuildingId] nvarchar(64) NULL; |
+| AuditLog | scripts\database\sql\GateA-Phase06-Review.sql | 2307 | CREATE INDEX [IX_AuditLog_BuildingId_Ts] ON [AuditLog] ([BuildingId], [Ts]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2312 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2316 | DROP INDEX [IX_Apartments_BuildingId_FloorId] ON [Apartments]; |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2321 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Apartments]') AND [c].[name] = N'FloorId'); |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2322 | IF @var69 IS NOT NULL EXEC(N'ALTER TABLE [Apartments] DROP CONSTRAINT [' + @var69 + '];'); |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2323 | ALTER TABLE [Apartments] ALTER COLUMN [FloorId] nvarchar(64) NOT NULL; |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2324 | CREATE INDEX [IX_Apartments_BuildingId_FloorId] ON [Apartments] ([BuildingId], [FloorId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2329 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2337 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Apartments]') AND [c].[name] = N'Id'); |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2338 | IF @var70 IS NOT NULL EXEC(N'ALTER TABLE [Apartments] DROP CONSTRAINT [' + @var70 + '];'); |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2339 | ALTER TABLE [Apartments] ALTER COLUMN [Id] nvarchar(64) NOT NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2344 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2348 | DROP INDEX [IX_Apartments_BuildingId_FloorId] ON [Apartments]; |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2349 | DROP INDEX [IX_Apartments_BuildingId_Number] ON [Apartments]; |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2354 | WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Apartments]') AND [c].[name] = N'BuildingId'); |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2355 | IF @var71 IS NOT NULL EXEC(N'ALTER TABLE [Apartments] DROP CONSTRAINT [' + @var71 + '];'); |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2356 | ALTER TABLE [Apartments] ALTER COLUMN [BuildingId] nvarchar(64) NOT NULL; |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2357 | CREATE INDEX [IX_Apartments_BuildingId_FloorId] ON [Apartments] ([BuildingId], [FloorId]); |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2358 | CREATE UNIQUE INDEX [IX_Apartments_BuildingId_Number] ON [Apartments] ([BuildingId], [Number]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2363 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2367 | ALTER TABLE [Apartments] ADD CONSTRAINT [PK_Apartments] PRIMARY KEY ([BuildingId], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2372 | SELECT * FROM [__EFMigrationsHistory] |
+| BackupHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2376 | ALTER TABLE [BackupHistory] ADD CONSTRAINT [PK_BackupHistory] PRIMARY KEY ([Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2381 | SELECT * FROM [__EFMigrationsHistory] |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 2385 | ALTER TABLE [BuildingAdmins] ADD CONSTRAINT [PK_BuildingAdmins] PRIMARY KEY ([BuildingId], [AdminUid]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2390 | SELECT * FROM [__EFMigrationsHistory] |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2394 | ALTER TABLE [Buildings] ADD CONSTRAINT [PK_Buildings] PRIMARY KEY ([Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2399 | SELECT * FROM [__EFMigrationsHistory] |
+| BuildingSettings | scripts\database\sql\GateA-Phase06-Review.sql | 2403 | ALTER TABLE [BuildingSettings] ADD CONSTRAINT [PK_BuildingSettings] PRIMARY KEY ([BuildingId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2408 | SELECT * FROM [__EFMigrationsHistory] |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 2412 | ALTER TABLE [Cameras] ADD CONSTRAINT [PK_Cameras] PRIMARY KEY ([Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2417 | SELECT * FROM [__EFMigrationsHistory] |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2421 | ALTER TABLE [Deposits] ADD CONSTRAINT [PK_Deposits] PRIMARY KEY ([BuildingId], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2426 | SELECT * FROM [__EFMigrationsHistory] |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 2430 | ALTER TABLE [Dvrs] ADD CONSTRAINT [PK_Dvrs] PRIMARY KEY ([Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2435 | SELECT * FROM [__EFMigrationsHistory] |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 2439 | ALTER TABLE [Expenses] ADD CONSTRAINT [PK_Expenses] PRIMARY KEY ([BuildingId], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2444 | SELECT * FROM [__EFMigrationsHistory] |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 2448 | ALTER TABLE [FinancialCategories] ADD CONSTRAINT [PK_FinancialCategories] PRIMARY KEY ([BuildingId], [Kind], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2453 | SELECT * FROM [__EFMigrationsHistory] |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 2457 | ALTER TABLE [Floors] ADD CONSTRAINT [PK_Floors] PRIMARY KEY ([BuildingId], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2462 | SELECT * FROM [__EFMigrationsHistory] |
+| GlobalSettings | scripts\database\sql\GateA-Phase06-Review.sql | 2466 | ALTER TABLE [GlobalSettings] ADD CONSTRAINT [PK_GlobalSettings] PRIMARY KEY ([Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2471 | SELECT * FROM [__EFMigrationsHistory] |
+| MaintenanceRecords | scripts\database\sql\GateA-Phase06-Review.sql | 2475 | ALTER TABLE [MaintenanceRecords] ADD CONSTRAINT [PK_MaintenanceRecords] PRIMARY KEY ([BuildingId], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2480 | SELECT * FROM [__EFMigrationsHistory] |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 2484 | ALTER TABLE [MonthlyApartmentShares] ADD CONSTRAINT [PK_MonthlyApartmentShares] PRIMARY KEY ([BuildingId], [MonthKey], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2489 | SELECT * FROM [__EFMigrationsHistory] |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 2493 | ALTER TABLE [Notifications] ADD CONSTRAINT [PK_Notifications] PRIMARY KEY ([BuildingId], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2498 | SELECT * FROM [__EFMigrationsHistory] |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 2502 | ALTER TABLE [PollOptions] ADD CONSTRAINT [PK_PollOptions] PRIMARY KEY ([BuildingId], [PollId], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2507 | SELECT * FROM [__EFMigrationsHistory] |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 2511 | ALTER TABLE [Polls] ADD CONSTRAINT [PK_Polls] PRIMARY KEY ([BuildingId], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2516 | SELECT * FROM [__EFMigrationsHistory] |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 2520 | ALTER TABLE [PollVotes] ADD CONSTRAINT [PK_PollVotes] PRIMARY KEY ([BuildingId], [PollId], [ApartmentId]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2525 | SELECT * FROM [__EFMigrationsHistory] |
+| Presence | scripts\database\sql\GateA-Phase06-Review.sql | 2529 | ALTER TABLE [Presence] ADD CONSTRAINT [PK_Presence] PRIMARY KEY ([Uid]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2534 | SELECT * FROM [__EFMigrationsHistory] |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 2538 | ALTER TABLE [QrTokens] ADD CONSTRAINT [PK_QrTokens] PRIMARY KEY ([Uid]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2543 | SELECT * FROM [__EFMigrationsHistory] |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 2547 | ALTER TABLE [Residents] ADD CONSTRAINT [PK_Residents] PRIMARY KEY ([Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2552 | SELECT * FROM [__EFMigrationsHistory] |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 2556 | ALTER TABLE [Revenues] ADD CONSTRAINT [PK_Revenues] PRIMARY KEY ([BuildingId], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2561 | SELECT * FROM [__EFMigrationsHistory] |
+| ScheduledBackupSettings | scripts\database\sql\GateA-Phase06-Review.sql | 2565 | ALTER TABLE [ScheduledBackupSettings] ADD CONSTRAINT [PK_ScheduledBackupSettings] PRIMARY KEY ([Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2570 | SELECT * FROM [__EFMigrationsHistory] |
+| UserPermissions | scripts\database\sql\GateA-Phase06-Review.sql | 2574 | ALTER TABLE [UserPermissions] ADD CONSTRAINT [PK_UserPermissions] PRIMARY KEY ([Uid], [Permission]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2579 | SELECT * FROM [__EFMigrationsHistory] |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 2583 | ALTER TABLE [Users] ADD CONSTRAINT [PK_Users] PRIMARY KEY ([Uid]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2588 | SELECT * FROM [__EFMigrationsHistory] |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 2592 | ALTER TABLE [WalletAdjustments] ADD CONSTRAINT [PK_WalletAdjustments] PRIMARY KEY ([BuildingId], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2597 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2601 | ALTER TABLE [Apartments] ADD CONSTRAINT [FK_Apartments_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2601 | ALTER TABLE [Apartments] ADD CONSTRAINT [FK_Apartments_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2606 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2610 | ALTER TABLE [Apartments] ADD CONSTRAINT [FK_Apartments_Floors_BuildingId_FloorId] FOREIGN KEY ([BuildingId], [FloorId]) REFERENCES [Floors] ([BuildingId], [Id]); |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 2610 | ALTER TABLE [Apartments] ADD CONSTRAINT [FK_Apartments_Floors_BuildingId_FloorId] FOREIGN KEY ([BuildingId], [FloorId]) REFERENCES [Floors] ([BuildingId], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2615 | SELECT * FROM [__EFMigrationsHistory] |
+| AuditLog | scripts\database\sql\GateA-Phase06-Review.sql | 2619 | ALTER TABLE [AuditLog] ADD CONSTRAINT [FK_AuditLog_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE SET NULL; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2619 | ALTER TABLE [AuditLog] ADD CONSTRAINT [FK_AuditLog_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE SET NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2624 | SELECT * FROM [__EFMigrationsHistory] |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 2628 | ALTER TABLE [BuildingAdmins] ADD CONSTRAINT [FK_BuildingAdmins_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2628 | ALTER TABLE [BuildingAdmins] ADD CONSTRAINT [FK_BuildingAdmins_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2633 | SELECT * FROM [__EFMigrationsHistory] |
+| BuildingAdmins | scripts\database\sql\GateA-Phase06-Review.sql | 2637 | ALTER TABLE [BuildingAdmins] ADD CONSTRAINT [FK_BuildingAdmins_Users_AdminUid] FOREIGN KEY ([AdminUid]) REFERENCES [Users] ([Uid]) ON DELETE CASCADE; |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 2637 | ALTER TABLE [BuildingAdmins] ADD CONSTRAINT [FK_BuildingAdmins_Users_AdminUid] FOREIGN KEY ([AdminUid]) REFERENCES [Users] ([Uid]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2642 | SELECT * FROM [__EFMigrationsHistory] |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2646 | ALTER TABLE [BuildingSettings] ADD CONSTRAINT [FK_BuildingSettings_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| BuildingSettings | scripts\database\sql\GateA-Phase06-Review.sql | 2646 | ALTER TABLE [BuildingSettings] ADD CONSTRAINT [FK_BuildingSettings_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2651 | SELECT * FROM [__EFMigrationsHistory] |
+| Cameras | scripts\database\sql\GateA-Phase06-Review.sql | 2655 | ALTER TABLE [Cameras] ADD CONSTRAINT [FK_Cameras_Dvrs_DvrId] FOREIGN KEY ([DvrId]) REFERENCES [Dvrs] ([Id]) ON DELETE CASCADE; |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 2655 | ALTER TABLE [Cameras] ADD CONSTRAINT [FK_Cameras_Dvrs_DvrId] FOREIGN KEY ([DvrId]) REFERENCES [Dvrs] ([Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2660 | SELECT * FROM [__EFMigrationsHistory] |
+| DepositEditHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2664 | ALTER TABLE [DepositEditHistory] ADD CONSTRAINT [FK_DepositEditHistory_Deposits_BuildingId_DepositId] FOREIGN KEY ([BuildingId], [DepositId]) REFERENCES [Deposits] ([BuildingId], [Id]) ON DELETE CASCADE; |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2664 | ALTER TABLE [DepositEditHistory] ADD CONSTRAINT [FK_DepositEditHistory_Deposits_BuildingId_DepositId] FOREIGN KEY ([BuildingId], [DepositId]) REFERENCES [Deposits] ([BuildingId], [Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2669 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2673 | ALTER TABLE [Deposits] ADD CONSTRAINT [FK_Deposits_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2673 | ALTER TABLE [Deposits] ADD CONSTRAINT [FK_Deposits_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2678 | SELECT * FROM [__EFMigrationsHistory] |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2682 | ALTER TABLE [Deposits] ADD CONSTRAINT [FK_Deposits_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| Deposits | scripts\database\sql\GateA-Phase06-Review.sql | 2682 | ALTER TABLE [Deposits] ADD CONSTRAINT [FK_Deposits_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2687 | SELECT * FROM [__EFMigrationsHistory] |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2691 | ALTER TABLE [Dvrs] ADD CONSTRAINT [FK_Dvrs_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| Dvrs | scripts\database\sql\GateA-Phase06-Review.sql | 2691 | ALTER TABLE [Dvrs] ADD CONSTRAINT [FK_Dvrs_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2696 | SELECT * FROM [__EFMigrationsHistory] |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2700 | ALTER TABLE [Expenses] ADD CONSTRAINT [FK_Expenses_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 2700 | ALTER TABLE [Expenses] ADD CONSTRAINT [FK_Expenses_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2705 | SELECT * FROM [__EFMigrationsHistory] |
+| Expenses | scripts\database\sql\GateA-Phase06-Review.sql | 2709 | ALTER TABLE [Expenses] ADD CONSTRAINT [FK_Expenses_FinancialCategories_BuildingId_CategoryKind_CategoryId] FOREIGN KEY ([BuildingId], [CategoryKind], [CategoryId]) REFERENCES [FinancialCategories] ([BuildingId], [Kind], [Id]); |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 2709 | ALTER TABLE [Expenses] ADD CONSTRAINT [FK_Expenses_FinancialCategories_BuildingId_CategoryKind_CategoryId] FOREIGN KEY ([BuildingId], [CategoryKind], [CategoryId]) REFERENCES [FinancialCategories] ([BuildingId], [Kind], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2714 | SELECT * FROM [__EFMigrationsHistory] |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2718 | ALTER TABLE [FinancialCategories] ADD CONSTRAINT [FK_FinancialCategories_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 2718 | ALTER TABLE [FinancialCategories] ADD CONSTRAINT [FK_FinancialCategories_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2723 | SELECT * FROM [__EFMigrationsHistory] |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2727 | ALTER TABLE [Floors] ADD CONSTRAINT [FK_Floors_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| Floors | scripts\database\sql\GateA-Phase06-Review.sql | 2727 | ALTER TABLE [Floors] ADD CONSTRAINT [FK_Floors_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2732 | SELECT * FROM [__EFMigrationsHistory] |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2736 | ALTER TABLE [MaintenanceRecords] ADD CONSTRAINT [FK_MaintenanceRecords_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| MaintenanceRecords | scripts\database\sql\GateA-Phase06-Review.sql | 2736 | ALTER TABLE [MaintenanceRecords] ADD CONSTRAINT [FK_MaintenanceRecords_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2741 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2745 | ALTER TABLE [MonthlyApartmentShares] ADD CONSTRAINT [FK_MonthlyApartmentShares_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 2745 | ALTER TABLE [MonthlyApartmentShares] ADD CONSTRAINT [FK_MonthlyApartmentShares_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2750 | SELECT * FROM [__EFMigrationsHistory] |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2754 | ALTER TABLE [MonthlyApartmentShares] ADD CONSTRAINT [FK_MonthlyApartmentShares_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| MonthlyApartmentShares | scripts\database\sql\GateA-Phase06-Review.sql | 2754 | ALTER TABLE [MonthlyApartmentShares] ADD CONSTRAINT [FK_MonthlyApartmentShares_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2759 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2763 | ALTER TABLE [Notifications] ADD CONSTRAINT [FK_Notifications_Apartments_BuildingId_RecipientApartmentId] FOREIGN KEY ([BuildingId], [RecipientApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 2763 | ALTER TABLE [Notifications] ADD CONSTRAINT [FK_Notifications_Apartments_BuildingId_RecipientApartmentId] FOREIGN KEY ([BuildingId], [RecipientApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2768 | SELECT * FROM [__EFMigrationsHistory] |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2772 | ALTER TABLE [Notifications] ADD CONSTRAINT [FK_Notifications_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| Notifications | scripts\database\sql\GateA-Phase06-Review.sql | 2772 | ALTER TABLE [Notifications] ADD CONSTRAINT [FK_Notifications_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2777 | SELECT * FROM [__EFMigrationsHistory] |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 2781 | ALTER TABLE [PollOptions] ADD CONSTRAINT [FK_PollOptions_Polls_BuildingId_PollId] FOREIGN KEY ([BuildingId], [PollId]) REFERENCES [Polls] ([BuildingId], [Id]) ON DELETE CASCADE; |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 2781 | ALTER TABLE [PollOptions] ADD CONSTRAINT [FK_PollOptions_Polls_BuildingId_PollId] FOREIGN KEY ([BuildingId], [PollId]) REFERENCES [Polls] ([BuildingId], [Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2786 | SELECT * FROM [__EFMigrationsHistory] |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2790 | ALTER TABLE [Polls] ADD CONSTRAINT [FK_Polls_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| Polls | scripts\database\sql\GateA-Phase06-Review.sql | 2790 | ALTER TABLE [Polls] ADD CONSTRAINT [FK_Polls_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2795 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2799 | ALTER TABLE [PollVotes] ADD CONSTRAINT [FK_PollVotes_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 2799 | ALTER TABLE [PollVotes] ADD CONSTRAINT [FK_PollVotes_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2804 | SELECT * FROM [__EFMigrationsHistory] |
+| PollOptions | scripts\database\sql\GateA-Phase06-Review.sql | 2808 | ALTER TABLE [PollVotes] ADD CONSTRAINT [FK_PollVotes_PollOptions_BuildingId_PollId_OptionId] FOREIGN KEY ([BuildingId], [PollId], [OptionId]) REFERENCES [PollOptions] ([BuildingId], [PollId], [Id]) ON DELETE CASCADE; |
+| PollVotes | scripts\database\sql\GateA-Phase06-Review.sql | 2808 | ALTER TABLE [PollVotes] ADD CONSTRAINT [FK_PollVotes_PollOptions_BuildingId_PollId_OptionId] FOREIGN KEY ([BuildingId], [PollId], [OptionId]) REFERENCES [PollOptions] ([BuildingId], [PollId], [Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2813 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2817 | ALTER TABLE [QrTokens] ADD CONSTRAINT [FK_QrTokens_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 2817 | ALTER TABLE [QrTokens] ADD CONSTRAINT [FK_QrTokens_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2822 | SELECT * FROM [__EFMigrationsHistory] |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2826 | ALTER TABLE [QrTokens] ADD CONSTRAINT [FK_QrTokens_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| QrTokens | scripts\database\sql\GateA-Phase06-Review.sql | 2826 | ALTER TABLE [QrTokens] ADD CONSTRAINT [FK_QrTokens_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2831 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2835 | ALTER TABLE [Residents] ADD CONSTRAINT [FK_Residents_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]) ON DELETE CASCADE; |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 2835 | ALTER TABLE [Residents] ADD CONSTRAINT [FK_Residents_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2840 | SELECT * FROM [__EFMigrationsHistory] |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2844 | ALTER TABLE [Revenues] ADD CONSTRAINT [FK_Revenues_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 2844 | ALTER TABLE [Revenues] ADD CONSTRAINT [FK_Revenues_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2849 | SELECT * FROM [__EFMigrationsHistory] |
+| FinancialCategories | scripts\database\sql\GateA-Phase06-Review.sql | 2853 | ALTER TABLE [Revenues] ADD CONSTRAINT [FK_Revenues_FinancialCategories_BuildingId_CategoryKind_CategoryId] FOREIGN KEY ([BuildingId], [CategoryKind], [CategoryId]) REFERENCES [FinancialCategories] ([BuildingId], [Kind], [Id]); |
+| Revenues | scripts\database\sql\GateA-Phase06-Review.sql | 2853 | ALTER TABLE [Revenues] ADD CONSTRAINT [FK_Revenues_FinancialCategories_BuildingId_CategoryKind_CategoryId] FOREIGN KEY ([BuildingId], [CategoryKind], [CategoryId]) REFERENCES [FinancialCategories] ([BuildingId], [Kind], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2858 | SELECT * FROM [__EFMigrationsHistory] |
+| UserPermissions | scripts\database\sql\GateA-Phase06-Review.sql | 2862 | ALTER TABLE [UserPermissions] ADD CONSTRAINT [FK_UserPermissions_Users_Uid] FOREIGN KEY ([Uid]) REFERENCES [Users] ([Uid]) ON DELETE CASCADE; |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 2862 | ALTER TABLE [UserPermissions] ADD CONSTRAINT [FK_UserPermissions_Users_Uid] FOREIGN KEY ([Uid]) REFERENCES [Users] ([Uid]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2867 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 2871 | ALTER TABLE [WalletAdjustments] ADD CONSTRAINT [FK_WalletAdjustments_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 2871 | ALTER TABLE [WalletAdjustments] ADD CONSTRAINT [FK_WalletAdjustments_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2876 | SELECT * FROM [__EFMigrationsHistory] |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 2880 | ALTER TABLE [WalletAdjustments] ADD CONSTRAINT [FK_WalletAdjustments_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| WalletAdjustments | scripts\database\sql\GateA-Phase06-Review.sql | 2880 | ALTER TABLE [WalletAdjustments] ADD CONSTRAINT [FK_WalletAdjustments_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]) ON DELETE CASCADE; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2885 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2889 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2901 | SELECT * FROM [__EFMigrationsHistory] |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 2905 | IF OBJECT_ID(N'dbo.Residents', N'U') IS NOT NULL |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 2910 | AND object_id = OBJECT_ID(N'dbo.Residents') |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 2912 | DROP INDEX [IX_Residents_ApartmentId] ON [dbo].[Residents]; |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 2917 | AND object_id = OBJECT_ID(N'dbo.Residents') |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 2919 | DROP INDEX [IX_Residents_BuildingId] ON [dbo].[Residents]; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2925 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2929 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2941 | SELECT * FROM [__EFMigrationsHistory] |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 2945 | ALTER TABLE [Users] ADD [TwoFactorEnabled] bit NOT NULL DEFAULT CAST(0 AS bit); |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2950 | SELECT * FROM [__EFMigrationsHistory] |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 2954 | ALTER TABLE [Users] ADD [TwoFactorSecretEncrypted] nvarchar(512) NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2959 | SELECT * FROM [__EFMigrationsHistory] |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 2963 | ALTER TABLE [Users] ADD [TwoFactorRecoveryCodesJson] nvarchar(4000) NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2968 | SELECT * FROM [__EFMigrationsHistory] |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 2972 | ALTER TABLE [Users] ADD [TwoFactorLastUsedStep] bigint NULL; |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2977 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2981 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 2993 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3017 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3032 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3057 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3073 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 3099 | CONSTRAINT [FK_AccountPermissionOverrides_Apartments_ScopeBuildingId_ScopeApartmentId] FOREIGN KEY ([ScopeBuildingId], [ScopeApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 3100 | CONSTRAINT [FK_AccountPermissionOverrides_Buildings_ScopeBuildingId] FOREIGN KEY ([ScopeBuildingId]) REFERENCES [Buildings] ([Id]), |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3109 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 3131 | CONSTRAINT [FK_ApartmentAccessGrants_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3140 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 3160 | CONSTRAINT [FK_ApartmentOccupancies_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3168 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 3188 | CONSTRAINT [FK_ApartmentOwnerships_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3196 | SELECT * FROM [__EFMigrationsHistory] |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 3221 | CONSTRAINT [CK_LegacyIdentityMap_SourceTable] CHECK ([SourceTable] IN (N'Users', N'Residents')), |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 3221 | CONSTRAINT [CK_LegacyIdentityMap_SourceTable] CHECK ([SourceTable] IN (N'Users', N'Residents')), |
+| Residents | scripts\database\sql\GateA-Phase06-Review.sql | 3223 | CONSTRAINT [CK_LegacyIdentityMap_UserAccountTarget] CHECK ((([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))), |
+| Users | scripts\database\sql\GateA-Phase06-Review.sql | 3223 | CONSTRAINT [CK_LegacyIdentityMap_UserAccountTarget] CHECK ((([SourceTable] <> N'Users' OR [MappingStatus] NOT IN (1,2) OR [AccountId] IS NOT NULL) AND ([SourceTable] <> N'Residents' OR [AccountId] IS NULL))), |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3232 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3258 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3275 | SELECT * FROM [__EFMigrationsHistory] |
+| Apartments | scripts\database\sql\GateA-Phase06-Review.sql | 3299 | CONSTRAINT [FK_UserRoleAssignments_Apartments_ScopeBuildingId_ScopeApartmentId] FOREIGN KEY ([ScopeBuildingId], [ScopeApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
+| Buildings | scripts\database\sql\GateA-Phase06-Review.sql | 3300 | CONSTRAINT [FK_UserRoleAssignments_Buildings_ScopeBuildingId] FOREIGN KEY ([ScopeBuildingId]) REFERENCES [Buildings] ([Id]), |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3310 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3332 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3341 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3350 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3359 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3368 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3377 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3386 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3395 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3404 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3413 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3422 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3431 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3440 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3449 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3458 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3467 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3476 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3485 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3494 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3503 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3512 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3521 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3530 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3539 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3548 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3557 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3566 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3575 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3584 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3593 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3602 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3611 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3620 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3629 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase06-Review.sql | 3633 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase07-Focused-20261118.sql | 5 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase07-Focused-20261118.sql | 14 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase07-Focused-20261118.sql | 23 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase07-Focused-20261118.sql | 32 | SELECT * FROM [__EFMigrationsHistory] |
+| __EFMigrationsHistory | scripts\database\sql\GateA-Phase07-Focused-20261118.sql | 36 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
 | Buildings | Database\Redesign\Generated-Sql\Phase08-20261119-012912.sql | 23 | CONSTRAINT [FK_FinancialPeriods_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]), |
 | Apartments | Database\Redesign\Generated-Sql\Phase08-20261119-012912.sql | 94 | CONSTRAINT [FK_FinancialReconciliationDifferences_Apartments_BuildingId_ApartmentId] FOREIGN KEY ([BuildingId], [ApartmentId]) REFERENCES [Apartments] ([BuildingId], [Id]), |
 | Buildings | Database\Redesign\Generated-Sql\Phase08-20261119-012912.sql | 95 | CONSTRAINT [FK_FinancialReconciliationDifferences_Buildings_BuildingId] FOREIGN KEY ([BuildingId]) REFERENCES [Buildings] ([Id]), |
@@ -3315,47 +3315,47 @@
 | __EFMigrationsHistory | Database\Redesign\Generated-Sql\Phase08-20261119-012912.sql | 321 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
 | __EFMigrationsHistory | Database\Redesign\Generated-Sql\Phase08-20261119-012912.sql | 361 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
 | __EFMigrationsHistory | Database\Redesign\Generated-Sql\Phase08-Deposit-Resolution-20261119.sql | 10 | INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) |
-| Buildings | Diagnostics\Phase07-RowVersion-EngineSmokeTest.sql | 4 | Verify the real Buildings.RowVersion column rejects a stale token. |
-| Buildings | Diagnostics\Phase07-RowVersion-EngineSmokeTest.sql | 24 | FROM dbo.Buildings |
-| Buildings | Diagnostics\Phase07-RowVersion-EngineSmokeTest.sql | 38 | UPDATE dbo.Buildings |
-| Buildings | Diagnostics\Phase07-RowVersion-EngineSmokeTest.sql | 46 | FROM dbo.Buildings |
-| Buildings | Diagnostics\Phase07-RowVersion-EngineSmokeTest.sql | 53 | UPDATE dbo.Buildings |
-| Buildings | Diagnostics\Phase07-RowVersion-EngineSmokeTest.sql | 77 | 'The real Buildings.RowVersion rejected the stale token; all test changes were rolled back.' AS Details; |
-| Apartments | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 21 | 'Apartments' AS EntityName, BuildingId, Id AS RecordId, |
-| Apartments | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 23 | FROM dbo.Apartments WHERE MonthlyFee < 0 |
-| Expenses | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 25 | SELECT 'EXPENSE_NEGATIVE_AMOUNT', 'Expenses', BuildingId, Id, |
-| Expenses | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 27 | FROM dbo.Expenses WHERE Amount < 0 |
-| Revenues | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 29 | SELECT 'REVENUE_NEGATIVE_AMOUNT', 'Revenues', BuildingId, Id, |
-| Revenues | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 31 | FROM dbo.Revenues WHERE Amount < 0 |
-| Deposits | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 33 | SELECT 'DEPOSIT_NONPOSITIVE_AMOUNT', 'Deposits', BuildingId, Id, |
-| Deposits | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 35 | FROM dbo.Deposits WHERE Amount <= 0 |
-| Deposits | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 37 | SELECT 'DEPOSIT_UNKNOWN_STATUS', 'Deposits', BuildingId, Id, |
-| Deposits | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 39 | FROM dbo.Deposits WHERE Status NOT IN ('pending', 'confirmed', 'cancelled') |
-| FinancialCategories | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 41 | SELECT 'CATEGORY_UNKNOWN_KIND', 'FinancialCategories', BuildingId, Id, |
-| FinancialCategories | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 43 | FROM dbo.FinancialCategories WHERE Kind NOT IN ('expense', 'revenue') |
-| Expenses | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 47 | SELECT 'Expenses' AS EntityName, BuildingId, Id AS RecordId, RTRIM(MonthKey) AS MonthKey |
-| Expenses | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 48 | FROM dbo.Expenses |
-| Revenues | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 52 | SELECT 'Revenues', BuildingId, Id, RTRIM(MonthKey) |
-| Revenues | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 53 | FROM dbo.Revenues |
-| Deposits | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 57 | SELECT 'Deposits', BuildingId, Id, RTRIM(MonthKey) |
-| Deposits | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 58 | FROM dbo.Deposits |
-| MonthlyApartmentShares | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 62 | SELECT 'MonthlyApartmentShares', BuildingId, ApartmentId, RTRIM(MonthKey) |
-| MonthlyApartmentShares | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 63 | FROM dbo.MonthlyApartmentShares |
-| WalletAdjustments | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 67 | SELECT 'WalletAdjustments', BuildingId, Id, RTRIM(MonthKey) |
-| WalletAdjustments | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 68 | FROM dbo.WalletAdjustments |
-| Expenses | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 75 | SELECT 'Expenses' AS EntityName, BuildingId, Id AS RecordId, |
-| Expenses | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 77 | FROM dbo.Expenses |
-| Revenues | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 80 | SELECT 'Revenues', BuildingId, Id, RTRIM(MonthKey), RevenueDate |
-| Revenues | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 81 | FROM dbo.Revenues |
-| Residents | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 85 | -- Result set 5: multiple primary residents in the same apartment. |
-| Residents | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 91 | FROM dbo.Residents |
-| Deposits | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 102 | FROM dbo.Deposits |
-| BuildingSettings | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 110 | SELECT 'BuildingSettings' AS EntityName, BuildingId AS RecordId, |
-| BuildingSettings | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 113 | FROM dbo.BuildingSettings |
-| GlobalSettings | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 117 | SELECT 'GlobalSettings', Id, |
-| GlobalSettings | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 120 | FROM dbo.GlobalSettings |
-| ScheduledBackupSettings | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 123 | SELECT 'ScheduledBackupSettings', Id, |
-| ScheduledBackupSettings | Diagnostics\Phase07_DataIntegrityDiagnostics.sql | 126 | FROM dbo.ScheduledBackupSettings |
+| Buildings | scripts\database\sql\Phase07-RowVersion-EngineSmokeTest.sql | 4 | Verify the real Buildings.RowVersion column rejects a stale token. |
+| Buildings | scripts\database\sql\Phase07-RowVersion-EngineSmokeTest.sql | 24 | FROM dbo.Buildings |
+| Buildings | scripts\database\sql\Phase07-RowVersion-EngineSmokeTest.sql | 38 | UPDATE dbo.Buildings |
+| Buildings | scripts\database\sql\Phase07-RowVersion-EngineSmokeTest.sql | 46 | FROM dbo.Buildings |
+| Buildings | scripts\database\sql\Phase07-RowVersion-EngineSmokeTest.sql | 53 | UPDATE dbo.Buildings |
+| Buildings | scripts\database\sql\Phase07-RowVersion-EngineSmokeTest.sql | 77 | 'The real Buildings.RowVersion rejected the stale token; all test changes were rolled back.' AS Details; |
+| Apartments | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 21 | 'Apartments' AS EntityName, BuildingId, Id AS RecordId, |
+| Apartments | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 23 | FROM dbo.Apartments WHERE MonthlyFee < 0 |
+| Expenses | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 25 | SELECT 'EXPENSE_NEGATIVE_AMOUNT', 'Expenses', BuildingId, Id, |
+| Expenses | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 27 | FROM dbo.Expenses WHERE Amount < 0 |
+| Revenues | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 29 | SELECT 'REVENUE_NEGATIVE_AMOUNT', 'Revenues', BuildingId, Id, |
+| Revenues | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 31 | FROM dbo.Revenues WHERE Amount < 0 |
+| Deposits | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 33 | SELECT 'DEPOSIT_NONPOSITIVE_AMOUNT', 'Deposits', BuildingId, Id, |
+| Deposits | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 35 | FROM dbo.Deposits WHERE Amount <= 0 |
+| Deposits | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 37 | SELECT 'DEPOSIT_UNKNOWN_STATUS', 'Deposits', BuildingId, Id, |
+| Deposits | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 39 | FROM dbo.Deposits WHERE Status NOT IN ('pending', 'confirmed', 'cancelled') |
+| FinancialCategories | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 41 | SELECT 'CATEGORY_UNKNOWN_KIND', 'FinancialCategories', BuildingId, Id, |
+| FinancialCategories | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 43 | FROM dbo.FinancialCategories WHERE Kind NOT IN ('expense', 'revenue') |
+| Expenses | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 47 | SELECT 'Expenses' AS EntityName, BuildingId, Id AS RecordId, RTRIM(MonthKey) AS MonthKey |
+| Expenses | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 48 | FROM dbo.Expenses |
+| Revenues | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 52 | SELECT 'Revenues', BuildingId, Id, RTRIM(MonthKey) |
+| Revenues | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 53 | FROM dbo.Revenues |
+| Deposits | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 57 | SELECT 'Deposits', BuildingId, Id, RTRIM(MonthKey) |
+| Deposits | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 58 | FROM dbo.Deposits |
+| MonthlyApartmentShares | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 62 | SELECT 'MonthlyApartmentShares', BuildingId, ApartmentId, RTRIM(MonthKey) |
+| MonthlyApartmentShares | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 63 | FROM dbo.MonthlyApartmentShares |
+| WalletAdjustments | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 67 | SELECT 'WalletAdjustments', BuildingId, Id, RTRIM(MonthKey) |
+| WalletAdjustments | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 68 | FROM dbo.WalletAdjustments |
+| Expenses | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 75 | SELECT 'Expenses' AS EntityName, BuildingId, Id AS RecordId, |
+| Expenses | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 77 | FROM dbo.Expenses |
+| Revenues | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 80 | SELECT 'Revenues', BuildingId, Id, RTRIM(MonthKey), RevenueDate |
+| Revenues | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 81 | FROM dbo.Revenues |
+| Residents | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 85 | -- Result set 5: multiple primary residents in the same apartment. |
+| Residents | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 91 | FROM dbo.Residents |
+| Deposits | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 102 | FROM dbo.Deposits |
+| BuildingSettings | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 110 | SELECT 'BuildingSettings' AS EntityName, BuildingId AS RecordId, |
+| BuildingSettings | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 113 | FROM dbo.BuildingSettings |
+| GlobalSettings | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 117 | SELECT 'GlobalSettings', Id, |
+| GlobalSettings | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 120 | FROM dbo.GlobalSettings |
+| ScheduledBackupSettings | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 123 | SELECT 'ScheduledBackupSettings', Id, |
+| ScheduledBackupSettings | scripts\database\sql\Phase07_DataIntegrityDiagnostics.sql | 126 | FROM dbo.ScheduledBackupSettings |
 | BackupHistory | Migrations\20261116120818_InitialCreate.cs | 15 | name: "BackupHistory", |
 | Buildings | Migrations\20261116120818_InitialCreate.cs | 35 | name: "Buildings", |
 | GlobalSettings | Migrations\20261116120818_InitialCreate.cs | 58 | name: "GlobalSettings", |

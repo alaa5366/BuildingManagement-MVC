@@ -7,7 +7,7 @@
 
   Run from the project root:
     Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process
-    .\tools\make-clean-zip.ps1 BuildingManagement-clean.zip
+    .\scripts\tools\make-clean-zip.ps1 BuildingManagement-clean.zip
 
   A bare output filename is placed beside the project folder.
 #>

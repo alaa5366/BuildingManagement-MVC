@@ -37,13 +37,13 @@ The aggregate profile previously found five Users with non-empty legacy PIN valu
 
 Files added:
 
-- `Database/Diagnostics/Wallet-and-Credential-ReadOnly-Validation.sql`
-- `Database/Diagnostics/Run-Wallet-and-Credential-ReadOnly-Validation.ps1`
+- `scripts/database/diagnostics/Wallet-and-Credential-ReadOnly-Validation.sql`
+- `scripts/database/diagnostics/Run-Wallet-and-Credential-ReadOnly-Validation.ps1`
 
 Run from the repository root after pulling the branch:
 
 ```powershell
-.\Database\Diagnostics\Run-Wallet-and-Credential-ReadOnly-Validation.ps1
+.\scripts\database\diagnostics\Run-Wallet-and-Credential-ReadOnly-Validation.ps1
 ```
 
 The runner is restricted to `BuildingManagement_RestoreTest`, uses Windows Integrated Security, exports separate CSV result sets, and automatically commits/pushes only its timestamped result folder to `development/database-redesign-enterprise`. It refuses to stage results if the Git index already contains staged changes.

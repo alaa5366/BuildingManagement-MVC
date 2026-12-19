@@ -9,7 +9,7 @@
 - `Data/IdentityEntities.cs`: 13 typed entities for Persons, UserAccounts, UserCredentials, UserTwoFactorSettings, UserRecoveryCodes, RoleDefinitions, RolePermissions, UserRoleAssignments, ApartmentOwnerships, ApartmentOccupancies, ApartmentAccessGrants, AccountPermissionOverrides, and LegacyIdentityMap.
 - `Data/IdentityModelConfiguration.cs`: explicit SQL Server table/column mappings, lengths, datetime2(3), rowversion, keys/alternate keys, filtered indexes, check constraints, and restrictive foreign keys.
 - `Data/AppDbContext.cs`: DbSets registered and the identity model configuration invoked from OnModelCreating.
-- `Database/Redesign/Generate-GateA-EF-Migration.ps1`: guarded local workflow to generate the EF migration from the actual runtime model, build, run tests, then optionally stage and push only the model/migration files.
+- `scripts/database/Generate-GateA-EF-Migration.ps1`: guarded local workflow to generate the EF migration from the actual runtime model, build, run tests, then optionally stage and push only the model/migration files.
 
 ## Important design details
 
@@ -28,7 +28,7 @@ After pulling the branch on the developer workstation:
 cd D:\Projects\BuildingManagement-MVC
 git switch development/database-redesign-enterprise
 git pull origin development/database-redesign-enterprise
-.\Database\Redesign\Generate-GateA-EF-Migration.ps1
+.\scripts\database\Generate-GateA-EF-Migration.ps1
 ```
 
 The script:

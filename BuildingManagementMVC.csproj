@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -25,15 +25,15 @@
   <!-- مشروع الاختبارات جوه فولدر Tests — لازم مايتجمّعش مع الموقع -->
   <ItemGroup>
     <Compile Remove="Tests\**" />
-    <Compile Remove="Database\Diagnostics\**\*.cs" />
+    <Compile Remove="scripts\database\diagnostics\**\*.cs" />
     <Content Remove="Tests\**" />
     <EmbeddedResource Remove="Tests\**" />
     <None Remove="Tests\**" />
     <!-- التوثيق والأدوات مش بتتنشر مع الموقع -->
     <Content Remove="docs\**" />
     <None Remove="docs\**" />
-    <Content Remove="tools\**" />
-    <None Remove="tools\**" />
+    <Content Remove="scripts\tools\**" />
+    <None Remove="scripts\tools\**" />
     <!-- يسمح لمشروع الاختبارات يشوف الدوال internal (زي LoginThrottle.K) -->
     <InternalsVisibleTo Include="BuildingManagement.Tests" />
   </ItemGroup>
@@ -137,9 +137,9 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
   </ItemGroup>
 
-  <Target Name="RestoreTesseractLanguageData" BeforeTargets="PrepareForBuild" Condition="Exists('$(MSBuildProjectDirectory)\tools\restore-tesseract-data.ps1')">
+  <Target Name="RestoreTesseractLanguageData" BeforeTargets="PrepareForBuild" Condition="Exists('$(MSBuildProjectDirectory)\scripts\tools\restore-tesseract-data.ps1')">
     <!-- Source ZIPs may omit helper scripts; verified OCR data is packaged separately. -->
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\restore-tesseract-data.ps1&quot; -Destination &quot;$(MSBuildProjectDirectory)\App_Data\tessdata&quot;" Condition="'$(OS)' == 'Windows_NT'" />
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\scripts\tools\restore-tesseract-data.ps1&quot; -Destination &quot;$(MSBuildProjectDirectory)\App_Data\tessdata&quot;" Condition="'$(OS)' == 'Windows_NT'" />
     <Message Importance="high" Text="Skipping Windows PowerShell Tesseract restore on this platform; supply App_Data/tessdata for OCR." Condition="'$(OS)' != 'Windows_NT'" />
   </Target>
 </Project>

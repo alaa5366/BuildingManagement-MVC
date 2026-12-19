@@ -7,7 +7,7 @@
 
 ## Evidence reviewed
 
-The read-only diagnostic script `Diagnostics/Phase06_IndexQueryDiagnostics.sql` completed successfully against the TEST database and returned:
+The read-only diagnostic script `scripts/database/sql/Phase06_IndexQueryDiagnostics.sql` completed successfully against the TEST database and returned:
 
 - Database/server capture details.
 - Existing index definitions and usage counters.

@@ -52,7 +52,7 @@ The four-digit PIN remains a low-entropy credential despite hashing and throttli
 
 `ControllerAuthorizationTests` checks that controllers/actions have `[Authorize]` or explicit `[AllowAnonymous]`, checks selected controller role restrictions, and checks a small subset of permission attributes. It does not yet provide exhaustive coverage of every declared permission and all custom-filter role combinations.
 
-The prior `Diagnostics/Phase08-Security-Assessment.md` explicitly warns that custom authorization attributes depend on their paired role attributes and that impersonation bypasses ordinary session revalidation. These boundaries must be preserved and revalidated.
+The prior `docs/diagnostics/Phase08-Security-Assessment.md` explicitly warns that custom authorization attributes depend on their paired role attributes and that impersonation bypasses ordinary session revalidation. These boundaries must be preserved and revalidated.
 
 ## Work plan
 

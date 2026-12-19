@@ -27,7 +27,7 @@ These are investigation targets, not yet confirmed defects. In particular, multi
 
 ## Deliverable in this stage
 
-`Diagnostics/Phase07_DataIntegrityDiagnostics.sql` is a read-only SQL Server 2017+ script. It reports:
+`scripts/database/sql/Phase07_DataIntegrityDiagnostics.sql` is a read-only SQL Server 2017+ script. It reports:
 
 1. Database/server capture information.
 2. Negative/non-positive amounts and unknown domain values.
@@ -63,12 +63,12 @@ Before implementation is considered:
 
 ## Current outcome
 
-- TEST diagnostics were reviewed and recorded in `Diagnostics/Phase07-TEST-Review.md`. All checks were clean except one RevenueDate/MonthKey difference, which code review confirmed is supported by the separate transaction-date/accounting-month model.
-- A cross-instance optimistic-concurrency gap was found in aggregate saves and corrected in `Data/BuildingSqlMapper.cs`. Details and verification requirements are in `Diagnostics/Phase07-Concurrency-Review.md`.
+- TEST diagnostics were reviewed and recorded in `docs/diagnostics/Phase07-TEST-Review.md`. All checks were clean except one RevenueDate/MonthKey difference, which code review confirmed is supported by the separate transaction-date/accounting-month model.
+- A cross-instance optimistic-concurrency gap was found in aggregate saves and corrected in `Data/BuildingSqlMapper.cs`. Details and verification requirements are in `docs/diagnostics/Phase07-Concurrency-Review.md`.
 - Focused unit tests were added in `Tests/BuildingManagement.Tests/BuildingSqlMapperConcurrencyTests.cs`.
 - Local `dotnet build` succeeded.
 - Local test suite passed: 407 passed, 0 failed, 0 skipped.
-- `Diagnostics/Phase07-RowVersion-EngineSmokeTest.sql` returned PASS on `BuildingManagement_RestoreTest`: winning update affected 1 row, stale update affected 0 rows, and transaction rollback was confirmed.
+- `scripts/database/sql/Phase07-RowVersion-EngineSmokeTest.sql` returned PASS on `BuildingManagement_RestoreTest`: winning update affected 1 row, stale update affected 0 rows, and transaction rollback was confirmed.
 - No migration, schema change, persistent data repair, or production operation was performed.
 
-**Decision: Phase07 accepted** within the TEST/code-review boundary documented in `Diagnostics/Phase07-Decision.md`.
+**Decision: Phase07 accepted** within the TEST/code-review boundary documented in `docs/diagnostics/Phase07-Decision.md`.
