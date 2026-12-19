@@ -160,6 +160,13 @@ public partial class WalletPage : ContentPage
                 await DisplayAlertAsync("الفاتورة", "تعذر إصدار الفاتورة.", "حسناً");
                 return;
             }
+            // An issued invoice is an immutable snapshot: it is returned as stored and
+            // does not follow later deposits. Say so instead of implying a recalculation.
+            if (DateTimeOffset.TryParse(invoice.IssueDate, out var issuedAt)
+                && DateTimeOffset.Now - issuedAt > TimeSpan.FromMinutes(2))
+                await DisplayAlertAsync("فاتورة صادرة مسبقاً",
+                    $"الفاتورة {invoice.InvoiceNumber} صدرت بتاريخ {invoice.IssueDate}.\n\nالفاتورة مستند ثابت لا يتغير بعد الإصدار؛ الرصيد الحالي يظهر في المحفظة.",
+                    "حسناً");
             var pdf = await Task.Run(() => _api.DownloadInvoicePdfAsync(_token, invoice.Month));
             if (pdf is null || pdf.Length == 0)
             {
