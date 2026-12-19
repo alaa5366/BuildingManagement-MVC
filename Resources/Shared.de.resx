@@ -2809,4 +2809,5 @@ Dieser Vorgang kann einige Sekunden dauern.</value>
   <data name="Floor_Deleted_Successfully" xml:space="preserve"><value>Etage gelöscht. Er kann über den Bereich „Gelöschte Struktur“ wiederhergestellt werden.</value></data>
   <data name="Floor_Restored_Successfully" xml:space="preserve"><value>Etage erfolgreich wiederhergestellt.</value></data>
   <data name="Default_Pin_111111_Hint" xml:space="preserve"><value>Leer lassen, um 111111 für jede Wohnung zu verwenden (wird bei der ersten Anmeldung geändert).</value></data>
+  <data name="Invoice_Snapshot_Note" xml:space="preserve"><value>Die Rechnung ist eine Monatsaufnahme: Sie ändert sich nach der Ausstellung nicht mehr, auch wenn sich Ihr Saldo später ändert. Ihr aktueller Saldo steht oben.</value></data>
 </root>

@@ -5505,4 +5505,5 @@ This operation can take a few seconds.</value>
   <data name="Floor_Deleted_Successfully" xml:space="preserve"><value>Floor deleted. It can be restored from the deleted structure section.</value></data>
   <data name="Floor_Restored_Successfully" xml:space="preserve"><value>Floor restored successfully.</value></data>
   <data name="Default_Pin_111111_Hint" xml:space="preserve"><value>Leave empty to use 111111 for each apartment (changed on first sign-in).</value></data>
+  <data name="Invoice_Snapshot_Note" xml:space="preserve"><value>The invoice is a snapshot for the month: it does not change after it is issued, even if your balance changes later. Your current balance is shown above.</value></data>
 </root>

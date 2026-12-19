@@ -5426,4 +5426,5 @@
   <data name="Floor_Deleted_Successfully" xml:space="preserve"><value>تم مسح الدور. يمكن استرجاعه من قسم الهيكل المحذوف.</value></data>
   <data name="Floor_Restored_Successfully" xml:space="preserve"><value>تم استرجاع الدور بنجاح.</value></data>
   <data name="Default_Pin_111111_Hint" xml:space="preserve"><value>فارغ = 111111 لكل شقة (يُطلب تغييره عند أول دخول).</value></data>
+  <data name="Invoice_Snapshot_Note" xml:space="preserve"><value>الفاتورة لقطة للشهر: لا تتغير بعد إصدارها حتى لو تغيّر رصيدك لاحقاً. رصيدك الحالي يظهر أعلاه.</value></data>
 </root>
