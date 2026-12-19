@@ -63,6 +63,77 @@ public partial class PlansPage : ContentPage
 
     private async void OnRefreshing(object? sender, EventArgs e) => await LoadAsync();
 
+    private async void OnCreateClicked(object? sender, EventArgs e)
+    {
+        try
+        {
+            var code = await DisplayPromptAsync(MobileStrings.T("خطة جديدة"), MobileStrings.T("الكود (مثل GROWTH-V3)"));
+            if (string.IsNullOrWhiteSpace(code)) return;
+            var name = await DisplayPromptAsync(MobileStrings.T("خطة جديدة"), MobileStrings.T("الاسم"));
+            if (string.IsNullOrWhiteSpace(name)) return;
+            var currency = await DisplayPromptAsync(MobileStrings.T("خطة جديدة"), MobileStrings.T("العملة (مثل EGP)"),
+                initialValue: "EGP");
+            if (string.IsNullOrWhiteSpace(currency)) return;
+            async Task<decimal?> Price(string label)
+            {
+                var text = await DisplayPromptAsync(MobileStrings.T("أسعار الخطة"), label, initialValue: "0",
+                    keyboard: Keyboard.Numeric);
+                if (text is null) return null;
+                return decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) && value >= 0
+                    ? value
+                    : (decimal?)null;
+            }
+            var monthly = await Price(MobileStrings.T("السعر الشهري"));
+            var quarterly = await Price(MobileStrings.T("السعر الربع سنوي"));
+            var semiAnnual = await Price(MobileStrings.T("السعر النصف سنوي"));
+            var annual = await Price(MobileStrings.T("السعر السنوي"));
+            if (monthly is null || quarterly is null || semiAnnual is null || annual is null) return;
+
+            var maxBuildingsText = await DisplayPromptAsync(MobileStrings.T("حدود الخطة"),
+                MobileStrings.T("حد العمارات (اتركه فارغاً بلا حد)"), keyboard: Keyboard.Numeric);
+            var maxUsersText = await DisplayPromptAsync(MobileStrings.T("حدود الخطة"),
+                MobileStrings.T("حد المستخدمين (اتركه فارغاً بلا حد)"), keyboard: Keyboard.Numeric);
+            var sortText = await DisplayPromptAsync(MobileStrings.T("حدود الخطة"), MobileStrings.T("ترتيب الظهور"),
+                initialValue: "0", keyboard: Keyboard.Numeric);
+            int? maxBuildings = int.TryParse(maxBuildingsText, out var mb) ? mb : null;
+            int? maxUsers = int.TryParse(maxUsersText, out var mu) ? mu : null;
+            var sortOrder = int.TryParse(sortText, out var so) ? so : 0;
+
+            var catalog = await Task.Run(() => _api.GetPlanFeatureCatalogAsync(_token));
+            if (catalog is null)
+            {
+                await DisplayAlertAsync(MobileStrings.T("الخطط"), MobileStrings.T("تعذر تحميل دليل الميزات."), "OK");
+                return;
+            }
+            var selected = new HashSet<string>(StringComparer.Ordinal);
+            while (true)
+            {
+                var labels = catalog.Select(item => (selected.Contains(item.Key) ? "✓ " : "○ ") + item.Name).ToList();
+                labels.Add(MobileStrings.T("حفظ الخطة"));
+                var choice = await DisplayActionSheetAsync(MobileStrings.T("ميزات الخطة"), MobileStrings.T("إلغاء"), null, labels.ToArray());
+                if (choice is null || choice == MobileStrings.T("إلغاء")) return;
+                if (choice == MobileStrings.T("حفظ الخطة")) break;
+                var index = labels.IndexOf(choice);
+                if (index < 0 || index >= catalog.Count) continue;
+                if (!selected.Remove(catalog[index].Key)) selected.Add(catalog[index].Key);
+            }
+
+            var created = await Task.Run(() => _api.CreateSaasPlanAsync(_token, new MobilePlanCreateRequest(
+                code.Trim(), name.Trim(), currency.Trim().ToUpperInvariant(),
+                monthly.Value, quarterly.Value, semiAnnual.Value, annual.Value,
+                maxBuildings, maxUsers, sortOrder,
+                catalog.Select(item => new MobilePlanFeatureSelection(item.Key, selected.Contains(item.Key), null)).ToList())));
+            await DisplayAlertAsync(MobileStrings.T("الخطط"),
+                created is null ? MobileStrings.T("تعذر إنشاء الخطة.") : MobileStrings.T("تم إنشاء الخطة."), "OK");
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Create plan failed: {ex}");
+            await DisplayAlertAsync(MobileStrings.T("الخطط"), MobileStrings.T("تعذر إنشاء الخطة."), "OK");
+        }
+    }
+
     private async void OnToggleClicked(object? sender, EventArgs e)
     {
         if (sender is not Button { CommandParameter: PlanRow row }) return;

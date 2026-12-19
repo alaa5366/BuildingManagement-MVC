@@ -1994,6 +1994,83 @@ endpoints.MapGet("/api/v1/mobile/superadmin/plans", async (
             .OrderBy(key => key, StringComparer.Ordinal).ToArray())).ToArray());
 }).RequireAuthorization("MobileBearer");
 
+endpoints.MapGet("/api/v1/mobile/superadmin/plans/features", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    return Results.Ok(PlanFeatureCatalog.All.Select(item =>
+        new MobilePlanFeatureDto(item.Key, item.Name, item.Description, item.SupportsLimit)).ToArray());
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/superadmin/plans", async (
+    MobilePlanCreateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    IDbContextFactory<AppDbContext> factory, IAuditLogger audit, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+
+    var code = (request.Code ?? "").Trim().ToUpperInvariant();
+    var name = (request.Name ?? "").Trim();
+    var currency = (request.CurrencyCode ?? "").Trim().ToUpperInvariant();
+    if (code.Length is < 2 or > 32 || !code.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_'))
+        return Results.BadRequest(new { error = "invalid_plan_code" });
+    if (name.Length is < 2 or > 100) return Results.BadRequest(new { error = "invalid_plan_name" });
+    if (currency.Length != 3 || !currency.All(char.IsAsciiLetter))
+        return Results.BadRequest(new { error = "invalid_currency" });
+    if (request.MonthlyPrice < 0 || request.QuarterlyPrice < 0 || request.SemiAnnualPrice < 0 || request.AnnualPrice < 0)
+        return Results.BadRequest(new { error = "negative_price" });
+    if (request.AnnualPrice > 0 && request.MonthlyPrice > 0 && request.AnnualPrice > request.MonthlyPrice * 12)
+        return Results.BadRequest(new { error = "annual_price_too_high" });
+    if (request.MaxBuildings is < 0 or > 100000 || request.MaxUsers is < 0 or > 1000000)
+        return Results.BadRequest(new { error = "invalid_limits" });
+    var features = request.Features ?? Array.Empty<MobilePlanFeatureSelection>();
+    if (features.Any(item => PlanFeatureCatalog.All.All(definition => definition.Key != item.Key)))
+        return Results.BadRequest(new { error = "unknown_feature" });
+
+    await using var db = await factory.CreateDbContextAsync(ct);
+    if (await db.SubscriptionPlans.AnyAsync(item => item.Code == code, ct))
+        return Results.Conflict(new { error = "plan_code_exists" });
+    var now = DateTime.UtcNow;
+    var plan = new SubscriptionPlanEntity
+    {
+        PlanId = Guid.NewGuid(),
+        Code = code,
+        Name = name,
+        CurrencyCode = currency,
+        MonthlyPrice = request.MonthlyPrice,
+        QuarterlyPrice = request.QuarterlyPrice,
+        SemiAnnualPrice = request.SemiAnnualPrice,
+        AnnualPrice = request.AnnualPrice,
+        MaxBuildings = request.MaxBuildings,
+        MaxUsers = request.MaxUsers,
+        SortOrder = request.SortOrder,
+        IsActive = true,
+        CreatedAtUtc = now
+    };
+    db.SubscriptionPlans.Add(plan);
+    db.PlanFeatures.AddRange(PlanFeatureCatalog.All.Select(definition =>
+    {
+        var submitted = features.FirstOrDefault(item => item.Key == definition.Key);
+        return new PlanFeatureEntity
+        {
+            PlanFeatureId = Guid.NewGuid(),
+            PlanId = plan.PlanId,
+            FeatureKey = definition.Key,
+            IsEnabled = submitted?.Enabled == true,
+            LimitValue = definition.SupportsLimit ? submitted?.Limit : null
+        };
+    }));
+    await db.SaveChangesAsync(ct);
+    await audit.LogAsync("saas.plan.created", userId: user.FindFirstValue(ClaimTypes.NameIdentifier),
+        userRole: "superadmin",
+        metadata: new { plan.PlanId, plan.Code, plan.CurrencyCode, plan.MonthlyPrice, plan.AnnualPrice },
+        severity: "info");
+    return Results.Ok(new { planId = plan.PlanId, code = plan.Code });
+}).RequireAuthorization("MobileBearer");
+
 endpoints.MapPost("/api/v1/mobile/superadmin/plans/{id:guid}/toggle", async (
     Guid id, ClaimsPrincipal user, MobileRequestAuthorizer access,
     IDbContextFactory<AppDbContext> factory, IAuditLogger audit, CancellationToken ct) =>
