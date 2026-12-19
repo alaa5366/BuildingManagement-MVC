@@ -61,7 +61,6 @@ public sealed class MobileFeaturePage : ContentPage
                 case "finance": await LoadFinanceAsync(); break;
                 case "reports": await LoadFinancialReportsAsync(); break;
                 case "qr": await LoadQrAsync(); break;
-                case "residents": await LoadManagedResidentsAsync(); break;
                 case "cameras": await LoadDvrManagementAsync(); break;
                 case "resident-home": await LoadResidentHomeSummaryAsync(); break;
                 case "backups": await LoadBackupsAsync(); break;
@@ -1407,85 +1406,6 @@ public sealed class MobileFeaturePage : ContentPage
                 await LoadAsync();
             }, card);
         }
-    }
-
-    private async Task LoadManagedResidentsAsync()
-    {
-        if (!IsAdmin || !_profile!.Permissions.Contains("residents.manage", StringComparer.OrdinalIgnoreCase))
-        {
-            AddText("لا تملك صلاحية إدارة السكان.", 14, "#B42318");
-            return;
-        }
-        var residents = await _api.GetManagedResidentsAsync(_token);
-        if (residents is null) { AddEmpty("تعذر تحميل قائمة السكان."); return; }
-        var building = await _api.GetBuildingManagementAsync(_token);
-        var apartments = building?.Apartments ?? [];
-        var apartmentNames = apartments.ToDictionary(item => item.Id, item => $"شقة {item.Number} • {item.FloorLabel}", StringComparer.Ordinal);
-        AddCard("إدارة السكان", $"عدد السجلات: {residents.Residents.Count}");
-        AddButton("إضافة ساكن", async () =>
-        {
-            if (apartments.Count == 0) { await DisplayAlertAsync("السكان", "يجب إضافة الشقق أولاً.", "حسناً"); return; }
-            var choices = apartments.Select(item => $"{item.Number} - {item.FloorLabel}").ToArray();
-            var selected = await DisplayActionSheetAsync("اختر الشقة", "إلغاء", null, choices);
-            var index = Array.IndexOf(choices, selected);
-            if (index < 0) return;
-            var name = await DisplayPromptAsync("إضافة ساكن", "اسم الساكن");
-            if (string.IsNullOrWhiteSpace(name)) return;
-            var phone = await DisplayPromptAsync("بيانات الساكن", "رقم الهاتف (يمكن تركه فارغاً)");
-            var whatsapp = await DisplayPromptAsync("بيانات الساكن", "واتساب (اختياري)");
-            var email = await DisplayPromptAsync("بيانات الساكن", "البريد الإلكتروني (اختياري)");
-            var primary = await DisplayAlertAsync("الساكن الرئيسي", "هل هذا هو الساكن الرئيسي للشقة؟", "نعم", "لا");
-            var owner = await DisplayAlertAsync("صفة الساكن", "هل الساكن مالك الشقة؟", "مالك", "مستأجر");
-            var created = await _api.CreateManagedResidentAsync(_token, new MobileResidentCreateRequest(apartments[index].Id,
-                name.Trim(), phone ?? "", whatsapp, email, primary, owner));
-            if (created is null) await DisplayAlertAsync("السكان", "تعذر إضافة الساكن. راجع البيانات أو صلاحيات الباقة.", "حسناً");
-            await LoadAsync();
-        });
-        if (residents.Residents.Count == 0) { AddEmpty("لا يوجد سكان مسجلون لهذا المبنى."); return; }
-        foreach (var resident in residents.Residents)
-        {
-            var apartment = apartmentNames.TryGetValue(resident.ApartmentId, out var label) ? label : resident.ApartmentId;
-            var status = resident.AccountStatus == 0 ? "حساب بانتظار PIN" : resident.AccountStatus == 1 ? (resident.IsActive ? "نشط" : "صلاحية معطلة") : resident.AccountStatus is 2 or 3 ? "حساب موقوف" : "حساب غير مُنشأ";
-            var card = AddCard(resident.Name, $"{apartment} • {resident.Phone}\n{(resident.IsOwner ? "مالك" : "مقيم")} • {(resident.IsPrimary ? "رئيسي" : "تابع")} • {status}",
-                string.IsNullOrWhiteSpace(resident.Email) ? resident.Whatsapp : resident.Email);
-            AddButton("تعديل البيانات", async () =>
-            {
-                var name = await DisplayPromptAsync("تعديل الساكن", "الاسم", initialValue: resident.Name);
-                if (string.IsNullOrWhiteSpace(name)) return;
-                var phone = await DisplayPromptAsync("تعديل الساكن", "الهاتف", initialValue: resident.Phone);
-                var whatsapp = await DisplayPromptAsync("تعديل الساكن", "واتساب", initialValue: resident.Whatsapp);
-                var email = await DisplayPromptAsync("تعديل الساكن", "البريد الإلكتروني", initialValue: resident.Email);
-                var primary = await DisplayAlertAsync("الساكن الرئيسي", "هل هذا هو الساكن الرئيسي؟", "نعم", "لا");
-                var owner = await DisplayAlertAsync("صفة الساكن", "هل هو مالك؟", "مالك", "مستأجر");
-                await _api.UpdateManagedResidentAsync(_token, resident.Id, new MobileResidentUpdateRequest(name.Trim(), phone ?? "", whatsapp, email, primary, owner));
-                await LoadAsync();
-            }, card);
-            AddButton("نقل إلى شقة أخرى", async () =>
-            {
-                var targets = apartments.Where(item => item.Id != resident.ApartmentId).ToArray();
-                if (targets.Length == 0) { await DisplayAlertAsync("نقل الساكن", "لا توجد شقق أخرى.", "حسناً"); return; }
-                var choices = targets.Select(item => $"{item.Number} - {item.FloorLabel}").ToArray();
-                var selected = await DisplayActionSheetAsync("اختر الشقة الجديدة", "إلغاء", null, choices);
-                var index = Array.IndexOf(choices, selected);
-                if (index < 0) return;
-                if (!await DisplayAlertAsync("تأكيد النقل", $"نقل {resident.Name} إلى {choices[index]}؟", "نقل", "إلغاء")) return;
-                await _api.MoveManagedResidentAsync(_token, resident.Id, new MobileResidentMoveRequest(targets[index].Id));
-                await LoadAsync();
-            }, card);
-            if (resident.AccountStatus == 1)
-                AddButton(resident.IsDisabled ? "إعادة تفعيل الصلاحية" : "تعطيل الساكن", async () =>
-                {
-                    var reason = await DisplayPromptAsync(resident.IsDisabled ? "إعادة التفعيل" : "تعطيل الساكن", "السبب (اختياري)");
-                    if (reason is null) return;
-                    await _api.SetManagedResidentStatusAsync(_token, resident.Id, new MobileResidentStatusRequest(resident.IsDisabled ? "enable" : "disable", reason));
-                    await LoadAsync();
-                }, card);
-            else if (resident.AccountStatus == 0)
-                AddText("الحساب في انتظار التسجيل الفردي وإصدار PIN بعد التحقق من الهوية ورقم الهاتف.", 12, "#9A6700");
-            else if (resident.AccountStatus is 2 or 3)
-                AddText("الحساب موقوف أو مقيد؛ يحتاج مراجعة إدارة الحسابات، ولا يمكن تفعيله من ملف الساكن.", 12, "#B42318");
-        }
-        AddText("ملاحظة: إصدار أو تغيير PIN لا يتم من ملف الساكن؛ يتم عبر التسجيل الفردي والتحقق الأمني.", 12, "#66756D");
     }
     private async Task LoadDvrManagementAsync()
     {

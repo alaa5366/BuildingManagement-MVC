@@ -42,7 +42,7 @@ public sealed class AppShell : Shell
                 break;
             case "admin":
                 AddTab(L("الشقق", "Apartments"), () => new Pages.BuildingManagementPage(api));
-                AddTab(L("السكان", "Residents"), () => new MobileFeaturePage(api, "residents"));
+                AddTab(L("السكان", "Residents"), () => new Pages.ResidentsPage(api));
                 AddTab(L("المحفظة", "Wallet"), () => new Pages.WalletPage(api));
                 break;
             case "tenantbilling":

@@ -155,6 +155,11 @@ public partial class HomePage : ContentPage
             await Navigation.PushAsync(new Pages.BuildingManagementPage(_api));
             return;
         }
+        if (section == "residents")
+        {
+            await Navigation.PushAsync(new Pages.ResidentsPage(_api));
+            return;
+        }
         var pageSection = section switch
         {
             "platform-overview" => "platform",
