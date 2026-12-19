@@ -61,3 +61,6 @@ keystore-base64.txt
 !wwwroot/downloads/android/BuildingManagement-latest.apk
 *.aab
 /Database/Deployment
+
+# Visual Studio connected-service metadata (regenerated on publish)
+Properties/serviceDependencies*.json
