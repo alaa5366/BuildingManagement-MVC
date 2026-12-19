@@ -59,6 +59,8 @@ public sealed class MobileApiAuthorizationMetadataTests
         builder.Services.AddSingleton<AdminManagementService>(_ => null!);
         builder.Services.AddSingleton<LanguageAdministrationService>(_ => null!);
         builder.Services.AddSingleton<TenantBillingService>(_ => null!);
+        builder.Services.AddSingleton<MobileStreamTokenService>(_ => null!);
+        builder.Services.AddSingleton<IHttpClientFactory>(_ => null!);
         builder.Services.AddSingleton<TenantSubscriptionAdministrationService>(_ => null!);
         builder.Services.AddSingleton<TenantPlatformStatusService>(_ => null!);
         builder.Services.AddSingleton<IPasswordHasher>(_ => null!);
