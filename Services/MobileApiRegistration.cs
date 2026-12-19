@@ -1799,6 +1799,128 @@ endpoints.MapPatch("/api/v1/mobile/superadmin/demo-requests/{id:guid}/status", a
         metadata: new { item.DemoRequestId, Status = item.Status.ToString() });
     return Results.Ok(new { id, status = (byte)item.Status, updated = true });
 }).RequireAuthorization("MobileBearer");
+
+endpoints.MapGet("/api/v1/mobile/superadmin/payments", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, IDbContextFactory<AppDbContext> factory,
+    HttpResponse response, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    response.Headers.CacheControl = "private, no-store, no-cache, max-age=0";
+    await using var db = await factory.CreateDbContextAsync(ct);
+    var items = await (
+        from payment in db.ManualPayments.AsNoTracking()
+        join tenant in db.Tenants.AsNoTracking() on payment.TenantId equals tenant.TenantId
+        join proof in db.PaymentProofs.AsNoTracking() on payment.PaymentId equals proof.PaymentId into proofRows
+        from proof in proofRows.DefaultIfEmpty()
+        where payment.Status == ManualPaymentStatus.PendingReview
+        orderby payment.SubmittedAtUtc
+        select new MobileSaasPaymentDto(payment.PaymentId, tenant.Name, tenant.TenantKey, payment.Amount,
+            payment.CurrencyCode, payment.Method.ToString(), payment.RequestedBillingCycle.ToString(),
+            payment.ExternalReference ?? "", payment.SubmittedAtUtc, proof != null))
+        .Take(200).ToListAsync(ct);
+    return Results.Ok(new MobileSaasPaymentsResponse(items));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/superadmin/payments/{id:guid}/review", async (
+    Guid id, MobileSaasPaymentReviewRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, TenantBillingService billing, IAuditLogger audit,
+    CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId)) return Results.Forbid();
+    if ((request.ReviewNotes?.Length ?? 0) > 1000)
+        return Results.BadRequest(new { error = "review_notes_too_long" });
+    var result = await billing.ReviewPaymentAsync(id, actorId, request.Approve, request.ReviewNotes, ct);
+    if (!result.Success) return Results.Conflict(new { error = result.Error ?? "payment_review_failed" });
+    await audit.LogAsync(request.Approve ? "saas.payment.approved" : "saas.payment.rejected",
+        userId: user.FindFirstValue(ClaimTypes.NameIdentifier), userRole: "superadmin",
+        metadata: new { paymentId = id, approve = request.Approve },
+        severity: request.Approve ? "info" : "warning");
+    return Results.Ok(new { paymentId = id, approved = request.Approve });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapGet("/api/v1/mobile/superadmin/payments/{id:guid}/proof", async (
+    Guid id, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    IDbContextFactory<AppDbContext> factory, TenantBillingService billing, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    await using var db = await factory.CreateDbContextAsync(ct);
+    var proofId = await db.PaymentProofs.AsNoTracking()
+        .Where(item => item.PaymentId == id)
+        .Select(item => (Guid?)item.PaymentProofId).SingleOrDefaultAsync(ct);
+    if (!proofId.HasValue) return Results.NotFound();
+    var proof = await billing.GetProofDownloadAsync(proofId.Value, null, null, true, ct);
+    if (proof is null) return Results.NotFound();
+    var bytes = await File.ReadAllBytesAsync(proof.FilePath, ct);
+    return Results.File(bytes, proof.ContentType, proof.DownloadName);
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapGet("/api/v1/mobile/superadmin/audit", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, IAuditLogger audit,
+    string? action, string? severity, int page, int pageSize, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    var safePage = Math.Clamp(page <= 0 ? 1 : page, 1, 10000);
+    var safePageSize = Math.Clamp(pageSize <= 0 ? 25 : pageSize, 1, 50);
+    var result = await audit.QueryPageAsync(null, null, null, null, null,
+        string.IsNullOrWhiteSpace(action) ? null : action.Trim(),
+        string.IsNullOrWhiteSpace(severity) ? null : severity.Trim(),
+        safePage, safePageSize);
+    var items = result.Items.Select(item => new MobileAuditEntryDto(
+        item.Id, item.Action, item.Severity, item.BuildingId, item.ApartmentId,
+        item.UserId, item.UserRole,
+        item.CreatedAt.HasValue ? new DateTimeOffset(item.CreatedAt.Value, TimeSpan.Zero) : null,
+        item.Details ?? "")).ToArray();
+    return Results.Ok(new MobileAuditPageResponse(items, result.TotalItems, result.CurrentPage,
+        result.PageSize, result.TotalPages));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/superadmin/tenants/{tenantId:guid}/extend", async (
+    Guid tenantId, MobileTenantExtendRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, TenantSubscriptionAdministrationService administration,
+    HttpContext context, IAuditLogger audit, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId)) return Results.Forbid();
+    var result = await administration.ExtendAsync(actorId, new[] { tenantId }, request.Days,
+        request.Reason, context.TraceIdentifier, ct);
+    if (!result.Success) return Results.Conflict(new { error = result.Error ?? "tenant_extend_failed" });
+    await audit.LogAsync("saas.tenant.extended", userId: user.FindFirstValue(ClaimTypes.NameIdentifier),
+        userRole: "superadmin", metadata: new { tenantId, request.Days, request.Reason }, severity: "info");
+    return Results.Ok(new { tenantId, extended = result.ExtendedCount });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/superadmin/tenants/{tenantId:guid}/status", async (
+    Guid tenantId, MobileTenantStatusRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, TenantPlatformStatusService statusService,
+    HttpContext context, IAuditLogger audit, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId)) return Results.Forbid();
+    if (!Enum.TryParse<TenantStatus>(request.Status, true, out var status) ||
+        status is not (TenantStatus.Active or TenantStatus.Suspended))
+        return Results.BadRequest(new { error = "invalid_tenant_status" });
+    var result = await statusService.SetStatusAsync(actorId, tenantId, status, request.Reason, context.TraceIdentifier, ct);
+    if (!result.Success) return Results.Conflict(new { error = result.Error ?? "tenant_status_failed" });
+    await audit.LogAsync(status == TenantStatus.Suspended ? "saas.tenant.suspended" : "saas.tenant.reactivated",
+        userId: user.FindFirstValue(ClaimTypes.NameIdentifier), userRole: "superadmin",
+        metadata: new { tenantId, status = status.ToString(), request.Reason },
+        severity: status == TenantStatus.Suspended ? "warning" : "info");
+    return Results.Ok(new { tenantId, status = result.Status?.ToString() });
+}).RequireAuthorization("MobileBearer");
+
 endpoints.MapGet("/api/v1/mobile/superadmin/overview", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access, IDbContextFactory<AppDbContext> factory,
     CancellationToken ct) =>

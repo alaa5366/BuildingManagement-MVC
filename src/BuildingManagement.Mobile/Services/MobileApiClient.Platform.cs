@@ -136,6 +136,92 @@ public sealed partial class MobileApiClient
         return document.RootElement.Clone();
     }
 
+    public async Task<MobileSaasPaymentsResponse?> GetSaasPaymentsAsync(string accessToken, CancellationToken ct = default)
+    {
+        const string path = "api/v1/mobile/superadmin/payments";
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, path, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobileSaasPaymentsResponse>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileSaasPaymentsResponse>(cancellationToken: ct);
+    }
+
+    public async Task<bool> ReviewSaasPaymentAsync(
+        string accessToken, Guid paymentId, MobileSaasPaymentReviewRequest request, CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/superadmin/payments/{paymentId:D}/review";
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            var message = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(request) };
+            message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(message, ct);
+        }
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return false;
+            using var retry = await SendAsync(refreshed);
+            return retry.IsSuccessStatusCode;
+        }
+        return response.IsSuccessStatusCode;
+    }
+
+    public async Task<MobileDownloadedFile?> DownloadSaasPaymentProofAsync(
+        string accessToken, Guid paymentId, CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/superadmin/payments/{paymentId:D}/proof";
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, path, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return new MobileDownloadedFile(await retry.Content.ReadAsByteArrayAsync(ct),
+                retry.Content.Headers.ContentType?.MediaType ?? "application/octet-stream");
+        }
+        response.EnsureSuccessStatusCode();
+        return new MobileDownloadedFile(await response.Content.ReadAsByteArrayAsync(ct),
+            response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream");
+    }
+
+    public Task<object?> ExtendTenantSubscriptionAsync(
+        string accessToken, Guid tenantId, MobileTenantExtendRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Post,
+            $"api/v1/mobile/superadmin/tenants/{tenantId:D}/extend", accessToken, request, ct);
+
+    public Task<object?> SetTenantStatusAsync(
+        string accessToken, Guid tenantId, MobileTenantStatusRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Post,
+            $"api/v1/mobile/superadmin/tenants/{tenantId:D}/status", accessToken, request, ct);
+
+    public async Task<MobileAuditPageResponse?> GetAuditPageAsync(
+        string accessToken, string? action, string? severity, int page, int pageSize,
+        CancellationToken ct = default)
+    {
+        var query = $"?page={page}&pageSize={pageSize}"
+            + (string.IsNullOrWhiteSpace(action) ? "" : "&action=" + Uri.EscapeDataString(action))
+            + (string.IsNullOrWhiteSpace(severity) ? "" : "&severity=" + Uri.EscapeDataString(severity));
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/superadmin/audit" + query, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, "api/v1/mobile/superadmin/audit" + query, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<MobileAuditPageResponse>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileAuditPageResponse>(cancellationToken: ct);
+    }
+
     public Task<MobileManagedAdminMutationResponse?> CreateSuperAdminManagedAdminAsync(
         string accessToken, MobileManagedAdminCreateRequest request, CancellationToken ct = default) =>
         SendAuthorizedJsonAsync<MobileManagedAdminMutationResponse>(HttpMethod.Post,

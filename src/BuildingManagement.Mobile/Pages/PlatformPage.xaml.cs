@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using BuildingManagement.Mobile.Contracts;
 using BuildingManagement.Mobile.Services;
 
 namespace BuildingManagement.Mobile.Pages;
@@ -67,8 +68,13 @@ public partial class PlatformPage : ContentPage
                 {
                     Title = item.TenantName,
                     Value = item.SubscriptionStatus,
-                    Details = item.PlanName + " • " + item.BillingCycle,
-                    Meta = item.TenantKey + " • ينتهي: " + item.CurrentPeriodEndUtc.ToString("dd/MM/yyyy")
+                    Details = item.PlanName + " • " + item.BillingCycle + " • " + item.TenantStatus,
+                    Meta = item.TenantKey + " • ينتهي: " + item.CurrentPeriodEndUtc.ToString("dd/MM/yyyy"),
+                    TenantId = item.TenantId,
+                    TenantStatus = item.TenantStatus,
+                    CanManage = true,
+                    StatusToggleText = string.Equals(item.TenantStatus, "Suspended", StringComparison.OrdinalIgnoreCase)
+                        ? "تفعيل المستأجر" : "إيقاف المستأجر"
                 });
         }
         catch (Exception ex)
@@ -83,6 +89,55 @@ public partial class PlatformPage : ContentPage
     }
 
     private async void OnRefreshing(object? sender, EventArgs e) => await LoadAsync();
+
+    private async void OnExtendClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: PlatformRow { TenantId: { } tenantId } }) return;
+        var daysText = await DisplayPromptAsync("تمديد الاشتراك", "عدد الأيام (1-3650)",
+            initialValue: "30", keyboard: Keyboard.Numeric);
+        if (!int.TryParse(daysText, out var days) || days is < 1 or > 3650) return;
+        var reason = await DisplayPromptAsync("سبب التمديد", "مطلوب 10 أحرف على الأقل", maxLength: 500);
+        if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 10)
+        {
+            await DisplayAlertAsync("تمديد الاشتراك", "اكتب سبباً من 10 أحرف على الأقل.", "حسناً");
+            return;
+        }
+        try
+        {
+            await Task.Run(() => _api.ExtendTenantSubscriptionAsync(_token, tenantId,
+                new MobileTenantExtendRequest(days, reason.Trim())));
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Extend tenant failed: {ex}");
+            await DisplayAlertAsync("تمديد الاشتراك", "تعذر تمديد الاشتراك.", "حسناً");
+        }
+    }
+
+    private async void OnTenantStatusClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: PlatformRow { TenantId: { } tenantId } row }) return;
+        var suspend = !string.Equals(row.TenantStatus, "Suspended", StringComparison.OrdinalIgnoreCase);
+        var reason = await DisplayPromptAsync(suspend ? "إيقاف المستأجر" : "تفعيل المستأجر",
+            "السبب (من 10 إلى 500 حرف)", maxLength: 500);
+        if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 10)
+        {
+            await DisplayAlertAsync("حالة المستأجر", "اكتب سبباً من 10 أحرف على الأقل.", "حسناً");
+            return;
+        }
+        try
+        {
+            await Task.Run(() => _api.SetTenantStatusAsync(_token, tenantId,
+                new MobileTenantStatusRequest(suspend ? "Suspended" : "Active", reason.Trim())));
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Tenant status failed: {ex}");
+            await DisplayAlertAsync("حالة المستأجر", "تعذر تغيير حالة المستأجر.", "حسناً");
+        }
+    }
 }
 
 /// <summary>One line of the platform overview.</summary>
@@ -93,6 +148,10 @@ public sealed class PlatformRow
     public string Details { get; init; } = "";
     public string Meta { get; init; } = "";
     public Color TitleColor { get; init; } = Color.FromArgb("#12433C");
+    public Guid? TenantId { get; init; }
+    public string TenantStatus { get; init; } = "";
+    public string StatusToggleText { get; init; } = "";
+    public bool CanManage { get; init; }
     public bool HasDetails => !string.IsNullOrWhiteSpace(Details);
     public bool HasMeta => !string.IsNullOrWhiteSpace(Meta);
 

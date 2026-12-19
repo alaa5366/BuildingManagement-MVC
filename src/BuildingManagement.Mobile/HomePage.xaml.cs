@@ -84,6 +84,8 @@ public partial class HomePage : ContentPage
         AddTile("platform-accounts", "الحسابات", "Accounts", "👤", profile => profile.Role == "superadmin");
         AddTile("platform-buildings", "العمارات", "Buildings", "🏬", profile => profile.Role == "superadmin");
         AddTile("platform-demos", "طلبات العروض", "Demo requests", "📝", profile => profile.Role == "superadmin");
+        AddTile("platform-payments", "المدفوعات", "Payments", "💳", profile => profile.Role == "superadmin");
+        AddTile("platform-audit", "سجل التدقيق", "Audit log", "🧾", profile => profile.Role == "superadmin");
         AddTile("backups", "النسخ الاحتياطي", "Backups", "💾",
             profile => profile.Role == "superadmin" &&
                 profile.Permissions.Contains("backup.view", StringComparer.OrdinalIgnoreCase));
@@ -219,6 +221,8 @@ public partial class HomePage : ContentPage
             case "platform-accounts": await Navigation.PushAsync(new Pages.AccountsPage(api)); return;
             case "platform-buildings": await Navigation.PushAsync(new Pages.PlatformBuildingsPage(api)); return;
             case "platform-demos": await Navigation.PushAsync(new Pages.DemosPage(api)); return;
+            case "platform-payments": await Navigation.PushAsync(new Pages.PaymentsPage(api)); return;
+            case "platform-audit": await Navigation.PushAsync(new Pages.AuditLogPage(api)); return;
             case "backups": await Navigation.PushAsync(new Pages.BackupsPage(api)); return;
             case "languages": await Navigation.PushAsync(new Pages.LanguagesPage(api)); return;
             case "settings": await Navigation.PushAsync(new SettingsPage(api)); return;

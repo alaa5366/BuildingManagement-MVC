@@ -40,6 +40,15 @@
                                        LineBreakMode="WordWrap" IsVisible="{Binding HasDetails}" />
                                 <Label Text="{Binding Meta}" FontSize="11" TextColor="{StaticResource Gray500}"
                                        IsVisible="{Binding HasMeta}" />
+                                <FlexLayout Wrap="Wrap" JustifyContent="Start" IsVisible="{Binding CanManage}">
+                                    <Button Text="تمديد" CommandParameter="{Binding .}" Clicked="OnExtendClicked"
+                                            BackgroundColor="{StaticResource Secondary}" TextColor="{StaticResource Primary}"
+                                            FontSize="10" Padding="10,4" CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />
+                                    <Button Text="{Binding StatusToggleText}" CommandParameter="{Binding .}"
+                                            Clicked="OnTenantStatusClicked" BackgroundColor="{StaticResource WarningSoft}"
+                                            TextColor="{StaticResource Warning}" FontSize="10" Padding="10,4"
+                                            CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />
+                                </FlexLayout>
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>
