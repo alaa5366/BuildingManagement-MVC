@@ -7,7 +7,7 @@
              Title="إدارة العمارة"
              Shell.NavBarIsVisible="False"
              BackgroundColor="{StaticResource Gray100}">
-    <Grid RowDefinitions="Auto,*" Padding="16,14,16,16" RowSpacing="12">
+    <Grid RowDefinitions="Auto,*,Auto" Padding="16,14,16,16" RowSpacing="12">
         <Border BackgroundColor="{StaticResource MidnightBlue}" StrokeThickness="0"
                 StrokeShape="RoundRectangle 20" Padding="18">
             <VerticalStackLayout Spacing="4">
@@ -27,32 +27,44 @@
                     </VerticalStackLayout>
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="pages:ApartmentRow">
+                    <DataTemplate x:DataType="pages:BuildingRow">
                         <Border BackgroundColor="{StaticResource Surface}" Stroke="#E3EBE7" StrokeThickness="1"
                                 StrokeShape="RoundRectangle 16" Padding="14" Margin="0,0,0,8">
                             <VerticalStackLayout Spacing="6">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                     <Label Text="{Binding Title}" FontAttributes="Bold" FontSize="15"
-                                           TextColor="{StaticResource MidnightBlue}" LineBreakMode="WordWrap" />
+                                           TextColor="{Binding TitleColor}" LineBreakMode="WordWrap" />
                                     <Border Grid.Column="1" BackgroundColor="{Binding StateColor}" StrokeThickness="0"
-                                            StrokeShape="RoundRectangle 8" Padding="7,2" VerticalOptions="Start">
+                                            StrokeShape="RoundRectangle 8" Padding="7,2" VerticalOptions="Start"
+                                            IsVisible="{Binding HasState}">
                                         <Label Text="{Binding State}" FontSize="10" TextColor="{StaticResource White}" />
                                     </Border>
                                 </Grid>
                                 <Label Text="{Binding Details}" FontSize="12" TextColor="{StaticResource Gray900}"
-                                       LineBreakMode="WordWrap" />
+                                       LineBreakMode="WordWrap" IsVisible="{Binding HasDetails}" />
                                 <Label Text="{Binding DisabledReason}" FontSize="11" TextColor="{StaticResource Danger}"
                                        IsVisible="{Binding HasDisabledReason}" />
-                                <FlexLayout Wrap="Wrap" JustifyContent="Start">
-                                    <Button Text="تعديل البيانات" CommandParameter="{Binding .}" Clicked="OnEditClicked"
-                                            BackgroundColor="{StaticResource Secondary}" TextColor="{StaticResource Primary}"
-                                            FontSize="10" Padding="9,4" CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />
-                                    <Button Text="{Binding ToggleClosedText}" CommandParameter="{Binding .}" Clicked="OnToggleClosedClicked"
+                                <FlexLayout Wrap="Wrap" JustifyContent="Start" IsVisible="{Binding HasActions}">
+                                    <Button Text="تعديل البيانات" IsVisible="{Binding CanEdit}" CommandParameter="{Binding .}"
+                                            Clicked="OnEditClicked" BackgroundColor="{StaticResource Secondary}"
+                                            TextColor="{StaticResource Primary}" FontSize="10" Padding="9,4"
+                                            CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />
+                                    <Button Text="{Binding ToggleClosedText}" IsVisible="{Binding CanToggleClosed}"
+                                            CommandParameter="{Binding .}" Clicked="OnToggleClosedClicked"
                                             BackgroundColor="{StaticResource WarningSoft}" TextColor="{StaticResource Warning}"
                                             FontSize="10" Padding="9,4" CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />
-                                    <Button Text="{Binding ToggleDisabledText}" CommandParameter="{Binding .}" Clicked="OnToggleDisabledClicked"
+                                    <Button Text="{Binding ToggleDisabledText}" IsVisible="{Binding CanToggleDisabled}"
+                                            CommandParameter="{Binding .}" Clicked="OnToggleDisabledClicked"
                                             BackgroundColor="{StaticResource DangerSoft}" TextColor="{StaticResource Danger}"
                                             FontSize="10" Padding="9,4" CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />
+                                    <Button Text="مسح" IsVisible="{Binding CanDelete}" CommandParameter="{Binding .}"
+                                            Clicked="OnDeleteClicked" BackgroundColor="{StaticResource DangerSoft}"
+                                            TextColor="{StaticResource Danger}" FontSize="10" Padding="9,4"
+                                            CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />
+                                    <Button Text="استرجاع" IsVisible="{Binding CanRestore}" CommandParameter="{Binding .}"
+                                            Clicked="OnRestoreClicked" BackgroundColor="{StaticResource SuccessSoft}"
+                                            TextColor="{StaticResource Success}" FontSize="10" Padding="9,4"
+                                            CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />
                                 </FlexLayout>
                             </VerticalStackLayout>
                         </Border>
@@ -60,5 +72,9 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </RefreshView>
+
+        <Button x:Name="AddFloorButton" Grid.Row="2" Text="إضافة دور" Clicked="OnAddFloorClicked"
+                IsVisible="False" BackgroundColor="{StaticResource Primary}" TextColor="{StaticResource White}"
+                CornerRadius="14" HeightRequest="48" FontSize="14" FontAttributes="Bold" />
     </Grid>
 </ContentPage>

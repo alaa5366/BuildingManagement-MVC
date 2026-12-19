@@ -148,7 +148,7 @@ private void OnLanguageChanged(object sender, EventArgs e)
             ContextField.IsVisible = false;
             var workspaceContext = _selectedContext?.Context ?? response.Context;
             _selectedContext = null;
-            OpenWorkspace(workspaceContext);
+            OpenWorkspace(workspaceContext, profile.MustChangePin);
         }
         catch (MobileApiException ex)
         {
@@ -199,7 +199,7 @@ private void OnLanguageChanged(object sender, EventArgs e)
             if (profile is null) throw new InvalidOperationException("The MFA session could not be validated.");
             StatusLabel.TextColor = Color.FromArgb("#067647");
             StatusLabel.Text = MobileLocalization.Get("loginSuccess").Trim();
-            OpenWorkspace(result.Context);
+            OpenWorkspace(result.Context, profile.MustChangePin);
         }
         catch (Exception)
         {
@@ -246,12 +246,23 @@ private void OnLanguageChanged(object sender, EventArgs e)
         }
     }
 
-    /// <summary>Opens the tabbed workspace shell for the selected context.</summary>
-    private void OpenWorkspace(MobileContextDto? context)
+    /// <summary>Opens the tabbed workspace shell, enforcing a PIN change first when required.</summary>
+    private void OpenWorkspace(MobileContextDto? context, bool mustChangePin = false)
     {
         if (context is null) return;
-        if (Application.Current?.Windows.FirstOrDefault() is Window window)
-            window.Page = new AppShell(_api, _offlineCache, context);
+        if (Application.Current?.Windows.FirstOrDefault() is not Window window) return;
+        if (mustChangePin)
+        {
+            // Changing the PIN rotates the security stamp, so the old session is
+            // invalid: sign out and let the user sign in again with the new PIN.
+            window.Page = new NavigationPage(new Pages.ChangePinPage(_api, async () =>
+            {
+                await MobileSessionStorage.ClearAsync();
+                (Application.Current as App)?.ResetToLogin();
+            }));
+            return;
+        }
+        window.Page = new AppShell(_api, _offlineCache, context);
     }
 
     private static int ContextRoleRank(string? role) => role?.ToLowerInvariant() switch

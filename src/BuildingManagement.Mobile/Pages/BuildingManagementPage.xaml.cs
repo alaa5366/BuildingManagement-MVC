@@ -18,7 +18,7 @@ public partial class BuildingManagementPage : ContentPage
         ItemsView.ItemsSource = Rows;
     }
 
-    public ObservableCollection<ApartmentRow> Rows { get; } = new();
+    public ObservableCollection<BuildingRow> Rows { get; } = new();
 
     protected override async void OnAppearing()
     {
@@ -37,6 +37,7 @@ public partial class BuildingManagementPage : ContentPage
             if (_profile is null) throw new UnauthorizedAccessException();
             var canManage = string.Equals(_profile.Role, "admin", StringComparison.OrdinalIgnoreCase)
                 && _profile.Permissions.Contains("residents.manage", StringComparer.OrdinalIgnoreCase);
+            AddFloorButton.IsVisible = canManage;
 
             var building = await Task.Run(() => _api.GetBuildingManagementAsync(_token));
             Rows.Clear();
@@ -46,17 +47,27 @@ public partial class BuildingManagementPage : ContentPage
                 return;
             }
             BuildingLabel.Text = building.BuildingName;
-            var active = building.Apartments.Count(apartment => !apartment.IsClosed && !apartment.IsDisabled);
-            var inactive = building.Apartments.Count(apartment => apartment.IsClosed || apartment.IsDisabled);
+            var activeApartments = building.Apartments.Where(item => !item.IsDeleted).ToList();
+            var activeFloors = building.Floors.Where(item => !item.IsDeleted).ToList();
+            var active = activeApartments.Count(apartment => !apartment.IsClosed && !apartment.IsDisabled);
+            var inactive = activeApartments.Count(apartment => apartment.IsClosed || apartment.IsDisabled);
+            var deleted = building.Apartments.Count(item => item.IsDeleted) + building.Floors.Count(item => item.IsDeleted);
             SummaryLabel.Text =
-                $"{building.BuildingNumber} • {building.Apartments.Count} شقة • {building.Floors.Count} دور • نشطة: {active} • مغلقة/معطلة: {inactive}";
+                $"{building.BuildingNumber} • {activeApartments.Count} شقة • {activeFloors.Count} دور • نشطة: {active} • مغلقة/معطلة: {inactive}"
+                + (deleted > 0 ? $" • محذوفة: {deleted}" : "")
+                + (canManage ? "" : " • عرض فقط");
 
-            if (!canManage)
+            foreach (var floor in building.Floors
+                .OrderBy(item => item.IsDeleted)
+                .ThenBy(item => item.Order))
             {
-                SummaryLabel.Text += " • لديك عرض فقط";
-                return;
+                Rows.Add(BuildingRow.ForFloor(floor, canManage));
+                foreach (var apartment in building.Apartments
+                    .Where(item => item.FloorId == floor.Id)
+                    .OrderBy(item => item.IsDeleted)
+                    .ThenBy(item => item.Number))
+                    Rows.Add(BuildingRow.ForApartment(apartment, canManage));
             }
-            foreach (var apartment in building.Apartments) Rows.Add(new ApartmentRow(apartment));
             if (Rows.Count == 0) EmptyLabel.Text = "لا توجد شقق في هذه العمارة.";
         }
         catch (Exception ex)
@@ -72,25 +83,43 @@ public partial class BuildingManagementPage : ContentPage
 
     private async void OnRefreshing(object? sender, EventArgs e) => await LoadAsync();
 
+    private async void OnAddFloorClicked(object? sender, EventArgs e)
+    {
+        var label = await DisplayPromptAsync("إضافة دور", "اسم أو وصف الدور");
+        if (string.IsNullOrWhiteSpace(label)) return;
+        try
+        {
+            var result = await Task.Run(() => _api.CreateAdminFloorAsync(_token,
+                new MobileSuperAdminFloorCreateRequest(label.Trim())));
+            if (result is null) await DisplayAlertAsync("إضافة دور", "تعذر إضافة الدور.", "حسناً");
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Add floor failed: {ex}");
+            await DisplayAlertAsync("إضافة دور", "تعذر إضافة الدور.", "حسناً");
+        }
+    }
+
     private async void OnEditClicked(object? sender, EventArgs e)
     {
-        if (sender is not Button { CommandParameter: ApartmentRow row }) return;
-        var apt = row.Source;
-        var owner = await DisplayPromptAsync("تعديل الشقة", "اسم المالك أو المسؤول", initialValue: apt.Owner);
+        if (sender is not Button { CommandParameter: BuildingRow row } || row.Apartment is null) return;
+        var apartment = row.Apartment;
+        var owner = await DisplayPromptAsync("تعديل الشقة", "اسم المالك أو المسؤول", initialValue: apartment.Owner);
         if (string.IsNullOrWhiteSpace(owner)) return;
-        var label = await DisplayPromptAsync("تعديل الشقة", "وصف الشقة (اختياري)", initialValue: apt.Label);
+        var label = await DisplayPromptAsync("تعديل الشقة", "وصف الشقة (اختياري)", initialValue: apartment.Label);
         var feeText = await DisplayPromptAsync("الرسوم الشهرية", "المبلغ",
-            initialValue: apt.MonthlyFee.ToString(CultureInfo.InvariantCulture));
+            initialValue: apartment.MonthlyFee.ToString(CultureInfo.InvariantCulture));
         if (!decimal.TryParse(feeText, NumberStyles.Number, CultureInfo.InvariantCulture, out var fee) || fee < 0)
         {
             await DisplayAlertAsync("الرسوم الشهرية", "أدخل مبلغاً صحيحاً غير سالب.", "حسناً");
             return;
         }
-        var notes = await DisplayPromptAsync("ملاحظات الشقة", "ملاحظات (اختياري)", initialValue: apt.Notes);
-        var email = await DisplayPromptAsync("البريد الإلكتروني", "بريد المالك أو المسؤول (اختياري)", initialValue: apt.Email);
+        var notes = await DisplayPromptAsync("ملاحظات الشقة", "ملاحظات (اختياري)", initialValue: apartment.Notes);
+        var email = await DisplayPromptAsync("البريد الإلكتروني", "بريد المالك أو المسؤول (اختياري)", initialValue: apartment.Email);
         try
         {
-            var updated = await Task.Run(() => _api.UpdateApartmentDetailsAsync(_token, apt.Id,
+            var updated = await Task.Run(() => _api.UpdateApartmentDetailsAsync(_token, apartment.Id,
                 new MobileApartmentUpdateRequest(owner.Trim(), label ?? "", fee, notes, email)));
             if (updated is null) await DisplayAlertAsync("تعديل الشقة", "تعذر حفظ التعديلات.", "حسناً");
             await LoadAsync();
@@ -104,8 +133,9 @@ public partial class BuildingManagementPage : ContentPage
 
     private async void OnToggleClosedClicked(object? sender, EventArgs e)
     {
-        if (sender is not Button { CommandParameter: ApartmentRow row }) return;
-        var closing = !row.Source.IsClosed;
+        if (sender is not Button { CommandParameter: BuildingRow row } || row.Apartment is null) return;
+        var apartment = row.Apartment;
+        var closing = !apartment.IsClosed;
         string? reason = null;
         if (closing)
         {
@@ -114,7 +144,7 @@ public partial class BuildingManagementPage : ContentPage
         }
         try
         {
-            await Task.Run(() => _api.SetApartmentStatusAsync(_token, row.Source.Id, closing ? "close" : "open", reason));
+            await Task.Run(() => _api.SetApartmentStatusAsync(_token, apartment.Id, closing ? "close" : "open", reason));
             await LoadAsync();
         }
         catch (Exception ex)
@@ -125,13 +155,14 @@ public partial class BuildingManagementPage : ContentPage
 
     private async void OnToggleDisabledClicked(object? sender, EventArgs e)
     {
-        if (sender is not Button { CommandParameter: ApartmentRow row }) return;
-        var disabling = !row.Source.IsDisabled;
+        if (sender is not Button { CommandParameter: BuildingRow row } || row.Apartment is null) return;
+        var apartment = row.Apartment;
+        var disabling = !apartment.IsDisabled;
         var reason = await DisplayPromptAsync(disabling ? "تعطيل الحساب" : "إعادة التفعيل", "السبب (اختياري)");
         if (reason is null) return;
         try
         {
-            await Task.Run(() => _api.SetApartmentStatusAsync(_token, row.Source.Id, disabling ? "disable" : "enable", reason));
+            await Task.Run(() => _api.SetApartmentStatusAsync(_token, apartment.Id, disabling ? "disable" : "enable", reason));
             await LoadAsync();
         }
         catch (Exception ex)
@@ -139,34 +170,102 @@ public partial class BuildingManagementPage : ContentPage
             System.Diagnostics.Debug.WriteLine($"Apartment disabled toggle failed: {ex}");
         }
     }
-}
 
-/// <summary>One apartment of the managed building.</summary>
-public sealed class ApartmentRow
-{
-    public ApartmentRow(MobileApartmentManagementDto apartment)
+    private async void OnDeleteClicked(object? sender, EventArgs e)
     {
-        Source = apartment;
-        Title = "شقة " + apartment.Number +
-            (string.IsNullOrWhiteSpace(apartment.Label) ? "" : " — " + apartment.Label);
-        State = apartment.IsDisabled ? "معطلة" : apartment.IsClosed ? "مغلقة" : "نشطة";
-        StateColor = apartment.IsDisabled ? "#B42318" : apartment.IsClosed ? "#B54708" : "#067647";
-        var floor = string.IsNullOrWhiteSpace(apartment.FloorLabel) ? "بدون دور" : apartment.FloorLabel;
-        var owner = string.IsNullOrWhiteSpace(apartment.Owner) ? "لا مالك" : apartment.Owner;
-        var phone = string.IsNullOrWhiteSpace(apartment.Phone) ? "لا هاتف" : apartment.Phone;
-        Details = $"{floor} • {owner} • {phone} • رسوم: {apartment.MonthlyFee.ToString("N2", CultureInfo.InvariantCulture)}";
-        DisabledReason = apartment.DisabledReason;
-        ToggleClosedText = apartment.IsClosed ? "فتح الشقة" : "إغلاق الشقة";
-        ToggleDisabledText = apartment.IsDisabled ? "إعادة تفعيل" : "تعطيل الحساب";
+        if (sender is not Button { CommandParameter: BuildingRow row }) return;
+        var isFloor = row.Floor is not null;
+        var name = isFloor ? row.Floor!.Label : "شقة " + row.Apartment!.Number;
+        if (!await DisplayAlertAsync("مسح",
+            $"مسح {(isFloor ? "الدور" : "الشقة")} «{name}»؟ يمكن استرجاعها لاحقاً، وسيتم إلغاء دخول سكانها.",
+            "مسح", "إلغاء")) return;
+        try
+        {
+            if (isFloor) await Task.Run(() => _api.DeleteAdminFloorAsync(_token, row.Floor!.Id));
+            else await Task.Run(() => _api.DeleteAdminApartmentAsync(_token, row.Apartment!.Id));
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Delete failed: {ex}");
+            await DisplayAlertAsync("مسح", "تعذر المسح. حاول مرة أخرى.", "حسناً");
+        }
     }
 
-    public MobileApartmentManagementDto Source { get; }
-    public string Title { get; }
-    public string State { get; }
-    public string StateColor { get; }
-    public string Details { get; }
-    public string DisabledReason { get; }
+    private async void OnRestoreClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: BuildingRow row }) return;
+        var isFloor = row.Floor is not null;
+        try
+        {
+            if (isFloor) await Task.Run(() => _api.RestoreAdminFloorAsync(_token, row.Floor!.Id));
+            else await Task.Run(() => _api.RestoreAdminApartmentAsync(_token, row.Apartment!.Id));
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Restore failed: {ex}");
+            await DisplayAlertAsync("استرجاع", "تعذر الاسترجاع. حاول مرة أخرى.", "حسناً");
+        }
+    }
+}
+
+/// <summary>One floor or apartment line of the managed building.</summary>
+public sealed class BuildingRow
+{
+    public MobileFloorManagementDto? Floor { get; private init; }
+    public MobileApartmentManagementDto? Apartment { get; private init; }
+    public string Title { get; private init; } = "";
+    public string Details { get; private init; } = "";
+    public string DisabledReason { get; private init; } = "";
+    public string State { get; private init; } = "";
+    public string StateColor { get; private init; } = "#067647";
+    public string ToggleClosedText { get; private init; } = "";
+    public string ToggleDisabledText { get; private init; } = "";
+    public Color TitleColor { get; private init; } = Color.FromArgb("#12433C");
+    public bool CanEdit { get; private init; }
+    public bool CanToggleClosed { get; private init; }
+    public bool CanToggleDisabled { get; private init; }
+    public bool CanDelete { get; private init; }
+    public bool CanRestore { get; private init; }
+    public bool HasState => !string.IsNullOrWhiteSpace(State);
+    public bool HasDetails => !string.IsNullOrWhiteSpace(Details);
     public bool HasDisabledReason => !string.IsNullOrWhiteSpace(DisabledReason);
-    public string ToggleClosedText { get; }
-    public string ToggleDisabledText { get; }
+    public bool HasActions => CanEdit || CanToggleClosed || CanToggleDisabled || CanDelete || CanRestore;
+
+    public static BuildingRow ForFloor(MobileFloorManagementDto floor, bool canManage) => new()
+    {
+        Floor = floor,
+        Title = "🏢 " + floor.Label,
+        Details = $"الدور رقم {floor.Order + 1} • {floor.ApartmentCount} شقة",
+        State = floor.IsDeleted ? "محذوف" : "",
+        StateColor = "#B42318",
+        TitleColor = floor.IsDeleted ? Color.FromArgb("#B42318") : Color.FromArgb("#176B5B"),
+        CanDelete = canManage && !floor.IsDeleted,
+        CanRestore = canManage && floor.IsDeleted
+    };
+
+    public static BuildingRow ForApartment(MobileApartmentManagementDto apartment, bool canManage)
+    {
+        var state = apartment.IsDeleted ? "محذوفة"
+            : apartment.IsDisabled ? "معطلة"
+            : apartment.IsClosed ? "مغلقة" : "نشطة";
+        return new BuildingRow
+        {
+            Apartment = apartment,
+            Title = "شقة " + apartment.Number + (string.IsNullOrWhiteSpace(apartment.Label) ? "" : " — " + apartment.Label),
+            Details = $"{(string.IsNullOrWhiteSpace(apartment.FloorLabel) ? "بدون دور" : apartment.FloorLabel)} • {(string.IsNullOrWhiteSpace(apartment.Owner) ? "لا مالك" : apartment.Owner)} • {(string.IsNullOrWhiteSpace(apartment.Phone) ? "لا هاتف" : apartment.Phone)} • رسوم: {apartment.MonthlyFee.ToString("N2", CultureInfo.InvariantCulture)}",
+            DisabledReason = apartment.DisabledReason,
+            State = state,
+            StateColor = apartment.IsDeleted ? "#71808A" : apartment.IsDisabled ? "#B42318" : apartment.IsClosed ? "#B54708" : "#067647",
+            TitleColor = apartment.IsDeleted ? Color.FromArgb("#71808A") : Color.FromArgb("#12433C"),
+            ToggleClosedText = apartment.IsClosed ? "فتح الشقة" : "إغلاق الشقة",
+            ToggleDisabledText = apartment.IsDisabled ? "إعادة تفعيل" : "تعطيل الحساب",
+            CanEdit = canManage && !apartment.IsDeleted,
+            CanToggleClosed = canManage && !apartment.IsDeleted,
+            CanToggleDisabled = canManage && !apartment.IsDeleted,
+            CanDelete = canManage && !apartment.IsDeleted,
+            CanRestore = canManage && apartment.IsDeleted
+        };
+    }
 }

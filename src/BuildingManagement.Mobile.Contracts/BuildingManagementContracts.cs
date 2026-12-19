@@ -7,7 +7,7 @@ public sealed record MobileBuildingManagementResponse(
     IReadOnlyList<MobileFloorManagementDto> Floors,
     IReadOnlyList<MobileApartmentManagementDto> Apartments);
 
-public sealed record MobileFloorManagementDto(string Id, string Label, int Order, int ApartmentCount);
+public sealed record MobileFloorManagementDto(string Id, string Label, int Order, int ApartmentCount, bool IsDeleted = false);
 
 public sealed record MobileApartmentManagementDto(
     string Id,
@@ -22,7 +22,8 @@ public sealed record MobileApartmentManagementDto(
     bool IsDisabled,
     string DisabledReason,
     string Email,
-    string Notes);
+    string Notes,
+    bool IsDeleted = false);
 
 public sealed record MobileApartmentStatusRequest(string Action, string? Reason);
 public sealed record MobileApartmentStatusResponse(string ApartmentId, bool IsClosed, bool IsDisabled, string DisabledReason);

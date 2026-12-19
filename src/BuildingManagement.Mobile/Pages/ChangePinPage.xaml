@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="BuildingManagement.Mobile.Pages.ChangePinPage"
+             FlowDirection="RightToLeft"
+             Title="تغيير PIN مطلوب"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{StaticResource Gray100}">
+    <ScrollView>
+        <VerticalStackLayout Padding="18,20,18,28" Spacing="16" MaximumWidthRequest="560" HorizontalOptions="Center">
+            <Border BackgroundColor="{StaticResource MidnightBlue}" StrokeThickness="0" Padding="20,22"
+                    StrokeShape="RoundRectangle 24">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="🔐" FontSize="26" />
+                    <Label Text="تغيير PIN مطلوب" FontSize="21" FontAttributes="Bold" TextColor="{StaticResource White}" />
+                    <Label Text="لأمان حسابك، اختر PIN شخصي جديد قبل استخدام التطبيق."
+                           FontSize="12" TextColor="{StaticResource MistText}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border BackgroundColor="{StaticResource Surface}" Stroke="#E3EBE7" StrokeThickness="1"
+                    Padding="18" StrokeShape="RoundRectangle 20">
+                <VerticalStackLayout Spacing="12">
+                    <VerticalStackLayout Spacing="5">
+                        <Label Text="PIN الحالي" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Gray900}" />
+                        <Border BackgroundColor="{StaticResource Gray100}" Stroke="#E3EBE7"
+                                StrokeShape="RoundRectangle 14" Padding="13,1">
+                            <Entry x:Name="CurrentPinEntry" Placeholder="PIN الحالي" IsPassword="True"
+                                   Keyboard="Numeric" MaxLength="12" />
+                        </Border>
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Spacing="5">
+                        <Label Text="PIN الجديد (6 إلى 12 رقماً)" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Gray900}" />
+                        <Border BackgroundColor="{StaticResource Gray100}" Stroke="#E3EBE7"
+                                StrokeShape="RoundRectangle 14" Padding="13,1">
+                            <Entry x:Name="NewPinEntry" Placeholder="PIN الجديد" IsPassword="True"
+                                   Keyboard="Numeric" MaxLength="12" />
+                        </Border>
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Spacing="5">
+                        <Label Text="تأكيد PIN الجديد" FontSize="13" FontAttributes="Bold" TextColor="{StaticResource Gray900}" />
+                        <Border BackgroundColor="{StaticResource Gray100}" Stroke="#E3EBE7"
+                                StrokeShape="RoundRectangle 14" Padding="13,1">
+                            <Entry x:Name="ConfirmPinEntry" Placeholder="تأكيد PIN الجديد" IsPassword="True"
+                                   Keyboard="Numeric" MaxLength="12" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <Button x:Name="SaveButton" Text="حفظ PIN الجديد" Clicked="OnSaveClicked"
+                            BackgroundColor="{StaticResource Primary}" TextColor="{StaticResource White}"
+                            CornerRadius="14" HeightRequest="50" FontSize="15" FontAttributes="Bold" />
+
+                    <Label x:Name="StatusLabel" FontSize="13" HorizontalTextAlignment="Center"
+                           TextColor="{StaticResource Danger}" LineBreakMode="WordWrap" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -81,6 +81,25 @@ public sealed partial class MobileApiClient(HttpClient http)
     public Task<object?> UpdateApartmentDetailsAsync(string accessToken, string apartmentId, MobileApartmentUpdateRequest request, CancellationToken ct = default) =>
         SendAuthorizedJsonAsync<object>(HttpMethod.Put,
             $"api/v1/mobile/building-management/apartments/{Uri.EscapeDataString(apartmentId)}", accessToken, request, ct);
+    public Task<object?> CreateAdminFloorAsync(string accessToken, MobileSuperAdminFloorCreateRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Post, "api/v1/mobile/building-management/floors", accessToken, request, ct);
+
+    public Task<object?> DeleteAdminApartmentAsync(string accessToken, string apartmentId, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Delete,
+            $"api/v1/mobile/building-management/apartments/{Uri.EscapeDataString(apartmentId)}", accessToken, null, ct);
+
+    public Task<object?> RestoreAdminApartmentAsync(string accessToken, string apartmentId, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Post,
+            $"api/v1/mobile/building-management/apartments/{Uri.EscapeDataString(apartmentId)}/restore", accessToken, null, ct);
+
+    public Task<object?> DeleteAdminFloorAsync(string accessToken, string floorId, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Delete,
+            $"api/v1/mobile/building-management/floors/{Uri.EscapeDataString(floorId)}", accessToken, null, ct);
+
+    public Task<object?> RestoreAdminFloorAsync(string accessToken, string floorId, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Post,
+            $"api/v1/mobile/building-management/floors/{Uri.EscapeDataString(floorId)}/restore", accessToken, null, ct);
+
     public Task<MobileApartmentStatusResponse?> SetApartmentStatusAsync(
         string accessToken, string apartmentId, string action, string? reason = null, CancellationToken ct = default) =>
         SendAuthorizedJsonAsync<MobileApartmentStatusResponse>(HttpMethod.Patch,

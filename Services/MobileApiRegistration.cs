@@ -311,15 +311,27 @@ endpoints.MapPost("/api/v1/mobile/auth/logout", async (MobileLogoutRequest reque
     return Results.NoContent();
 });
 
-endpoints.MapGet("/api/v1/mobile/me", async (ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
+endpoints.MapGet("/api/v1/mobile/me", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access,
+    IDbContextFactory<AppDbContext> dbFactory, CancellationToken ct) =>
 {
     if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    var mustChangePin = false;
+    if (Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId))
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        mustChangePin = await db.UserAccounts.AsNoTracking()
+            .Where(account => account.AccountId == accountId)
+            .Select(account => account.MustChangePin)
+            .SingleOrDefaultAsync(ct);
+    }
     return Results.Ok(new MobileMeResponse(
         user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "", user.Identity?.Name ?? "",
         user.FindFirstValue(ClaimTypes.Role) ?? "", user.FindFirstValue("building_id"),
         user.FindFirstValue("apartment_id"),
         Guid.TryParse(user.FindFirstValue("tenant_id"), out var tenantId) ? tenantId : null,
-        user.FindAll("perm").Select(x => x.Value).ToArray()));
+        user.FindAll("perm").Select(x => x.Value).ToArray(),
+        MustChangePin: mustChangePin));
 }).RequireAuthorization("MobileBearer");
 
 endpoints.MapPatch("/api/v1/mobile/building-management/apartments/{apartmentId}/status", async (
@@ -452,7 +464,7 @@ endpoints.MapGet("/api/v1/mobile/building-management", async (
     var floorLabels = building.Floors.ToDictionary(floor => floor.Id, floor => floor.Label);
     var floors = building.Floors.OrderBy(floor => floor.Order)
         .Select(floor => new MobileFloorManagementDto(floor.Id, floor.Label, floor.Order,
-            building.Apartments.Count(apartment => apartment.FloorId == floor.Id)))
+            building.Apartments.Count(apartment => apartment.FloorId == floor.Id), floor.Deleted))
         .ToArray();
     var apartments = building.Apartments
         .OrderBy(apartment => building.Floors.FirstOrDefault(floor => floor.Id == apartment.FloorId)?.Order ?? int.MaxValue)
@@ -460,11 +472,136 @@ endpoints.MapGet("/api/v1/mobile/building-management", async (
         .Select(apartment => new MobileApartmentManagementDto(
             apartment.Id, apartment.FloorId, floorLabels.GetValueOrDefault(apartment.FloorId, ""),
             apartment.Number, apartment.Label, apartment.Owner, apartment.Phone,
-            apartment.MonthlyFee, apartment.Closed, apartment.Disabled, apartment.DisabledReason, apartment.Email, apartment.Notes))
+            apartment.MonthlyFee, apartment.Closed, apartment.Disabled, apartment.DisabledReason, apartment.Email, apartment.Notes, apartment.Deleted))
         .ToArray();
 
     return Results.Ok(new MobileBuildingManagementResponse(
         building.Id, building.Name, building.BuildingNumber, floors, apartments));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/building-management/floors", async (
+    MobileSuperAdminFloorCreateRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, BuildingsService buildings, IAuditLogger audit, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessAsync(user, AdminPermissions.ManageResidents, ct) ||
+        !await access.HasFeatureAsync(user, "building_management", ct) ||
+        !await access.HasFeatureAsync(user, "resident_management", ct)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    var label = request.Label?.Trim();
+    if (string.IsNullOrWhiteSpace(label) || label.Length > 80)
+        return Results.BadRequest(new { error = "invalid_floor_label" });
+    var (floorId, _) = await buildings.AddFloorAsync(buildingId, label, []);
+    await audit.LogAsync("floor.created", buildingId, null, user.FindFirstValue(ClaimTypes.NameIdentifier),
+        "admin", new { floorId, label }, "info");
+    return Results.Ok(new { floorId, label });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapDelete("/api/v1/mobile/building-management/apartments/{apartmentId}", async (
+    string apartmentId, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    BuildingsService buildings, [FromServices] ResidentsService residents, IAuditLogger audit,
+    CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessAsync(user, AdminPermissions.ManageResidents, ct) ||
+        !await access.HasFeatureAsync(user, "building_management", ct) ||
+        !await access.HasFeatureAsync(user, "resident_management", ct)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    var actorId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    try
+    {
+        await buildings.DeleteApartmentAsync(buildingId, apartmentId, actorId);
+    }
+    catch (InvalidOperationException) { return Results.NotFound(); }
+    await residents.SetApartmentAccessAsync(buildingId, apartmentId, true, "Apartment deleted from mobile", actorId);
+    await audit.LogAsync("apartment.deleted", buildingId, apartmentId, actorId, "admin", null, "warning");
+    return Results.Ok(new { apartmentId, deleted = true });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/building-management/apartments/{apartmentId}/restore", async (
+    string apartmentId, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    BuildingsService buildings, [FromServices] ResidentsService residents, IAuditLogger audit,
+    CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessAsync(user, AdminPermissions.ManageResidents, ct) ||
+        !await access.HasFeatureAsync(user, "building_management", ct) ||
+        !await access.HasFeatureAsync(user, "resident_management", ct)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    var actorId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    try
+    {
+        await buildings.RestoreApartmentAsync(buildingId, apartmentId);
+    }
+    catch (InvalidOperationException) { return Results.NotFound(); }
+    await residents.SetApartmentAccessAsync(buildingId, apartmentId, false, "Apartment restored from mobile", actorId);
+    await audit.LogAsync("apartment.restored", buildingId, apartmentId, actorId, "admin", null, "info");
+    return Results.Ok(new { apartmentId, restored = true });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapDelete("/api/v1/mobile/building-management/floors/{floorId}", async (
+    string floorId, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    BuildingsService buildings, [FromServices] ResidentsService residents, IAuditLogger audit,
+    CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessAsync(user, AdminPermissions.ManageResidents, ct) ||
+        !await access.HasFeatureAsync(user, "building_management", ct) ||
+        !await access.HasFeatureAsync(user, "resident_management", ct)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    var building = await buildings.GetByIdAsync(buildingId);
+    if (building is null) return Results.NotFound();
+    var apartmentIds = building.Apartments.Where(item => item.FloorId == floorId).Select(item => item.Id).ToList();
+    var actorId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    try
+    {
+        await buildings.DeleteFloorAsync(buildingId, floorId, actorId);
+    }
+    catch (InvalidOperationException) { return Results.NotFound(); }
+    foreach (var apartmentId in apartmentIds)
+        await residents.SetApartmentAccessAsync(buildingId, apartmentId, true, "Floor deleted from mobile", actorId);
+    await audit.LogAsync("floor.deleted", buildingId, null, actorId, "admin", new { floorId }, "warning");
+    return Results.Ok(new { floorId, deleted = true });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/building-management/floors/{floorId}/restore", async (
+    string floorId, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    BuildingsService buildings, [FromServices] ResidentsService residents, IAuditLogger audit,
+    CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessAsync(user, AdminPermissions.ManageResidents, ct) ||
+        !await access.HasFeatureAsync(user, "building_management", ct) ||
+        !await access.HasFeatureAsync(user, "resident_management", ct)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    var building = await buildings.GetByIdAsync(buildingId);
+    if (building is null) return Results.NotFound();
+    var apartmentIds = building.Apartments.Where(item => item.FloorId == floorId).Select(item => item.Id).ToList();
+    var actorId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    try
+    {
+        await buildings.RestoreFloorAsync(buildingId, floorId);
+    }
+    catch (InvalidOperationException) { return Results.NotFound(); }
+    foreach (var apartmentId in apartmentIds)
+        await residents.SetApartmentAccessAsync(buildingId, apartmentId, false, "Floor restored from mobile", actorId);
+    await audit.LogAsync("floor.restored", buildingId, null, actorId, "admin", new { floorId }, "info");
+    return Results.Ok(new { floorId, restored = true });
 }).RequireAuthorization("MobileBearer");
 endpoints.MapGet("/api/v1/mobile/admin/residents", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access, [FromServices] ResidentsService residents,
@@ -1024,10 +1161,11 @@ endpoints.MapPut("/api/v1/mobile/settings/own", async (
     var apartmentId = user.FindFirstValue("apartment_id");
     if (string.IsNullOrWhiteSpace(request.DisplayName) || request.DisplayName.Trim().Length is < 2 or > 160)
         return Results.ValidationProblem(new Dictionary<string, string[]> { ["displayName"] = ["اسم العرض مطلوب (من 2 إلى 160 حرفاً)."] });
+    // The current PIN may be a legacy short value; only the new PIN must be 6-12 digits.
     if (!string.IsNullOrWhiteSpace(request.NewPin) &&
         (request.NewPin != request.ConfirmNewPin || string.IsNullOrWhiteSpace(request.CurrentPin) ||
          request.NewPin.Length is < 6 or > 12 || request.NewPin.Any(ch => ch < '0' || ch > '9') ||
-         request.CurrentPin.Length is < 6 or > 12 || request.CurrentPin.Any(ch => ch < '0' || ch > '9')))
+         request.CurrentPin.Length is < 4 or > 12 || request.CurrentPin.Any(ch => ch < '0' || ch > '9')))
         return Results.ValidationProblem(new Dictionary<string, string[]> { ["pin"] = ["تغيير PIN يتطلب الرقم الحالي ورقماً جديداً من 6 إلى 12 رقماً متطابقاً."] });
 
     var currentProfile = await settings.GetOwnAsync(accountId, role, buildingId, apartmentId);
