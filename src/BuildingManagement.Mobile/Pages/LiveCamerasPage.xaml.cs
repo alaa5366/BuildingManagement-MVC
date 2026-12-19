@@ -61,6 +61,12 @@ public partial class LiveCamerasPage : ContentPage
 
     private async void OnRefreshing(object? sender, EventArgs e) => await LoadAsync();
 
+    private async void OnWatchClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: LiveCameraRow row }) return;
+        await Navigation.PushAsync(new CameraPlayerPage(_api, row.Id, row.Title));
+    }
+
     private async void OnStreamClicked(object? sender, EventArgs e)
     {
         if (sender is not Button { CommandParameter: LiveCameraRow row }) return;

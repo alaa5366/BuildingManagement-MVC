@@ -33,10 +33,14 @@
                                 <Label Text="{Binding Title}" FontAttributes="Bold" FontSize="15"
                                        TextColor="{StaticResource MidnightBlue}" />
                                 <Label Text="{Binding Details}" FontSize="12" TextColor="{StaticResource Gray500}" />
-                                <Button Text="رابط البث" CommandParameter="{Binding .}" Clicked="OnStreamClicked"
-                                        BackgroundColor="{StaticResource Secondary}" TextColor="{StaticResource Primary}"
-                                        FontSize="10" Padding="10,4" CornerRadius="9" HeightRequest="30"
-                                        HorizontalOptions="Start" />
+                                <HorizontalStackLayout Spacing="8">
+                                    <Button Text="مشاهدة" CommandParameter="{Binding .}" Clicked="OnWatchClicked"
+                                            BackgroundColor="{StaticResource Primary}" TextColor="{StaticResource White}"
+                                            FontSize="10" Padding="10,4" CornerRadius="9" HeightRequest="30" />
+                                    <Button Text="رابط البث" CommandParameter="{Binding .}" Clicked="OnStreamClicked"
+                                            BackgroundColor="{StaticResource Secondary}" TextColor="{StaticResource Primary}"
+                                            FontSize="10" Padding="10,4" CornerRadius="9" HeightRequest="30" />
+                                </HorizontalStackLayout>
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:toolkit="clr-namespace:CommunityToolkit.Maui.Views;assembly=CommunityToolkit.Maui.MediaElement"
+             x:Class="BuildingManagement.Mobile.Pages.CameraPlayerPage"
+             FlowDirection="RightToLeft"
+             Title="مشاهدة الكاميرا"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{StaticResource Gray100}">
+    <Grid RowDefinitions="Auto,*,Auto" Padding="16,14,16,16" RowSpacing="12">
+        <Border BackgroundColor="{StaticResource MidnightBlue}" StrokeThickness="0"
+                StrokeShape="RoundRectangle 20" Padding="18">
+            <VerticalStackLayout Spacing="4">
+                <Label x:Name="CameraLabel" Text="الكاميرا" FontSize="20" FontAttributes="Bold"
+                       TextColor="{StaticResource White}" />
+                <Label x:Name="SummaryLabel" Text="جارٍ تجهيز البث..." FontSize="12"
+                       TextColor="{StaticResource MistText}" />
+            </VerticalStackLayout>
+        </Border>
+
+        <Border Grid.Row="1" BackgroundColor="{StaticResource Gray950}" StrokeThickness="0"
+                StrokeShape="RoundRectangle 16" Padding="0">
+            <toolkit:MediaElement x:Name="Player" Aspect="AspectFit" ShouldShowPlaybackControls="True"
+                                  ShouldAutoPlay="True" />
+        </Border>
+
+        <Label Grid.Row="2" FontSize="11" TextColor="{StaticResource Gray500}" LineBreakMode="WordWrap"
+               Text="يتطلب التشغيل داخل التطبيق جهاز DVR متصلاً وخدمة بث MediaMTX. إذا لم يعمل الفيديو استخدم زر «رابط البث» وافتحه في مشغل خارجي." />
+    </Grid>
+</ContentPage>
