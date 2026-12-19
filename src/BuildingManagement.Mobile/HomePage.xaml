@@ -18,7 +18,8 @@
                         <Label Text="BuildingManagement" FontSize="13" FontAttributes="Bold"
                                TextColor="{StaticResource AccentGold}" VerticalOptions="Center" />
                         <Border Grid.Column="1" BackgroundColor="{StaticResource PrimaryDark}" StrokeThickness="0"
-                                Padding="9,5" StrokeShape="RoundRectangle 10">
+                                Padding="9,5" StrokeShape="RoundRectangle 10"
+                                AutomationProperties.IsInAccessibleTree="False">
                             <Label Text="●" TextColor="{StaticResource SuccessLight}" FontSize="10" />
                         </Border>
                     </Grid>

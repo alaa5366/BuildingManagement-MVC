@@ -20,7 +20,8 @@
                     StrokeThickness="1" StrokeShape="RoundRectangle 16" Padding="14">
                 <VerticalStackLayout Spacing="8">
                     <Label Text="رمز QR الثابت للشقة" FontAttributes="Bold" FontSize="15" TextColor="{StaticResource MidnightBlue}" />
-                    <Image x:Name="BadgeImage" HeightRequest="260" Aspect="AspectFit" />
+                    <Image x:Name="BadgeImage" HeightRequest="260" Aspect="AspectFit"
+                           SemanticProperties.Description="رمز QR الثابت لدخول الشقة" />
                 </VerticalStackLayout>
             </Border>
 

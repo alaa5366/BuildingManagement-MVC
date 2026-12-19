@@ -78,7 +78,8 @@
                                 <CollectionView.ItemTemplate><DataTemplate>
                                     <Border BackgroundColor="{StaticResource Surface}" Stroke="#E3EBE7" StrokeThickness="1" StrokeShape="RoundRectangle 16" Padding="12,10">
                                         <VerticalStackLayout Spacing="4">
-                                            <Label Text="{Binding Icon}" FontSize="22" />
+                                            <Label Text="{Binding Icon}" FontSize="22"
+                                                   AutomationProperties.IsInAccessibleTree="False" />
                                             <Label Text="{Binding PrimaryText}" FontAttributes="Bold" FontSize="14" TextColor="{StaticResource PrimaryDark}" LineBreakMode="TailTruncation" MaxLines="2" />
                                             <Label Text="{Binding SecondaryText}" FontSize="11" TextColor="{StaticResource Gray500}" LineBreakMode="TailTruncation" MaxLines="2" />
                                         </VerticalStackLayout>
