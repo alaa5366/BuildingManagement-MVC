@@ -1883,6 +1883,68 @@ endpoints.MapGet("/api/v1/mobile/superadmin/audit", async (
         result.PageSize, result.TotalPages));
 }).RequireAuthorization("MobileBearer");
 
+endpoints.MapGet("/api/v1/mobile/tenant-billing", async (
+    ClaimsPrincipal user, TenantBillingService billing, CancellationToken ct) =>
+{
+    if (!Guid.TryParse(user.FindFirstValue("tenant_id"), out var tenantId) ||
+        !Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId))
+        return Results.Forbid();
+    var summary = await billing.GetBillingSummaryAsync(tenantId, accountId, ct);
+    if (summary is null) return Results.Forbid();
+    return Results.Ok(MapTenantBilling(summary));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/tenant-billing/payments", async (
+    HttpRequest request, ClaimsPrincipal user, TenantBillingService billing, CancellationToken ct) =>
+{
+    if (!Guid.TryParse(user.FindFirstValue("tenant_id"), out var tenantId) ||
+        !Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId))
+        return Results.Forbid();
+    if (request.ContentLength is > 15 * 1024 * 1024)
+        return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+    if (!request.HasFormContentType) return Results.BadRequest(new { error = "multipart_required" });
+    var form = await request.ReadFormAsync(ct);
+    var proof = form.Files.GetFile("proof");
+    if (proof is null || proof.Length <= 0)
+        return Results.BadRequest(new { error = "proof_required" });
+    if (!Enum.TryParse<SubscriptionBillingCycle>(form["billingCycle"].ToString(), true, out var cycle))
+        return Results.BadRequest(new { error = "invalid_billing_cycle" });
+    if (!Enum.TryParse<ManualPaymentMethod>(form["method"].ToString(), true, out var method))
+        return Results.BadRequest(new { error = "invalid_payment_method" });
+    var reference = form["externalReference"].ToString();
+    var result = await billing.SubmitPaymentAsync(tenantId, accountId, cycle, method, reference, proof, ct);
+    if (!result.Success) return Results.BadRequest(new { error = result.Error ?? "payment_failed" });
+    return Results.Ok(new { paymentId = result.PaymentId });
+}).RequireAuthorization("MobileBearer").WithMetadata(
+    new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(15 * 1024 * 1024),
+    new Microsoft.AspNetCore.Mvc.RequestFormLimitsAttribute { MultipartBodyLengthLimit = 15 * 1024 * 1024 });
+
+endpoints.MapPost("/api/v1/mobile/tenant-billing/start", async (
+    MobileTenantSubscriptionStartRequest body, ClaimsPrincipal user, TenantBillingService billing,
+    CancellationToken ct) =>
+{
+    if (!Guid.TryParse(user.FindFirstValue("tenant_id"), out var tenantId) ||
+        !Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId))
+        return Results.Forbid();
+    if (!Enum.TryParse<SubscriptionBillingCycle>(body.BillingCycle, true, out var cycle))
+        return Results.BadRequest(new { error = "invalid_billing_cycle" });
+    var result = await billing.StartNewSubscriptionAsync(tenantId, accountId, body.PlanId, cycle, ct);
+    if (!result.Success) return Results.BadRequest(new { error = result.Error ?? "start_failed" });
+    return Results.Ok(new { started = true });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapGet("/api/v1/mobile/tenant-billing/proofs/{id:guid}", async (
+    Guid id, ClaimsPrincipal user, TenantBillingService billing, CancellationToken ct) =>
+{
+    var tenantId = Guid.TryParse(user.FindFirstValue("tenant_id"), out var parsedTenant) ? parsedTenant : (Guid?)null;
+    var accountId = Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var parsedAccount) ? parsedAccount : (Guid?)null;
+    var isPlatformSuperAdmin = string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase);
+    var proof = await billing.GetProofDownloadAsync(id, tenantId, accountId, isPlatformSuperAdmin, ct);
+    if (proof is null) return Results.NotFound();
+    var bytes = await File.ReadAllBytesAsync(proof.FilePath, ct);
+    return Results.File(bytes, proof.ContentType, proof.DownloadName);
+}).RequireAuthorization("MobileBearer");
+
 endpoints.MapPut("/api/v1/mobile/superadmin/buildings/{buildingId}", async (
     string buildingId, MobileSuperAdminBuildingUpdateRequest request, ClaimsPrincipal user,
     MobileRequestAuthorizer access, BuildingsService buildings, IAuditLogger audit, CancellationToken ct) =>
@@ -3637,6 +3699,26 @@ endpoints.MapPost("/api/v1/mobile/platform/permissions/{adminId}/templates/{temp
     private static MobileContextDto ToContext(AuthResult result, string? building = null, string? apartment = null) =>
     new(result.Role ?? "", result.Name ?? "", building ?? result.BuildingIds.FirstOrDefault(),
         apartment ?? result.ApartmentId, result.TenantId, result.Permissions.ToArray(), AccountContextId: result.Uid);
+
+    private static MobileTenantBillingSummaryDto MapTenantBilling(TenantBillingSummary summary) =>
+        new(summary.TenantName, summary.TenantKey, summary.TenantRole, summary.PlanName,
+            summary.SubscriptionStatus.ToString(), summary.BillingCycle.ToString(),
+            summary.MonthlyPrice, summary.QuarterlyPrice, summary.SemiAnnualPrice, summary.AnnualPrice,
+            summary.CurrentPrice, summary.CurrencyCode,
+            DateTime.SpecifyKind(summary.PeriodStartUtc, DateTimeKind.Utc),
+            DateTime.SpecifyKind(summary.PeriodEndUtc, DateTimeKind.Utc),
+            summary.TrialEndsAtUtc,
+            summary.AvailablePlans.Select(item => new MobileTenantBillingPlanDto(
+                item.PlanId, item.Name, item.CurrencyCode, item.MonthlyPrice, item.QuarterlyPrice,
+                item.SemiAnnualPrice, item.AnnualPrice)).ToArray(),
+            summary.Payments.Select(item => new MobileTenantPaymentDto(
+                item.PaymentId, item.Amount, item.CurrencyCode, item.Method.ToString(),
+                item.BillingCycle.ToString(), item.Status.ToString(), item.ExternalReference,
+                new DateTimeOffset(DateTime.SpecifyKind(item.SubmittedAtUtc, DateTimeKind.Utc)),
+                item.ReviewedAtUtc.HasValue
+                    ? new DateTimeOffset(DateTime.SpecifyKind(item.ReviewedAtUtc.Value, DateTimeKind.Utc))
+                    : null,
+                item.PaymentProofId)).ToArray());
 
     private static IEnumerable<MobileContextDto> ToContexts(AuthResult result)
 {

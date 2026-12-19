@@ -45,6 +45,9 @@ public sealed class AppShell : Shell
                 AddTab(L("السكان", "Residents"), () => new Pages.ResidentsPage(api));
                 AddTab(L("المحفظة", "Wallet"), () => new Pages.WalletPage(api));
                 break;
+            case "tenantbilling":
+                AddTab(L("الاشتراكات", "Subscriptions"), () => new Pages.TenantBillingPage(api));
+                break;
             case "superadmin":
                 AddTab(L("العمارات", "Buildings"), () => new Pages.PlatformBuildingsPage(api));
                 AddTab(L("المنصة", "Platform"), () => new Pages.PlatformPage(api));
