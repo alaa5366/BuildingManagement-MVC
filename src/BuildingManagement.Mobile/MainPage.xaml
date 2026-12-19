@@ -66,7 +66,7 @@
                                 StrokeShape="RoundRectangle 14" Padding="13,1">
                             <Entry x:Name="CredentialEntry"
                                    Placeholder="الرقم السري / PIN"
-                                   IsPassword="True" Keyboard="Numeric" />
+                                   IsPassword="True" Keyboard="Default" />
                         </Border>
                     </VerticalStackLayout>
 

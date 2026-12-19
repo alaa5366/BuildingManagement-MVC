@@ -95,10 +95,24 @@ public class BuildingSqlStore
         var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
         page = Math.Min(page, totalPages);
         var rows = await query.Skip((page - 1) * pageSize).Take(pageSize)
-            .Select(b => new { b.Id, b.Name, b.BuildingNumber }).ToListAsync(ct);
+            .Select(b => new
+            {
+                b.Id,
+                b.Name,
+                b.BuildingNumber,
+                ApartmentsCount = b.Apartments.Count(),
+                FloorsCount = b.Floors.Count()
+            }).ToListAsync(ct);
         return new BuildingManagementMvc.Models.PagedResult<Building>
         {
-            Items = rows.Select(x => new Building { Id = x.Id, Name = x.Name, BuildingNumber = x.BuildingNumber }).ToList(),
+            Items = rows.Select(x => new Building
+            {
+                Id = x.Id,
+                Name = x.Name,
+                BuildingNumber = x.BuildingNumber,
+                ApartmentsCount = x.ApartmentsCount,
+                FloorsCount = x.FloorsCount
+            }).ToList(),
             CurrentPage = page, PageSize = pageSize, TotalItems = total
         };
     }

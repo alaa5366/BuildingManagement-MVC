@@ -52,15 +52,15 @@ public partial class HomePage : ContentPage
 
     private void BuildTiles()
     {
-        AddTile("wallet", "المحفظة", "Wallet", "💰", _ => true);
-        AddTile("maintenance", "الصيانة", "Maintenance", "🛠️", _ => true);
+        AddTile("wallet", "المحفظة", "Wallet", "💰", profile => profile.Role is "resident" or "admin");
+        AddTile("maintenance", "الصيانة", "Maintenance", "🛠️", profile => profile.Role is "resident" or "admin");
         AddTile("polls", "استطلاعات المبنى", "Polls", "📊",
             profile => profile.Role == "resident" ||
                 profile.Permissions.Contains("polls.manage", StringComparer.OrdinalIgnoreCase));
         AddTile("announcements", "الإعلانات", "Announcements", "📣",
             profile => profile.Role == "resident" ||
                 profile.Permissions.Contains("notification.dispatch", StringComparer.OrdinalIgnoreCase));
-        AddTile("notifications", "الإشعارات", "Notifications", "🔔", _ => true);
+        AddTile("notifications", "الإشعارات", "Notifications", "🔔", profile => profile.Role is "resident" or "admin");
         AddTile("qr", "QR والدخول", "QR access", "🔑",
             profile => profile.Role == "resident" ||
                 profile.Permissions.Contains("residents.manage", StringComparer.OrdinalIgnoreCase));
