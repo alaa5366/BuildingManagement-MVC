@@ -1,0 +1,11 @@
+@model BuildingManagementMvc.Models.IdentityGovernancePage
+@{
+}
+<section class="identity-panel" id="panel-accounts" role="tabpanel" hidden>
+            <div class="panel-heading"><div><span class="panel-kicker">ACCOUNT SECURITY</span><h2>الحسابات والأمان</h2><p>حالة الحساب ووسائل الدخول ومؤشرات الحماية دون عرض أي أسرار.</p></div><a asp-controller="AccountManagement" asp-action="Index" class="identity-action"><i class="bi bi-key"></i> فتح مركز PIN</a></div>
+            <div class="table-card"><div class="table-card-heading"><div><h3>حسابات المستخدمين</h3><p>بيانات الاعتماد وحالة المصادقة</p></div><span>@Model.Accounts.Count حساب</span></div>
+                <div class="table-responsive"><table class="table identity-table" data-identity-table data-server-filtered="true"><thead><tr><th>صاحب الحساب</th><th>الحالة</th><th>PIN</th><th>آخر دخول</th><th>اعتمادات نشطة</th><th>2FA</th><th>Recovery</th><th>تفضيلات</th></tr></thead><tbody>
+                @foreach(var a in Model.Accounts){<tr data-state="@(a.Status==1?"active":"pending")"><td><strong>@a.PersonName</strong><small>@a.PersonId</small><small>@a.AccountId</small></td><td><span class="state-pill @(a.Status==1?"success":"warning")">@(a.Status==1?"نشط":a.Status==0?"انتظار":"موقوف")</span></td><td>@(a.MustChangePin?"يتطلب تغييرًا":"مهيأ")</td><td>@(a.LastLoginAtUtc?.ToString("yyyy-MM-dd HH:mm")??"لم يسجل")</td><td>@a.ActiveCredentials</td><td><span class="state-pill @(a.TwoFactorEnabled?"success":"muted")">@(a.TwoFactorEnabled?"مفعل":"غير مفعل")</span></td><td>@a.UnusedRecoveryCodes غير مستخدم</td><td>@a.PreferenceCount</td></tr>}
+                </tbody></table></div><div class="table-pager" data-pager></div><div class="security-footnote"><i class="bi bi-shield-lock"></i> لا يتم عرض PIN hashes أو أسرار 2FA أو قيم Recovery Codes. إدارة PIN من مركز الحسابات.</div>
+            </div>
+        </section>

@@ -1,0 +1,14 @@
+@model BuildingManagementMvc.Models.IdentityGovernancePage
+@{
+}
+<section class="identity-panel active" id="panel-overview" role="tabpanel">
+            <div class="panel-heading"><div><span class="panel-kicker">WORKSPACE</span><h2>ملخص إدارة الهوية</h2><p>كل نوع بيانات له مساحة مستقلة وإجراءات واضحة.</p></div></div>
+            <div class="overview-grid">
+                <button type="button" class="overview-card" data-open-tab="people"><i class="bi bi-person-vcard blue"></i><strong>الأشخاص والهويات</strong><small>بيانات الأشخاص ووسائل الاتصال والأرشفة</small><b>@Model.PersonCount هوية</b></button>
+                <button type="button" class="overview-card" data-open-tab="occupancies"><i class="bi bi-house-check teal"></i><strong>الإشغالات والشقق</strong><small>الشخص والشقة وفترة الإشغال</small><b>@Model.ActiveOccupancyCount إشغال نشط</b></button>
+                <button type="button" class="overview-card" data-open-tab="roles"><i class="bi bi-shield-check amber"></i><strong>الأدوار والصلاحيات</strong><small>Resident وBuildingAdmin ونطاق كل صلاحية</small><b>@Model.ActiveRoleAssignmentCount إسناد نشط</b></button>
+                <button type="button" class="overview-card" data-open-tab="accounts"><i class="bi bi-person-lock violet"></i><strong>الحسابات والأمان</strong><small>حالة الدخول وPIN و2FA ومؤشرات الحماية</small><b>@Model.AccountCount حساب</b></button>
+                <button type="button" class="overview-card" data-open-tab="governance"><i class="bi bi-journal-check slate"></i><strong>السجلات الرقابية</strong><small>الكتالوجات والسجلات التاريخية والتدقيق</small><b>عرض رقابي</b></button>
+            </div>
+            <div class="identity-note"><i class="bi bi-info-circle"></i><div><strong>العلاقة بين سجلات الهوية</strong><p><b>Person</b> هوية الشخص، <b>UserAccount</b> حساب الدخول، <b>Occupancy</b> علاقة سكن بشقة وفترة، و<b>Role Assignment</b> صلاحية مستقلة بنطاق عمارة أو شقة. يمكن للحساب الواحد الجمع بين عدة أدوار وشقق دون إنشاء هوية ثانية.</p></div></div>
+        </section>

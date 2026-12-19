@@ -1,0 +1,19 @@
+@model BuildingManagementMvc.Models.IdentityGovernancePage
+@{
+}
+<section class="identity-panel" id="panel-occupancies" role="tabpanel" hidden>
+            <div class="panel-heading"><div><span class="panel-kicker">RESIDENTIAL RECORDS</span><h2>الإشغالات والشقق</h2><p>كل إشغال يربط شخصًا بشقة محددة داخل عمارة ولفترة زمنية.</p></div></div>
+            <details class="identity-create"><summary><i class="bi bi-house-add"></i> تسجيل إشغال جديد</summary>
+                <form asp-action="CreateOccupancy" method="post" class="identity-form">@Html.AntiForgeryToken()
+                    <label>الشخص@await Html.PartialAsync("_IdentityLookup", new BuildingManagementMvc.Models.IdentityLookupPickerVm { FieldName = "personId", Entity = "person", Purpose = "active-person", Placeholder = "ابحث عن الشخص بالاسم أو الهاتف أو البريد...", Required = true })</label>
+                    <label>العمارة<select name="buildingId" id="identityGovernanceBuildingId" required><option value="">اختر العمارة</option>@foreach(var b in Model.Buildings){<option value="@b.Key">@b.Title — @b.Detail</option>}</select></label>
+                    <label>الشقة<select name="apartmentId" id="identityGovernanceApartmentId" required><option value="">اختر الشقة</option>@foreach(var a in Model.Apartments){var parts=a.Key.Split('|',2);if(parts.Length==2){<option value="@parts[1]" data-building-id="@parts[0]">@a.Title</option>}}</select></label>
+                    <label>نوع الإشغال<select name="occupancyType"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label><label>بداية الإشغال<input name="validFromUtc" type="datetime-local" required /></label><label class="check-label"><input type="checkbox" name="isPrimary" value="true" /> إشغال أساسي</label><label class="wide-field">ملاحظات أو مرجع المستند<input name="notes" maxlength="1000" /></label><button type="submit" class="identity-submit">حفظ الإشغال</button>
+                </form>
+            </details>
+            <div class="table-card"><div class="table-card-heading"><div><h3>سجل الإشغالات</h3><p>الحالي والتاريخي — حتى 300 نتيجة</p></div><span>@Model.Occupancies.Count نتيجة</span></div>
+                <div class="table-responsive"><table class="table identity-table" data-identity-table data-server-filtered="true"><thead><tr><th>الشخص</th><th>العمارة</th><th>الشقة</th><th>النوع</th><th>الفترة</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>
+                @foreach(var o in Model.Occupancies){<tr data-state="@(o.IsCurrent?"active":"historical")"><td><strong>@o.PersonName</strong><small>@o.PersonId</small></td><td><strong>@o.BuildingName</strong><small>@o.BuildingId</small></td><td><strong>شقة @o.ApartmentNumber</strong><small>@o.ApartmentId</small> @(o.IsPrimary?" · أساسي":"")</td><td>@o.OccupancyType</td><td>@o.ValidFromUtc.ToString("yyyy-MM-dd")<small>إلى @(o.ValidToUtc?.ToString("yyyy-MM-dd")??"مفتوح")</small></td><td><span class="state-pill @(o.IsCurrent?"success":"muted")">@(o.IsCurrent?"نشط":"تاريخي")</span></td><td>@if(o.ValidToUtc==null){<form asp-action="EndOccupancy" method="post" class="end-occupancy-form">@Html.AntiForgeryToken()<input type="hidden" name="occupancyId" value="@o.OccupancyId" /><input name="validToUtc" type="datetime-local" required aria-label="تاريخ انتهاء الإشغال" /><button type="submit" class="danger-link">إنهاء</button></form>}</td></tr>}
+                </tbody></table></div><div class="table-pager" data-pager></div>
+            </div>
+        </section>

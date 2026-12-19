@@ -1,0 +1,21 @@
+@model BuildingManagementMvc.Models.IdentityGovernancePage
+@{
+}
+<section class="identity-panel" id="panel-roles" role="tabpanel" hidden>
+            <div class="panel-heading"><div><span class="panel-kicker">ACCESS CONTROL</span><h2>الأدوار والصلاحيات</h2><p>الإسناد يحدد الدور والنطاق؛ الحساب الواحد يمكنه امتلاك أكثر من دور ونطاق.</p></div></div>
+            <details class="identity-create"><summary><i class="bi bi-shield-plus"></i> منح صلاحية جديدة</summary>
+                <form asp-action="GrantRole" method="post" class="identity-form">@Html.AntiForgeryToken()
+                    <label>الحساب@await Html.PartialAsync("_IdentityLookup", new BuildingManagementMvc.Models.IdentityLookupPickerVm { FieldName = "accountId", Entity = "account", Purpose = "role-assignment", Placeholder = "ابحث عن الحساب بالاسم أو الهاتف أو البريد أو المعرّف...", Required = true })</label>
+                    <label>الدور<select name="roleKey" required><option value="">اختر الدور</option>@foreach(var r in Model.RoleCatalog.Where(x=>x.Status=="Active"&&x.Key!="superadmin")){<option value="@r.Key">@r.Title (@r.Key)</option>}</select></label>
+                    <label>نطاق الصلاحية<select name="scopeType" id="identityScopeType"><option value="1">عمارة</option><option value="2">شقة</option><option value="3">شخصي</option></select></label>
+                    <label>العمارة<select name="buildingId" id="identityRoleBuilding"><option value="">اختر العمارة</option>@foreach(var b in Model.Buildings){<option value="@b.Key">@b.Detail — @b.Title</option>}</select></label>
+                    <label>الشقة<select name="apartmentId" id="identityRoleApartment"><option value="">اختر الشقة</option>@foreach(var a in Model.Apartments){var parts=a.Key.Split('|',2);if(parts.Length==2){<option value="@parts[1]" data-building-id="@parts[0]">@a.Title</option>}}</select></label>
+                    <label>بداية الصلاحية<input name="validFromUtc" type="datetime-local" required /></label><label class="wide-field">سبب المنح<input name="reason" maxlength="500" required /></label><button type="submit" class="identity-submit">منح الصلاحية</button><p class="form-hint">لا يمكن منح SuperAdmin من هنا. صلاحية Resident تتطلب إشغالًا نشطًا مطابقًا للشقة.</p>
+                </form>
+            </details>
+            <div class="table-card"><div class="table-card-heading"><div><h3>سجل إسنادات الأدوار</h3><p>كل إسناد مع نطاقه وفترة سريانه</p></div><span>@Model.RoleAssignments.Count نتيجة</span></div>
+                <div class="table-responsive"><table class="table identity-table" data-identity-table data-server-filtered="true"><thead><tr><th>الشخص</th><th>الدور</th><th>النطاق</th><th>الفترة</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>
+                @foreach(var r in Model.RoleAssignments){<tr data-state="@(r.RevokedAtUtc==null&&(r.ValidToUtc==null||r.ValidToUtc>DateTime.UtcNow)?"active":"inactive")"><td><strong>@r.PersonName</strong><small>@r.AccountId</small></td><td><span class="role-pill">@r.RoleKey</span></td><td>@(r.ScopeType==1?"عمارة":r.ScopeType==2?"شقة":r.ScopeType==3?"شخصي":"نظام")<strong>@r.BuildingName</strong><small>@(r.ApartmentNumber==null?"—":"شقة "+r.ApartmentNumber)</small></td><td>@r.ValidFromUtc.ToString("yyyy-MM-dd")<small>إلى @(r.ValidToUtc?.ToString("yyyy-MM-dd")??"مفتوح")</small></td><td><span class="state-pill @(r.RevokedAtUtc==null?"success":"muted")">@(r.RevokedAtUtc==null?"غير ملغى":"ملغى")</span></td><td>@if(r.RevokedAtUtc==null&&r.RoleKey!="superadmin"){<form asp-action="RevokeRole" method="post" class="revoke-role-form">@Html.AntiForgeryToken()<input type="hidden" name="assignmentId" value="@r.AssignmentId" /><input name="reason" maxlength="500" placeholder="سبب الإلغاء" required /><button type="submit" class="danger-link">إلغاء</button></form>}</td></tr>}
+                </tbody></table></div><div class="table-pager" data-pager></div>
+            </div>
+        </section>
