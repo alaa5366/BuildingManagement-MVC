@@ -63,7 +63,7 @@ public partial class NotificationsPage : ContentPage
             var marked = await Task.Run(() => _api.MarkAllNotificationsReadAsync(_token));
             if (marked is null)
             {
-                await DisplayAlertAsync("الإشعارات", "تعذر تحديث حالة الإشعارات.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("الإشعارات"), MobileStrings.T("تعذر تحديث حالة الإشعارات."), "حسناً");
                 return;
             }
             await LoadAsync();
@@ -71,7 +71,7 @@ public partial class NotificationsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Mark all notifications failed: {ex}");
-            await DisplayAlertAsync("الإشعارات", "تعذر تحديث حالة الإشعارات.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("الإشعارات"), MobileStrings.T("تعذر تحديث حالة الإشعارات."), "حسناً");
         }
     }
 

@@ -83,20 +83,20 @@ public partial class DemosPage : ContentPage
     private async void OnUpdateStatusClicked(object? sender, EventArgs e)
     {
         if (sender is not Button { CommandParameter: DemoRow row }) return;
-        var selected = await DisplayActionSheetAsync("حالة الطلب", "إلغاء", null, StatusChoices);
+        var selected = await DisplayActionSheetAsync(MobileStrings.T("حالة الطلب"), "إلغاء", null, StatusChoices);
         var index = Array.IndexOf(StatusChoices, selected);
         if (index < 0) return;
         try
         {
             var updated = await Task.Run(() => _api.UpdateSuperAdminDemoRequestStatusAsync(
                 _token, row.Id, new MobileDemoRequestStatusRequest((byte)index)));
-            if (updated is null) await DisplayAlertAsync("طلبات العروض", "تعذر تحديث حالة الطلب.", "حسناً");
+            if (updated is null) await DisplayAlertAsync(MobileStrings.T("طلبات العروض"), MobileStrings.T("تعذر تحديث حالة الطلب."), "حسناً");
             await LoadAsync();
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Demo status update failed: {ex}");
-            await DisplayAlertAsync("طلبات العروض", "تعذر تحديث حالة الطلب.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("طلبات العروض"), MobileStrings.T("تعذر تحديث حالة الطلب."), "حسناً");
         }
     }
 }

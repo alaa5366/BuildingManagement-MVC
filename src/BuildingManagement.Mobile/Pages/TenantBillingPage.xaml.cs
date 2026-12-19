@@ -78,13 +78,13 @@ public partial class TenantBillingPage : ContentPage
     private async void OnSubmitPaymentClicked(object? sender, EventArgs e)
     {
         if (_summary is null) return;
-        var cycleChoice = await DisplayActionSheetAsync("دورة الدفع", "إلغاء", null, CycleChoices);
+        var cycleChoice = await DisplayActionSheetAsync(MobileStrings.T("دورة الدفع"), "إلغاء", null, CycleChoices);
         var cycleIndex = Array.IndexOf(CycleChoices, cycleChoice);
         if (cycleIndex < 0) return;
-        var methodChoice = await DisplayActionSheetAsync("طريقة الدفع", "إلغاء", null, MethodChoices);
+        var methodChoice = await DisplayActionSheetAsync(MobileStrings.T("طريقة الدفع"), "إلغاء", null, MethodChoices);
         var methodIndex = Array.IndexOf(MethodChoices, methodChoice);
         if (methodIndex < 0) return;
-        var reference = await DisplayPromptAsync("مرجع الدفع", "رقم العملية أو الملاحظة (اختياري)");
+        var reference = await DisplayPromptAsync(MobileStrings.T("مرجع الدفع"), MobileStrings.T("رقم العملية أو الملاحظة (اختياري)"));
         if (reference is null) return;
         var file = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = "اختر إثبات الدفع (PNG أو JPEG أو PDF)" });
         if (file is null) return;
@@ -103,7 +103,7 @@ public partial class TenantBillingPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Submit tenant payment failed: {ex}");
-            await DisplayAlertAsync("الاشتراكات", "تعذر إرسال إثبات الدفع. تحقق من نوع الملف وحجمه.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("الاشتراكات"), MobileStrings.T("تعذر إرسال إثبات الدفع. تحقق من نوع الملف وحجمه."), "حسناً");
         }
     }
 
@@ -113,10 +113,10 @@ public partial class TenantBillingPage : ContentPage
         var planLabels = _summary.AvailablePlans
             .Select(item => $"{item.Name} • {item.MonthlyPrice.ToString("N2", CultureInfo.InvariantCulture)} {item.CurrencyCode}/شهر")
             .ToArray();
-        var selectedPlan = await DisplayActionSheetAsync("اختر الخطة", "إلغاء", null, planLabels);
+        var selectedPlan = await DisplayActionSheetAsync(MobileStrings.T("اختر الخطة"), "إلغاء", null, planLabels);
         var planIndex = Array.IndexOf(planLabels, selectedPlan);
         if (planIndex < 0) return;
-        var cycleChoice = await DisplayActionSheetAsync("دورة الدفع", "إلغاء", null, CycleChoices);
+        var cycleChoice = await DisplayActionSheetAsync(MobileStrings.T("دورة الدفع"), "إلغاء", null, CycleChoices);
         var cycleIndex = Array.IndexOf(CycleChoices, cycleChoice);
         if (cycleIndex < 0) return;
         try
@@ -130,7 +130,7 @@ public partial class TenantBillingPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Start tenant subscription failed: {ex}");
-            await DisplayAlertAsync("الاشتراكات", "تعذر بدء اشتراك جديد.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("الاشتراكات"), MobileStrings.T("تعذر بدء اشتراك جديد."), "حسناً");
         }
     }
 
@@ -142,7 +142,7 @@ public partial class TenantBillingPage : ContentPage
             var file = await Task.Run(() => _api.DownloadTenantProofAsync(_token, proofId));
             if (file is null || file.Bytes.Length == 0)
             {
-                await DisplayAlertAsync("الإثبات", "ملف الإثبات غير متاح.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("الإثبات"), MobileStrings.T("ملف الإثبات غير متاح."), "حسناً");
                 return;
             }
             var extension = file.ContentType.Contains("pdf", StringComparison.OrdinalIgnoreCase) ? ".pdf"
@@ -154,7 +154,7 @@ public partial class TenantBillingPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Tenant proof download failed: {ex}");
-            await DisplayAlertAsync("الإثبات", "تعذر تنزيل الإثبات.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("الإثبات"), MobileStrings.T("تعذر تنزيل الإثبات."), "حسناً");
         }
     }
 }

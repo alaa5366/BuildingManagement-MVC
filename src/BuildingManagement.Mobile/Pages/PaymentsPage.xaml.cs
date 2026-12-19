@@ -92,7 +92,7 @@ public partial class PaymentsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Payment review failed: {ex}");
-            await DisplayAlertAsync("مراجعة المدفوعات", "تعذر إتمام المراجعة.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("مراجعة المدفوعات"), MobileStrings.T("تعذر إتمام المراجعة."), "حسناً");
         }
     }
 
@@ -104,7 +104,7 @@ public partial class PaymentsPage : ContentPage
             var file = await Task.Run(() => _api.DownloadSaasPaymentProofAsync(_token, row.PaymentId));
             if (file is null || file.Bytes.Length == 0)
             {
-                await DisplayAlertAsync("الإثبات", "ملف الإثبات غير متاح.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("الإثبات"), MobileStrings.T("ملف الإثبات غير متاح."), "حسناً");
                 return;
             }
             var extension = file.ContentType.Contains("pdf", StringComparison.OrdinalIgnoreCase) ? ".pdf"
@@ -116,7 +116,7 @@ public partial class PaymentsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Payment proof failed: {ex}");
-            await DisplayAlertAsync("الإثبات", "تعذر تنزيل الإثبات.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("الإثبات"), MobileStrings.T("تعذر تنزيل الإثبات."), "حسناً");
         }
     }
 }

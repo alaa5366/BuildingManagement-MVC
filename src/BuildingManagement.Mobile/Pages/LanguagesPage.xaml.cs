@@ -77,7 +77,7 @@ public partial class LanguagesPage : ContentPage
                 var enabled = x.TryGetProperty("isEnabled", out var e) && e.ValueKind == JsonValueKind.True;
                 return (Code: code, Label: $"{native} ({code}){(enabled ? "" : " — متوقفة")}");
             }).ToArray();
-            var choice = await DisplayActionSheetAsync("اختر لغة الترجمة", "إلغاء", null, options.Select(x => x.Label).ToArray());
+            var choice = await DisplayActionSheetAsync(MobileStrings.T("اختر لغة الترجمة"), "إلغاء", null, options.Select(x => x.Label).ToArray());
             var match = options.FirstOrDefault(x => x.Label == choice);
             if (string.IsNullOrWhiteSpace(match.Code)) return;
             _selectedCulture = match.Code;
@@ -86,7 +86,7 @@ public partial class LanguagesPage : ContentPage
 
         AddButton("بحث في مفاتيح الترجمة", async () =>
         {
-            var value = await DisplayPromptAsync("البحث", "ابحث باسم المفتاح أو مجموعة المصدر أو الوصف", initialValue: _searchText);
+            var value = await DisplayPromptAsync(MobileStrings.T("البحث"), MobileStrings.T("ابحث باسم المفتاح أو مجموعة المصدر أو الوصف"), initialValue: _searchText);
             if (value is null) return;
             _searchText = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
             await RenderAsync();
@@ -106,7 +106,7 @@ public partial class LanguagesPage : ContentPage
             AddButton("تصفية حسب القسم", async () =>
             {
                 var choices = new[] { "كل الأقسام" }.Concat(categories!).ToArray();
-                var selected = await DisplayActionSheetAsync("قسم الترجمة", "إلغاء", null, choices);
+                var selected = await DisplayActionSheetAsync(MobileStrings.T("قسم الترجمة"), "إلغاء", null, choices);
                 if (selected is not "كل الأقسام" && string.IsNullOrWhiteSpace(selected)) return;
                 if (selected == "إلغاء") return;
                 _selectedCategory = selected == "كل الأقسام" ? null : selected;
@@ -117,18 +117,18 @@ public partial class LanguagesPage : ContentPage
         AddSection("إدارة اللغات");
         AddButton("إضافة لغة جديدة", async () =>
         {
-            var culture = await DisplayPromptAsync("لغة جديدة", "رمز الثقافة مثل fr أو de أو ar-SA");
+            var culture = await DisplayPromptAsync(MobileStrings.T("لغة جديدة"), MobileStrings.T("رمز الثقافة مثل fr أو de أو ar-SA"));
             if (string.IsNullOrWhiteSpace(culture)) return;
-            var english = await DisplayPromptAsync("لغة جديدة", "الاسم باللغة الإنجليزية");
+            var english = await DisplayPromptAsync(MobileStrings.T("لغة جديدة"), MobileStrings.T("الاسم باللغة الإنجليزية"));
             if (string.IsNullOrWhiteSpace(english)) return;
-            var native = await DisplayPromptAsync("لغة جديدة", "الاسم المحلي");
+            var native = await DisplayPromptAsync(MobileStrings.T("لغة جديدة"), MobileStrings.T("الاسم المحلي"));
             if (string.IsNullOrWhiteSpace(native)) return;
-            var direction = await DisplayActionSheetAsync("اتجاه الكتابة", "إلغاء", null, "LTR", "RTL");
+            var direction = await DisplayActionSheetAsync(MobileStrings.T("اتجاه الكتابة"), "إلغاء", null, "LTR", "RTL");
             if (direction is not ("LTR" or "RTL")) return;
-            var fallback = await DisplayPromptAsync("لغة جديدة", "رمز لغة احتياطية (اختياري)");
-            var flag = await DisplayPromptAsync("لغة جديدة", "رمز العلم أو Emoji (اختياري)");
-            var enabled = await DisplayAlertAsync("تفعيل اللغة", "هل تريد تفعيل اللغة فورًا؟", "تفعيل", "حفظ كمتوقفة");
-            var makeDefault = await DisplayAlertAsync("اللغة الافتراضية", "هل تريد جعلها اللغة الافتراضية للمنصة؟", "نعم", "لا");
+            var fallback = await DisplayPromptAsync(MobileStrings.T("لغة جديدة"), MobileStrings.T("رمز لغة احتياطية (اختياري)"));
+            var flag = await DisplayPromptAsync(MobileStrings.T("لغة جديدة"), MobileStrings.T("رمز العلم أو Emoji (اختياري)"));
+            var enabled = await DisplayAlertAsync(MobileStrings.T("تفعيل اللغة"), MobileStrings.T("هل تريد تفعيل اللغة فورًا؟"), "تفعيل", "حفظ كمتوقفة");
+            var makeDefault = await DisplayAlertAsync(MobileStrings.T("اللغة الافتراضية"), MobileStrings.T("هل تريد جعلها اللغة الافتراضية للمنصة؟"), "نعم", "لا");
             var result = await Task.Run(() => _api.SavePlatformLanguageAsync(_token, new
             {
                 culture = culture.Trim(),
@@ -162,19 +162,19 @@ public partial class LanguagesPage : ContentPage
                 $"Fallback: {fallback ?? "—"} • الترتيب: {sort} • {flag}");
             AddButton("تعديل إعدادات اللغة", async () =>
             {
-                var newEnglish = await DisplayPromptAsync("تعديل اللغة", "الاسم الإنجليزي", initialValue: englishName);
+                var newEnglish = await DisplayPromptAsync(MobileStrings.T("تعديل اللغة"), MobileStrings.T("الاسم الإنجليزي"), initialValue: englishName);
                 if (newEnglish is null) return;
-                var newNative = await DisplayPromptAsync("تعديل اللغة", "الاسم المحلي", initialValue: nativeName);
+                var newNative = await DisplayPromptAsync(MobileStrings.T("تعديل اللغة"), MobileStrings.T("الاسم المحلي"), initialValue: nativeName);
                 if (newNative is null) return;
-                var newDirection = await DisplayActionSheetAsync("اتجاه الكتابة", "إلغاء", null, "LTR", "RTL");
+                var newDirection = await DisplayActionSheetAsync(MobileStrings.T("اتجاه الكتابة"), "إلغاء", null, "LTR", "RTL");
                 if (newDirection is not ("LTR" or "RTL")) newDirection = direction;
-                var newFallback = await DisplayPromptAsync("تعديل اللغة", "اللغة الاحتياطية (اتركه فارغًا للإلغاء)", initialValue: fallback ?? "");
+                var newFallback = await DisplayPromptAsync(MobileStrings.T("تعديل اللغة"), MobileStrings.T("اللغة الاحتياطية (اتركه فارغًا للإلغاء)"), initialValue: fallback ?? "");
                 if (newFallback is null) return;
-                var newFlag = await DisplayPromptAsync("تعديل اللغة", "العلم", initialValue: flag ?? "");
+                var newFlag = await DisplayPromptAsync(MobileStrings.T("تعديل اللغة"), MobileStrings.T("العلم"), initialValue: flag ?? "");
                 if (newFlag is null) return;
-                var enableChoice = await DisplayActionSheetAsync("حالة اللغة", "إلغاء", null, "مفعّلة", "متوقفة");
+                var enableChoice = await DisplayActionSheetAsync(MobileStrings.T("حالة اللغة"), "إلغاء", null, "مفعّلة", "متوقفة");
                 if (enableChoice is not ("مفعّلة" or "متوقفة")) return;
-                var defaultChoice = await DisplayAlertAsync("اللغة الافتراضية", "هل تجعل هذه اللغة الافتراضية؟", "نعم", "لا");
+                var defaultChoice = await DisplayAlertAsync(MobileStrings.T("اللغة الافتراضية"), MobileStrings.T("هل تجعل هذه اللغة الافتراضية؟"), "نعم", "لا");
                 var updated = await Task.Run(() => _api.SavePlatformLanguageAsync(_token, new
                 {
                     culture = code,
@@ -212,7 +212,7 @@ public partial class LanguagesPage : ContentPage
                 {
                     if (string.IsNullOrWhiteSpace(_selectedCulture))
                     {
-                        await DisplayAlertAsync("الترجمة", "اختر اللغة أولاً.", "حسناً");
+                        await DisplayAlertAsync(MobileStrings.T("الترجمة"), MobileStrings.T("اختر اللغة أولاً."), "حسناً");
                         return;
                     }
                     var newValue = await DisplayPromptAsync("تعديل الترجمة", $"المفتاح: {key}", initialValue: value, maxLength: 4000);
@@ -239,7 +239,7 @@ public partial class LanguagesPage : ContentPage
             var file = await Task.Run(() => _api.DownloadTranslationFileAsync(_token, true));
             if (file is null || file.Bytes.Length == 0)
             {
-                await DisplayAlertAsync("الترجمة", "تعذر تنزيل قالب Excel.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("الترجمة"), MobileStrings.T("تعذر تنزيل قالب Excel."), "حسناً");
                 return;
             }
             await ShareFileAsync(file.Bytes, "translations-template.xlsx");
@@ -249,7 +249,7 @@ public partial class LanguagesPage : ContentPage
             var file = await Task.Run(() => _api.DownloadTranslationFileAsync(_token, false));
             if (file is null || file.Bytes.Length == 0)
             {
-                await DisplayAlertAsync("الترجمة", "تعذر تصدير الترجمات.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("الترجمة"), MobileStrings.T("تعذر تصدير الترجمات."), "حسناً");
                 return;
             }
             await ShareFileAsync(file.Bytes, "translations.csv");
@@ -260,7 +260,7 @@ public partial class LanguagesPage : ContentPage
             if (picked is null) return;
             if (!string.Equals(Path.GetExtension(picked.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
             {
-                await DisplayAlertAsync("الترجمة", "اختر ملف XLSX فقط.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("الترجمة"), MobileStrings.T("اختر ملف XLSX فقط."), "حسناً");
                 return;
             }
             await using var input = await picked.OpenReadAsync();
@@ -271,7 +271,7 @@ public partial class LanguagesPage : ContentPage
             {
                 if (memory.Length + read > 5L * 1024 * 1024)
                 {
-                    await DisplayAlertAsync("الترجمة", "حجم ملف Excel يجب ألا يتجاوز 5 ميجابايت.", "حسناً");
+                    await DisplayAlertAsync(MobileStrings.T("الترجمة"), MobileStrings.T("حجم ملف Excel يجب ألا يتجاوز 5 ميجابايت."), "حسناً");
                     return;
                 }
                 await memory.WriteAsync(buffer.AsMemory(0, read));
@@ -292,12 +292,12 @@ public partial class LanguagesPage : ContentPage
             if (!confirm) return;
             if (string.IsNullOrWhiteSpace(hash))
             {
-                await DisplayAlertAsync("الترجمة", "لم يرجع الخادم بصمة الملف المطلوبة للتأكيد.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("الترجمة"), MobileStrings.T("لم يرجع الخادم بصمة الملف المطلوبة للتأكيد."), "حسناً");
                 return;
             }
             if (int.TryParse(invalid, out var invalidCount) && invalidCount > 0)
             {
-                await DisplayAlertAsync("الترجمة", "الملف يحتوي على صفوف غير صالحة؛ أصلحها ثم أعد المعاينة.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("الترجمة"), MobileStrings.T("الملف يحتوي على صفوف غير صالحة؛ أصلحها ثم أعد المعاينة."), "حسناً");
                 return;
             }
             var imported = await Task.Run(() => _api.ConfirmTranslationWorkbookImportAsync(_token, picked.FileName, bytes, hash));
@@ -400,7 +400,7 @@ public partial class LanguagesPage : ContentPage
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Language action failed: {ex}");
-                await DisplayAlertAsync("اللغات", "تعذر تنفيذ العملية. راجع السجلات وحاول مرة أخرى.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("اللغات"), MobileStrings.T("تعذر تنفيذ العملية. راجع السجلات وحاول مرة أخرى."), "حسناً");
             }
             finally { button.IsEnabled = true; }
         };

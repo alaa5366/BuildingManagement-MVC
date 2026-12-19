@@ -76,7 +76,7 @@ public partial class BackupsPage : ContentPage
                     if (backup is null || backup.Bytes.Length == 0)
                         throw new InvalidOperationException("لم يتم إنشاء ملف النسخة الاحتياطية.");
                     await ShareBackupAsync(backup.Bytes, "building-management-backup.zip");
-                    await DisplayAlertAsync("النسخ الاحتياطي", "تم إنشاء الملف وتجهيزه للمشاركة.", "حسناً");
+                    await DisplayAlertAsync(MobileStrings.T("النسخ الاحتياطي"), MobileStrings.T("تم إنشاء الملف وتجهيزه للمشاركة."), "حسناً");
                 });
 
                 if (inventory.Value.TryGetProperty("schedule", out var schedule) && schedule.ValueKind == JsonValueKind.Object)
@@ -110,15 +110,15 @@ public partial class BackupsPage : ContentPage
             $"الحالة: {(enabled ? "مفعّل" : "متوقف")}\nالتكرار: {frequency}\nالساعة UTC: {hour:00}:00\nالاحتفاظ: {retention} نسخة\nمجموعات البيانات: {currentCollections.Count}");
         AddButton("تعديل الجدولة", async () =>
         {
-            var enabledChoice = await DisplayActionSheetAsync("حالة الجدولة", "إلغاء", null, "مفعّل", "متوقف");
+            var enabledChoice = await DisplayActionSheetAsync(MobileStrings.T("حالة الجدولة"), "إلغاء", null, "مفعّل", "متوقف");
             if (enabledChoice is not ("مفعّل" or "متوقف")) return;
-            var frequencyChoice = await DisplayActionSheetAsync("تكرار النسخ", "إلغاء", null, "يومي", "أسبوعي", "شهري");
+            var frequencyChoice = await DisplayActionSheetAsync(MobileStrings.T("تكرار النسخ"), "إلغاء", null, "يومي", "أسبوعي", "شهري");
             if (frequencyChoice is not ("يومي" or "أسبوعي" or "شهري")) return;
             var frequencyValueText = frequencyChoice switch { "أسبوعي" => "weekly", "شهري" => "monthly", _ => "daily" };
-            var hourText = await DisplayPromptAsync("ساعة النسخ", "أدخل الساعة بتوقيت UTC من 0 إلى 23.", "حفظ", "إلغاء",
+            var hourText = await DisplayPromptAsync(MobileStrings.T("ساعة النسخ"), MobileStrings.T("أدخل الساعة بتوقيت UTC من 0 إلى 23."), "حفظ", "إلغاء",
                 initialValue: hour.ToString(CultureInfo.InvariantCulture), keyboard: Keyboard.Numeric);
             if (!int.TryParse(hourText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var newHour) || newHour is < 0 or > 23) return;
-            var retentionText = await DisplayPromptAsync("الاحتفاظ بالنسخ", "عدد النسخ المطلوب الاحتفاظ بها (1 إلى 30).", "حفظ", "إلغاء",
+            var retentionText = await DisplayPromptAsync(MobileStrings.T("الاحتفاظ بالنسخ"), MobileStrings.T("عدد النسخ المطلوب الاحتفاظ بها (1 إلى 30)."), "حفظ", "إلغاء",
                 initialValue: retention.ToString(CultureInfo.InvariantCulture), keyboard: Keyboard.Numeric);
             if (!int.TryParse(retentionText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var newRetention) || newRetention is < 1 or > 30) return;
 
@@ -126,14 +126,14 @@ public partial class BackupsPage : ContentPage
             var newDayOfMonth = dayOfMonth;
             if (frequencyValueText == "weekly")
             {
-                var dayText = await DisplayPromptAsync("يوم الأسبوع", "أدخل رقم اليوم: الأحد 0 إلى السبت 6.", "حفظ", "إلغاء",
+                var dayText = await DisplayPromptAsync(MobileStrings.T("يوم الأسبوع"), MobileStrings.T("أدخل رقم اليوم: الأحد 0 إلى السبت 6."), "حفظ", "إلغاء",
                     initialValue: (dayOfWeek ?? 0).ToString(CultureInfo.InvariantCulture), keyboard: Keyboard.Numeric);
                 if (!int.TryParse(dayText, out var parsedDay) || parsedDay is < 0 or > 6) return;
                 newDayOfWeek = parsedDay;
             }
             if (frequencyValueText == "monthly")
             {
-                var dayText = await DisplayPromptAsync("يوم الشهر", "أدخل يوم الشهر من 1 إلى 31.", "حفظ", "إلغاء",
+                var dayText = await DisplayPromptAsync(MobileStrings.T("يوم الشهر"), MobileStrings.T("أدخل يوم الشهر من 1 إلى 31."), "حفظ", "إلغاء",
                     initialValue: (dayOfMonth ?? 1).ToString(CultureInfo.InvariantCulture), keyboard: Keyboard.Numeric);
                 if (!int.TryParse(dayText, out var parsedDay) || parsedDay is < 1 or > 31) return;
                 newDayOfMonth = parsedDay;
@@ -150,7 +150,7 @@ public partial class BackupsPage : ContentPage
                 maxBackupsToKeep = newRetention
             });
             await Task.Run(() => _api.SaveBackupScheduleAsync(_token, payload));
-            await DisplayAlertAsync("النسخ الاحتياطي", "تم حفظ إعدادات الجدولة.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("النسخ الاحتياطي"), MobileStrings.T("تم حفظ إعدادات الجدولة."), "حسناً");
             await LoadAsync();
         }, card);
 
@@ -160,7 +160,7 @@ public partial class BackupsPage : ContentPage
                 "سيبدأ إنشاء نسخة باستخدام مجموعات البيانات المحفوظة في إعدادات الجدولة. متابعة؟", "تشغيل", "إلغاء");
             if (!confirmed) return;
             await Task.Run(() => _api.RunScheduledBackupNowAsync(_token));
-            await DisplayAlertAsync("النسخ الاحتياطي", "تم إرسال طلب تشغيل النسخة المجدولة.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("النسخ الاحتياطي"), MobileStrings.T("تم إرسال طلب تشغيل النسخة المجدولة."), "حسناً");
             await LoadAsync();
         }, card);
     }
@@ -175,7 +175,7 @@ public partial class BackupsPage : ContentPage
             if (picked is null) return;
             if (!string.Equals(Path.GetExtension(picked.FileName), ".zip", StringComparison.OrdinalIgnoreCase))
             {
-                await DisplayAlertAsync("الاستعادة", "يجب اختيار ملف ZIP.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("الاستعادة"), MobileStrings.T("يجب اختيار ملف ZIP."), "حسناً");
                 return;
             }
             await using var source = await picked.OpenReadAsync();
@@ -186,7 +186,7 @@ public partial class BackupsPage : ContentPage
             {
                 if (memory.Length + read > 100L * 1024 * 1024)
                 {
-                    await DisplayAlertAsync("الاستعادة", "حجم ملف النسخة يجب ألا يتجاوز 100 ميجابايت.", "حسناً");
+                    await DisplayAlertAsync(MobileStrings.T("الاستعادة"), MobileStrings.T("حجم ملف النسخة يجب ألا يتجاوز 100 ميجابايت."), "حسناً");
                     return;
                 }
                 await memory.WriteAsync(buffer.AsMemory(0, read));
@@ -197,7 +197,7 @@ public partial class BackupsPage : ContentPage
             if (!preview.Value.TryGetProperty("restoreSessionId", out var sessionValue) ||
                 string.IsNullOrWhiteSpace(sessionValue.GetString()))
             {
-                await DisplayAlertAsync("الاستعادة", "لم يرجع الخادم جلسة معاينة صالحة.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("الاستعادة"), MobileStrings.T("لم يرجع الخادم جلسة معاينة صالحة."), "حسناً");
                 return;
             }
             var sessionId = sessionValue.GetString()!;
@@ -238,7 +238,7 @@ public partial class BackupsPage : ContentPage
             }
             if (selected.Count == 0)
             {
-                await DisplayAlertAsync("الاستعادة", "ملف النسخة لا يحتوي على مجموعات بيانات قابلة للاستعادة.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("الاستعادة"), MobileStrings.T("ملف النسخة لا يحتوي على مجموعات بيانات قابلة للاستعادة."), "حسناً");
                 return;
             }
             AddButton("تنفيذ الاستعادة للمجموعات المحددة", async () =>
@@ -246,10 +246,10 @@ public partial class BackupsPage : ContentPage
                 var chosen = selected.Where(x => x.Check.IsChecked).Select(x => x.Name).ToList();
                 if (chosen.Count == 0)
                 {
-                    await DisplayAlertAsync("استعادة النسخة", "حدد مجموعة بيانات واحدة على الأقل.", "حسناً");
+                    await DisplayAlertAsync(MobileStrings.T("استعادة النسخة"), MobileStrings.T("حدد مجموعة بيانات واحدة على الأقل."), "حسناً");
                     return;
                 }
-                var mode = await DisplayActionSheetAsync("طريقة الاستعادة", "إلغاء", null,
+                var mode = await DisplayActionSheetAsync(MobileStrings.T("طريقة الاستعادة"), "إلغاء", null,
                     "دمج مع البيانات الحالية دون استبدال", "استبدال البيانات الموجودة");
                 if (mode is not ("دمج مع البيانات الحالية دون استبدال" or "استبدال البيانات الموجودة")) return;
                 var overwrite = mode == "استبدال البيانات الموجودة";
@@ -288,7 +288,7 @@ public partial class BackupsPage : ContentPage
                     var downloaded = await Task.Run(() => _api.DownloadBackupAsync(_token, fileName));
                     if (downloaded is null || downloaded.Bytes.Length == 0)
                     {
-                        await DisplayAlertAsync("النسخ الاحتياطي", "ملف النسخة غير متاح.", "حسناً");
+                        await DisplayAlertAsync(MobileStrings.T("النسخ الاحتياطي"), MobileStrings.T("ملف النسخة غير متاح."), "حسناً");
                         return;
                     }
                     await ShareBackupAsync(downloaded.Bytes, fileName);
@@ -300,7 +300,7 @@ public partial class BackupsPage : ContentPage
                     if (!confirmed) return;
                     if (!await Task.Run(() => _api.DeleteBackupAsync(_token, fileName)))
                     {
-                        await DisplayAlertAsync("النسخ الاحتياطي", "تعذر حذف النسخة الاحتياطية.", "حسناً");
+                        await DisplayAlertAsync(MobileStrings.T("النسخ الاحتياطي"), MobileStrings.T("تعذر حذف النسخة الاحتياطية."), "حسناً");
                         return;
                     }
                     await LoadAsync();
@@ -379,7 +379,7 @@ public partial class BackupsPage : ContentPage
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Backup action failed: {ex}");
-                await DisplayAlertAsync("النسخ الاحتياطي", "تعذر تنفيذ العملية. راجع السجلات وحاول مرة أخرى.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("النسخ الاحتياطي"), MobileStrings.T("تعذر تنفيذ العملية. راجع السجلات وحاول مرة أخرى."), "حسناً");
             }
             finally { button.IsEnabled = true; }
         };

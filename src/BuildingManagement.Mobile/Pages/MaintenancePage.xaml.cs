@@ -78,10 +78,10 @@ public partial class MaintenancePage : ContentPage
 
     private async void OnNewRequestClicked(object? sender, EventArgs e)
     {
-        var title = await DisplayPromptAsync("طلب صيانة", "عنوان الطلب");
+        var title = await DisplayPromptAsync(MobileStrings.T("طلب صيانة"), MobileStrings.T("عنوان الطلب"));
         if (string.IsNullOrWhiteSpace(title)) return;
-        var description = await DisplayPromptAsync("طلب صيانة", "اشرح المشكلة");
-        var category = await DisplayPromptAsync("طلب صيانة", "التصنيف (اختياري)");
+        var description = await DisplayPromptAsync(MobileStrings.T("طلب صيانة"), MobileStrings.T("اشرح المشكلة"));
+        var category = await DisplayPromptAsync(MobileStrings.T("طلب صيانة"), MobileStrings.T("التصنيف (اختياري)"));
         try
         {
             await Task.Run(() => _api.CreateMaintenanceRequestAsync(
@@ -91,7 +91,7 @@ public partial class MaintenancePage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Create maintenance failed: {ex}");
-            await DisplayAlertAsync("طلب صيانة", "تعذر إرسال الطلب. حاول مرة أخرى.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("طلب صيانة"), MobileStrings.T("تعذر إرسال الطلب. حاول مرة أخرى."), "حسناً");
         }
     }
 
@@ -117,7 +117,7 @@ public partial class MaintenancePage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Maintenance status failed: {ex}");
-            await DisplayAlertAsync("الصيانة", "تعذر تحديث حالة الطلب.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("الصيانة"), MobileStrings.T("تعذر تحديث حالة الطلب."), "حسناً");
         }
     }
 
@@ -147,7 +147,7 @@ public partial class MaintenancePage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Post maintenance expense failed: {ex}");
-            await DisplayAlertAsync("المصروفات", "تعذر ترحيل التكلفة.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("المصروفات"), MobileStrings.T("تعذر ترحيل التكلفة."), "حسناً");
         }
     }
 
@@ -162,7 +162,7 @@ public partial class MaintenancePage : ContentPage
             var result = await Task.Run(() => _api.DeleteMaintenanceRequestAsync(_token, row.Id));
             if (result is null)
             {
-                await DisplayAlertAsync("الصيانة", "تعذر حذف الطلب؛ قد يكون مرتبطًا بحركة مالية أو مرفقات.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("الصيانة"), MobileStrings.T("تعذر حذف الطلب؛ قد يكون مرتبطًا بحركة مالية أو مرفقات."), "حسناً");
                 return;
             }
             await LoadAsync();
@@ -170,7 +170,7 @@ public partial class MaintenancePage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Delete maintenance failed: {ex}");
-            await DisplayAlertAsync("الصيانة", "تعذر حذف الطلب.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("الصيانة"), MobileStrings.T("تعذر حذف الطلب."), "حسناً");
         }
     }
 }

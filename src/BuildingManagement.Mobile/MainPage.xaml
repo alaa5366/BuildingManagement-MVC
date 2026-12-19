@@ -60,7 +60,7 @@
                                 StrokeShape="RoundRectangle 14" Padding="13,1">
                             <Entry x:Name="IdentifierEntry"
                                    Placeholder="رقم الهاتف أو البريد الإلكتروني"
-                                   Keyboard="Telephone" />
+                                   Keyboard="Default" />
                         </Border>
                         <Border BackgroundColor="{StaticResource Gray100}" Stroke="#E3EBE7"
                                 StrokeShape="RoundRectangle 14" Padding="13,1">

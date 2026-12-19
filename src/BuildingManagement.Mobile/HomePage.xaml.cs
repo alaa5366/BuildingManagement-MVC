@@ -229,7 +229,7 @@ public partial class HomePage : ContentPage
             case "languages": await Navigation.PushAsync(new Pages.LanguagesPage(api)); return;
             case "settings": await Navigation.PushAsync(new SettingsPage(api)); return;
             default:
-                await DisplayAlertAsync("BuildingManagement", "هذا القسم غير متاح حالياً على التطبيق.", "حسناً");
+                await DisplayAlertAsync("BuildingManagement", MobileStrings.T("هذا القسم غير متاح حالياً على التطبيق."), "حسناً");
                 return;
         }
     }

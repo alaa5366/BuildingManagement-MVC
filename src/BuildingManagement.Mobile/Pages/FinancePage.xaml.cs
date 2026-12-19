@@ -140,7 +140,7 @@ public partial class FinancePage : ContentPage
             return;
         }
         var names = activeCategories.Select(category => category.Name).ToArray();
-        var selected = await DisplayActionSheetAsync("اختر الفئة", "إلغاء", null, names);
+        var selected = await DisplayActionSheetAsync(MobileStrings.T("اختر الفئة"), "إلغاء", null, names);
         var category = activeCategories.FirstOrDefault(item => item.Name == selected);
         if (category is null) return;
         var note = await DisplayPromptAsync(IsExpense ? "مصروف جديد" : "إيراد جديد", "وصف العملية");
@@ -148,10 +148,10 @@ public partial class FinancePage : ContentPage
         var amountText = await DisplayPromptAsync(IsExpense ? "مصروف جديد" : "إيراد جديد", "المبلغ", keyboard: Keyboard.Numeric);
         if (!decimal.TryParse(amountText, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount) || amount <= 0)
         {
-            await DisplayAlertAsync("المالية", "أدخل مبلغاً صحيحاً أكبر من صفر.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("المالية"), MobileStrings.T("أدخل مبلغاً صحيحاً أكبر من صفر."), "حسناً");
             return;
         }
-        var date = await DisplayPromptAsync("التاريخ", "التاريخ YYYY-MM-DD",
+        var date = await DisplayPromptAsync(MobileStrings.T("التاريخ"), MobileStrings.T("التاريخ YYYY-MM-DD"),
             initialValue: DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         if (string.IsNullOrWhiteSpace(date)) return;
         try
@@ -161,20 +161,20 @@ public partial class FinancePage : ContentPage
             var result = IsExpense
                 ? await Task.Run(() => _api.CreateFinanceExpenseAsync(_token, request))
                 : await Task.Run(() => _api.CreateFinanceRevenueAsync(_token, request));
-            if (result is null) await DisplayAlertAsync("المالية", "تعذر حفظ العملية.", "حسناً");
+            if (result is null) await DisplayAlertAsync(MobileStrings.T("المالية"), MobileStrings.T("تعذر حفظ العملية."), "حسناً");
             await LoadAsync();
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Create finance record failed: {ex}");
-            await DisplayAlertAsync("المالية", "تعذر حفظ العملية.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("المالية"), MobileStrings.T("تعذر حفظ العملية."), "حسناً");
         }
     }
 
     private async void OnReverseClicked(object? sender, EventArgs e)
     {
         if (sender is not Button { CommandParameter: FinanceRow row }) return;
-        var reason = await DisplayPromptAsync("عكس القيد", "سبب العكس");
+        var reason = await DisplayPromptAsync(MobileStrings.T("عكس القيد"), MobileStrings.T("سبب العكس"));
         if (string.IsNullOrWhiteSpace(reason)) return;
         try
         {
@@ -182,13 +182,13 @@ public partial class FinancePage : ContentPage
             var result = IsExpense
                 ? await Task.Run(() => _api.ReverseFinanceExpenseAsync(_token, row.Id, request))
                 : await Task.Run(() => _api.ReverseFinanceRevenueAsync(_token, row.Id, request));
-            if (result is null) await DisplayAlertAsync("عكس القيد", "تعذر عكس القيد.", "حسناً");
+            if (result is null) await DisplayAlertAsync(MobileStrings.T("عكس القيد"), MobileStrings.T("تعذر عكس القيد."), "حسناً");
             await LoadAsync();
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Reverse finance failed: {ex}");
-            await DisplayAlertAsync("عكس القيد", "تعذر عكس القيد.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("عكس القيد"), MobileStrings.T("تعذر عكس القيد."), "حسناً");
         }
     }
 
@@ -215,7 +215,7 @@ public partial class FinancePage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Categories failed: {ex}");
-            await DisplayAlertAsync("الفئات المالية", "تعذر تنفيذ العملية.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("الفئات المالية"), MobileStrings.T("تعذر تنفيذ العملية."), "حسناً");
         }
     }
 
@@ -237,13 +237,13 @@ public partial class FinancePage : ContentPage
 
     private async Task AddCategoryAsync()
     {
-        var name = await DisplayPromptAsync("فئة جديدة", "اسم الفئة");
+        var name = await DisplayPromptAsync(MobileStrings.T("فئة جديدة"), MobileStrings.T("اسم الفئة"));
         if (string.IsNullOrWhiteSpace(name)) return;
-        var color = await DisplayPromptAsync("فئة جديدة", "لون الفئة بصيغة #RRGGBB (اختياري)", initialValue: "#888888");
+        var color = await DisplayPromptAsync(MobileStrings.T("فئة جديدة"), MobileStrings.T("لون الفئة بصيغة #RRGGBB (اختياري)"), initialValue: "#888888");
         if (color is null) return;
         var created = await Task.Run(() => _api.CreateFinanceCategoryAsync(_token, IsExpense, name.Trim(), color));
         if (created is null) throw new InvalidOperationException("تعذر إنشاء الفئة.");
-        await DisplayAlertAsync("الفئات المالية", "تم إنشاء الفئة.", "حسناً");
+        await DisplayAlertAsync(MobileStrings.T("الفئات المالية"), MobileStrings.T("تم إنشاء الفئة."), "حسناً");
     }
 
     private async Task ManageCategoryAsync(MobileFinanceCategoryDto category, IReadOnlyList<MobileFinanceCategoryDto> categories)
@@ -254,11 +254,11 @@ public partial class FinancePage : ContentPage
         {
             case "تعديل الاسم واللون والحالة":
             {
-                var name = await DisplayPromptAsync("تعديل الفئة", "اسم الفئة", initialValue: category.Name);
+                var name = await DisplayPromptAsync(MobileStrings.T("تعديل الفئة"), MobileStrings.T("اسم الفئة"), initialValue: category.Name);
                 if (string.IsNullOrWhiteSpace(name)) return;
-                var color = await DisplayPromptAsync("تعديل الفئة", "اللون بصيغة #RRGGBB", initialValue: category.Color);
+                var color = await DisplayPromptAsync(MobileStrings.T("تعديل الفئة"), MobileStrings.T("اللون بصيغة #RRGGBB"), initialValue: category.Color);
                 if (color is null) return;
-                var state = await DisplayActionSheetAsync("حالة الفئة", "إلغاء", null, "نشطة", "متوقفة");
+                var state = await DisplayActionSheetAsync(MobileStrings.T("حالة الفئة"), "إلغاء", null, "نشطة", "متوقفة");
                 if (state is not ("نشطة" or "متوقفة")) return;
                 var updated = await Task.Run(() => _api.UpdateFinanceCategoryAsync(_token, category.Id,
                     IsExpense, name.Trim(), color, state == "نشطة"));
@@ -273,7 +273,7 @@ public partial class FinancePage : ContentPage
                 if (!confirmed) return;
                 if (!await Task.Run(() => _api.DeleteFinanceCategoryAsync(_token, category.Id, IsExpense)))
                     throw new InvalidOperationException("تعذر حذف أو إيقاف الفئة.");
-                await DisplayAlertAsync("الفئات المالية", "تم تنفيذ الإجراء مع الحفاظ على العمليات التاريخية.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("الفئات المالية"), MobileStrings.T("تم تنفيذ الإجراء مع الحفاظ على العمليات التاريخية."), "حسناً");
                 break;
             }
             case "تحريك لأعلى":

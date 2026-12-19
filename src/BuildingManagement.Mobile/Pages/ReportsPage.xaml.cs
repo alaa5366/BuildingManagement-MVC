@@ -127,7 +127,7 @@ public partial class ReportsPage : ContentPage
 
     private async void OnRangeClicked(object? sender, EventArgs e)
     {
-        var selected = await DisplayActionSheetAsync("الفترة الزمنية", "إلغاء", null,
+        var selected = await DisplayActionSheetAsync(MobileStrings.T("الفترة الزمنية"), "إلغاء", null,
             "آخر 6 أشهر", "آخر 12 شهرًا", "السنة الحالية", "كل الفترات");
         var nextRange = selected switch
         {
@@ -149,7 +149,7 @@ public partial class ReportsPage : ContentPage
             var file = await Task.Run(() => _api.DownloadFinancialReportCsvAsync(_token, _range));
             if (file is null || file.Bytes.Length == 0)
             {
-                await DisplayAlertAsync("التقارير", "تعذر تنزيل ملف التقرير.", "حسنًا");
+                await DisplayAlertAsync(MobileStrings.T("التقارير"), MobileStrings.T("تعذر تنزيل ملف التقرير."), "حسنًا");
                 return;
             }
             var path = Path.Combine(FileSystem.CacheDirectory,
@@ -161,7 +161,7 @@ public partial class ReportsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Report export failed: {ex}");
-            await DisplayAlertAsync("التقارير", "تعذر تصدير التقرير.", "حسنًا");
+            await DisplayAlertAsync(MobileStrings.T("التقارير"), MobileStrings.T("تعذر تصدير التقرير."), "حسنًا");
         }
     }
 

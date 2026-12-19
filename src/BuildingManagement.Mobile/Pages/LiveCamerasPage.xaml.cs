@@ -69,7 +69,7 @@ public partial class LiveCamerasPage : ContentPage
             var result = await Task.Run(() => _api.GetCameraHlsAsync(_token, row.Id));
             if (result is null)
             {
-                await DisplayAlertAsync("البث المباشر", "تعذر إنشاء رابط البث.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("البث المباشر"), MobileStrings.T("تعذر إنشاء رابط البث."), "حسناً");
                 return;
             }
             var absolute = new Uri(new Uri(MobileApiSettings.BaseUrl), result.HlsUrl).AbsoluteUri;
@@ -79,7 +79,7 @@ public partial class LiveCamerasPage : ContentPage
             {
                 case "نسخ الرابط":
                     await Clipboard.Default.SetTextAsync(absolute);
-                    await DisplayAlertAsync("البث المباشر", "تم نسخ الرابط (صالح 30 دقيقة).", "حسناً");
+                    await DisplayAlertAsync(MobileStrings.T("البث المباشر"), MobileStrings.T("تم نسخ الرابط (صالح 30 دقيقة)."), "حسناً");
                     break;
                 case "مشاركة الرابط":
                     await Share.Default.RequestAsync(new ShareTextRequest(absolute, "بث الكاميرا"));
@@ -92,7 +92,7 @@ public partial class LiveCamerasPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Stream link failed: {ex}");
-            await DisplayAlertAsync("البث المباشر", "تعذر إنشاء رابط البث. تحقق من تفعيل ميزة الكاميرات والبث.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("البث المباشر"), MobileStrings.T("تعذر إنشاء رابط البث. تحقق من تفعيل ميزة الكاميرات والبث."), "حسناً");
         }
     }
 }

@@ -106,18 +106,18 @@ public partial class CamerasPage : ContentPage
     {
         try
         {
-            var name = await DisplayPromptAsync("جهاز DVR جديد", "اسم الجهاز");
+            var name = await DisplayPromptAsync(MobileStrings.T("جهاز DVR جديد"), MobileStrings.T("اسم الجهاز"));
             if (string.IsNullOrWhiteSpace(name)) return;
-            var ip = await DisplayPromptAsync("اتصال DVR", "عنوان IP داخلي (مثل 192.168.1.20)");
+            var ip = await DisplayPromptAsync(MobileStrings.T("اتصال DVR"), MobileStrings.T("عنوان IP داخلي (مثل 192.168.1.20)"));
             if (string.IsNullOrWhiteSpace(ip)) return;
-            var portText = await DisplayPromptAsync("اتصال DVR", "المنفذ", initialValue: "554", keyboard: Keyboard.Numeric);
+            var portText = await DisplayPromptAsync(MobileStrings.T("اتصال DVR"), MobileStrings.T("المنفذ"), initialValue: "554", keyboard: Keyboard.Numeric);
             if (!int.TryParse(portText, NumberStyles.None, CultureInfo.InvariantCulture, out var port) || port is < 1 or > 65535)
             {
-                await DisplayAlertAsync("اتصال DVR", "أدخل رقم منفذ صحيحاً.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("اتصال DVR"), MobileStrings.T("أدخل رقم منفذ صحيحاً."), "حسناً");
                 return;
             }
-            var brand = await DisplayPromptAsync("نوع الجهاز", "الشركة (Hikvision / Dahua / ONVIF / Other)", initialValue: "Other");
-            var username = await DisplayPromptAsync("بيانات الدخول", "اسم المستخدم (اختياري)");
+            var brand = await DisplayPromptAsync(MobileStrings.T("نوع الجهاز"), MobileStrings.T("الشركة (Hikvision / Dahua / ONVIF / Other)"), initialValue: "Other");
+            var username = await DisplayPromptAsync(MobileStrings.T("بيانات الدخول"), MobileStrings.T("اسم المستخدم (اختياري)"));
             var password = await PromptSecureTextAsync("بيانات الدخول", "كلمة المرور (اختياري)");
             if (password is null) return;
             var created = await Task.Run(() => _api.CreateDvrAsync(_token, new MobileDvrCreateRequest(
@@ -129,7 +129,7 @@ public partial class CamerasPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Add DVR failed: {ex}");
-            await DisplayAlertAsync("أجهزة DVR", "تعذر إضافة الجهاز.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("أجهزة DVR"), MobileStrings.T("تعذر إضافة الجهاز."), "حسناً");
         }
     }
 
@@ -147,19 +147,19 @@ public partial class CamerasPage : ContentPage
             var devices = await Task.Run(() => _api.GetDvrDevicesAsync(_token));
             var device = devices?.Items.FirstOrDefault(item => item.Id == row.Id);
             if (device is null) return;
-            var name = await DisplayPromptAsync("تعديل DVR", "اسم الجهاز", initialValue: device.Name);
+            var name = await DisplayPromptAsync(MobileStrings.T("تعديل DVR"), MobileStrings.T("اسم الجهاز"), initialValue: device.Name);
             if (string.IsNullOrWhiteSpace(name)) return;
-            var ip = await DisplayPromptAsync("تعديل DVR", "عنوان IP الداخلي", initialValue: device.IpAddress);
+            var ip = await DisplayPromptAsync(MobileStrings.T("تعديل DVR"), MobileStrings.T("عنوان IP الداخلي"), initialValue: device.IpAddress);
             if (string.IsNullOrWhiteSpace(ip)) return;
-            var portText = await DisplayPromptAsync("تعديل DVR", "المنفذ",
+            var portText = await DisplayPromptAsync(MobileStrings.T("تعديل DVR"), MobileStrings.T("المنفذ"),
                 initialValue: device.Port.ToString(CultureInfo.InvariantCulture), keyboard: Keyboard.Numeric);
             if (!int.TryParse(portText, NumberStyles.None, CultureInfo.InvariantCulture, out var port) || port is < 1 or > 65535)
             {
-                await DisplayAlertAsync("تعديل DVR", "أدخل رقم منفذ صحيحاً.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("تعديل DVR"), MobileStrings.T("أدخل رقم منفذ صحيحاً."), "حسناً");
                 return;
             }
-            var brand = await DisplayPromptAsync("تعديل DVR", "الشركة", initialValue: device.Brand);
-            var username = await DisplayPromptAsync("تعديل DVR", "اسم المستخدم", initialValue: device.Username);
+            var brand = await DisplayPromptAsync(MobileStrings.T("تعديل DVR"), MobileStrings.T("الشركة"), initialValue: device.Brand);
+            var username = await DisplayPromptAsync(MobileStrings.T("تعديل DVR"), MobileStrings.T("اسم المستخدم"), initialValue: device.Username);
             var newPassword = await PromptSecureTextAsync("تغيير كلمة المرور", "اتركه فارغاً للاحتفاظ بكلمة المرور الحالية.");
             if (newPassword is null) return;
             var result = await Task.Run(() => _api.UpdateDvrAsync(_token, device.Id, new MobileDvrUpdateRequest(
@@ -174,7 +174,7 @@ public partial class CamerasPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Edit DVR failed: {ex}");
-            await DisplayAlertAsync("تحديث DVR", "تعذر تحديث الجهاز.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("تحديث DVR"), MobileStrings.T("تعذر تحديث الجهاز."), "حسناً");
         }
     }
 
@@ -186,18 +186,18 @@ public partial class CamerasPage : ContentPage
             var device = devices?.Items.FirstOrDefault(item => item.Id == row.Id);
             var camera = device?.Cameras.FirstOrDefault(item => item.Id == row.CameraId);
             if (camera is null) return;
-            var name = await DisplayPromptAsync("تعديل الكاميرا", "اسم الكاميرا", initialValue: camera.Name);
+            var name = await DisplayPromptAsync(MobileStrings.T("تعديل الكاميرا"), MobileStrings.T("اسم الكاميرا"), initialValue: camera.Name);
             if (string.IsNullOrWhiteSpace(name)) return;
-            var channelText = await DisplayPromptAsync("رقم القناة", "رقم القناة من 1 إلى 256",
+            var channelText = await DisplayPromptAsync(MobileStrings.T("رقم القناة"), MobileStrings.T("رقم القناة من 1 إلى 256"),
                 initialValue: camera.Channel.ToString(CultureInfo.InvariantCulture), keyboard: Keyboard.Numeric);
             if (!int.TryParse(channelText, NumberStyles.None, CultureInfo.InvariantCulture, out var channel) || channel is < 1 or > 256)
             {
-                await DisplayAlertAsync("رقم القناة", "أدخل رقم قناة صحيحاً.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("رقم القناة"), MobileStrings.T("أدخل رقم قناة صحيحاً."), "حسناً");
                 return;
             }
-            var path = await DisplayPromptAsync("مسار RTSP", "اتركه فارغاً لاستخدام المسار الافتراضي للشركة.",
+            var path = await DisplayPromptAsync(MobileStrings.T("مسار RTSP"), MobileStrings.T("اتركه فارغاً لاستخدام المسار الافتراضي للشركة."),
                 initialValue: camera.RtspPath);
-            var status = await DisplayActionSheetAsync("حالة الكاميرا", "إلغاء", null, "نشطة", "معطلة");
+            var status = await DisplayActionSheetAsync(MobileStrings.T("حالة الكاميرا"), "إلغاء", null, "نشطة", "معطلة");
             if (status is not ("نشطة" or "معطلة")) return;
             var result = await Task.Run(() => _api.UpdateCameraAsync(_token, row.Id, camera.Id,
                 new MobileCameraUpdateRequest(name.Trim(), channel, path?.Trim(),
@@ -211,7 +211,7 @@ public partial class CamerasPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Edit camera failed: {ex}");
-            await DisplayAlertAsync("الكاميرات", "تعذر تحديث الكاميرا.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("الكاميرات"), MobileStrings.T("تعذر تحديث الكاميرا."), "حسناً");
         }
     }
 
@@ -230,7 +230,7 @@ public partial class CamerasPage : ContentPage
             var result = await Task.Run(() => _api.UpdateDvrAsync(_token, device.Id, new MobileDvrUpdateRequest(
                 device.Name, device.IpAddress, device.Port, device.Brand, device.Username, null, !device.IsActive)));
             if (result is null || !result.Success)
-                await DisplayAlertAsync("أجهزة DVR", "تم حفظ الحالة، لكن مزامنة مسارات البث تحتاج مراجعة.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("أجهزة DVR"), MobileStrings.T("تم حفظ الحالة، لكن مزامنة مسارات البث تحتاج مراجعة."), "حسناً");
             await LoadAsync();
         }
         catch (Exception ex)
@@ -244,15 +244,15 @@ public partial class CamerasPage : ContentPage
         if (sender is not Button { CommandParameter: MediaRow row }) return;
         try
         {
-            var name = await DisplayPromptAsync("كاميرا جديدة", "اسم الكاميرا");
+            var name = await DisplayPromptAsync(MobileStrings.T("كاميرا جديدة"), MobileStrings.T("اسم الكاميرا"));
             if (string.IsNullOrWhiteSpace(name)) return;
-            var channelText = await DisplayPromptAsync("رقم القناة", "رقم القناة من 1 إلى 256", keyboard: Keyboard.Numeric);
+            var channelText = await DisplayPromptAsync(MobileStrings.T("رقم القناة"), MobileStrings.T("رقم القناة من 1 إلى 256"), keyboard: Keyboard.Numeric);
             if (!int.TryParse(channelText, NumberStyles.None, CultureInfo.InvariantCulture, out var channel) || channel is < 1 or > 256)
             {
-                await DisplayAlertAsync("رقم القناة", "أدخل رقم قناة صحيحاً.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("رقم القناة"), MobileStrings.T("أدخل رقم قناة صحيحاً."), "حسناً");
                 return;
             }
-            var path = await DisplayPromptAsync("مسار RTSP", "اختياري؛ اتركه فارغاً لاستخدام المسار الافتراضي للشركة.");
+            var path = await DisplayPromptAsync(MobileStrings.T("مسار RTSP"), MobileStrings.T("اختياري؛ اتركه فارغاً لاستخدام المسار الافتراضي للشركة."));
             var result = await Task.Run(() => _api.AddCameraAsync(_token, row.Id,
                 new MobileCameraCreateRequest(name.Trim(), channel, path?.Trim())));
             await DisplayAlertAsync("الكاميرات",
@@ -264,7 +264,7 @@ public partial class CamerasPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Add camera failed: {ex}");
-            await DisplayAlertAsync("الكاميرات", "تعذر إضافة الكاميرا.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("الكاميرات"), MobileStrings.T("تعذر إضافة الكاميرا."), "حسناً");
         }
     }
 

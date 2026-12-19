@@ -82,7 +82,7 @@ public partial class AuditLogPage : ContentPage
 
     private async void OnSearchClicked(object? sender, EventArgs e)
     {
-        var value = await DisplayPromptAsync("بحث في السجل", "اسم الحدث مثل apartment.closed (اتركه فارغاً للكل)",
+        var value = await DisplayPromptAsync(MobileStrings.T("بحث في السجل"), MobileStrings.T("اسم الحدث مثل apartment.closed (اتركه فارغاً للكل)"),
             initialValue: _action);
         if (value is null) return;
         _action = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
@@ -92,7 +92,7 @@ public partial class AuditLogPage : ContentPage
 
     private async void OnSeverityClicked(object? sender, EventArgs e)
     {
-        var choice = await DisplayActionSheetAsync("الخطورة", "إلغاء", "الكل", "info", "warning", "error");
+        var choice = await DisplayActionSheetAsync(MobileStrings.T("الخطورة"), "إلغاء", "الكل", "info", "warning", "error");
         if (choice is null or "إلغاء") return;
         _severity = choice == "الكل" ? null : choice;
         _page = 1;

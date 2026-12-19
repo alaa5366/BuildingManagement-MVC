@@ -81,21 +81,21 @@ public partial class PlatformBuildingsPage : ContentPage
 
     private async void OnCreateClicked(object? sender, EventArgs e)
     {
-        var name = await DisplayPromptAsync("إنشاء عمارة", "اسم العمارة");
+        var name = await DisplayPromptAsync(MobileStrings.T("إنشاء عمارة"), MobileStrings.T("اسم العمارة"));
         if (string.IsNullOrWhiteSpace(name)) return;
-        var number = await DisplayPromptAsync("رقم العمارة", "اختياري بصيغة BLD-001");
-        var whatsapp = await DisplayPromptAsync("واتساب الإدارة", "رقم دولي بالأرقام مع + اختياري");
+        var number = await DisplayPromptAsync(MobileStrings.T("رقم العمارة"), MobileStrings.T("اختياري بصيغة BLD-001"));
+        var whatsapp = await DisplayPromptAsync(MobileStrings.T("واتساب الإدارة"), MobileStrings.T("رقم دولي بالأرقام مع + اختياري"));
         if (string.IsNullOrWhiteSpace(whatsapp)) return;
-        var logo = await DisplayPromptAsync("شعار العمارة", "رابط صورة اختياري");
-        var expenses = await DisplayAlertAsync("التصنيفات الافتراضية", "إنشاء تصنيفات المصروفات الافتراضية؟", "نعم", "لا");
-        var revenues = await DisplayAlertAsync("التصنيفات الافتراضية", "إنشاء تصنيفات الإيرادات الافتراضية؟", "نعم", "لا");
+        var logo = await DisplayPromptAsync(MobileStrings.T("شعار العمارة"), MobileStrings.T("رابط صورة اختياري"));
+        var expenses = await DisplayAlertAsync(MobileStrings.T("التصنيفات الافتراضية"), MobileStrings.T("إنشاء تصنيفات المصروفات الافتراضية؟"), "نعم", "لا");
+        var revenues = await DisplayAlertAsync(MobileStrings.T("التصنيفات الافتراضية"), MobileStrings.T("إنشاء تصنيفات الإيرادات الافتراضية؟"), "نعم", "لا");
         try
         {
             var created = await Task.Run(() => _api.CreateSuperAdminBuildingAsync(_token,
                 new MobileSuperAdminBuildingCreateRequest(name.Trim(), number, whatsapp.Trim(), logo, expenses, revenues)));
             if (created is null)
             {
-                await DisplayAlertAsync("إنشاء العمارة", "تعذر إنشاء العمارة. راجع الاسم ورقم العمارة وواتساب الإدارة.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("إنشاء العمارة"), MobileStrings.T("تعذر إنشاء العمارة. راجع الاسم ورقم العمارة وواتساب الإدارة."), "حسناً");
                 return;
             }
             await DisplayAlertAsync("تم إنشاء العمارة",
@@ -105,7 +105,7 @@ public partial class PlatformBuildingsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Create building failed: {ex}");
-            await DisplayAlertAsync("إنشاء العمارة", "تعذر إنشاء العمارة.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("إنشاء العمارة"), MobileStrings.T("تعذر إنشاء العمارة."), "حسناً");
         }
     }
 

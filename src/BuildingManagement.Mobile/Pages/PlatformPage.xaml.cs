@@ -93,13 +93,13 @@ public partial class PlatformPage : ContentPage
     private async void OnExtendClicked(object? sender, EventArgs e)
     {
         if (sender is not Button { CommandParameter: PlatformRow { TenantId: { } tenantId } }) return;
-        var daysText = await DisplayPromptAsync("تمديد الاشتراك", "عدد الأيام (1-3650)",
+        var daysText = await DisplayPromptAsync(MobileStrings.T("تمديد الاشتراك"), MobileStrings.T("عدد الأيام (1-3650)"),
             initialValue: "30", keyboard: Keyboard.Numeric);
         if (!int.TryParse(daysText, out var days) || days is < 1 or > 3650) return;
-        var reason = await DisplayPromptAsync("سبب التمديد", "مطلوب 10 أحرف على الأقل", maxLength: 500);
+        var reason = await DisplayPromptAsync(MobileStrings.T("سبب التمديد"), MobileStrings.T("مطلوب 10 أحرف على الأقل"), maxLength: 500);
         if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 10)
         {
-            await DisplayAlertAsync("تمديد الاشتراك", "اكتب سبباً من 10 أحرف على الأقل.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("تمديد الاشتراك"), MobileStrings.T("اكتب سبباً من 10 أحرف على الأقل."), "حسناً");
             return;
         }
         try
@@ -111,7 +111,7 @@ public partial class PlatformPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Extend tenant failed: {ex}");
-            await DisplayAlertAsync("تمديد الاشتراك", "تعذر تمديد الاشتراك.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("تمديد الاشتراك"), MobileStrings.T("تعذر تمديد الاشتراك."), "حسناً");
         }
     }
 
@@ -123,7 +123,7 @@ public partial class PlatformPage : ContentPage
             "السبب (من 10 إلى 500 حرف)", maxLength: 500);
         if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 10)
         {
-            await DisplayAlertAsync("حالة المستأجر", "اكتب سبباً من 10 أحرف على الأقل.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("حالة المستأجر"), MobileStrings.T("اكتب سبباً من 10 أحرف على الأقل."), "حسناً");
             return;
         }
         try
@@ -135,7 +135,7 @@ public partial class PlatformPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Tenant status failed: {ex}");
-            await DisplayAlertAsync("حالة المستأجر", "تعذر تغيير حالة المستأجر.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("حالة المستأجر"), MobileStrings.T("تعذر تغيير حالة المستأجر."), "حسناً");
         }
     }
 }

@@ -85,20 +85,20 @@ public partial class QrPage : ContentPage
     private async void OnCreateLinkClicked(object? sender, EventArgs e)
     {
         if (ApartmentPicker.SelectedItem is not MobileQrApartmentOption apartment) return;
-        var minutesText = await DisplayPromptAsync("مدة الرابط", "المدة بالدقائق (1 إلى 60)", initialValue: "10", keyboard: Keyboard.Numeric);
+        var minutesText = await DisplayPromptAsync(MobileStrings.T("مدة الرابط"), MobileStrings.T("المدة بالدقائق (1 إلى 60)"), initialValue: "10", keyboard: Keyboard.Numeric);
         if (!int.TryParse(minutesText, out var minutes) || minutes is < 1 or > 60)
         {
-            await DisplayAlertAsync("مدة غير صحيحة", "اختر مدة من دقيقة إلى 60 دقيقة.", "حسنًا");
+            await DisplayAlertAsync(MobileStrings.T("مدة غير صحيحة"), MobileStrings.T("اختر مدة من دقيقة إلى 60 دقيقة."), "حسنًا");
             return;
         }
-        var oneTime = await DisplayAlertAsync("عدد الاستخدامات", "هل تريد أن يعمل الرابط مرة واحدة فقط؟", "مرة واحدة", "متعدد الاستخدامات");
+        var oneTime = await DisplayAlertAsync(MobileStrings.T("عدد الاستخدامات"), MobileStrings.T("هل تريد أن يعمل الرابط مرة واحدة فقط؟"), "مرة واحدة", "متعدد الاستخدامات");
         try
         {
             var result = await Task.Run(() => _api.CreateQrAccessLinkAsync(_token,
                 new MobileQrAccessLinkRequest(apartment.ApartmentId, minutes, oneTime)));
             if (result is null)
             {
-                await DisplayAlertAsync("رمز الدخول", "تعذر إنشاء الرابط. تحقق من صلاحية إدارة السكان وتفعيل ميزة QR.", "حسنًا");
+                await DisplayAlertAsync(MobileStrings.T("رمز الدخول"), MobileStrings.T("تعذر إنشاء الرابط. تحقق من صلاحية إدارة السكان وتفعيل ميزة QR."), "حسنًا");
                 return;
             }
             LinkResult.Children.Clear();
@@ -129,7 +129,7 @@ public partial class QrPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"QR link failed: {ex}");
-            await DisplayAlertAsync("رمز الدخول", "تعذر إنشاء الرابط.", "حسنًا");
+            await DisplayAlertAsync(MobileStrings.T("رمز الدخول"), MobileStrings.T("تعذر إنشاء الرابط."), "حسنًا");
         }
     }
 
@@ -141,7 +141,7 @@ public partial class QrPage : ContentPage
             var png = await Task.Run(() => _api.DownloadApartmentBadgeAsync(_token, apartment.ApartmentId));
             if (png is null || png.Length == 0)
             {
-                await DisplayAlertAsync("رمز QR", "تعذر تحميل رمز الشقة.", "حسنًا");
+                await DisplayAlertAsync(MobileStrings.T("رمز QR"), MobileStrings.T("تعذر تحميل رمز الشقة."), "حسنًا");
                 return;
             }
             var path = Path.Combine(FileSystem.CacheDirectory, $"qr-{apartment.ApartmentId}.png");
@@ -151,7 +151,7 @@ public partial class QrPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"QR badge download failed: {ex}");
-            await DisplayAlertAsync("رمز QR", "تعذر تحميل رمز الشقة.", "حسنًا");
+            await DisplayAlertAsync(MobileStrings.T("رمز QR"), MobileStrings.T("تعذر تحميل رمز الشقة."), "حسنًا");
         }
     }
 }

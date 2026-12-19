@@ -94,13 +94,13 @@ public partial class WalletPage : ContentPage
 
     private async void OnFilterClicked(object? sender, EventArgs e)
     {
-        var from = await DisplayPromptAsync("كشف الحساب", "من شهر YYYY-MM (اتركه فارغاً للكل)", initialValue: _fromMonth ?? "");
+        var from = await DisplayPromptAsync(MobileStrings.T("كشف الحساب"), MobileStrings.T("من شهر YYYY-MM (اتركه فارغاً للكل)"), initialValue: _fromMonth ?? "");
         if (from is null) return;
-        var to = await DisplayPromptAsync("كشف الحساب", "إلى شهر YYYY-MM (اتركه فارغاً للكل)", initialValue: _toMonth ?? "");
+        var to = await DisplayPromptAsync(MobileStrings.T("كشف الحساب"), MobileStrings.T("إلى شهر YYYY-MM (اتركه فارغاً للكل)"), initialValue: _toMonth ?? "");
         if (to is null) return;
-        var type = await DisplayPromptAsync("نوع الحركة", "deposit / expense / revenue / adjustment / carry_over / monthly_fee_due", initialValue: _type ?? "");
+        var type = await DisplayPromptAsync(MobileStrings.T("نوع الحركة"), "deposit / expense / revenue / adjustment / carry_over / monthly_fee_due", initialValue: _type ?? "");
         if (type is null) return;
-        var status = await DisplayPromptAsync("حالة الحركة", "confirmed / pending / cancelled / reversed", initialValue: _status ?? "");
+        var status = await DisplayPromptAsync(MobileStrings.T("حالة الحركة"), "confirmed / pending / cancelled / reversed", initialValue: _status ?? "");
         if (status is null) return;
         _fromMonth = string.IsNullOrWhiteSpace(from) ? null : from.Trim();
         _toMonth = string.IsNullOrWhiteSpace(to) ? null : to.Trim();
@@ -121,22 +121,22 @@ public partial class WalletPage : ContentPage
     {
         try
         {
-            var amountText = await DisplayPromptAsync("إيداع جديد", "المبلغ", keyboard: Keyboard.Numeric);
+            var amountText = await DisplayPromptAsync(MobileStrings.T("إيداع جديد"), MobileStrings.T("المبلغ"), keyboard: Keyboard.Numeric);
             if (!decimal.TryParse(amountText, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount) || amount <= 0) return;
-            var month = await DisplayPromptAsync("إيداع جديد", "الشهر بصيغة YYYY-MM", initialValue: DateTime.Now.ToString("yyyy-MM"));
+            var month = await DisplayPromptAsync(MobileStrings.T("إيداع جديد"), MobileStrings.T("الشهر بصيغة YYYY-MM"), initialValue: DateTime.Now.ToString("yyyy-MM"));
             if (string.IsNullOrWhiteSpace(month)) return;
-            var note = await DisplayPromptAsync("إيداع جديد", "ملاحظة (اختياري)");
+            var note = await DisplayPromptAsync(MobileStrings.T("إيداع جديد"), MobileStrings.T("ملاحظة (اختياري)"));
             var deposit = await Task.Run(() => _api.CreateDepositAsync(
                 _token, new MobileDepositCreateRequest(amount, note, month, Guid.NewGuid().ToString("N"))));
             if (deposit is null) throw new InvalidOperationException("Deposit was not created.");
-            if (await DisplayAlertAsync("إيصال الدفع", "هل تريد إرفاق صورة إيصال الآن؟", "إرفاق", "لاحقاً"))
+            if (await DisplayAlertAsync(MobileStrings.T("إيصال الدفع"), MobileStrings.T("هل تريد إرفاق صورة إيصال الآن؟"), "إرفاق", "لاحقاً"))
             {
                 var file = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = "اختر صورة الإيصال" });
                 if (file is not null)
                 {
                     await using var stream = await file.OpenReadAsync();
                     var uploaded = await Task.Run(() => _api.UploadDepositReceiptAsync(_token, deposit.Id, stream, file.FileName));
-                    if (!uploaded) await DisplayAlertAsync("إيصال الدفع", "تم تسجيل الإيداع لكن تعذر رفع الإيصال.", "حسناً");
+                    if (!uploaded) await DisplayAlertAsync(MobileStrings.T("إيصال الدفع"), MobileStrings.T("تم تسجيل الإيداع لكن تعذر رفع الإيصال."), "حسناً");
                 }
             }
             await LoadAsync();
@@ -144,7 +144,7 @@ public partial class WalletPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Deposit failed: {ex}");
-            await DisplayAlertAsync("إيداع جديد", "تعذر تسجيل الإيداع. تحقق من البيانات ثم حاول مجدداً.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("إيداع جديد"), MobileStrings.T("تعذر تسجيل الإيداع. تحقق من البيانات ثم حاول مجدداً."), "حسناً");
         }
     }
 
@@ -152,12 +152,12 @@ public partial class WalletPage : ContentPage
     {
         try
         {
-            var month = await DisplayPromptAsync("الفاتورة", "الشهر بصيغة YYYY-MM", initialValue: DateTime.Now.ToString("yyyy-MM"));
+            var month = await DisplayPromptAsync(MobileStrings.T("الفاتورة"), MobileStrings.T("الشهر بصيغة YYYY-MM"), initialValue: DateTime.Now.ToString("yyyy-MM"));
             if (string.IsNullOrWhiteSpace(month)) return;
             var invoice = await Task.Run(() => _api.IssueInvoiceAsync(_token, month));
             if (invoice is null)
             {
-                await DisplayAlertAsync("الفاتورة", "تعذر إصدار الفاتورة.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("الفاتورة"), MobileStrings.T("تعذر إصدار الفاتورة."), "حسناً");
                 return;
             }
             // An issued invoice is an immutable snapshot: it is returned as stored and
@@ -180,7 +180,7 @@ public partial class WalletPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Invoice failed: {ex}");
-            await DisplayAlertAsync("الفاتورة", "تعذر إصدار الفاتورة أو تنزيلها.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("الفاتورة"), MobileStrings.T("تعذر إصدار الفاتورة أو تنزيلها."), "حسناً");
         }
     }
 
@@ -223,14 +223,14 @@ public partial class WalletPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Confirm deposit failed: {ex}");
-            await DisplayAlertAsync("تأكيد الإيداع", "تعذر تأكيد الإيداع.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("تأكيد الإيداع"), MobileStrings.T("تعذر تأكيد الإيداع."), "حسناً");
         }
     }
 
     private async void OnCancelDepositClicked(object? sender, EventArgs e)
     {
         if (sender is not Button { CommandParameter: WalletRow row }) return;
-        var reason = await DisplayPromptAsync("إلغاء الإيداع", "سبب الإلغاء");
+        var reason = await DisplayPromptAsync(MobileStrings.T("إلغاء الإيداع"), MobileStrings.T("سبب الإلغاء"));
         if (string.IsNullOrWhiteSpace(reason)) return;
         try
         {
@@ -240,7 +240,7 @@ public partial class WalletPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Cancel deposit failed: {ex}");
-            await DisplayAlertAsync("إلغاء الإيداع", "تعذر إلغاء الإيداع.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("إلغاء الإيداع"), MobileStrings.T("تعذر إلغاء الإيداع."), "حسناً");
         }
     }
 

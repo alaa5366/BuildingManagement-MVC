@@ -65,12 +65,12 @@ public partial class PollsPage : ContentPage
 
     private async void OnCreateClicked(object? sender, EventArgs e)
     {
-        var question = await DisplayPromptAsync("استطلاع جديد", "السؤال");
+        var question = await DisplayPromptAsync(MobileStrings.T("استطلاع جديد"), MobileStrings.T("السؤال"));
         if (string.IsNullOrWhiteSpace(question)) return;
-        var optionsText = await DisplayPromptAsync("استطلاع جديد", "الاختيارات مفصولة بفواصل");
+        var optionsText = await DisplayPromptAsync(MobileStrings.T("استطلاع جديد"), MobileStrings.T("الاختيارات مفصولة بفواصل"));
         var options = (optionsText ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (options.Length < 2) return;
-        var description = await DisplayPromptAsync("استطلاع جديد", "وصف (اختياري)");
+        var description = await DisplayPromptAsync(MobileStrings.T("استطلاع جديد"), MobileStrings.T("وصف (اختياري)"));
         try
         {
             await Task.Run(() => _api.CreatePollAsync(_token,
@@ -80,7 +80,7 @@ public partial class PollsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Create poll failed: {ex}");
-            await DisplayAlertAsync("استطلاع جديد", "تعذر إنشاء الاستطلاع.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("استطلاع جديد"), MobileStrings.T("تعذر إنشاء الاستطلاع."), "حسناً");
         }
     }
 
@@ -95,7 +95,7 @@ public partial class PollsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Vote failed: {ex}");
-            await DisplayAlertAsync("التصويت", "تعذر تسجيل الصوت أو سبق التصويت في هذا الاستطلاع.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("التصويت"), MobileStrings.T("تعذر تسجيل الصوت أو سبق التصويت في هذا الاستطلاع."), "حسناً");
         }
     }
 
@@ -125,7 +125,7 @@ public partial class PollsPage : ContentPage
             var result = await Task.Run(() => _api.DeletePollAsync(_token, row.Id));
             if (result is null)
             {
-                await DisplayAlertAsync("الاستطلاعات", "تعذر حذف الاستطلاع؛ قد يكون عليه تصويت أو سجل سابق.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("الاستطلاعات"), MobileStrings.T("تعذر حذف الاستطلاع؛ قد يكون عليه تصويت أو سجل سابق."), "حسناً");
                 return;
             }
             await LoadAsync();

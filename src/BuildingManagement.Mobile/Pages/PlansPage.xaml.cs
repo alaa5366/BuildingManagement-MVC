@@ -80,7 +80,7 @@ public partial class PlansPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Toggle plan failed: {ex}");
-            await DisplayAlertAsync("الخطط", "تعذر تغيير حالة الخطة.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("الخطط"), MobileStrings.T("تعذر تغيير حالة الخطة."), "حسناً");
         }
     }
 }

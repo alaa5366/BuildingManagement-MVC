@@ -83,7 +83,7 @@ public partial class AccountsPage : ContentPage
 
     private async void OnSearchClicked(object? sender, EventArgs e)
     {
-        var term = await DisplayPromptAsync("بحث الحسابات", "الاسم أو الهاتف أو البريد أو Account ID", initialValue: _search);
+        var term = await DisplayPromptAsync(MobileStrings.T("بحث الحسابات"), MobileStrings.T("الاسم أو الهاتف أو البريد أو Account ID"), initialValue: _search);
         if (term is null) return;
         _search = string.IsNullOrWhiteSpace(term) ? null : term.Trim();
         _page = 1;
@@ -109,7 +109,7 @@ public partial class AccountsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Account action failed: {ex}");
-            await DisplayAlertAsync("إدارة الحساب", "تعذر تنفيذ العملية.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("إدارة الحساب"), MobileStrings.T("تعذر تنفيذ العملية."), "حسناً");
         }
     }
 
@@ -159,7 +159,7 @@ public partial class AccountsPage : ContentPage
             var labels = new List<string> { "➕ إنشاء مسؤول جديد" };
             if (admins is not null)
                 labels.AddRange(admins.Items.Select(item => $"{item.Name} • {(item.IsActive ? "نشط" : "موقوف")}"));
-            var selected = await DisplayActionSheetAsync("مسؤولو المباني", "إلغاء", null, labels.ToArray());
+            var selected = await DisplayActionSheetAsync(MobileStrings.T("مسؤولو المباني"), "إلغاء", null, labels.ToArray());
             if (selected == "➕ إنشاء مسؤول جديد")
             {
                 await CreateAdminAsync();
@@ -183,7 +183,7 @@ public partial class AccountsPage : ContentPage
                     _token, adminAccountId, new MobileManagedAdminStatusRequest(!admin.IsActive)));
             else if (action == "تغيير PIN")
             {
-                var pin = await DisplayPromptAsync("تغيير PIN", "PIN جديد من 6 إلى 12 رقماً", keyboard: Keyboard.Numeric);
+                var pin = await DisplayPromptAsync(MobileStrings.T("تغيير PIN"), MobileStrings.T("PIN جديد من 6 إلى 12 رقماً"), keyboard: Keyboard.Numeric);
                 if (string.IsNullOrWhiteSpace(pin)) return;
                 mutation = await Task.Run(() => _api.ChangeSuperAdminManagedAdminPinAsync(
                     _token, adminAccountId, new MobileManagedAdminPinRequest(pin.Trim())));
@@ -203,27 +203,27 @@ public partial class AccountsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Admins management failed: {ex}");
-            await DisplayAlertAsync("مسؤولو المباني", "تعذر تحميل قائمة المسؤولين.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("مسؤولو المباني"), MobileStrings.T("تعذر تحميل قائمة المسؤولين."), "حسناً");
         }
     }
 
     private async Task CreateAdminAsync()
     {
-        var name = await DisplayPromptAsync("مسؤول جديد", "الاسم");
+        var name = await DisplayPromptAsync(MobileStrings.T("مسؤول جديد"), MobileStrings.T("الاسم"));
         if (string.IsNullOrWhiteSpace(name)) return;
-        var phone = await DisplayPromptAsync("مسؤول جديد", "رقم الهاتف");
+        var phone = await DisplayPromptAsync(MobileStrings.T("مسؤول جديد"), MobileStrings.T("رقم الهاتف"));
         if (string.IsNullOrWhiteSpace(phone)) return;
         var buildings = await Task.Run(() => _api.GetSuperAdminBuildingsAsync(_token, 1, 100));
         if (buildings is null || buildings.Items.Count == 0)
         {
-            await DisplayAlertAsync("مسؤول جديد", "لا توجد عمارات مسجلة بعد.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("مسؤول جديد"), MobileStrings.T("لا توجد عمارات مسجلة بعد."), "حسناً");
             return;
         }
         var choices = buildings.Items.Select(item => $"{item.Name} ({item.BuildingNumber})").ToArray();
-        var selected = await DisplayActionSheetAsync("اختر العمارة", "إلغاء", null, choices);
+        var selected = await DisplayActionSheetAsync(MobileStrings.T("اختر العمارة"), "إلغاء", null, choices);
         var buildingIndex = Array.IndexOf(choices, selected);
         if (buildingIndex < 0) return;
-        var pin = await DisplayPromptAsync("مسؤول جديد", "PIN من 6 إلى 12 رقماً", keyboard: Keyboard.Numeric);
+        var pin = await DisplayPromptAsync(MobileStrings.T("مسؤول جديد"), MobileStrings.T("PIN من 6 إلى 12 رقماً"), keyboard: Keyboard.Numeric);
         if (string.IsNullOrWhiteSpace(pin)) return;
         try
         {
@@ -236,7 +236,7 @@ public partial class AccountsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Create admin failed: {ex}");
-            await DisplayAlertAsync("مسؤول جديد", "تعذر إنشاء المسؤول. تحقق من رقم الهاتف والـ PIN.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("مسؤول جديد"), MobileStrings.T("تعذر إنشاء المسؤول. تحقق من رقم الهاتف والـ PIN."), "حسناً");
         }
     }
 
@@ -246,7 +246,7 @@ public partial class AccountsPage : ContentPage
         if (catalog is null || !catalog.Value.TryGetProperty("permissions", out var permissionArray)
             || permissionArray.ValueKind != System.Text.Json.JsonValueKind.Array)
         {
-            await DisplayAlertAsync("الصلاحيات", "تعذر تحميل دليل الصلاحيات.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("الصلاحيات"), MobileStrings.T("تعذر تحميل دليل الصلاحيات."), "حسناً");
             return;
         }
         var entries = permissionArray.EnumerateArray().Select(item => new
@@ -267,7 +267,7 @@ public partial class AccountsPage : ContentPage
             var labels = entries.Select(entry => (selected.Contains(entry.Key) ? "✓ " : "○ ") + entry.Label).ToList();
             labels.Add("💾 حفظ الصلاحيات");
             labels.Add("📋 تطبيق قالب جاهز");
-            var choice = await DisplayActionSheetAsync("صلاحيات المسؤول", "إلغاء", null, labels.ToArray());
+            var choice = await DisplayActionSheetAsync(MobileStrings.T("صلاحيات المسؤول"), "إلغاء", null, labels.ToArray());
             if (choice is null or "إلغاء") return;
             if (choice == "💾 حفظ الصلاحيات")
             {
@@ -277,7 +277,7 @@ public partial class AccountsPage : ContentPage
             }
             if (choice == "📋 تطبيق قالب جاهز")
             {
-                var template = await DisplayActionSheetAsync("القالب", "إلغاء", null,
+                var template = await DisplayActionSheetAsync(MobileStrings.T("القالب"), "إلغاء", null,
                     "full", "super", "financial", "maintenance");
                 if (template is "full" or "super" or "financial" or "maintenance")
                 {

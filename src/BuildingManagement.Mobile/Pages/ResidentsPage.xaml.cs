@@ -78,7 +78,7 @@ public partial class ResidentsPage : ContentPage
         var targets = _apartments.Where(item => item.Id != excludeId).ToArray();
         if (targets.Length == 0)
         {
-            await DisplayAlertAsync("الشقق", "لا توجد شقق متاحة.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("الشقق"), MobileStrings.T("لا توجد شقق متاحة."), "حسناً");
             return null;
         }
         var choices = targets.Select(item => $"{item.Number} - {item.FloorLabel}").ToArray();
@@ -92,25 +92,25 @@ public partial class ResidentsPage : ContentPage
     {
         var apartment = await ChooseApartmentAsync("اختر الشقة");
         if (apartment is null) return;
-        var name = await DisplayPromptAsync("إضافة ساكن", "اسم الساكن");
+        var name = await DisplayPromptAsync(MobileStrings.T("إضافة ساكن"), MobileStrings.T("اسم الساكن"));
         if (string.IsNullOrWhiteSpace(name)) return;
-        var phone = await DisplayPromptAsync("بيانات الساكن", "رقم الهاتف (يمكن تركه فارغاً)");
-        var whatsapp = await DisplayPromptAsync("بيانات الساكن", "واتساب (اختياري)");
-        var email = await DisplayPromptAsync("بيانات الساكن", "البريد الإلكتروني (اختياري)");
-        var primary = await DisplayAlertAsync("الساكن الرئيسي", "هل هذا هو الساكن الرئيسي للشقة؟", "نعم", "لا");
-        var owner = await DisplayAlertAsync("صفة الساكن", "هل الساكن مالك الشقة؟", "مالك", "مستأجر");
+        var phone = await DisplayPromptAsync(MobileStrings.T("بيانات الساكن"), MobileStrings.T("رقم الهاتف (يمكن تركه فارغاً)"));
+        var whatsapp = await DisplayPromptAsync(MobileStrings.T("بيانات الساكن"), MobileStrings.T("واتساب (اختياري)"));
+        var email = await DisplayPromptAsync(MobileStrings.T("بيانات الساكن"), MobileStrings.T("البريد الإلكتروني (اختياري)"));
+        var primary = await DisplayAlertAsync(MobileStrings.T("الساكن الرئيسي"), MobileStrings.T("هل هذا هو الساكن الرئيسي للشقة؟"), "نعم", "لا");
+        var owner = await DisplayAlertAsync(MobileStrings.T("صفة الساكن"), MobileStrings.T("هل الساكن مالك الشقة؟"), "مالك", "مستأجر");
         try
         {
             var created = await Task.Run(() => _api.CreateManagedResidentAsync(_token,
                 new MobileResidentCreateRequest(apartment.Value.Id, name.Trim(), phone ?? "", whatsapp, email, primary, owner)));
             if (created is null)
-                await DisplayAlertAsync("السكان", "تعذر إضافة الساكن. راجع البيانات أو صلاحيات الباقة.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("السكان"), MobileStrings.T("تعذر إضافة الساكن. راجع البيانات أو صلاحيات الباقة."), "حسناً");
             await LoadAsync();
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Add resident failed: {ex}");
-            await DisplayAlertAsync("السكان", "تعذر إضافة الساكن.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("السكان"), MobileStrings.T("تعذر إضافة الساكن."), "حسناً");
         }
     }
 
@@ -118,13 +118,13 @@ public partial class ResidentsPage : ContentPage
     {
         if (sender is not Button { CommandParameter: ResidentRow row }) return;
         var resident = row.Source;
-        var name = await DisplayPromptAsync("تعديل الساكن", "الاسم", initialValue: resident.Name);
+        var name = await DisplayPromptAsync(MobileStrings.T("تعديل الساكن"), MobileStrings.T("الاسم"), initialValue: resident.Name);
         if (string.IsNullOrWhiteSpace(name)) return;
-        var phone = await DisplayPromptAsync("تعديل الساكن", "الهاتف", initialValue: resident.Phone);
-        var whatsapp = await DisplayPromptAsync("تعديل الساكن", "واتساب", initialValue: resident.Whatsapp);
-        var email = await DisplayPromptAsync("تعديل الساكن", "البريد الإلكتروني", initialValue: resident.Email);
-        var primary = await DisplayAlertAsync("الساكن الرئيسي", "هل هذا هو الساكن الرئيسي؟", "نعم", "لا");
-        var owner = await DisplayAlertAsync("صفة الساكن", "هل هو مالك؟", "مالك", "مستأجر");
+        var phone = await DisplayPromptAsync(MobileStrings.T("تعديل الساكن"), MobileStrings.T("الهاتف"), initialValue: resident.Phone);
+        var whatsapp = await DisplayPromptAsync(MobileStrings.T("تعديل الساكن"), MobileStrings.T("واتساب"), initialValue: resident.Whatsapp);
+        var email = await DisplayPromptAsync(MobileStrings.T("تعديل الساكن"), MobileStrings.T("البريد الإلكتروني"), initialValue: resident.Email);
+        var primary = await DisplayAlertAsync(MobileStrings.T("الساكن الرئيسي"), MobileStrings.T("هل هذا هو الساكن الرئيسي؟"), "نعم", "لا");
+        var owner = await DisplayAlertAsync(MobileStrings.T("صفة الساكن"), MobileStrings.T("هل هو مالك؟"), "مالك", "مستأجر");
         try
         {
             await Task.Run(() => _api.UpdateManagedResidentAsync(_token, resident.Id,
@@ -134,7 +134,7 @@ public partial class ResidentsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Update resident failed: {ex}");
-            await DisplayAlertAsync("السكان", "تعذر حفظ التعديلات.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("السكان"), MobileStrings.T("تعذر حفظ التعديلات."), "حسناً");
         }
     }
 
@@ -155,7 +155,7 @@ public partial class ResidentsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Move resident failed: {ex}");
-            await DisplayAlertAsync("السكان", "تعذر نقل الساكن.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("السكان"), MobileStrings.T("تعذر نقل الساكن."), "حسناً");
         }
     }
 

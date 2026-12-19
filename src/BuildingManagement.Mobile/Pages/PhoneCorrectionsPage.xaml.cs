@@ -102,7 +102,7 @@ public partial class PhoneCorrectionsPage : ContentPage
         phone = phone.Trim().Replace(" ", "").Replace("-", "").Replace("(", "").Replace(")", "");
         if (phone.Length is < 9 or > 16 || phone[0] != '+' || phone.Skip(1).Any(ch => !char.IsDigit(ch)))
         {
-            await DisplayAlertAsync("رقم الهاتف", "أدخل رقمًا دوليًا صحيحًا مثل +201xxxxxxxxx.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("رقم الهاتف"), MobileStrings.T("أدخل رقمًا دوليًا صحيحًا مثل +201xxxxxxxxx."), "حسناً");
             return;
         }
         if (!await DisplayAlertAsync("تأكيد الطلب",
@@ -118,7 +118,7 @@ public partial class PhoneCorrectionsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Phone correction submit failed: {ex}");
-            await DisplayAlertAsync("طلب تصحيح الرقم", "تعذر إرسال الطلب.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("طلب تصحيح الرقم"), MobileStrings.T("تعذر إرسال الطلب."), "حسناً");
         }
     }
 
@@ -140,14 +140,14 @@ public partial class PhoneCorrectionsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Approve phone correction failed: {ex}");
-            await DisplayAlertAsync("مراجعة الطلب", "تعذر اعتماد الطلب.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("مراجعة الطلب"), MobileStrings.T("تعذر اعتماد الطلب."), "حسناً");
         }
     }
 
     private async void OnRejectClicked(object? sender, EventArgs e)
     {
         if (sender is not Button { CommandParameter: PhoneCorrectionRow row }) return;
-        var reason = await DisplayPromptAsync("رفض طلب تصحيح الرقم", "سبب الرفض (مطلوب).", maxLength: 500);
+        var reason = await DisplayPromptAsync(MobileStrings.T("رفض طلب تصحيح الرقم"), MobileStrings.T("سبب الرفض (مطلوب)."), maxLength: 500);
         if (string.IsNullOrWhiteSpace(reason)) return;
         try
         {
@@ -158,7 +158,7 @@ public partial class PhoneCorrectionsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Reject phone correction failed: {ex}");
-            await DisplayAlertAsync("مراجعة الطلب", "تعذر رفض الطلب.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("مراجعة الطلب"), MobileStrings.T("تعذر رفض الطلب."), "حسناً");
         }
     }
 }

@@ -92,7 +92,7 @@ public partial class AnnouncementsPage : ContentPage
     {
         if (string.IsNullOrWhiteSpace(TitleEntry.Text) || string.IsNullOrWhiteSpace(BodyEditor.Text))
         {
-            await DisplayAlertAsync("بيانات مطلوبة", "اكتب العنوان ومحتوى الإعلان.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("بيانات مطلوبة"), MobileStrings.T("اكتب العنوان ومحتوى الإعلان."), "حسناً");
             return;
         }
         try
@@ -106,7 +106,7 @@ public partial class AnnouncementsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Publish announcement failed: {ex}");
-            await DisplayAlertAsync("الإعلانات", "تعذر نشر الإعلان.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("الإعلانات"), MobileStrings.T("تعذر نشر الإعلان."), "حسناً");
         }
     }
 }

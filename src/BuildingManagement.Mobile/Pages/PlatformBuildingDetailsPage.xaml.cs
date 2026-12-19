@@ -86,19 +86,19 @@ public partial class PlatformBuildingDetailsPage : ContentPage
 
     private async void OnAddFloorClicked(object? sender, EventArgs e)
     {
-        var label = await DisplayPromptAsync("إضافة دور", "اسم أو وصف الدور");
+        var label = await DisplayPromptAsync(MobileStrings.T("إضافة دور"), MobileStrings.T("اسم أو وصف الدور"));
         if (string.IsNullOrWhiteSpace(label)) return;
         try
         {
             var result = await Task.Run(() => _api.CreateSuperAdminFloorAsync(_token, _buildingId,
                 new MobileSuperAdminFloorCreateRequest(label.Trim())));
-            if (result is null) await DisplayAlertAsync("إضافة دور", "تعذر إضافة الدور.", "حسناً");
+            if (result is null) await DisplayAlertAsync(MobileStrings.T("إضافة دور"), MobileStrings.T("تعذر إضافة الدور."), "حسناً");
             await LoadAsync();
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Add floor failed: {ex}");
-            await DisplayAlertAsync("إضافة دور", "تعذر إضافة الدور.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("إضافة دور"), MobileStrings.T("تعذر إضافة الدور."), "حسناً");
         }
     }
 
@@ -107,48 +107,48 @@ public partial class PlatformBuildingDetailsPage : ContentPage
         if (_building is null) return;
         if (_building.Floors.Count == 0)
         {
-            await DisplayAlertAsync("إضافة شقة", "أضف دوراً أولاً.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("إضافة شقة"), MobileStrings.T("أضف دوراً أولاً."), "حسناً");
             return;
         }
         var floors = _building.Floors.OrderBy(floor => floor.Order).ToArray();
         var choices = floors.Select(floor => $"{floor.Label} • {floor.ApartmentCount} شقة").ToArray();
-        var selected = await DisplayActionSheetAsync("اختر الدور", "إلغاء", null, choices);
+        var selected = await DisplayActionSheetAsync(MobileStrings.T("اختر الدور"), "إلغاء", null, choices);
         var index = Array.IndexOf(choices, selected);
         if (index < 0) return;
         try
         {
             var result = await Task.Run(() => _api.CreateSuperAdminApartmentAsync(_token, _buildingId,
                 new MobileSuperAdminApartmentCreateRequest(floors[index].Id)));
-            if (result is null) await DisplayAlertAsync("إضافة شقة", "تعذر إضافة الشقة.", "حسناً");
+            if (result is null) await DisplayAlertAsync(MobileStrings.T("إضافة شقة"), MobileStrings.T("تعذر إضافة الشقة."), "حسناً");
             await LoadAsync();
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Add apartment failed: {ex}");
-            await DisplayAlertAsync("إضافة شقة", "تعذر إضافة الشقة.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("إضافة شقة"), MobileStrings.T("تعذر إضافة الشقة."), "حسناً");
         }
     }
 
     private async void OnEditBuildingClicked(object? sender, EventArgs e)
     {
         if (_building is null) return;
-        var name = await DisplayPromptAsync("تعديل العمارة", "اسم العمارة", initialValue: _building.BuildingName);
+        var name = await DisplayPromptAsync(MobileStrings.T("تعديل العمارة"), MobileStrings.T("اسم العمارة"), initialValue: _building.BuildingName);
         if (string.IsNullOrWhiteSpace(name)) return;
-        var number = await DisplayPromptAsync("تعديل العمارة", "رقم العمارة (BLD-001)",
+        var number = await DisplayPromptAsync(MobileStrings.T("تعديل العمارة"), MobileStrings.T("رقم العمارة (BLD-001)"),
             initialValue: _building.BuildingNumber);
-        var whatsapp = await DisplayPromptAsync("تعديل العمارة", "واتساب الإدارة (اختياري)");
-        var logo = await DisplayPromptAsync("تعديل العمارة", "رابط الشعار (اختياري)");
+        var whatsapp = await DisplayPromptAsync(MobileStrings.T("تعديل العمارة"), MobileStrings.T("واتساب الإدارة (اختياري)"));
+        var logo = await DisplayPromptAsync(MobileStrings.T("تعديل العمارة"), MobileStrings.T("رابط الشعار (اختياري)"));
         try
         {
             var updated = await Task.Run(() => _api.UpdateSuperAdminBuildingAsync(_token, _buildingId,
                 new MobileSuperAdminBuildingUpdateRequest(name.Trim(), number, whatsapp, logo)));
-            if (updated is null) await DisplayAlertAsync("تعديل العمارة", "تعذر حفظ التعديلات.", "حسناً");
+            if (updated is null) await DisplayAlertAsync(MobileStrings.T("تعديل العمارة"), MobileStrings.T("تعذر حفظ التعديلات."), "حسناً");
             await LoadAsync();
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Update building failed: {ex}");
-            await DisplayAlertAsync("تعديل العمارة", "تعذر حفظ التعديلات.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("تعديل العمارة"), MobileStrings.T("تعذر حفظ التعديلات."), "حسناً");
         }
     }
 
@@ -158,13 +158,13 @@ public partial class PlatformBuildingDetailsPage : ContentPage
         if (!await DisplayAlertAsync("حذف العمارة",
             $"حذف «{_building.BuildingName}» نهائياً مع كل شققها وأدوارها؟ لا يمكن التراجع عن الحذف النهائي.",
             "حذف", "إلغاء")) return;
-        if (!await DisplayAlertAsync("تأكيد نهائي", "هل أنت متأكد؟ سيتم حذف بيانات العمارة من النظام.",
+        if (!await DisplayAlertAsync(MobileStrings.T("تأكيد نهائي"), MobileStrings.T("هل أنت متأكد؟ سيتم حذف بيانات العمارة من النظام."),
             "نعم، احذف", "إلغاء")) return;
         try
         {
             if (!await Task.Run(() => _api.DeleteSuperAdminBuildingAsync(_token, _buildingId)))
             {
-                await DisplayAlertAsync("حذف العمارة", "تعذر حذف العمارة.", "حسناً");
+                await DisplayAlertAsync(MobileStrings.T("حذف العمارة"), MobileStrings.T("تعذر حذف العمارة."), "حسناً");
                 return;
             }
             await Navigation.PopAsync();
@@ -172,7 +172,7 @@ public partial class PlatformBuildingDetailsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Delete building failed: {ex}");
-            await DisplayAlertAsync("حذف العمارة", "تعذر حذف العمارة.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("حذف العمارة"), MobileStrings.T("تعذر حذف العمارة."), "حسناً");
         }
     }
 
@@ -181,29 +181,29 @@ public partial class PlatformBuildingDetailsPage : ContentPage
         if (sender is not Button { CommandParameter: BuildingDetailRow row }) return;
         var apartment = _building?.Apartments.FirstOrDefault(item => item.Id == row.Id);
         if (apartment is null) return;
-        var owner = await DisplayPromptAsync("تعديل الشقة", "اسم المالك أو المسؤول", initialValue: apartment.Owner);
+        var owner = await DisplayPromptAsync(MobileStrings.T("تعديل الشقة"), MobileStrings.T("اسم المالك أو المسؤول"), initialValue: apartment.Owner);
         if (string.IsNullOrWhiteSpace(owner)) return;
-        var label = await DisplayPromptAsync("تعديل الشقة", "وصف الشقة (اختياري)", initialValue: apartment.Label);
-        var feeText = await DisplayPromptAsync("الرسوم الشهرية", "المبلغ",
+        var label = await DisplayPromptAsync(MobileStrings.T("تعديل الشقة"), MobileStrings.T("وصف الشقة (اختياري)"), initialValue: apartment.Label);
+        var feeText = await DisplayPromptAsync(MobileStrings.T("الرسوم الشهرية"), MobileStrings.T("المبلغ"),
             initialValue: apartment.MonthlyFee.ToString(CultureInfo.InvariantCulture));
         if (!decimal.TryParse(feeText, NumberStyles.Number, CultureInfo.InvariantCulture, out var fee) || fee < 0)
         {
-            await DisplayAlertAsync("الرسوم الشهرية", "أدخل مبلغاً صحيحاً غير سالب.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("الرسوم الشهرية"), MobileStrings.T("أدخل مبلغاً صحيحاً غير سالب."), "حسناً");
             return;
         }
-        var notes = await DisplayPromptAsync("ملاحظات", "ملاحظات الشقة (اختياري)", initialValue: apartment.Notes);
-        var email = await DisplayPromptAsync("البريد الإلكتروني", "بريد المالك أو المسؤول (اختياري)", initialValue: apartment.Email);
+        var notes = await DisplayPromptAsync(MobileStrings.T("ملاحظات"), MobileStrings.T("ملاحظات الشقة (اختياري)"), initialValue: apartment.Notes);
+        var email = await DisplayPromptAsync(MobileStrings.T("البريد الإلكتروني"), MobileStrings.T("بريد المالك أو المسؤول (اختياري)"), initialValue: apartment.Email);
         try
         {
             var updated = await Task.Run(() => _api.UpdateSuperAdminApartmentAsync(_token, _buildingId, apartment.Id,
                 new MobileSuperAdminApartmentUpdateRequest(owner.Trim(), label ?? "", fee, notes, email)));
-            if (updated is null) await DisplayAlertAsync("تعديل الشقة", "تعذر حفظ التعديلات.", "حسناً");
+            if (updated is null) await DisplayAlertAsync(MobileStrings.T("تعديل الشقة"), MobileStrings.T("تعذر حفظ التعديلات."), "حسناً");
             await LoadAsync();
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Edit apartment failed: {ex}");
-            await DisplayAlertAsync("تعديل الشقة", "تعذر حفظ التعديلات.", "حسناً");
+            await DisplayAlertAsync(MobileStrings.T("تعديل الشقة"), MobileStrings.T("تعذر حفظ التعديلات."), "حسناً");
         }
     }
 }
