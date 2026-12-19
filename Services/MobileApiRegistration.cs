@@ -1714,7 +1714,9 @@ endpoints.MapGet("/api/v1/mobile/notifications", async (
     if (string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase))
     {
         var apartmentId = user.FindFirstValue("apartment_id");
-        if (string.IsNullOrWhiteSpace(apartmentId) || !await access.CanAccessAsync(user, "notification.self.read", ct))
+        // Same authorization as the other resident endpoints: a validated apartment
+        // context already scopes every read to the caller's own apartment.
+        if (string.IsNullOrWhiteSpace(apartmentId) || !await access.IsCurrentContextValidAsync(user, ct))
             return Results.Forbid();
         var result = await notifications.GetPageForResidentAsync(buildingId, apartmentId, page, pageSize, ct);
         var unread = await notifications.GetUnreadCountForResidentAsync(buildingId, apartmentId, ct);
@@ -1741,9 +1743,10 @@ endpoints.MapPost("/api/v1/mobile/notifications/{id}/read", async (
     if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
     var recipientType = string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase) ? "resident" :
         string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase) ? "admin" : "";
-    var permission = recipientType == "resident" ? "notification.self.read" :
-        recipientType == "admin" ? "notification.dispatch" : "";
-    if (string.IsNullOrEmpty(permission) || !await access.CanAccessAsync(user, permission, ct))
+    var authorized = recipientType == "resident"
+        ? await access.IsCurrentContextValidAsync(user, ct)
+        : recipientType == "admin" && await access.CanAccessAsync(user, "notification.dispatch", ct);
+    if (!authorized)
         return Results.Forbid();
     var apartmentId = recipientType == "resident" ? user.FindFirstValue("apartment_id") : null;
     if (recipientType == "resident" && string.IsNullOrWhiteSpace(apartmentId)) return Results.Forbid();
@@ -1760,9 +1763,10 @@ endpoints.MapPost("/api/v1/mobile/notifications/read-all", async (
     if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
     var recipientType = string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase) ? "resident" :
         string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase) ? "admin" : "";
-    var permission = recipientType == "resident" ? "notification.self.read" :
-        recipientType == "admin" ? "notification.dispatch" : "";
-    if (string.IsNullOrEmpty(permission) || !await access.CanAccessAsync(user, permission, ct))
+    var authorized = recipientType == "resident"
+        ? await access.IsCurrentContextValidAsync(user, ct)
+        : recipientType == "admin" && await access.CanAccessAsync(user, "notification.dispatch", ct);
+    if (!authorized)
         return Results.Forbid();
     var apartmentId = recipientType == "resident" ? user.FindFirstValue("apartment_id") : null;
     if (recipientType == "resident" && string.IsNullOrWhiteSpace(apartmentId)) return Results.Forbid();

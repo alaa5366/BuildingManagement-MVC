@@ -38,7 +38,7 @@ public sealed class AppShell : Shell
             case "resident":
                 AddTab(L("المحفظة", "Wallet"), () => new MobileFeaturePage(api, "wallet"));
                 AddTab(L("الصيانة", "Maintenance"), () => new MobileFeaturePage(api, "maintenance"));
-                AddTab(L("الإشعارات", "Notifications"), () => new MobileFeaturePage(api, "notifications"));
+                AddTab(L("الإشعارات", "Notifications"), () => new Pages.NotificationsPage(api));
                 break;
             case "admin":
                 AddTab(L("الشقق", "Apartments"), () => new MobileFeaturePage(api, "building-management"));

@@ -53,7 +53,6 @@ public sealed class MobileFeaturePage : ContentPage
 
             switch (_section)
             {
-                case "notifications": await LoadNotificationsAsync(); break;
                 case "announcements": await LoadAnnouncementsAsync(); break;
                 case "maintenance": await LoadMaintenanceAsync(); break;
                 case "wallet": await LoadWalletAsync(); break;
@@ -762,34 +761,6 @@ public sealed class MobileFeaturePage : ContentPage
         var path = Path.Combine(FileSystem.CacheDirectory, Guid.NewGuid().ToString("N") + "-" + safeName);
         await File.WriteAllBytesAsync(path, bytes);
         await Share.Default.RequestAsync(new ShareFileRequest("BuildingManagement backup", new ShareFile(path)));
-    }
-
-    private async Task LoadNotificationsAsync()
-    {
-        AddButton("تعليم الكل كمقروء", async () =>
-        {
-            var marked = await _api.MarkAllNotificationsReadAsync(_token);
-            if (marked is null)
-            {
-                await DisplayAlertAsync("الإشعارات", "تعذر تحديث حالة الإشعارات.", "حسناً");
-                return;
-            }
-            await DisplayAlertAsync("الإشعارات", $"تم تعليم {marked.Value} إشعار كمقروء.", "حسناً");
-            await LoadAsync();
-        });
-        var page = await _api.GetNotificationsAsync(_token, 1, 50);
-        if (page is null || page.Items.Count == 0) { AddEmpty(MobileLocalization.Get("noNotifications")); return; }
-        AddText($"{MobileLocalization.Get("unread")}: {page.UnreadCount}   •   {MobileLocalization.Get("total")}: {page.TotalItems}", 13, "#66756D");
-        foreach (var item in page.Items)
-        {
-            var card = AddCard(item.Title, item.Body, $"{item.CreatedAtUtc.ToLocalTime():g}  •  {(item.IsRead ? "مقروء" : "جديد")}");
-            if (!item.IsRead)
-                AddButton(MobileLocalization.Get("markRead"), async () =>
-                {
-                    await _api.MarkNotificationReadAsync(_token, item.Id);
-                    await LoadAsync();
-                }, card);
-        }
     }
 
     private async Task LoadAnnouncementsAsync()
