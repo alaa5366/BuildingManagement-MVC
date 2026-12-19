@@ -129,6 +129,53 @@ public partial class PlatformBuildingDetailsPage : ContentPage
         }
     }
 
+    private async void OnEditBuildingClicked(object? sender, EventArgs e)
+    {
+        if (_building is null) return;
+        var name = await DisplayPromptAsync("تعديل العمارة", "اسم العمارة", initialValue: _building.BuildingName);
+        if (string.IsNullOrWhiteSpace(name)) return;
+        var number = await DisplayPromptAsync("تعديل العمارة", "رقم العمارة (BLD-001)",
+            initialValue: _building.BuildingNumber);
+        var whatsapp = await DisplayPromptAsync("تعديل العمارة", "واتساب الإدارة (اختياري)");
+        var logo = await DisplayPromptAsync("تعديل العمارة", "رابط الشعار (اختياري)");
+        try
+        {
+            var updated = await Task.Run(() => _api.UpdateSuperAdminBuildingAsync(_token, _buildingId,
+                new MobileSuperAdminBuildingUpdateRequest(name.Trim(), number, whatsapp, logo)));
+            if (updated is null) await DisplayAlertAsync("تعديل العمارة", "تعذر حفظ التعديلات.", "حسناً");
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Update building failed: {ex}");
+            await DisplayAlertAsync("تعديل العمارة", "تعذر حفظ التعديلات.", "حسناً");
+        }
+    }
+
+    private async void OnDeleteBuildingClicked(object? sender, EventArgs e)
+    {
+        if (_building is null) return;
+        if (!await DisplayAlertAsync("حذف العمارة",
+            $"حذف «{_building.BuildingName}» نهائياً مع كل شققها وأدوارها؟ لا يمكن التراجع عن الحذف النهائي.",
+            "حذف", "إلغاء")) return;
+        if (!await DisplayAlertAsync("تأكيد نهائي", "هل أنت متأكد؟ سيتم حذف بيانات العمارة من النظام.",
+            "نعم، احذف", "إلغاء")) return;
+        try
+        {
+            if (!await Task.Run(() => _api.DeleteSuperAdminBuildingAsync(_token, _buildingId)))
+            {
+                await DisplayAlertAsync("حذف العمارة", "تعذر حذف العمارة.", "حسناً");
+                return;
+            }
+            await Navigation.PopAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Delete building failed: {ex}");
+            await DisplayAlertAsync("حذف العمارة", "تعذر حذف العمارة.", "حسناً");
+        }
+    }
+
     private async void OnEditApartmentClicked(object? sender, EventArgs e)
     {
         if (sender is not Button { CommandParameter: BuildingDetailRow row }) return;

@@ -55,6 +55,14 @@
             <Button Text="إضافة شقة" Clicked="OnAddApartmentClicked"
                     BackgroundColor="{StaticResource Surface}" TextColor="{StaticResource Primary}"
                     BorderColor="#E3EBE7" BorderWidth="1" CornerRadius="12" HeightRequest="44" FontSize="13" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Button Text="تعديل بيانات العمارة" Clicked="OnEditBuildingClicked"
+                        BackgroundColor="{StaticResource Secondary}" TextColor="{StaticResource Primary}"
+                        CornerRadius="12" HeightRequest="42" FontSize="12" />
+                <Button Grid.Column="1" Text="حذف العمارة" Clicked="OnDeleteBuildingClicked"
+                        BackgroundColor="{StaticResource DangerSoft}" TextColor="{StaticResource Danger}"
+                        CornerRadius="12" HeightRequest="42" FontSize="12" />
+            </Grid>
         </VerticalStackLayout>
     </Grid>
 </ContentPage>

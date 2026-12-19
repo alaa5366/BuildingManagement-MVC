@@ -1883,6 +1883,40 @@ endpoints.MapGet("/api/v1/mobile/superadmin/audit", async (
         result.PageSize, result.TotalPages));
 }).RequireAuthorization("MobileBearer");
 
+endpoints.MapPut("/api/v1/mobile/superadmin/buildings/{buildingId}", async (
+    string buildingId, MobileSuperAdminBuildingUpdateRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, BuildingsService buildings, IAuditLogger audit, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length is < 2 or > 100)
+        return Results.BadRequest(new { error = "invalid_building_name" });
+    try
+    {
+        await buildings.UpdateAsync(buildingId, request.Name.Trim(), request.BuildingNumber,
+            request.AdminWhatsapp, request.LogoUrl);
+        await audit.LogAsync("building.updated", buildingId, null,
+            user.FindFirstValue(ClaimTypes.NameIdentifier), "superadmin",
+            new { request.Name }, "info");
+        return Results.Ok(new { buildingId, updated = true });
+    }
+    catch (InvalidOperationException ex) { return Results.BadRequest(new { error = ex.Message }); }
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapDelete("/api/v1/mobile/superadmin/buildings/{buildingId}", async (
+    string buildingId, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    BuildingsService buildings, IAuditLogger audit, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    await buildings.DeleteAsync(buildingId);
+    await audit.LogAsync("building.deleted", buildingId, null,
+        user.FindFirstValue(ClaimTypes.NameIdentifier), "superadmin", null, "warning");
+    return Results.Ok(new { buildingId, deleted = true });
+}).RequireAuthorization("MobileBearer");
+
 endpoints.MapPost("/api/v1/mobile/superadmin/tenants/{tenantId:guid}/extend", async (
     Guid tenantId, MobileTenantExtendRequest request, ClaimsPrincipal user,
     MobileRequestAuthorizer access, TenantSubscriptionAdministrationService administration,

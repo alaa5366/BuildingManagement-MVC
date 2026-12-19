@@ -26,6 +26,8 @@ public sealed record MobileApartmentManagementDto(
     bool IsDeleted = false);
 
 public sealed record MobileApartmentStatusRequest(string Action, string? Reason);
+public sealed record MobileSuperAdminBuildingUpdateRequest(
+    string Name, string? BuildingNumber, string? AdminWhatsapp, string? LogoUrl);
 public sealed record MobileApartmentStatusResponse(string ApartmentId, bool IsClosed, bool IsDisabled, string DisabledReason);
 public sealed record MobileApartmentUpdateRequest(string Owner, string Label, decimal MonthlyFee, string? Notes, string? Email);
 

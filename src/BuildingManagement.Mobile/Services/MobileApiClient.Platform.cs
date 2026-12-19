@@ -192,6 +192,25 @@ public sealed partial class MobileApiClient
             response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream");
     }
 
+    public Task<object?> UpdateSuperAdminBuildingAsync(
+        string accessToken, string buildingId, MobileSuperAdminBuildingUpdateRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Put,
+            $"api/v1/mobile/superadmin/buildings/{Uri.EscapeDataString(buildingId)}", accessToken, request, ct);
+
+    public async Task<bool> DeleteSuperAdminBuildingAsync(string accessToken, string buildingId, CancellationToken ct = default)
+    {
+        var path = $"api/v1/mobile/superadmin/buildings/{Uri.EscapeDataString(buildingId)}";
+        using var response = await SendAuthorizedAsync(HttpMethod.Delete, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return false;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Delete, path, refreshed, ct);
+            return retry.IsSuccessStatusCode;
+        }
+        return response.IsSuccessStatusCode;
+    }
+
     public Task<object?> ExtendTenantSubscriptionAsync(
         string accessToken, Guid tenantId, MobileTenantExtendRequest request, CancellationToken ct = default) =>
         SendAuthorizedJsonAsync<object>(HttpMethod.Post,
