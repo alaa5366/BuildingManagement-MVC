@@ -59,7 +59,6 @@ public sealed class MobileFeaturePage : ContentPage
                 case "buildings": await LoadSuperAdminBuildingsAsync(); break;
                 case "demos": await LoadSuperAdminDemoRequestsAsync(); break;
                 case "finance": await LoadFinanceAsync(); break;
-                case "reports": await LoadFinancialReportsAsync(); break;
                 case "qr": await LoadQrAsync(); break;
                 case "cameras": await LoadDvrManagementAsync(); break;
                 case "resident-home": await LoadResidentHomeSummaryAsync(); break;
@@ -945,111 +944,6 @@ public sealed class MobileFeaturePage : ContentPage
                         throw new InvalidOperationException("تعذر تغيير ترتيب الفئات.");
                     await LoadAsync();
                 }, card);
-            }
-        }
-    }
-
-    private async Task LoadFinancialReportsAsync(string range = "6m")
-    {
-        if (!IsAdmin || !_profile!.Permissions.Contains("reports.view", StringComparer.OrdinalIgnoreCase))
-        {
-            AddText("التقارير المالية متاحة لمسؤول المبنى المصرح له فقط.", 14, "#B42318");
-            return;
-        }
-
-        AddText("التقارير المالية", 18, "#12433C", true);
-        AddText("اختر الفترة الزمنية لعرض مؤشرات المبنى والملخص الشهري.", 13, "#66756D");
-        AddButton($"الفترة الحالية: {RangeLabel(range)}", async () =>
-        {
-            var selected = await DisplayActionSheetAsync("الفترة الزمنية", "إلغاء", null,
-                "آخر 6 أشهر", "آخر 12 شهرًا", "السنة الحالية", "كل الفترات");
-            var nextRange = selected switch
-            {
-                "آخر 6 أشهر" => "6m",
-                "آخر 12 شهرًا" => "12m",
-                "السنة الحالية" => "year",
-                "كل الفترات" => "all",
-                _ => null
-            };
-            if (nextRange is not null) await LoadFinancialReportsAsync(nextRange);
-        });
-
-        using var document = await _api.GetFinancialReportAsync(_token, range);
-        if (document is null)
-        {
-            AddText("تعذر تحميل التقرير. تحقق من صلاحية التقارير واشتراك المبنى.", 13, "#B42318");
-            return;
-        }
-
-        var root = document.RootElement;
-        if (root.TryGetProperty("building", out var building) &&
-            building.TryGetProperty("name", out var buildingName))
-            AddText(buildingName.GetString() ?? "", 13, "#66756D");
-
-        if (!root.TryGetProperty("summary", out var summary))
-        {
-            AddText("استجابة التقرير غير مكتملة.", 13, "#B42318");
-            return;
-        }
-
-        AddMetric("إجمالي التحصيلات", ReadMoney(summary, "collected"));
-        AddMetric("إجمالي الإيرادات", ReadMoney(summary, "revenues"));
-        AddMetric("إجمالي المصروفات", ReadMoney(summary, "expenses"));
-        AddMetric("صافي الرصيد", ReadMoney(summary, "netBalance"));
-
-        AddButton("تصدير التقرير CSV ومشاركته", async () =>
-        {
-            var file = await _api.DownloadFinancialReportCsvAsync(_token, range);
-            if (file is null || file.Bytes.Length == 0)
-            {
-                await DisplayAlertAsync("التقارير", "تعذر تنزيل ملف التقرير.", "حسنًا");
-                return;
-            }
-            var path = Path.Combine(FileSystem.CacheDirectory, $"building-report-{range}-{DateTime.UtcNow:yyyyMMddHHmmss}.csv");
-            await File.WriteAllBytesAsync(path, file.Bytes);
-            await Share.Default.RequestAsync(new ShareFileRequest("التقرير المالي", new ShareFile(path, file.ContentType)));
-        });
-
-        if (root.TryGetProperty("monthly", out var monthly) && monthly.ValueKind == JsonValueKind.Array)
-        {
-            AddText("الأداء الشهري", 16, "#12433C", true);
-            foreach (var item in monthly.EnumerateArray())
-            {
-                var label = item.TryGetProperty("label", out var monthLabel)
-                    ? monthLabel.GetString() ?? "" : "";
-                var details = $"تحصيل: {ReadMoney(item, "collected")} • إيرادات: {ReadMoney(item, "revenues")} • مصروفات: {ReadMoney(item, "expenses")}";
-                AddCard(label, details, $"الصافي: {ReadMoney(item, "net")}");
-            }
-        }
-
-        if (root.TryGetProperty("expenseCategories", out var categories) && categories.ValueKind == JsonValueKind.Array)
-        {
-            AddText("توزيع المصروفات حسب الفئة", 16, "#12433C", true);
-            foreach (var item in categories.EnumerateArray())
-            {
-                var name = item.TryGetProperty("name", out var categoryName) ? categoryName.GetString() ?? "" : "";
-                AddMetric(name, ReadMoney(item, "total"));
-            }
-        }
-
-        if (root.TryGetProperty("debtors", out var debtors) && debtors.ValueKind == JsonValueKind.Array)
-        {
-            AddText("الشقق المدينة", 16, "#12433C", true);
-            foreach (var item in debtors.EnumerateArray())
-            {
-                var apartment = item.TryGetProperty("apartmentNumber", out var number) ? number.ToString() : "";
-                var owner = item.TryGetProperty("owner", out var ownerValue) ? ownerValue.GetString() ?? "" : "";
-                AddCard($"شقة {apartment}", owner, ReadMoney(item, "balance"));
-            }
-        }
-        if (root.TryGetProperty("creditors", out var creditors) && creditors.ValueKind == JsonValueKind.Array && creditors.GetArrayLength() > 0)
-        {
-            AddText("الأرصدة الدائنة", 16, "#12433C", true);
-            foreach (var item in creditors.EnumerateArray())
-            {
-                var apartment = item.TryGetProperty("apartmentNumber", out var number) ? number.ToString() : "";
-                var owner = item.TryGetProperty("owner", out var ownerValue) ? ownerValue.GetString() ?? "" : "";
-                AddCard($"شقة {apartment}", owner, ReadMoney(item, "balance"));
             }
         }
     }
