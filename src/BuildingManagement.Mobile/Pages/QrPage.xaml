@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="BuildingManagement.Mobile.Pages.QrPage"
+             FlowDirection="RightToLeft"
+             Title="رموز QR والدخول"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{StaticResource Gray100}">
+    <ScrollView>
+        <VerticalStackLayout Padding="16,14,16,28" Spacing="12">
+            <Border BackgroundColor="{StaticResource MidnightBlue}" StrokeThickness="0"
+                    StrokeShape="RoundRectangle 20" Padding="18">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="رموز QR والدخول" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource White}" />
+                    <Label x:Name="SummaryLabel" Text="جارٍ التحميل..." FontSize="12" TextColor="{StaticResource MistText}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="BadgeCard" IsVisible="False" BackgroundColor="{StaticResource Surface}" Stroke="#E3EBE7"
+                    StrokeThickness="1" StrokeShape="RoundRectangle 16" Padding="14">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="رمز QR الثابت للشقة" FontAttributes="Bold" FontSize="15" TextColor="{StaticResource MidnightBlue}" />
+                    <Image x:Name="BadgeImage" HeightRequest="260" Aspect="AspectFit" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Picker x:Name="ApartmentPicker" IsVisible="False" Title="اختر الشقة"
+                    BackgroundColor="{StaticResource Surface}" ItemDisplayBinding="{Binding DisplayLabel}" />
+
+            <Button x:Name="ShareBadgeButton" Text="مشاركة رمز QR" Clicked="OnShareBadgeClicked" IsVisible="False"
+                    BackgroundColor="{StaticResource Primary}" TextColor="{StaticResource White}"
+                    CornerRadius="14" HeightRequest="46" FontSize="13" />
+            <Button x:Name="CreateLinkButton" Text="إنشاء رابط دخول مؤقت" Clicked="OnCreateLinkClicked" IsVisible="False"
+                    BackgroundColor="{StaticResource Primary}" TextColor="{StaticResource White}"
+                    CornerRadius="14" HeightRequest="46" FontSize="13" />
+            <Button x:Name="DownloadBadgeButton" Text="تحميل QR ثابت للشقة المختارة" Clicked="OnDownloadBadgeClicked" IsVisible="False"
+                    BackgroundColor="{StaticResource Surface}" TextColor="{StaticResource Primary}"
+                    BorderColor="#E3EBE7" BorderWidth="1" CornerRadius="14" HeightRequest="44" FontSize="13" />
+
+            <VerticalStackLayout x:Name="LinkResult" Spacing="8" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

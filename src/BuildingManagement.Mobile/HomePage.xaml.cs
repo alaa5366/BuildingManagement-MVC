@@ -170,6 +170,21 @@ public partial class HomePage : ContentPage
             await Navigation.PushAsync(new Pages.FinancePage(_api));
             return;
         }
+        if (section == "qr")
+        {
+            await Navigation.PushAsync(new Pages.QrPage(_api));
+            return;
+        }
+        if (section == "resident-home")
+        {
+            await Navigation.PushAsync(new Pages.ResidentHomePage(_api));
+            return;
+        }
+        if (section == "phone-corrections")
+        {
+            await Navigation.PushAsync(new Pages.PhoneCorrectionsPage(_api));
+            return;
+        }
         var pageSection = section switch
         {
             "platform-overview" => "platform",

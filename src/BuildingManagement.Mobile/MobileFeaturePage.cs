@@ -58,12 +58,9 @@ public sealed class MobileFeaturePage : ContentPage
                 case "accounts": await LoadSuperAdminAccountsAsync(); break;
                 case "buildings": await LoadSuperAdminBuildingsAsync(); break;
                 case "demos": await LoadSuperAdminDemoRequestsAsync(); break;
-                case "qr": await LoadQrAsync(); break;
                 case "cameras": await LoadDvrManagementAsync(); break;
-                case "resident-home": await LoadResidentHomeSummaryAsync(); break;
                 case "backups": await LoadBackupsAsync(); break;
                 case "languages": await LoadLanguageManagementAsync(); break;
-                case "phone-corrections": await LoadPhoneCorrectionsAsync(); break;
                 default: AddText("This section is not available.", 14); break;
             }
         }
@@ -184,89 +181,6 @@ public sealed class MobileFeaturePage : ContentPage
         }
 
         await RenderAsync();
-    }
-
-    private async Task LoadPhoneCorrectionsAsync()
-    {
-        if (IsResident)
-        {
-            AddCard("طلب تصحيح رقم الهاتف",
-                "يمكنك إرسال رقم جديد بصيغة دولية مثل +201xxxxxxxxx. لن يتغير رقمك فورًا؛ يجب أن يراجعه مسؤول المبنى أو مسؤول المنصة.");
-            AddButton("إرسال طلب تصحيح الرقم", async () =>
-            {
-                var phone = await DisplayPromptAsync("تصحيح رقم الهاتف",
-                    "أدخل الرقم الجديد بصيغة دولية تبدأ بعلامة +.", keyboard: Keyboard.Telephone);
-                if (string.IsNullOrWhiteSpace(phone)) return;
-                phone = phone.Trim().Replace(" ", "").Replace("-", "").Replace("(", "").Replace(")", "");
-                if (phone.Length is < 9 or > 16 || phone[0] != '+' || phone.Skip(1).Any(ch => !char.IsDigit(ch)))
-                {
-                    await DisplayAlertAsync("رقم الهاتف", "أدخل رقمًا دوليًا صحيحًا مثل +201xxxxxxxxx.", "حسناً");
-                    return;
-                }
-                if (!await DisplayAlertAsync("تأكيد الطلب",
-                    $"سيتم إرسال الرقم {phone} للمراجعة، ولن يتغير رقم الحساب قبل الموافقة. متابعة؟",
-                    "إرسال", "إلغاء")) return;
-                var result = await _api.SubmitResidentPhoneCorrectionAsync(_token, phone);
-                await DisplayAlertAsync("طلب تصحيح الرقم",
-                    result?.ToString() ?? "تعذر إرسال الطلب. قد يكون هناك طلب سابق قيد المراجعة أو تعارض في رقم الهاتف.",
-                    "حسناً");
-            });
-            return;
-        }
-
-        if ((!IsAdmin && !IsSuperAdmin) ||
-            (IsAdmin && !_profile!.Permissions.Contains("residents.manage", StringComparer.OrdinalIgnoreCase)))
-        {
-            AddText("مراجعة طلبات تصحيح الهاتف تتطلب صلاحية إدارة السكان.", 14, "#B42318");
-            return;
-        }
-
-        AddText("طلبات تصحيح أرقام الهواتف قيد المراجعة", 16, "#12433C", true);
-        AddText("تأكد من هوية الساكن والرقم الجديد قبل الموافقة. الموافقة تغيّر رقم الشخص وتدوّر Security Stamp للحساب المرتبط.", 13, "#66756D");
-        var queue = await _api.GetPhoneCorrectionQueueAsync(_token);
-        if (queue is null) throw new UnauthorizedAccessException();
-        if (queue.Value.ValueKind != JsonValueKind.Array || queue.Value.GetArrayLength() == 0)
-        {
-            AddEmpty("لا توجد طلبات معلقة حاليًا.");
-            return;
-        }
-
-        foreach (var request in queue.Value.EnumerateArray())
-        {
-            var idText = request.TryGetProperty("requestId", out var idValue) ? idValue.GetString() : null;
-            if (!Guid.TryParse(idText, out var requestId)) continue;
-            var person = request.TryGetProperty("personName", out var personValue) ? personValue.GetString() : "ساكن";
-            var building = request.TryGetProperty("buildingId", out var buildingValue) ? buildingValue.GetString() : "";
-            var apartment = request.TryGetProperty("apartmentId", out var apartmentValue) ? apartmentValue.GetString() : "";
-            var previous = request.TryGetProperty("previousPhone", out var oldValue) ? oldValue.GetString() : "";
-            var requested = request.TryGetProperty("requestedPhone", out var newValue) ? newValue.GetString() : "";
-            var date = request.TryGetProperty("requestedAtUtc", out var dateValue) && dateValue.TryGetDateTime(out var requestedAt)
-                ? requestedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) : "";
-            var card = AddCard(person ?? "ساكن",
-                $"الرقم الحالي: {previous}\nالرقم المطلوب: {requested}\nالشقة: {apartment}\nالمبنى: {building}",
-                $"تاريخ الطلب: {date}");
-            AddButton("موافقة على تغيير الرقم", async () =>
-            {
-                var reason = await DisplayPromptAsync("موافقة على الطلب",
-                    "اكتب سبب المراجعة أو مستند التحقق (مطلوب).", maxLength: 500);
-                if (string.IsNullOrWhiteSpace(reason)) return;
-                if (!await DisplayAlertAsync("تأكيد تغيير الهوية",
-                    $"سيتم تغيير رقم {person} من {previous} إلى {requested}، وقد تُطلب إعادة تسجيل الدخول للحساب المرتبط. هل تحققت من ملكية الرقم؟",
-                    "موافقة وتغيير", "إلغاء")) return;
-                var reviewed = await _api.ReviewPhoneCorrectionAsync(_token, requestId, true, reason.Trim());
-                await DisplayAlertAsync("مراجعة الطلب", reviewed?.ToString() ?? "تعذر اعتماد الطلب.", "حسناً");
-                await LoadAsync();
-            }, card);
-            AddButton("رفض الطلب", async () =>
-            {
-                var reason = await DisplayPromptAsync("رفض طلب تصحيح الرقم", "سبب الرفض (مطلوب).", maxLength: 500);
-                if (string.IsNullOrWhiteSpace(reason)) return;
-                if (!await DisplayAlertAsync("تأكيد الرفض", "هل تريد رفض طلب تغيير رقم الهاتف؟", "رفض", "إلغاء")) return;
-                var reviewed = await _api.ReviewPhoneCorrectionAsync(_token, requestId, false, reason.Trim());
-                await DisplayAlertAsync("مراجعة الطلب", reviewed?.ToString() ?? "تعذر رفض الطلب.", "حسناً");
-                await LoadAsync();
-            }, card);
-        }
     }
 
     private async Task LoadLanguageManagementAsync()
@@ -771,39 +685,6 @@ public sealed class MobileFeaturePage : ContentPage
         return value.ToString();
     }
 
-    private async Task LoadResidentHomeSummaryAsync()
-    {
-        if (!IsResident)
-        {
-            AddText("هذا الملخص متاح للساكن فقط.", 14, "#B42318");
-            return;
-        }
-        var summary = await _api.GetResidentHomeSummaryAsync(_token);
-        if (summary is null)
-        {
-            AddText("تعذر تحميل ملخص الشقة. تحقق من اتصالك وصلاحية الحساب.", 14, "#B42318");
-            return;
-        }
-        AddText($"{summary.BuildingName} • شقة {summary.ApartmentLabel} • {summary.CurrentMonth}", 13, "#66756D");
-        AddMetric(MobileLocalization.Get("balance"), summary.Balance.ToString("N2", CultureInfo.CurrentCulture));
-        AddMetric("مدفوعات الشهر", summary.PaidThisMonth.ToString("N2", CultureInfo.CurrentCulture));
-        AddMetric("المطلوب شهريًا", summary.ExpectedMonthly.ToString("N2", CultureInfo.CurrentCulture));
-        AddMetric("نسبة السداد", $"{summary.ProgressPercent}%");
-        AddMetric(MobileLocalization.Get("unread"), summary.UnreadCount.ToString(CultureInfo.InvariantCulture));
-        AddMetric("استطلاعات نشطة", summary.ActivePollsCount.ToString(CultureInfo.InvariantCulture));
-        AddMetric("طلبات صيانة مفتوحة", summary.OpenMaintenanceCount.ToString(CultureInfo.InvariantCulture));
-        AddMetric("إجمالي المدفوعات", summary.TotalPaidAllTime.ToString("N2", CultureInfo.CurrentCulture));
-        AddMetric(MobileLocalization.Get("expenses"), summary.TotalExpenses.ToString("N2", CultureInfo.CurrentCulture));
-        AddMetric("الإيرادات", summary.TotalRevenue.ToString("N2", CultureInfo.CurrentCulture));
-        AddMetric("عدد الفترات المالية", summary.MonthsCount.ToString(CultureInfo.InvariantCulture));
-        if (summary.LastDepositAmount > 0)
-            AddText($"آخر دفعة: {summary.LastDepositAmount:N2} • {summary.LastDepositDate}", 12, "#66756D");
-        AddText("آخر الحركات المالية", 17, "#12433C", true);
-        if (summary.RecentActivity.Count == 0) AddEmpty("لا توجد حركات مالية حديثة.");
-        foreach (var item in summary.RecentActivity)
-            AddCard(item.Type, $"{item.Note} • {item.Status}", $"{item.Amount:N2} • {item.CreatedAt}");
-    }
-
     private async Task LoadSuperAdminBuildingsAsync(int pageNumber = 1)
     {
         _content.Children.Clear();
@@ -1293,93 +1174,6 @@ public sealed class MobileFeaturePage : ContentPage
         modal.Disappearing += (_, _) => completion.TrySetResult(null);
         await Navigation.PushModalAsync(modal);
         return await completion.Task;
-    }
-
-    private async Task LoadQrAsync()
-    {
-        if (IsResident)
-        {
-            AddText("رمز QR الثابت للشقة المرتبطة بحسابك.", 13, "#66756D");
-            var png = await _api.DownloadApartmentBadgeAsync(_token);
-            if (png is null || png.Length == 0)
-            {
-                AddText("خدمة QR غير متاحة لهذا المبنى أو لم يتم تفعيلها في الباقة.", 14, "#B42318");
-                return;
-            }
-            _content.Children.Add(new Border
-            {
-                BackgroundColor = Colors.White,
-                Stroke = Color.FromArgb("#E1E9E4"),
-                StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(16) },
-                Padding = 16,
-                Content = new Image { Source = ImageSource.FromStream(() => new MemoryStream(png)), HeightRequest = 260, Aspect = Aspect.AspectFit }
-            });
-            AddButton("مشاركة رمز QR", async () =>
-            {
-                var path = System.IO.Path.Combine(FileSystem.CacheDirectory, "apartment-access-qr.png");
-                await File.WriteAllBytesAsync(path, png);
-                await Share.Default.RequestAsync(new ShareFileRequest("رمز دخول الشقة", new ShareFile(path, "image/png")));
-            });
-            return;
-        }
-
-        if (!IsAdmin || !_profile!.Permissions.Contains("residents.manage", StringComparer.OrdinalIgnoreCase))
-        {
-            AddText("إدارة رموز QR متاحة لمسؤول المبنى المصرح له فقط.", 14, "#B42318");
-            return;
-        }
-
-        AddText("إنشاء رابط دخول مؤقت لشقة نشطة. الرابط سري وينتهي تلقائيًا.", 13, "#66756D");
-        var apartments = await _api.GetQrApartmentsAsync(_token);
-        if (apartments is null || apartments.Count == 0)
-        {
-            AddEmpty("لا توجد شقق نشطة متاحة لرموز QR.");
-            return;
-        }
-        var picker = new Picker
-        {
-            Title = "اختر الشقة",
-            ItemsSource = apartments.ToList(),
-            ItemDisplayBinding = new Binding(nameof(MobileQrApartmentOption.DisplayLabel)),
-            BackgroundColor = Colors.White
-        };
-        picker.SelectedIndex = 0;
-        _content.Children.Add(picker);
-        AddButton("إنشاء رابط دخول مؤقت", async () =>
-        {
-            if (picker.SelectedItem is not MobileQrApartmentOption apartment) return;
-            var minutesText = await DisplayPromptAsync("مدة الرابط", "المدة بالدقائق (1 إلى 60)", initialValue: "10", keyboard: Keyboard.Numeric);
-            if (!int.TryParse(minutesText, out var minutes) || minutes is < 1 or > 60)
-            {
-                await DisplayAlertAsync("مدة غير صحيحة", "اختر مدة من دقيقة إلى 60 دقيقة.", "حسنًا");
-                return;
-            }
-            var oneTime = await DisplayAlertAsync("عدد الاستخدامات", "هل تريد أن يعمل الرابط مرة واحدة فقط؟", "مرة واحدة", "متعدد الاستخدامات");
-            var result = await _api.CreateQrAccessLinkAsync(_token,
-                new MobileQrAccessLinkRequest(apartment.ApartmentId, minutes, oneTime));
-            if (result is null)
-            {
-                await DisplayAlertAsync("رمز الدخول", "تعذر إنشاء الرابط. تحقق من صلاحية إدارة السكان وتفعيل ميزة QR.", "حسنًا");
-                return;
-            }
-            AddCard($"رابط الشقة {result.ApartmentNumber}", result.Url,
-                $"ينتهي: {result.ExpiresAtUtc.ToLocalTime():g} • {(result.OneTime ? "استخدام واحد" : "متعدد الاستخدامات")}");
-            AddButton("نسخ الرابط", () => Clipboard.Default.SetTextAsync(result.Url));
-            AddButton("مشاركة الرابط", () => Share.Default.RequestAsync(new ShareTextRequest(result.Url, "رابط دخول الشقة")));
-        });
-        AddButton("تحميل QR ثابت للشقة المختارة", async () =>
-        {
-            if (picker.SelectedItem is not MobileQrApartmentOption apartment) return;
-            var png = await _api.DownloadApartmentBadgeAsync(_token, apartment.ApartmentId);
-            if (png is null || png.Length == 0)
-            {
-                await DisplayAlertAsync("رمز QR", "تعذر إنشاء الرمز لهذه الشقة.", "حسنًا");
-                return;
-            }
-            var path = System.IO.Path.Combine(FileSystem.CacheDirectory, $"apartment-{apartment.ApartmentNumber}-qr.png");
-            await File.WriteAllBytesAsync(path, png);
-            await Share.Default.RequestAsync(new ShareFileRequest("رمز QR للشقة", new ShareFile(path, "image/png")));
-        });
     }
 
     private async Task LoadPlatformAsync()
