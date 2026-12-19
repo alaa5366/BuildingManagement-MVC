@@ -210,16 +210,17 @@ public partial class HomePage : ContentPage
             await Navigation.PushAsync(new Pages.AccountsPage(_api));
             return;
         }
-        var pageSection = section switch
+        if (section == "backups")
         {
-            "platform-overview" => "platform",
-            "platform-subscriptions" => "subscriptions",
-            "platform-accounts" => "accounts",
-            "platform-buildings" => "buildings",
-            "platform-demos" => "demos",
-            _ => section
-        };
-        await Navigation.PushAsync(new MobileFeaturePage(_api, pageSection));
+            await Navigation.PushAsync(new Pages.BackupsPage(_api));
+            return;
+        }
+        if (section == "languages")
+        {
+            await Navigation.PushAsync(new Pages.LanguagesPage(_api));
+            return;
+        }
+        await DisplayAlertAsync("BuildingManagement", "هذا القسم غير متاح حالياً على التطبيق.", "حسناً");
     }
     // Rebuild visible dashboard tiles in display order so role-specific hidden
     // features never leave empty grid rows or isolated cards.

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="BuildingManagement.Mobile.Pages.BackupsPage"
+             FlowDirection="RightToLeft"
+             Title="النسخ الاحتياطي"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{StaticResource Gray100}">
+    <ScrollView>
+        <VerticalStackLayout Padding="16,14,16,28" Spacing="12">
+            <Border BackgroundColor="{StaticResource MidnightBlue}" StrokeThickness="0"
+                    StrokeShape="RoundRectangle 20" Padding="18">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="النسخ الاحتياطي والاستعادة" FontSize="20" FontAttributes="Bold"
+                           TextColor="{StaticResource White}" />
+                    <Label x:Name="SummaryLabel" Text="جارٍ التحميل..." FontSize="12"
+                           TextColor="{StaticResource MistText}" />
+                </VerticalStackLayout>
+            </Border>
+            <VerticalStackLayout x:Name="Content" Spacing="10" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
