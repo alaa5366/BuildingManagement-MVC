@@ -1,0 +1,137 @@
+namespace BuildingManagement.Mobile.Services;
+
+/// <summary>
+/// Source-text translations for the mobile pages: the Arabic text shown in the
+/// markup is the key, so pages stay readable while every language is covered.
+/// Unknown texts fall back to the Arabic source.
+/// </summary>
+public static class MobileStrings
+{
+    private static readonly IReadOnlyDictionary<string, (string En, string Fr, string De)> Translations =
+        new Dictionary<string, (string En, string Fr, string De)>(StringComparer.Ordinal)
+        {
+            // Navigation / sections
+            ["الرئيسية"] = ("Home", "Accueil", "Startseite"),
+            ["المحفظة"] = ("Wallet", "Portefeuille", "Geldbörse"),
+            ["الإشعارات"] = ("Notifications", "Notifications", "Benachrichtigungen"),
+            ["الصيانة"] = ("Maintenance", "Maintenance", "Wartung"),
+            ["الإعدادات"] = ("Settings", "Paramètres", "Einstellungen"),
+            ["الشقق"] = ("Apartments", "Appartements", "Wohnungen"),
+            ["السكان"] = ("Residents", "Résidents", "Bewohner"),
+            ["العمارات"] = ("Buildings", "Immeubles", "Gebäude"),
+            ["المنصة"] = ("Platform", "Plateforme", "Plattform"),
+            ["الاشتراكات"] = ("Subscriptions", "Abonnements", "Abonnements"),
+            ["الإعلانات"] = ("Announcements", "Annonces", "Ankündigungen"),
+            ["استطلاعات المبنى"] = ("Building polls", "Sondages de l'immeuble", "Gebäudeumfragen"),
+            ["المالية"] = ("Finance", "Finances", "Finanzen"),
+            ["التقارير المالية"] = ("Financial reports", "Rapports financiers", "Finanzberichte"),
+            ["الكاميرات و DVR"] = ("DVR & Cameras", "Caméras et DVR", "Kameras und DVR"),
+            ["النسخ الاحتياطي"] = ("Backups", "Sauvegardes", "Backups"),
+            ["اللغات والترجمة"] = ("Languages", "Langues", "Sprachen"),
+            ["الحسابات"] = ("Accounts", "Comptes", "Konten"),
+            ["طلبات العروض"] = ("Demo requests", "Demandes de démo", "Demo-Anfragen"),
+            ["تصحيح الهاتف"] = ("Phone updates", "Mise à jour du téléphone", "Telefonnummer"),
+            ["ملخص الشقة"] = ("Home summary", "Résumé du logement", "Wohnungsübersicht"),
+            ["QR والدخول"] = ("QR access", "QR et accès", "QR und Zugang"),
+            ["إدارة العمارة"] = ("Building management", "Gestion de l'immeuble", "Gebäudeverwaltung"),
+            ["إدارة الحسابات"] = ("Account management", "Gestion des comptes", "Kontoverwaltung"),
+            ["إدارة العمارات"] = ("Buildings management", "Gestion des immeubles", "Gebäudeverwaltung"),
+            ["إدارة الشقق والأدوار"] = ("Apartment and floor management", "Gestion des appartements et étages", "Wohnungs- und Etagenverwaltung"),
+            ["إدارة السكان"] = ("Resident management", "Gestion des résidents", "Bewohnerverwaltung"),
+            ["إدارة اللغات والترجمات"] = ("Languages and translations", "Langues et traductions", "Sprachen und Übersetzungen"),
+            ["إدارة النسخ الاحتياطي والاستعادة"] = ("Backup and restore", "Sauvegarde et restauration", "Sicherung und Wiederherstellung"),
+            ["الخدمات المتاحة"] = ("Available services", "Services disponibles", "Verfügbare Dienste"),
+            ["اختر سياق الدخول"] = ("Choose a workspace", "Choisissez un espace", "Arbeitsbereich wählen"),
+            ["ادخل إلى حسابك للوصول إلى خدمات المبنى"] = ("Sign in to reach your building services", "Connectez-vous pour accéder aux services de l'immeuble", "Melden Sie sich an, um Ihre Gebäudedienste zu erreichen"),
+            ["بيانات الحساب"] = ("Account details", "Données du compte", "Kontodaten"),
+
+            // Common actions
+            ["تحديث"] = ("Refresh", "Actualiser", "Aktualisieren"),
+            ["خروج"] = ("Sign out", "Déconnexion", "Abmelden"),
+            ["بحث"] = ("Search", "Rechercher", "Suchen"),
+            ["تصفية"] = ("Filter", "Filtrer", "Filtern"),
+            ["حسناً"] = ("OK", "OK", "OK"),
+            ["حسنًا"] = ("OK", "OK", "OK"),
+            ["إلغاء"] = ("Cancel", "Annuler", "Abbrechen"),
+            ["حذف"] = ("Delete", "Supprimer", "Löschen"),
+            ["تعديل"] = ("Edit", "Modifier", "Bearbeiten"),
+            ["حفظ"] = ("Save", "Enregistrer", "Speichern"),
+            ["إضافة"] = ("Add", "Ajouter", "Hinzufügen"),
+            ["تأكيد"] = ("Confirm", "Confirmer", "Bestätigen"),
+            ["عرض المزيد"] = ("Load more", "Afficher plus", "Mehr anzeigen"),
+            ["إدارة الحساب"] = ("Manage account", "Gérer le compte", "Konto verwalten"),
+            ["تعديل البيانات"] = ("Edit details", "Modifier les données", "Daten bearbeiten"),
+            ["عكس القيد"] = ("Reverse entry", "Contrepasser", "Storno"),
+            ["إضافة مصروف"] = ("Add expense", "Ajouter une dépense", "Ausgabe hinzufügen"),
+            ["إضافة إيراد"] = ("Add revenue", "Ajouter un revenu", "Einnahme hinzufügen"),
+            ["إدارة الفئات المالية"] = ("Manage finance categories", "Gérer les catégories financières", "Kategorien verwalten"),
+            ["تسجيل إيداع"] = ("New deposit", "Nouveau dépôt", "Neue Einzahlung"),
+            ["إصدار فاتورة الشهر"] = ("Issue this month's invoice", "Émettre la facture du mois", "Rechnung des Monats ausstellen"),
+            ["تصدير التقرير CSV ومشاركته"] = ("Export CSV and share", "Exporter en CSV et partager", "CSV exportieren und teilen"),
+            ["إنشاء عمارة جديدة"] = ("Create a new building", "Créer un immeuble", "Neues Gebäude anlegen"),
+            ["إضافة جهاز DVR"] = ("Add a DVR recorder", "Ajouter un enregistreur DVR", "DVR-Gerät hinzufügen"),
+            ["إضافة كاميرا"] = ("Add a camera", "Ajouter une caméra", "Kamera hinzufügen"),
+            ["إضافة ساكن"] = ("Add a resident", "Ajouter un résident", "Bewohner hinzufügen"),
+            ["إضافة دور"] = ("Add a floor", "Ajouter un étage", "Etage hinzufügen"),
+            ["إضافة شقة"] = ("Add an apartment", "Ajouter un appartement", "Wohnung hinzufügen"),
+            ["إضافة لغة جديدة"] = ("Add a language", "Ajouter une langue", "Sprache hinzufügen"),
+            ["إضافة حركة"] = ("Add a record", "Ajouter une écriture", "Buchung hinzufügen"),
+            ["إضافة فئة جديدة"] = ("Add a category", "Ajouter une catégorie", "Kategorie hinzufügen"),
+            ["إنشاء نسخة احتياطية كاملة ومشاركتها"] = ("Create a full backup and share", "Créer une sauvegarde complète", "Vollständige Sicherung erstellen"),
+            ["تعديل الجدولة"] = ("Edit schedule", "Modifier la planification", "Zeitplan bearbeiten"),
+            ["تشغيل النسخ المجدول الآن"] = ("Run the scheduled backup now", "Exécuter la sauvegarde planifiée", "Geplante Sicherung jetzt ausführen"),
+            ["استعادة نسخة احتياطية"] = ("Restore a backup", "Restaurer une sauvegarde", "Sicherung wiederherstellen"),
+            ["اختيار ملف ومعاينة محتوياته"] = ("Choose a file and preview it", "Choisir un fichier et l'aperçu", "Datei wählen und Vorschau"),
+            ["إصدار PIN مؤقت"] = ("Issue a temporary PIN", "Émettre un PIN temporaire", "Temporäre PIN ausgeben"),
+            ["إدارة مسؤولي المباني"] = ("Manage building admins", "Gérer les administrateurs", "Hausverwalter verwalten"),
+            ["إدارة العمارة والأدوار والشقق"] = ("Manage building, floors and apartments", "Gérer l'immeuble, étages et appartements", "Gebäude, Etagen und Wohnungen verwalten"),
+            ["تعديل بيانات الشقة"] = ("Edit apartment details", "Modifier l'appartement", "Wohnungsdaten bearbeiten"),
+            ["إغلاق الشقة"] = ("Close apartment", "Fermer l'appartement", "Wohnung schließen"),
+            ["فتح الشقة"] = ("Open apartment", "Ouvrir l'appartement", "Wohnung öffnen"),
+            ["تعطيل الحساب"] = ("Disable account", "Désactiver le compte", "Konto deaktivieren"),
+            ["إعادة تفعيل الحساب"] = ("Re-enable account", "Réactiver le compte", "Konto wieder aktivieren"),
+            ["تعطيل الساكن"] = ("Disable resident", "Désactiver le résident", "Bewohner deaktivieren"),
+            ["إعادة تفعيل"] = ("Re-enable", "Réactiver", "Wieder aktivieren"),
+            ["نقل لشقة أخرى"] = ("Move to another apartment", "Changer d'appartement", "In andere Wohnung wechseln"),
+            ["صوّت"] = ("Vote", "Voter", "Abstimmen"),
+            ["إغلاق"] = ("Close", "Fermer", "Schließen"),
+            ["إعادة فتح"] = ("Reopen", "Rouvrir", "Wieder öffnen"),
+            ["تعليم الكل كمقروء"] = ("Mark all as read", "Tout marquer comme lu", "Alle als gelesen markieren"),
+            ["تعليم كمقروء"] = ("Mark as read", "Marquer comme lu", "Als gelesen markieren"),
+            ["موافقة"] = ("Approve", "Approuver", "Genehmigen"),
+            ["رفض"] = ("Reject", "Refuser", "Ablehnen"),
+            ["تأكيد الإيداع"] = ("Confirm deposit", "Confirmer le dépôt", "Einzahlung bestätigen"),
+            ["إلغاء الإيداع"] = ("Cancel deposit", "Annuler le dépôt", "Einzahlung stornieren"),
+            ["إرسال طلب تصحيح الرقم"] = ("Submit a phone correction", "Envoyer une correction", "Korrektur senden"),
+            ["نشر الإعلان"] = ("Publish announcement", "Publier l'annonce", "Ankündigung veröffentlichen"),
+            ["طلب صيانة جديد"] = ("New maintenance request", "Nouvelle demande de maintenance", "Neue Wartungsanfrage"),
+            ["تشغيل الآن"] = ("Run now", "Exécuter", "Jetzt ausführen"),
+
+            // States
+            ["جارٍ التحميل..."] = ("Loading…", "Chargement…", "Wird geladen…"),
+            ["لا توجد بيانات"] = ("No data", "Aucune donnée", "Keine Daten"),
+            ["نشط"] = ("Active", "Actif", "Aktiv"),
+            ["نشطة"] = ("Active", "Active", "Aktiv"),
+            ["معطل"] = ("Disabled", "Désactivé", "Deaktiviert"),
+            ["معطلة"] = ("Disabled", "Désactivée", "Deaktiviert"),
+            ["مفتوح"] = ("Open", "Ouvert", "Offen"),
+            ["مغلقة"] = ("Closed", "Fermé", "Geschlossen"),
+            ["مكتمل"] = ("Completed", "Terminé", "Abgeschlossen"),
+            ["ملغي"] = ("Cancelled", "Annulé", "Storniert"),
+            ["قيد التنفيذ"] = ("In progress", "En cours", "In Bearbeitung"),
+            ["جديد"] = ("New", "Nouveau", "Neu"),
+            ["مقروء"] = ("Read", "Lu", "Gelesen"),
+            ["مفعّل"] = ("Enabled", "Activé", "Aktiviert"),
+            ["متوقف"] = ("Disabled", "Désactivé", "Deaktiviert"),
+            ["مغلقة/معطلة"] = ("Closed / disabled", "Fermés / désactivés", "Geschlossen / deaktiviert")
+        };
+
+    /// <summary>Returns the current-language text for an Arabic source string.</summary>
+    public static string T(string arabic) => MobileLocalization.CurrentLanguage switch
+    {
+        "ar" => arabic,
+        "fr" => Translations.TryGetValue(arabic, out var fr) ? fr.Fr : arabic,
+        "de" => Translations.TryGetValue(arabic, out var de) ? de.De : arabic,
+        _ => Translations.TryGetValue(arabic, out var en) ? en.En : arabic
+    };
+}

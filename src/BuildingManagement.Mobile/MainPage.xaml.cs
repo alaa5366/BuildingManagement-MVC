@@ -49,6 +49,8 @@ private void OnLanguageChanged(object sender, EventArgs e)
         LoginButton.Text = MobileLocalization.Get("login");
         LogoutButton.Text = MobileLocalization.Get("logout");
         FooterLabel.Text = MobileLocalization.Get("footer");
+        // Translate the remaining static markup (hints, card headings) for non-Arabic UI languages.
+        MobileTextLocalizer.Apply(this);
     }
 
     private async void OnContextSelected(object? sender, SelectionChangedEventArgs e)

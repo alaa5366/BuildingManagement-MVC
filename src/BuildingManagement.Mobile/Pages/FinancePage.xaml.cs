@@ -34,6 +34,7 @@ public partial class FinancePage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        MobileTextLocalizer.Apply(this);
         await LoadAsync();
     }
 

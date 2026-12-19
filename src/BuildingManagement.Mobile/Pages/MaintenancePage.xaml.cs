@@ -27,6 +27,7 @@ public partial class MaintenancePage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        MobileTextLocalizer.Apply(this);
         await LoadAsync();
     }
 

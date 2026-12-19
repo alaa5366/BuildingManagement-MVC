@@ -24,6 +24,7 @@ public partial class CamerasPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        MobileTextLocalizer.Apply(this);
         await LoadAsync();
     }
 

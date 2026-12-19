@@ -22,6 +22,7 @@ public partial class BackupsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        MobileTextLocalizer.Apply(this);
         await LoadAsync();
     }
 

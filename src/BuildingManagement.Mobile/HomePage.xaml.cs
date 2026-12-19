@@ -30,6 +30,7 @@ public partial class HomePage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        MobileTextLocalizer.Apply(this);
         ApplyChrome();
         await LoadAsync();
     }
