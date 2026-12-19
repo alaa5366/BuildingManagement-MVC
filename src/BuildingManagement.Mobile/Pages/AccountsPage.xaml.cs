@@ -156,19 +156,27 @@ public partial class AccountsPage : ContentPage
         try
         {
             var admins = await Task.Run(() => _api.GetSuperAdminManagedAdminsAsync(_token));
-            if (admins is null || admins.Items.Count == 0)
+            var labels = new List<string> { "➕ إنشاء مسؤول جديد" };
+            if (admins is not null)
+                labels.AddRange(admins.Items.Select(item => $"{item.Name} • {(item.IsActive ? "نشط" : "موقوف")}"));
+            var selected = await DisplayActionSheetAsync("مسؤولو المباني", "إلغاء", null, labels.ToArray());
+            if (selected == "➕ إنشاء مسؤول جديد")
             {
-                await DisplayAlertAsync("مسؤولو المباني", "لا يوجد مسؤولو مباني مسجلون.", "حسناً");
+                await CreateAdminAsync();
                 return;
             }
-            var labels = admins.Items.Select(item => $"{item.Name} • {(item.IsActive ? "نشط" : "موقوف")}").ToArray();
-            var selected = await DisplayActionSheetAsync("اختر مسؤول العمارة", "إلغاء", null, labels);
-            var index = Array.IndexOf(labels, selected);
-            if (index < 0) return;
+            if (admins is null) return;
+            var index = labels.IndexOf(selected) - 1;
+            if (index < 0 || index >= admins.Items.Count) return;
             var admin = admins.Items[index];
             if (!Guid.TryParse(admin.AccountId, out var adminAccountId)) return;
-            var actions = new[] { admin.IsActive ? "إيقاف المسؤول" : "تفعيل المسؤول", "تغيير PIN", "حذف المسؤول" };
-            var action = await DisplayActionSheetAsync(admin.Name, "إلغاء", null, actions);
+            var actions = new List<string> { "تعديل الصلاحيات", admin.IsActive ? "إيقاف المسؤول" : "تفعيل المسؤول", "تغيير PIN", "حذف المسؤول" };
+            var action = await DisplayActionSheetAsync(admin.Name, "إلغاء", null, actions.ToArray());
+            if (action == "تعديل الصلاحيات")
+            {
+                await EditPermissionsAsync(adminAccountId);
+                return;
+            }
             MobileManagedAdminMutationResponse? mutation = null;
             if (action == "إيقاف المسؤول" || action == "تفعيل المسؤول")
                 mutation = await Task.Run(() => _api.SetSuperAdminManagedAdminStatusAsync(
@@ -196,6 +204,96 @@ public partial class AccountsPage : ContentPage
         {
             System.Diagnostics.Debug.WriteLine($"Admins management failed: {ex}");
             await DisplayAlertAsync("مسؤولو المباني", "تعذر تحميل قائمة المسؤولين.", "حسناً");
+        }
+    }
+
+    private async Task CreateAdminAsync()
+    {
+        var name = await DisplayPromptAsync("مسؤول جديد", "الاسم");
+        if (string.IsNullOrWhiteSpace(name)) return;
+        var phone = await DisplayPromptAsync("مسؤول جديد", "رقم الهاتف");
+        if (string.IsNullOrWhiteSpace(phone)) return;
+        var buildings = await Task.Run(() => _api.GetSuperAdminBuildingsAsync(_token, 1, 100));
+        if (buildings is null || buildings.Items.Count == 0)
+        {
+            await DisplayAlertAsync("مسؤول جديد", "لا توجد عمارات مسجلة بعد.", "حسناً");
+            return;
+        }
+        var choices = buildings.Items.Select(item => $"{item.Name} ({item.BuildingNumber})").ToArray();
+        var selected = await DisplayActionSheetAsync("اختر العمارة", "إلغاء", null, choices);
+        var buildingIndex = Array.IndexOf(choices, selected);
+        if (buildingIndex < 0) return;
+        var pin = await DisplayPromptAsync("مسؤول جديد", "PIN من 6 إلى 12 رقماً", keyboard: Keyboard.Numeric);
+        if (string.IsNullOrWhiteSpace(pin)) return;
+        try
+        {
+            var created = await Task.Run(() => _api.CreateSuperAdminManagedAdminAsync(_token,
+                new MobileManagedAdminCreateRequest(name.Trim(), phone.Trim(),
+                    buildings.Items[buildingIndex].Id, pin.Trim(), [], false)));
+            await DisplayAlertAsync("مسؤول جديد", created?.Message ?? "تعذر إنشاء المسؤول.", "حسناً");
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Create admin failed: {ex}");
+            await DisplayAlertAsync("مسؤول جديد", "تعذر إنشاء المسؤول. تحقق من رقم الهاتف والـ PIN.", "حسناً");
+        }
+    }
+
+    private async Task EditPermissionsAsync(Guid adminAccountId)
+    {
+        var catalog = await Task.Run(() => _api.GetPlatformPermissionCatalogAsync(_token));
+        if (catalog is null || !catalog.Value.TryGetProperty("permissions", out var permissionArray)
+            || permissionArray.ValueKind != System.Text.Json.JsonValueKind.Array)
+        {
+            await DisplayAlertAsync("الصلاحيات", "تعذر تحميل دليل الصلاحيات.", "حسناً");
+            return;
+        }
+        var entries = permissionArray.EnumerateArray().Select(item => new
+        {
+            Key = item.TryGetProperty("key", out var key) ? key.GetString() ?? "" : "",
+            Label = item.TryGetProperty("label", out var label) ? label.GetString() ?? "" : ""
+        }).Where(item => !string.IsNullOrWhiteSpace(item.Key)).ToArray();
+
+        var selected = new HashSet<string>(StringComparer.Ordinal);
+        var current = await Task.Run(() => _api.GetPlatformAdminPermissionsAsync(_token, adminAccountId));
+        if (current is not null && current.Value.TryGetProperty("permissions", out var currentArray)
+            && currentArray.ValueKind == System.Text.Json.JsonValueKind.Array)
+            foreach (var permission in currentArray.EnumerateArray())
+                if (permission.GetString() is { } value) selected.Add(value);
+
+        while (true)
+        {
+            var labels = entries.Select(entry => (selected.Contains(entry.Key) ? "✓ " : "○ ") + entry.Label).ToList();
+            labels.Add("💾 حفظ الصلاحيات");
+            labels.Add("📋 تطبيق قالب جاهز");
+            var choice = await DisplayActionSheetAsync("صلاحيات المسؤول", "إلغاء", null, labels.ToArray());
+            if (choice is null or "إلغاء") return;
+            if (choice == "💾 حفظ الصلاحيات")
+            {
+                var saved = await Task.Run(() => _api.SavePlatformAdminPermissionsAsync(_token, adminAccountId, selected.ToList()));
+                await DisplayAlertAsync("الصلاحيات", saved ? "تم حفظ الصلاحيات." : "تعذر حفظ الصلاحيات.", "حسناً");
+                return;
+            }
+            if (choice == "📋 تطبيق قالب جاهز")
+            {
+                var template = await DisplayActionSheetAsync("القالب", "إلغاء", null,
+                    "full", "super", "financial", "maintenance");
+                if (template is "full" or "super" or "financial" or "maintenance")
+                {
+                    await Task.Run(() => _api.ApplyPlatformPermissionTemplateAsync(_token, adminAccountId, template));
+                    var refreshed = await Task.Run(() => _api.GetPlatformAdminPermissionsAsync(_token, adminAccountId));
+                    selected.Clear();
+                    if (refreshed is not null && refreshed.Value.TryGetProperty("permissions", out var refreshedArray)
+                        && refreshedArray.ValueKind == System.Text.Json.JsonValueKind.Array)
+                        foreach (var permission in refreshedArray.EnumerateArray())
+                            if (permission.GetString() is { } value) selected.Add(value);
+                }
+                continue;
+            }
+            var index = labels.IndexOf(choice);
+            if (index < 0 || index >= entries.Length) continue;
+            if (!selected.Remove(entries[index].Key)) selected.Add(entries[index].Key);
         }
     }
 }
