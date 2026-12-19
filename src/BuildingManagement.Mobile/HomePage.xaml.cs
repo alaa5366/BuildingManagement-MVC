@@ -185,6 +185,21 @@ public partial class HomePage : ContentPage
             await Navigation.PushAsync(new Pages.PhoneCorrectionsPage(_api));
             return;
         }
+        if (section == "cameras")
+        {
+            await Navigation.PushAsync(new Pages.CamerasPage(_api));
+            return;
+        }
+        if (section is "platform-overview" or "platform-subscriptions")
+        {
+            await Navigation.PushAsync(new Pages.PlatformPage(_api));
+            return;
+        }
+        if (section == "platform-demos")
+        {
+            await Navigation.PushAsync(new Pages.DemosPage(_api));
+            return;
+        }
         var pageSection = section switch
         {
             "platform-overview" => "platform",

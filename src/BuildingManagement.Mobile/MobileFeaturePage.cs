@@ -53,12 +53,8 @@ public sealed class MobileFeaturePage : ContentPage
 
             switch (_section)
             {
-                case "platform": await LoadPlatformAsync(); break;
-                case "subscriptions": await LoadSubscriptionsAsync(); break;
                 case "accounts": await LoadSuperAdminAccountsAsync(); break;
                 case "buildings": await LoadSuperAdminBuildingsAsync(); break;
-                case "demos": await LoadSuperAdminDemoRequestsAsync(); break;
-                case "cameras": await LoadDvrManagementAsync(); break;
                 case "backups": await LoadBackupsAsync(); break;
                 case "languages": await LoadLanguageManagementAsync(); break;
                 default: AddText("This section is not available.", 14); break;
@@ -789,36 +785,6 @@ public sealed class MobileFeaturePage : ContentPage
         }
         AddText("إضافة الشقة لا تنشئ حساب ساكن أو PIN. تتم إدارة السكان وبيانات دخولهم من شاشة إدارة السكان والحسابات.", 12, "#66756D");
     }
-    private async Task LoadSuperAdminDemoRequestsAsync(int pageNumber = 1)
-    {
-        _content.Children.Clear();
-        AddHeader("طلبات العروض التجريبية");
-        AddButton(MobileLocalization.Get("refresh"), () => LoadSuperAdminDemoRequestsAsync(pageNumber));
-        if (!IsSuperAdmin) { AddText("هذه الوظيفة متاحة لمسؤول المنصة فقط.", 14, "#B42318"); return; }
-        var result = await _api.GetSuperAdminDemoRequestsAsync(_token, page: pageNumber, pageSize: 25);
-        if (result is null) { AddEmpty("تعذر تحميل طلبات العروض."); return; }
-        AddCard("إجمالي الطلبات", $"{result.Total} طلب • الصفحة {result.Page}");
-        if (result.Items.Count == 0) { AddEmpty("لا توجد طلبات في هذه الصفحة."); return; }
-        foreach (var item in result.Items)
-        {
-            var status = item.Status switch { 0 => "جديد", 1 => "تم التواصل", 2 => "مؤهل", 3 => "مغلق", 4 => "غير مرغوب", _ => "غير معروف" };
-            var details = $"{item.Organization}\n{item.Email}\n{item.Phone}\nعدد العمارات: {item.BuildingCountRange}\nالحالة: {status}\nتاريخ الطلب: {item.SubmittedAtUtc.ToLocalTime():g}";
-            var card = AddCard(item.Name, details, item.Message);
-            AddButton("تحديث حالة الطلب", async () =>
-            {
-                var choices = new[] { "جديد", "تم التواصل", "مؤهل", "مغلق", "غير مرغوب" };
-                var selected = await DisplayActionSheetAsync("حالة الطلب", "إلغاء", null, choices);
-                var index = Array.IndexOf(choices, selected);
-                if (index < 0) return;
-                var updated = await _api.UpdateSuperAdminDemoRequestStatusAsync(_token, item.Id,
-                    new MobileDemoRequestStatusRequest((byte)index));
-                if (updated is null) await DisplayAlertAsync("طلبات العروض", "تعذر تحديث حالة الطلب.", "حسناً");
-                await LoadSuperAdminDemoRequestsAsync(pageNumber);
-            }, card);
-        }
-        if (result.Page > 1) AddButton("الصفحة السابقة", () => LoadSuperAdminDemoRequestsAsync(result.Page - 1));
-        if (result.Page * result.PageSize < result.Total) AddButton("الصفحة التالية", () => LoadSuperAdminDemoRequestsAsync(result.Page + 1));
-    }
     private async Task LoadSuperAdminAccountsAsync(int pageNumber = 1, string? search = null)
     {
         if (!IsSuperAdmin)
@@ -989,146 +955,6 @@ public sealed class MobileFeaturePage : ContentPage
             }, card);
         }
     }
-    private async Task LoadDvrManagementAsync()
-    {
-        if (!IsAdmin || !_profile!.Permissions.Contains("dvrs.manage", StringComparer.OrdinalIgnoreCase))
-        {
-            AddText("ليس لديك صلاحية إدارة أجهزة DVR والكاميرات.", 14, "#B42318");
-            return;
-        }
-
-        AddText("إدارة أجهزة التسجيل والكاميرات المرتبطة بالمبنى. بيانات كلمات المرور لا تُعرض بعد حفظها.", 13, "#66756D");
-        AddButton("إضافة جهاز DVR", async () =>
-        {
-            var name = await DisplayPromptAsync("جهاز DVR جديد", "اسم الجهاز");
-            if (string.IsNullOrWhiteSpace(name)) return;
-            var ip = await DisplayPromptAsync("اتصال DVR", "عنوان IP داخلي (مثل 192.168.1.20)");
-            if (string.IsNullOrWhiteSpace(ip)) return;
-            var portText = await DisplayPromptAsync("اتصال DVR", "المنفذ", initialValue: "554", keyboard: Keyboard.Numeric);
-            if (!int.TryParse(portText, NumberStyles.None, CultureInfo.InvariantCulture, out var port) || port is < 1 or > 65535)
-            {
-                await DisplayAlertAsync("اتصال DVR", "أدخل رقم منفذ صحيحاً.", "حسناً");
-                return;
-            }
-            var brand = await DisplayPromptAsync("نوع الجهاز", "الشركة (Hikvision / Dahua / ONVIF / Other)", initialValue: "Other");
-            var username = await DisplayPromptAsync("بيانات الدخول", "اسم المستخدم (اختياري)");
-            var password = await PromptSecureTextAsync("بيانات الدخول", "كلمة المرور (اختياري)");
-            if (password is null) return;
-            var created = await _api.CreateDvrAsync(_token, new MobileDvrCreateRequest(
-                name.Trim(), ip.Trim(), port, brand?.Trim() ?? "Other", username?.Trim() ?? "", password ?? ""));
-            await DisplayAlertAsync("أجهزة DVR", created is null ? "تعذر إضافة الجهاز. تحقق من العنوان والصلاحيات." : "تمت إضافة جهاز DVR.", "حسناً");
-            await LoadAsync();
-        });
-
-        var response = await _api.GetDvrDevicesAsync(_token);
-        if (response is null || response.Items.Count == 0)
-        {
-            AddEmpty("لا توجد أجهزة DVR مسجلة لهذا المبنى.");
-            return;
-        }
-
-        var canManageCameras = _profile.Permissions.Contains("cameras.manage", StringComparer.OrdinalIgnoreCase);
-        foreach (var device in response.Items)
-        {
-            var state = device.IsActive ? "نشط" : "معطل";
-            var card = AddCard(device.Name, $"{device.Brand} • {device.IpAddress}:{device.Port} • {state}",
-                $"{device.Cameras.Count(camera => camera.IsActive)} كاميرا نشطة من {device.Cameras.Count}");
-            AddButton("تعديل إعدادات الجهاز", async () =>
-            {
-                var name = await DisplayPromptAsync("تعديل DVR", "اسم الجهاز", initialValue: device.Name);
-                if (string.IsNullOrWhiteSpace(name)) return;
-                var ip = await DisplayPromptAsync("تعديل DVR", "عنوان IP الداخلي", initialValue: device.IpAddress);
-                if (string.IsNullOrWhiteSpace(ip)) return;
-                var portText = await DisplayPromptAsync("تعديل DVR", "المنفذ", initialValue: device.Port.ToString(CultureInfo.InvariantCulture), keyboard: Keyboard.Numeric);
-                if (!int.TryParse(portText, NumberStyles.None, CultureInfo.InvariantCulture, out var port) || port is < 1 or > 65535)
-                {
-                    await DisplayAlertAsync("تعديل DVR", "أدخل رقم منفذ صحيحاً.", "حسناً");
-                    return;
-                }
-                var brand = await DisplayPromptAsync("تعديل DVR", "الشركة", initialValue: device.Brand);
-                var username = await DisplayPromptAsync("تعديل DVR", "اسم المستخدم", initialValue: device.Username);
-                var newPassword = await PromptSecureTextAsync("تغيير كلمة المرور", "اتركه فارغاً للاحتفاظ بكلمة المرور الحالية.");
-                if (newPassword is null) return;
-                var result = await _api.UpdateDvrAsync(_token, device.Id, new MobileDvrUpdateRequest(
-                    name.Trim(), ip.Trim(), port, brand?.Trim() ?? device.Brand,
-                    username?.Trim() ?? device.Username, string.IsNullOrEmpty(newPassword) ? null : newPassword, device.IsActive));
-                if (result is null || !result.Success)
-                    await DisplayAlertAsync("تحديث DVR", "تم حفظ بيانات الجهاز أو جزء منها، لكن مزامنة البث لم تكتمل. راجع اتصال MediaMTX.", "حسناً");
-                else
-                    await DisplayAlertAsync("تحديث DVR", "تم تحديث الجهاز ومزامنة مسارات الكاميرات.", "حسناً");
-                await LoadAsync();
-            }, card);
-
-            AddButton(device.IsActive ? "تعطيل جهاز DVR" : "تفعيل جهاز DVR", async () =>
-            {
-                var confirm = await DisplayAlertAsync("تأكيد", device.IsActive
-                    ? "سيتم إيقاف مسارات كاميرات هذا الجهاز. هل تريد المتابعة؟"
-                    : "هل تريد إعادة تفعيل الجهاز؟", "متابعة", "إلغاء");
-                if (!confirm) return;
-                var result = await _api.UpdateDvrAsync(_token, device.Id, new MobileDvrUpdateRequest(
-                    device.Name, device.IpAddress, device.Port, device.Brand, device.Username, null, !device.IsActive));
-                if (result is null || !result.Success)
-                    await DisplayAlertAsync("أجهزة DVR", "تم حفظ الحالة، لكن مزامنة مسارات البث تحتاج مراجعة.", "حسناً");
-                await LoadAsync();
-            }, card);
-
-            if (canManageCameras && device.IsActive)
-                AddButton("إضافة كاميرا", async () =>
-                {
-                    var name = await DisplayPromptAsync("كاميرا جديدة", "اسم الكاميرا");
-                    if (string.IsNullOrWhiteSpace(name)) return;
-                    var channelText = await DisplayPromptAsync("رقم القناة", "رقم القناة من 1 إلى 256", keyboard: Keyboard.Numeric);
-                    if (!int.TryParse(channelText, NumberStyles.None, CultureInfo.InvariantCulture, out var channel) || channel is < 1 or > 256)
-                    {
-                        await DisplayAlertAsync("رقم القناة", "أدخل رقم قناة صحيحاً.", "حسناً");
-                        return;
-                    }
-                    var path = await DisplayPromptAsync("مسار RTSP", "اختياري؛ اتركه فارغاً لاستخدام المسار الافتراضي للشركة.");
-                    var result = await _api.AddCameraAsync(_token, device.Id,
-                        new MobileCameraCreateRequest(name.Trim(), channel, path?.Trim()));
-                    if (result is null || !result.Success)
-                        await DisplayAlertAsync("الكاميرات", "تم تسجيل الكاميرا، لكن تعذرت مزامنة مسار البث. راجع إعدادات MediaMTX.", "حسناً");
-                    else
-                        await DisplayAlertAsync("الكاميرات", "تمت إضافة الكاميرا.", "حسناً");
-                    await LoadAsync();
-                }, card);
-
-            foreach (var camera in device.Cameras)
-            {
-                var cameraCard = AddCard($"CH {camera.Channel} — {camera.Name}",
-                    string.IsNullOrWhiteSpace(camera.RtspPath) ? "المسار الافتراضي للشركة" : camera.RtspPath,
-                    camera.IsActive ? "نشطة" : "معطلة");
-                if (canManageCameras)
-                {
-                    AddButton("تعديل بيانات الكاميرا وحالتها", async () =>
-                    {
-                        var name = await DisplayPromptAsync("تعديل الكاميرا", "اسم الكاميرا", initialValue: camera.Name);
-                        if (string.IsNullOrWhiteSpace(name)) return;
-                        var channelText = await DisplayPromptAsync("رقم القناة", "رقم القناة من 1 إلى 256",
-                            initialValue: camera.Channel.ToString(CultureInfo.InvariantCulture), keyboard: Keyboard.Numeric);
-                        if (!int.TryParse(channelText, NumberStyles.None, CultureInfo.InvariantCulture, out var channel) ||
-                            channel is < 1 or > 256)
-                        {
-                            await DisplayAlertAsync("رقم القناة", "أدخل رقم قناة صحيحاً.", "حسناً");
-                            return;
-                        }
-                        var path = await DisplayPromptAsync("مسار RTSP", "اتركه فارغاً لاستخدام المسار الافتراضي للشركة.",
-                            initialValue: camera.RtspPath);
-                        var status = await DisplayActionSheetAsync("حالة الكاميرا", "إلغاء", null, "نشطة", "معطلة");
-                        if (status is not ("نشطة" or "معطلة")) return;
-                        var result = await _api.UpdateCameraAsync(_token, device.Id, camera.Id,
-                            new MobileCameraUpdateRequest(name.Trim(), channel, path?.Trim(),
-                                string.Equals(status, "نشطة", StringComparison.Ordinal)));
-                        if (result is null || !result.Success)
-                            await DisplayAlertAsync("الكاميرات", "تم حفظ بيانات الكاميرا، لكن مزامنة البث لم تكتمل. راجع MediaMTX.", "حسناً");
-                        else
-                            await DisplayAlertAsync("الكاميرات", "تم تحديث الكاميرا.", "حسناً");
-                        await LoadAsync();
-                    }, cameraCard);
-                }
-            }
-        }
-    }
 
     private async Task<string?> PromptSecureTextAsync(string title, string message)
     {
@@ -1174,30 +1000,6 @@ public sealed class MobileFeaturePage : ContentPage
         modal.Disappearing += (_, _) => completion.TrySetResult(null);
         await Navigation.PushModalAsync(modal);
         return await completion.Task;
-    }
-
-    private async Task LoadPlatformAsync()
-    {
-        if (!IsSuperAdmin) { AddText("هذه الصفحة لمسؤول المنصة فقط.", 14, "#B42318"); return; }
-        var overview = await _api.GetSuperAdminOverviewAsync(_token);
-        if (overview is null) { AddEmpty("تعذر تحميل مؤشرات المنصة."); return; }
-        AddMetric("إجمالي العملاء", overview.TotalTenants.ToString());
-        AddMetric("العملاء النشطون", overview.ActiveTenants.ToString());
-        AddMetric("العملاء التجريبيون", overview.DemoTenants.ToString());
-        AddMetric("الاشتراكات", overview.TotalSubscriptions.ToString());
-        AddMetric("الاشتراكات النشطة", overview.ActiveSubscriptions.ToString());
-        AddMetric("الاشتراكات التجريبية", overview.TrialSubscriptions.ToString());
-        AddButton("عرض الاشتراكات", async () => await Navigation.PushAsync(new MobileFeaturePage(_api, "subscriptions")));
-    }
-
-    private async Task LoadSubscriptionsAsync()
-    {
-        if (!IsSuperAdmin) { AddText("هذه الصفحة لمسؤول المنصة فقط.", 14, "#B42318"); return; }
-        var result = await _api.GetSuperAdminSubscriptionsAsync(_token);
-        if (result is null || result.Items.Count == 0) { AddEmpty("لا توجد اشتراكات."); return; }
-        foreach (var item in result.Items)
-            AddCard(item.TenantName, $"{item.PlanName}  •  {item.SubscriptionStatus}  •  {item.BillingCycle}",
-                $"{item.PriceAmount:N2} {item.CurrencyCode}  •  ينتهي: {item.CurrentPeriodEndUtc.ToLocalTime():d}");
     }
 
     private string GetReadableProfileName()
