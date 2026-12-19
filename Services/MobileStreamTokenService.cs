@@ -20,6 +20,7 @@ public sealed class MobileStreamTokenService
         _key = Encoding.UTF8.GetBytes(secret);
     }
 
+    /// <summary>Creates a signed, expiring stream token for one camera.</summary>
     public string Create(string cameraId, TimeSpan lifetime)
     {
         var expires = DateTimeOffset.UtcNow.Add(lifetime).ToUnixTimeSeconds();
@@ -28,6 +29,7 @@ public sealed class MobileStreamTokenService
         return Base64UrlEncode(Encoding.UTF8.GetBytes(payload + "|" + signature));
     }
 
+    /// <summary>Validates the token signature and expiry and returns its camera.</summary>
     public bool TryValidate(string? token, out string cameraId)
     {
         cameraId = "";

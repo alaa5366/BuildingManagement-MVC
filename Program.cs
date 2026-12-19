@@ -216,6 +216,7 @@ builder.Services.AddScoped<TargetQrService>();
     builder.Services.AddSingleton<ExcelTemplateService>();
     builder.Services.AddSingleton<ExcelImportService>();
     builder.Services.AddSingleton<QrSecurityService>();
+    builder.Services.AddSingleton<MobileStreamTokenService>();
     builder.Services.AddSingleton<QrAuthService>();
     builder.Services.AddSingleton<LoginThrottle>();
     builder.Services.AddSingleton<TwoFactorService>();

@@ -63,8 +63,13 @@
             </CollectionView>
         </RefreshView>
 
-        <Button x:Name="AddDvrButton" Grid.Row="2" Text="إضافة جهاز DVR" Clicked="OnAddDvrClicked"
-                IsVisible="False" BackgroundColor="{StaticResource Primary}" TextColor="{StaticResource White}"
-                CornerRadius="14" HeightRequest="48" FontSize="14" FontAttributes="Bold" />
+        <VerticalStackLayout Grid.Row="2" Spacing="8">
+            <Button Text="البث المباشر للكاميرات" Clicked="OnLiveClicked"
+                    BackgroundColor="{StaticResource Surface}" TextColor="{StaticResource Primary}"
+                    BorderColor="#E3EBE7" BorderWidth="1" CornerRadius="14" HeightRequest="44" FontSize="13" />
+            <Button x:Name="AddDvrButton" Text="إضافة جهاز DVR" Clicked="OnAddDvrClicked"
+                    IsVisible="False" BackgroundColor="{StaticResource Primary}" TextColor="{StaticResource White}"
+                    CornerRadius="14" HeightRequest="48" FontSize="14" FontAttributes="Bold" />
+        </VerticalStackLayout>
     </Grid>
 </ContentPage>

@@ -99,6 +99,9 @@ public partial class CamerasPage : ContentPage
 
     private async void OnRefreshing(object? sender, EventArgs e) => await LoadAsync();
 
+    private async void OnLiveClicked(object? sender, EventArgs e) =>
+        await Navigation.PushAsync(new LiveCamerasPage(_api));
+
     private async void OnAddDvrClicked(object? sender, EventArgs e)
     {
         try
