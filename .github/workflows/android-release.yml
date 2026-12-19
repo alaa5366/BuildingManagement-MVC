@@ -1,8 +1,15 @@
 name: Android Release APK (signed and production upload)
 
-# Production release is dispatched by the site106727-WebDeploy publish profile.
+# Runs automatically for mobile changes (and can be dispatched manually).
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/BuildingManagement.Mobile/**'
+      - 'src/BuildingManagement.Mobile.Contracts/**'
+      - 'src/BuildingManagement.Mobile.Application/**'
+      - '.github/workflows/android-release.yml'
 
 permissions:
   contents: read
