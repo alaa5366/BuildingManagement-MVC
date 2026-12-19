@@ -165,6 +165,11 @@ public partial class HomePage : ContentPage
             await Navigation.PushAsync(new Pages.ReportsPage(_api));
             return;
         }
+        if (section == "finance")
+        {
+            await Navigation.PushAsync(new Pages.FinancePage(_api));
+            return;
+        }
         var pageSection = section switch
         {
             "platform-overview" => "platform",
