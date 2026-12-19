@@ -795,7 +795,7 @@ public partial class HomePage : ContentPage
                 catch (HttpRequestException) { /* Offline sign-out still clears local credentials and encrypted cache. */ }
             }
             await MobileSessionStorage.ClearAsync();
-            await Navigation.PopToRootAsync();
+            (Application.Current as App)?.ResetToLogin();
         }
         catch (Exception)
         {

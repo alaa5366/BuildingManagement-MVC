@@ -176,7 +176,7 @@ public partial class SettingsPage : ContentPage
             await MobileSessionStorage.ClearAsync();
             await DisplayAlertAsync("يلزم تسجيل الدخول مجدداً",
                 "تم تفعيل التحقق الثنائي وإلغاء الجلسات السابقة لحماية الحساب. سجّل الدخول باستخدام رمز المصادقة.", "حسناً");
-            await Navigation.PopToRootAsync();
+            (Application.Current as App)?.ResetToLogin();
         }
         catch (Exception ex)
         {
@@ -198,7 +198,7 @@ public partial class SettingsPage : ContentPage
             await MobileSessionStorage.ClearAsync();
             await DisplayAlertAsync("تم إيقاف التحقق الثنائي",
                 "تم إلغاء الجلسات السابقة. سجّل الدخول مرة أخرى.", "حسناً");
-            await Navigation.PopToRootAsync();
+            (Application.Current as App)?.ResetToLogin();
         }
         catch (Exception ex)
         {

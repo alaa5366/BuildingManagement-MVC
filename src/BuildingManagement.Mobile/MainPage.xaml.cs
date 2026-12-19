@@ -144,8 +144,9 @@ private void OnLanguageChanged(object sender, EventArgs e)
             StatusLabel.TextColor = Color.FromArgb("#067647");
             StatusLabel.Text = MobileLocalization.Get("loginSuccess").Trim();
             ContextField.IsVisible = false;
+            var workspaceContext = _selectedContext?.Context ?? response.Context;
             _selectedContext = null;
-            await Navigation.PushAsync(new HomePage(_api, _offlineCache));
+            OpenWorkspace(workspaceContext);
         }
         catch (MobileApiException ex)
         {
@@ -196,7 +197,7 @@ private void OnLanguageChanged(object sender, EventArgs e)
             if (profile is null) throw new InvalidOperationException("The MFA session could not be validated.");
             StatusLabel.TextColor = Color.FromArgb("#067647");
             StatusLabel.Text = MobileLocalization.Get("loginSuccess").Trim();
-            await Navigation.PushAsync(new HomePage(_api, _offlineCache));
+            OpenWorkspace(result.Context);
         }
         catch (Exception)
         {
@@ -241,6 +242,14 @@ private void OnLanguageChanged(object sender, EventArgs e)
         {
             LogoutButton.IsEnabled = true;
         }
+    }
+
+    /// <summary>Opens the tabbed workspace shell for the selected context.</summary>
+    private void OpenWorkspace(MobileContextDto? context)
+    {
+        if (context is null) return;
+        if (Application.Current?.Windows.FirstOrDefault() is Window window)
+            window.Page = new AppShell(_api, _offlineCache, context);
     }
 
     private static int ContextRoleRank(string? role) => role?.ToLowerInvariant() switch
