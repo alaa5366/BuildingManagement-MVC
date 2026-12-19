@@ -51,13 +51,14 @@ private void OnLanguageChanged(object sender, EventArgs e)
         FooterLabel.Text = MobileLocalization.Get("footer");
     }
 
-    private async void OnContextCardTapped(object sender, TappedEventArgs e)
+    private async void OnContextSelected(object? sender, SelectionChangedEventArgs e)
     {
-        if (sender is not TapGestureRecognizer { CommandParameter: MobileContextOption context }) return;
+        if (e.CurrentSelection.FirstOrDefault() is not MobileContextOption context) return;
+        if (sender is CollectionView cards) cards.SelectedItem = null;
         _selectedContext = context;
         ContextField.IsVisible = false;
         await Task.Yield();
-        OnLoginClicked(sender, EventArgs.Empty);
+        OnLoginClicked(sender ?? this, EventArgs.Empty);
     }
     private async void OnLoginClicked(object sender, EventArgs e)
     {
@@ -74,7 +75,7 @@ private void OnLanguageChanged(object sender, EventArgs e)
 
 
             System.Diagnostics.Debug.WriteLine(
-                $"MOBILE_LOGIN baseUrl={MobileApiSettings.BaseUrl} identifierLen={IdentifierEntry.Text?.Trim().Length} pinLen={CredentialEntry.Text?.Length}");
+                $"MOBILE_LOGIN baseUrl={MobileApiSettings.BaseUrl} identifierLen={IdentifierEntry.Text?.Trim().Length} pinLen={CredentialEntry.Text?.Length} role={role} building={building} apartment={apartment} accountContext={selected?.Context.AccountContextId}");
             var request = new MobileLoginRequest(
                 IdentifierEntry.Text?.Trim() ?? "",
                 CredentialEntry.Text ?? "",

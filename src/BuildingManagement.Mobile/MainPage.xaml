@@ -73,13 +73,10 @@
                     <Border x:Name="ContextField" BackgroundColor="{StaticResource Secondary}" Stroke="#E3EBE7" StrokeShape="RoundRectangle 18" Padding="14" IsVisible="False">
                         <VerticalStackLayout Spacing="10">
                             <Label x:Name="ContextTitleLabel" Text="اختر سياق الدخول" FontSize="15" FontAttributes="Bold" TextColor="{StaticResource MidnightBlue}" />
-                            <CollectionView x:Name="ContextCardsView" SelectionMode="None">
+                            <CollectionView x:Name="ContextCardsView" SelectionMode="Single" SelectionChanged="OnContextSelected">
                                 <CollectionView.ItemsLayout><GridItemsLayout Orientation="Vertical" Span="2" VerticalItemSpacing="10" HorizontalItemSpacing="10" /></CollectionView.ItemsLayout>
                                 <CollectionView.ItemTemplate><DataTemplate>
                                     <Border BackgroundColor="{StaticResource Surface}" Stroke="#E3EBE7" StrokeThickness="1" StrokeShape="RoundRectangle 16" Padding="12,10">
-                                        <Border.GestureRecognizers>
-                                            <TapGestureRecognizer Tapped="OnContextCardTapped" CommandParameter="{Binding .}" />
-                                        </Border.GestureRecognizers>
                                         <VerticalStackLayout Spacing="4">
                                             <Label Text="{Binding Icon}" FontSize="22" />
                                             <Label Text="{Binding PrimaryText}" FontAttributes="Bold" FontSize="14" TextColor="{StaticResource PrimaryDark}" LineBreakMode="TailTruncation" MaxLines="2" />
