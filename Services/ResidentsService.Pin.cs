@@ -3,8 +3,9 @@ using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace BuildingManagement.Mobile.Services;
+namespace BuildingManagementMvc.Services;
 
+/// <summary>Individual PIN and credential handling.</summary>
 public sealed partial class ResidentsService
 {
 

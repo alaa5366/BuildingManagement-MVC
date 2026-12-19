@@ -3,8 +3,9 @@ using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace BuildingManagement.Mobile.Services;
+namespace BuildingManagementMvc.Services;
 
+/// <summary>Resident profile, apartment and access updates.</summary>
 public sealed partial class ResidentsService
 {
 
