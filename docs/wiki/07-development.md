@@ -40,3 +40,12 @@ dotnet build src\BuildingManagement.Mobile -f net10.0-android -t:Run
 ## نمط التطوير المتبع
 - كل تغيير: بناء نظيف (0 تحذير/خطأ) + اختبارات خضراء + دفعة واحدة واضحة الرسالة.
 - صفحات الموبايل المستقلة في `src/BuildingManagement.Mobile/Pages`.
+
+## قاعدة الملفات الصغيرة (Partials)
+الخدمات والواجهات والوحدات الكبيرة تُقسَّم حسب النطاق إلى `partial` في ملفات منفصلة، مثل:
+- `MobileApiRegistration.<Domain>.cs` (endpoints الموبايل)
+- `ResidentsService.<Domain>.cs`، `WalletService.<Domain>.cs` …
+- `AccountController.<Area>.cs`
+- `Views/<Controller>/_Panel<Name>.cshtml`
+
+عند إضافة كود جديد: ضعه في الملف المناسب للنطاق (أو أنشئ ملف نطاق جديداً) بدل تضخيم الملف الأساسي، وأضف تعليق XML على إعلان الـ partial. أداة التقسيم الآمنة تعتمد Roslyn (تحافظ على الترتيب والمتغيرات المحلية) وتُشغَّل من خارج المستودع.
