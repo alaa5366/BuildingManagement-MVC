@@ -1,4 +1,4 @@
-﻿@* =============================================================================
+@* =============================================================================
    View:        ResidentWallet/Index
    Rendered by: ResidentWalletController.Index
    Model:       none
@@ -181,7 +181,7 @@
                                    value="success" id="tf_success"
                                    @(selectedTypes.Contains("success") ? "checked" : "") />
                             <label class="form-check-label" for="tf_success">
-                                ✅ @Loc.T("Confirmed")
+                                @Loc.T("Confirmed")
                             </label>
                         </div>
                     </li>
@@ -191,7 +191,7 @@
                                    value="failed" id="tf_failed"
                                    @(selectedTypes.Contains("failed") ? "checked" : "") />
                             <label class="form-check-label" for="tf_failed">
-                                ❌ @Loc.T("Cancelled")
+                                @Loc.T("Cancelled")
                             </label>
                         </div>
                     </li>

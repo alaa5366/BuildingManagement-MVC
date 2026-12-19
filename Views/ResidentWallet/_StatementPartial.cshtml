@@ -1,4 +1,4 @@
-﻿@* =============================================================================
+@* =============================================================================
    View:        ResidentWallet/_StatementPartial
    Rendered by: partial view of the ResidentWallet screens
    Model:       BuildingManagementMvc.ViewModels.StatementPartialViewModels
@@ -89,11 +89,11 @@
                             }
                             else if (tx.Status == "cancelled")
                             {
-                                <span>❌ @Loc.T("Cancelled")</span>
+                                <span>@Loc.T("Cancelled")</span>
                             }
                             else
                             {
-                                <span>✅ @Loc.T("Confirmed")</span>
+                                <span>@Loc.T("Confirmed")</span>
                             }
                         </td>
                         <td>

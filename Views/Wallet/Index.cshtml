@@ -149,7 +149,7 @@
                             <td>
                                 @if (dep.Status == "confirmed")
                                 {
-                                    <span class="text-success">✅ @Loc.T("Confirmed")</span>
+                                    <span class="text-success">@Loc.T("Confirmed")</span>
                                 }
                                 else if (dep.Status == "reversed")
                                 {
@@ -157,7 +157,7 @@
                                 }
                                 else
                                 {
-                                    <span class="text-danger">❌ @Loc.T("Cancelled")</span>
+                                    <span class="text-danger">@Loc.T("Cancelled")</span>
                                 }
                             </td>
                             <td>
