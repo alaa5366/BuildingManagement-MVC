@@ -53,8 +53,6 @@ public sealed class MobileFeaturePage : ContentPage
 
             switch (_section)
             {
-                case "announcements": await LoadAnnouncementsAsync(); break;
-                case "polls": await LoadPollsAsync(); break;
                 case "platform": await LoadPlatformAsync(); break;
                 case "subscriptions": await LoadSubscriptionsAsync(); break;
                 case "accounts": await LoadSuperAdminAccountsAsync(); break;
@@ -759,101 +757,6 @@ public sealed class MobileFeaturePage : ContentPage
         var path = Path.Combine(FileSystem.CacheDirectory, Guid.NewGuid().ToString("N") + "-" + safeName);
         await File.WriteAllBytesAsync(path, bytes);
         await Share.Default.RequestAsync(new ShareFileRequest("BuildingManagement backup", new ShareFile(path)));
-    }
-
-    private async Task LoadAnnouncementsAsync()
-    {
-        if (IsResident)
-        {
-            var page = await _api.GetAnnouncementsAsync(_token, 1, 50);
-            if (page is null || page.Items.Count == 0)
-            {
-                AddEmpty("لا توجد إعلانات لهذا المبنى حاليًا.");
-                return;
-            }
-            AddText($"غير مقروء: {page.UnreadCount} • الإجمالي: {page.TotalItems}", 13, "#66756D");
-            foreach (var item in page.Items)
-            {
-                var card = AddCard(item.Title, item.Body,
-                    $"{item.CreatedAtUtc.ToLocalTime():g} • {(item.IsRead ? "مقروء" : "جديد")}");
-                if (!item.IsRead)
-                    AddButton(MobileLocalization.Get("markRead"), async () =>
-                    {
-                        await _api.MarkNotificationReadAsync(_token, item.Id);
-                        await LoadAsync();
-                    }, card);
-            }
-            return;
-        }
-        if (!IsAdmin || !_profile!.Permissions.Contains("notification.dispatch", StringComparer.OrdinalIgnoreCase))
-        {
-            AddText("ليس لديك صلاحية نشر الإعلانات.", 14, "#B42318");
-            return;
-        }
-        AddText("إرسال إعلان إلى جميع الشقق النشطة في المبنى.", 13, "#66756D");
-        var title = new Entry { Placeholder = "عنوان الإعلان", BackgroundColor = Colors.White };
-        var body = new Editor { Placeholder = "نص الإعلان", AutoSize = EditorAutoSizeOption.TextChanges, BackgroundColor = Colors.White, MinimumHeightRequest = 130 };
-        _content.Children.Add(title);
-        _content.Children.Add(body);
-        AddButton("نشر الإعلان", async () =>
-        {
-            if (string.IsNullOrWhiteSpace(title.Text) || string.IsNullOrWhiteSpace(body.Text))
-            {
-                await DisplayAlertAsync("بيانات مطلوبة", "اكتب العنوان ومحتوى الإعلان.", "حسناً");
-                return;
-            }
-            var result = await _api.CreateAnnouncementAsync(_token, new MobileAnnouncementCreateRequest(title.Text.Trim(), body.Text.Trim()));
-            await DisplayAlertAsync("الإعلانات", result is null ? "تعذر نشر الإعلان." : $"تم إرسال الإعلان إلى {result.RecipientCount} شقة.", "حسناً");
-            title.Text = body.Text = "";
-        });
-        return;
-    }
-
-    private async Task LoadPollsAsync()
-    {
-        var page = await _api.GetPollsAsync(_token);
-        if (page is null || page.Items.Count == 0) { AddEmpty(MobileLocalization.Get("noPolls")); return; }
-        var canManage = IsAdmin && _profile!.Permissions.Contains("polls.manage", StringComparer.OrdinalIgnoreCase);
-        if (canManage)
-            AddButton("إنشاء استطلاع", async () =>
-            {
-                var question = await DisplayPromptAsync("استطلاع جديد", "السؤال");
-                if (string.IsNullOrWhiteSpace(question)) return;
-                var optionsText = await DisplayPromptAsync("استطلاع جديد", "الاختيارات مفصولة بفواصل");
-                var options = (optionsText ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                if (options.Length < 2) return;
-                var description = await DisplayPromptAsync("استطلاع جديد", "وصف (اختياري)");
-                await _api.CreatePollAsync(_token, new MobilePollCreateRequest(question, description, options, null));
-                await LoadAsync();
-            });
-        foreach (var poll in page.Items)
-        {
-            var card = AddCard(poll.Question, poll.Description, $"الأصوات: {poll.TotalVotes}  •  {(poll.Closed ? "مغلق" : "مفتوح")}");
-            foreach (var option in poll.Options)
-            {
-                AddText($"{option.Text} ({option.VoteCount})", 13, "#344740", false, card);
-                if (IsResident && !poll.HasVoted && !poll.Closed)
-                    AddButton(MobileLocalization.Get("vote"), async () => { await _api.VoteAsync(_token, poll.Id, option.Id); await LoadAsync(); }, card);
-            }
-            if (canManage)
-                AddButton(poll.Closed ? MobileLocalization.Get("reopenPoll") : MobileLocalization.Get("closePoll"),
-                    async () => { await _api.SetPollClosedAsync(_token, poll.Id, !poll.Closed); await LoadAsync(); }, card);
-            if (canManage && poll.TotalVotes == 0)
-                AddButton("حذف الاستطلاع", async () =>
-                {
-                    var confirm = await DisplayAlertAsync("حذف الاستطلاع",
-                        "يمكن حذف الاستطلاع فقط قبل تسجيل أي تصويت أو إجراء دورة حياة عليه. هل تريد المتابعة؟",
-                        "حذف", "إلغاء");
-                    if (!confirm) return;
-                    var result = await _api.DeletePollAsync(_token, poll.Id);
-                    if (result is null)
-                    {
-                        await DisplayAlertAsync("الاستطلاعات", "تعذر حذف الاستطلاع؛ قد يكون عليه تصويت أو سجل سابق.", "حسناً");
-                        return;
-                    }
-                    await LoadAsync();
-                }, card);
-        }
     }
 
     private async Task LoadFinanceAsync()
