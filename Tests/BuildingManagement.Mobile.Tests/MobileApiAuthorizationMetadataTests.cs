@@ -58,6 +58,9 @@ public sealed class MobileApiAuthorizationMetadataTests
         builder.Services.AddSingleton<AccountManagementService>(_ => null!);
         builder.Services.AddSingleton<AdminManagementService>(_ => null!);
         builder.Services.AddSingleton<LanguageAdministrationService>(_ => null!);
+        builder.Services.AddSingleton<TenantBillingService>(_ => null!);
+        builder.Services.AddSingleton<TenantSubscriptionAdministrationService>(_ => null!);
+        builder.Services.AddSingleton<TenantPlatformStatusService>(_ => null!);
         builder.Services.AddSingleton<IPasswordHasher>(_ => null!);
         builder.Services.AddSingleton<IAuditLogger>(_ => null!);
         builder.Services.AddMemoryCache();
@@ -165,7 +168,9 @@ public sealed class MobileApiAuthorizationMetadataTests
             .OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.RoutePattern.RawText?.Contains("/building-management", StringComparison.OrdinalIgnoreCase) == true)
             .ToArray();
-        Assert.Equal(3, buildingManagementEndpoints.Length);
+        // GET, apartment update, apartment status, create floor,
+        // apartment delete/restore, floor delete/restore.
+        Assert.Equal(8, buildingManagementEndpoints.Length);
         foreach (var endpoint in buildingManagementEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
         var residentManagementEndpoints = ((IEndpointRouteBuilder)app).DataSources
@@ -226,7 +231,8 @@ public sealed class MobileApiAuthorizationMetadataTests
             .OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/superadmin/buildings", StringComparison.OrdinalIgnoreCase) == true)
             .ToArray();
-        Assert.Equal(6, superAdminBuildingEndpoints.Length);
+        // List/create/details/floor/apartment/update apartment + building update and delete.
+        Assert.Equal(8, superAdminBuildingEndpoints.Length);
         foreach (var endpoint in superAdminBuildingEndpoints)
         {
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");

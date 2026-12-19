@@ -108,12 +108,7 @@ private void OnLanguageChanged(object sender, EventArgs e)
                 }
                 // Group by building: its apartments (ordered) first, then the building admin,
                 // then tenant/platform workspaces.
-                var orderedContexts = response.AvailableContexts
-                    .OrderBy(c => string.IsNullOrWhiteSpace(c.BuildingId) ? 1 : 0)
-                    .ThenBy(c => c.BuildingName ?? c.BuildingNumber ?? c.BuildingId ?? "", StringComparer.Ordinal)
-                    .ThenBy(c => ContextRoleRank(c.Role))
-                    .ThenBy(c => c.ApartmentNumber ?? int.MaxValue)
-                    .ToList();
+                var orderedContexts = MobileContextOrdering.Order(response.AvailableContexts);
                 ContextCardsView.ItemsSource = orderedContexts.Select(x => new MobileContextOption(x)).ToList();
                 ContextCardsView.HeightRequest = Math.Max(120, ((orderedContexts.Count + 1) / 2) * 124);
                 _selectedContext = null;
@@ -265,14 +260,6 @@ private void OnLanguageChanged(object sender, EventArgs e)
         window.Page = new AppShell(_api, _offlineCache, context);
     }
 
-    private static int ContextRoleRank(string? role) => role?.ToLowerInvariant() switch
-    {
-        "resident" => 0,
-        "admin" or "building-admin" => 1,
-        "tenantbilling" => 2,
-        "superadmin" => 3,
-        _ => 4
-    };
 }
 
 public sealed class MobileContextOption
