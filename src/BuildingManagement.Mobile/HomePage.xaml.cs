@@ -200,6 +200,16 @@ public partial class HomePage : ContentPage
             await Navigation.PushAsync(new Pages.DemosPage(_api));
             return;
         }
+        if (section == "platform-buildings")
+        {
+            await Navigation.PushAsync(new Pages.PlatformBuildingsPage(_api));
+            return;
+        }
+        if (section == "platform-accounts")
+        {
+            await Navigation.PushAsync(new Pages.AccountsPage(_api));
+            return;
+        }
         var pageSection = section switch
         {
             "platform-overview" => "platform",
