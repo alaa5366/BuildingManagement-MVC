@@ -61,7 +61,6 @@ public sealed class MobileFeaturePage : ContentPage
                 case "finance": await LoadFinanceAsync(); break;
                 case "reports": await LoadFinancialReportsAsync(); break;
                 case "qr": await LoadQrAsync(); break;
-                case "building-management": await LoadBuildingManagementAsync(); break;
                 case "residents": await LoadManagedResidentsAsync(); break;
                 case "cameras": await LoadDvrManagementAsync(); break;
                 case "resident-home": await LoadResidentHomeSummaryAsync(); break;
@@ -1487,79 +1486,6 @@ public sealed class MobileFeaturePage : ContentPage
                 AddText("الحساب موقوف أو مقيد؛ يحتاج مراجعة إدارة الحسابات، ولا يمكن تفعيله من ملف الساكن.", 12, "#B42318");
         }
         AddText("ملاحظة: إصدار أو تغيير PIN لا يتم من ملف الساكن؛ يتم عبر التسجيل الفردي والتحقق الأمني.", 12, "#66756D");
-    }
-    private async Task LoadBuildingManagementAsync()
-    {
-        if (!IsAdmin || !_profile!.Permissions.Contains("residents.manage", StringComparer.OrdinalIgnoreCase))
-        {
-            AddText("You do not have permission to manage building apartments.", 14, "#B42318");
-            return;
-        }
-
-        var building = await _api.GetBuildingManagementAsync(_token);
-        if (building is null)
-        {
-            AddEmpty("Building information is unavailable.");
-            return;
-        }
-
-        AddCard(building.BuildingName, $"{building.BuildingNumber}  •  {building.Apartments.Count} apartments  •  {building.Floors.Count} floors");
-        AddMetric("Active apartments", building.Apartments.Count(apartment => !apartment.IsClosed && !apartment.IsDisabled).ToString(CultureInfo.InvariantCulture));
-        AddMetric("Closed / disabled", building.Apartments.Count(apartment => apartment.IsClosed || apartment.IsDisabled).ToString(CultureInfo.InvariantCulture));
-
-        AddText("Floors", 17, "#12433C", true);
-        if (building.Floors.Count == 0) AddEmpty("No floors have been configured.");
-        foreach (var floor in building.Floors)
-            AddCard(floor.Label, $"{floor.ApartmentCount} apartments");
-
-        AddText("Apartments", 17, "#12433C", true);
-        if (building.Apartments.Count == 0) AddEmpty("No apartments have been configured.");
-        foreach (var apartment in building.Apartments)
-        {
-            var state = apartment.IsDisabled ? "Disabled" : apartment.IsClosed ? "Closed" : "Active";
-            var details = string.Join("  •  ", new[]
-            {
-                string.IsNullOrWhiteSpace(apartment.FloorLabel) ? "Floor not assigned" : apartment.FloorLabel,
-                string.IsNullOrWhiteSpace(apartment.Owner) ? "Owner not set" : apartment.Owner,
-                string.IsNullOrWhiteSpace(apartment.Phone) ? "Phone not set" : apartment.Phone,
-                $"Monthly fee: {apartment.MonthlyFee.ToString("N2", CultureInfo.CurrentCulture)}",
-                state
-            });
-            var card = AddCard($"Apartment {apartment.Number}{(string.IsNullOrWhiteSpace(apartment.Label) ? "" : " — " + apartment.Label)}", details,
-                string.IsNullOrWhiteSpace(apartment.DisabledReason) ? null : apartment.DisabledReason);
-            AddButton("تعديل بيانات الشقة", async () =>
-            {
-                var owner = await DisplayPromptAsync("تعديل الشقة", "اسم المالك أو المسؤول", initialValue: apartment.Owner);
-                if (string.IsNullOrWhiteSpace(owner)) return;
-                var label = await DisplayPromptAsync("تعديل الشقة", "وصف الشقة (اختياري)", initialValue: apartment.Label);
-                var feeText = await DisplayPromptAsync("الرسوم الشهرية", "المبلغ", initialValue: apartment.MonthlyFee.ToString(CultureInfo.CurrentCulture));
-                if (!decimal.TryParse(feeText, NumberStyles.Number, CultureInfo.CurrentCulture, out var fee) || fee < 0)
-                {
-                    await DisplayAlertAsync("الرسوم الشهرية", "أدخل مبلغاً صحيحاً غير سالب.", "حسناً");
-                    return;
-                }
-                var notes = await DisplayPromptAsync("ملاحظات الشقة", "ملاحظات (اختياري)", initialValue: apartment.Notes);
-                var email = await DisplayPromptAsync("البريد الإلكتروني", "بريد المالك أو المسؤول (اختياري)", initialValue: apartment.Email);
-                var updated = await _api.UpdateApartmentDetailsAsync(_token, apartment.Id,
-                    new MobileApartmentUpdateRequest(owner.Trim(), label ?? "", fee, notes, email));
-                if (updated is null) await DisplayAlertAsync("تعديل الشقة", "تعذر حفظ التعديلات.", "حسناً");
-                await LoadAsync();
-            }, card);
-            AddButton(apartment.IsClosed ? "فتح الشقة" : "إغلاق الشقة", async () =>
-            {
-                var reason = apartment.IsClosed ? null : await DisplayPromptAsync("إغلاق الشقة", "سبب الإغلاق (اختياري)");
-                if (!apartment.IsClosed && reason is null) return;
-                await _api.SetApartmentStatusAsync(_token, apartment.Id, apartment.IsClosed ? "open" : "close", reason);
-                await LoadAsync();
-            }, card);
-            AddButton(apartment.IsDisabled ? "إعادة تفعيل الحساب" : "تعطيل الحساب", async () =>
-            {
-                var reason = await DisplayPromptAsync(apartment.IsDisabled ? "إعادة التفعيل" : "تعطيل الحساب", "السبب (اختياري)");
-                if (reason is null) return;
-                await _api.SetApartmentStatusAsync(_token, apartment.Id, apartment.IsDisabled ? "enable" : "disable", reason);
-                await LoadAsync();
-            }, card);
-        }
     }
     private async Task LoadDvrManagementAsync()
     {
