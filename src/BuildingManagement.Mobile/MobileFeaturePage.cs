@@ -54,7 +54,6 @@ public sealed class MobileFeaturePage : ContentPage
             switch (_section)
             {
                 case "announcements": await LoadAnnouncementsAsync(); break;
-                case "maintenance": await LoadMaintenanceAsync(); break;
                 case "polls": await LoadPollsAsync(); break;
                 case "platform": await LoadPlatformAsync(); break;
                 case "subscriptions": await LoadSubscriptionsAsync(); break;
@@ -808,70 +807,6 @@ public sealed class MobileFeaturePage : ContentPage
             title.Text = body.Text = "";
         });
         return;
-    }
-
-    private async Task LoadMaintenanceAsync()
-    {
-        if (IsResident)
-            AddButton("طلب صيانة جديد", async () =>
-            {
-                var title = await DisplayPromptAsync("طلب صيانة", "عنوان الطلب");
-                if (string.IsNullOrWhiteSpace(title)) return;
-                var description = await DisplayPromptAsync("طلب صيانة", "اشرح المشكلة");
-                var category = await DisplayPromptAsync("طلب صيانة", "التصنيف (اختياري)");
-                await _api.CreateMaintenanceRequestAsync(_token, new MobileMaintenanceCreateRequest(title.Trim(), description, category));
-                await LoadAsync();
-            });
-        var page = await _api.GetMaintenanceAsync(_token, 1, 50);
-        if (page is null || page.Items.Count == 0) { AddEmpty(MobileLocalization.Get("noMaintenance")); return; }
-        foreach (var item in page.Items)
-        {
-            var card = AddCard(item.Title, item.Description, $"{item.Status}  •  {item.Date}");
-            if (IsAdmin && _profile!.Permissions.Contains("maintenance.manage", StringComparer.OrdinalIgnoreCase))
-            {
-                AddButton(MobileLocalization.Get("startWork"), async () => { await _api.UpdateMaintenanceStatusAsync(_token, item.Id, "inprogress"); await LoadAsync(); }, card);
-                AddButton(MobileLocalization.Get("completeWork"), async () => { await _api.UpdateMaintenanceStatusAsync(_token, item.Id, "done"); await LoadAsync(); }, card);
-                if (!item.AddedToExpense && !string.Equals(item.Status, "cancelled", StringComparison.OrdinalIgnoreCase) &&
-                    _profile!.Permissions.Contains("expense.post", StringComparer.OrdinalIgnoreCase))
-                {
-                    AddButton("إضافة التكلفة للمصروفات", async () =>
-                    {
-                        var amountText = await DisplayPromptAsync("تسجيل تكلفة الصيانة",
-                            "أدخل التكلفة بالجنيه (حتى منزلتين عشريتين)", keyboard: Keyboard.Numeric);
-                        if (!decimal.TryParse(amountText, System.Globalization.NumberStyles.Number,
-                            System.Globalization.CultureInfo.InvariantCulture, out var amount) || amount <= 0m)
-                            return;
-                        var confirm = await DisplayAlertAsync("تأكيد تسجيل المصروف",
-                            $"سيتم ترحيل {amount:N2} إلى مصروفات شهر {item.Date[..7]} وإشعار السكان. هل تريد المتابعة؟",
-                            "تسجيل", "إلغاء");
-                        if (!confirm) return;
-                        var posted = await _api.PostMaintenanceExpenseAsync(_token, item.Id, amount);
-                        if (posted is null)
-                        {
-                            await DisplayAlertAsync("المصروفات",
-                                "تعذر ترحيل التكلفة. راجع صلاحية expense.post وفئة المصروفات وحالة الطلب.",
-                                "حسناً");
-                            return;
-                        }
-                        await LoadAsync();
-                    }, card);
-                }
-                AddButton("حذف الطلب", async () =>
-                {
-                    var confirm = await DisplayAlertAsync("حذف طلب الصيانة",
-                        "سيُحذف الطلب فقط إذا لم يرتبط بحركة مالية مُرحّلة أو مرفقات محفوظة. هل تريد المتابعة؟",
-                        "حذف", "إلغاء");
-                    if (!confirm) return;
-                    var result = await _api.DeleteMaintenanceRequestAsync(_token, item.Id);
-                    if (result is null)
-                    {
-                        await DisplayAlertAsync("الصيانة", "تعذر حذف الطلب؛ قد يكون مرتبطًا بحركة مالية أو مرفقات.", "حسناً");
-                        return;
-                    }
-                    await LoadAsync();
-                }, card);
-            }
-        }
     }
 
     private async Task LoadPollsAsync()
