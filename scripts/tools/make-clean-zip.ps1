@@ -3,21 +3,34 @@
   Includes source code, project definitions, tests, localization resources,
   required static assets and OCR language data.
   Excludes build output, repository metadata, backups, logs, secrets,
-  deployment profiles, helper scripts, generated packages and user files.
+  deployment profiles, helper scripts, reference documentation, generated
+  packages and user files.
 
   Run from the project root:
     Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process
     .\scripts\tools\make-clean-zip.ps1 BuildingManagement-clean.zip
+    .\scripts\tools\make-clean-zip.ps1 BuildingManagement-csharp.zip -OnlyCSharp
 
   A bare output filename is placed beside the project folder.
+  -OnlyCSharp keeps C# source files only (no views, assets, resources or data).
 #>
 [CmdletBinding()]
 param(
-    [string]$Output = "..\BuildingManagement-clean.zip"
+    [string]$Output = "..\BuildingManagement-clean.zip",
+    [switch]$OnlyCSharp
 )
 
 $ErrorActionPreference = 'Stop'
-$root = [System.IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+# The script lives under scripts/tools, so walk up until the project file is found
+# instead of assuming a fixed depth.
+$root = $PSScriptRoot
+while ($root -and -not (Test-Path -LiteralPath (Join-Path $root 'BuildingManagementMVC.csproj'))) {
+    $parent = Split-Path -Parent $root
+    if ($parent -eq $root) { throw 'Could not locate the project root (BuildingManagementMVC.csproj) above the script.' }
+    $root = $parent
+}
+$root = [System.IO.Path]::GetFullPath($root)
 $projectParent = Split-Path -Parent $root
 
 # Only source/project formats are eligible. Binary runtime packages and archives
@@ -33,13 +46,20 @@ $allowedExtensions = @(
     '.editorconfig', '.gitignore', '.gitattributes',
     '.traineddata'
 )
+if ($OnlyCSharp) {
+    # C# source only: no views, assets, resources or data.
+    $allowedExtensions = @('.cs')
+}
 
 $excludedDirectories = @(
     '.git', '.vs', '.idea', '.vscode',
     'bin', 'obj', 'Backups', 'Backup', 'logs', 'keys',
     'artifacts', 'publish', 'Publish', 'TestResults',
     'node_modules', 'packages', 'coverage',
-    'scripts', 'Tools', 'tools'
+    # Helper scripts and reference documentation are not part of a clean source copy.
+    'scripts', 'docs',
+    # Generated/deployment database artifacts.
+    'Database'
 )
 
 $excludedFiles = @(
@@ -116,12 +136,6 @@ try {
             continue
         }
 
-        # Exclude diagnostic captures, profiling output and historical reviews from source ZIPs.
-        if ($relative -match '^Database[\\/]Diagnostics([\\/]|$)') {
-            $excludedCount++
-            continue
-        }
-
         # Exclude publish profiles wherever they occur.
         if ($relative -match '(^|[\\/])Properties[\\/]PublishProfiles([\\/]|$)') {
             $excludedCount++
@@ -134,14 +148,14 @@ try {
         }
 
         # OCR language data is the only non-source binary asset admitted.
-        $isOcrData = ($extension -eq '.traineddata' -and $relative -match '^App_Data[\\/]tessdata[\\/]')
+        $isOcrData = (-not $OnlyCSharp -and $extension -eq '.traineddata' -and $relative -match '^App_Data[\\/]tessdata[\\/]')
         if (($allowedExtensions -notcontains $extension) -and -not $isOcrData) {
             $excludedCount++
             continue
         }
 
         # Keep only the OCR data and its accompanying license/readme under App_Data.
-        if ($relative -match '^App_Data[\\/]') {
+        if (-not $OnlyCSharp -and $relative -match '^App_Data[\\/]') {
             $isAllowedOcrFile = $isOcrData -or
                 ($relative -match '^App_Data[\\/]tessdata[\\/](LICENSE-2\.0\.txt|README\.md)$')
             if (-not $isAllowedOcrFile) {
@@ -170,7 +184,8 @@ try {
         Remove-Item -LiteralPath $outputPath -Force
     }
 
-    Compress-Archive -Path (Join-Path $tempRoot '*') -DestinationPath $outputPath -CompressionLevel Optimal
+    [System.IO.Compression.ZipFile]::CreateFromDirectory(
+        $tempRoot, $outputPath, [System.IO.Compression.CompressionLevel]::Optimal, $false)
 
     # Verify archive integrity and enforce the source-only policy on final entries.
     $archive = [System.IO.Compression.ZipFile]::OpenRead($outputPath)
