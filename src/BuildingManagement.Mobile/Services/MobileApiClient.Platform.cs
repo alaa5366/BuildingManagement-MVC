@@ -192,6 +192,26 @@ public sealed partial class MobileApiClient
             response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream");
     }
 
+    public async Task<IReadOnlyList<MobileSaasPlanDto>?> GetSaasPlansAsync(string accessToken, CancellationToken ct = default)
+    {
+        const string path = "api/v1/mobile/superadmin/plans";
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return null;
+            using var retry = await SendAuthorizedAsync(HttpMethod.Get, path, refreshed, ct);
+            retry.EnsureSuccessStatusCode();
+            return await retry.Content.ReadFromJsonAsync<List<MobileSaasPlanDto>>(cancellationToken: ct);
+        }
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<List<MobileSaasPlanDto>>(cancellationToken: ct);
+    }
+
+    public Task<object?> ToggleSaasPlanAsync(string accessToken, Guid planId, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Post,
+            $"api/v1/mobile/superadmin/plans/{planId:D}/toggle", accessToken, null, ct);
+
     public Task<object?> UpdateSuperAdminBuildingAsync(
         string accessToken, string buildingId, MobileSuperAdminBuildingUpdateRequest request, CancellationToken ct = default) =>
         SendAuthorizedJsonAsync<object>(HttpMethod.Put,

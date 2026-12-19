@@ -1883,6 +1883,55 @@ endpoints.MapGet("/api/v1/mobile/superadmin/audit", async (
         result.PageSize, result.TotalPages));
 }).RequireAuthorization("MobileBearer");
 
+endpoints.MapGet("/api/v1/mobile/superadmin/plans", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, IDbContextFactory<AppDbContext> factory,
+    CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    await using var db = await factory.CreateDbContextAsync(ct);
+    var counts = await db.Subscriptions.AsNoTracking()
+        .GroupBy(item => item.PlanId)
+        .Select(group => new { PlanId = group.Key, Count = group.Count() })
+        .ToDictionaryAsync(item => item.PlanId, item => item.Count, ct);
+    var featureRows = await db.PlanFeatures.AsNoTracking()
+        .Where(item => item.IsEnabled)
+        .Select(item => new { item.PlanId, item.FeatureKey })
+        .ToListAsync(ct);
+    var plans = await db.SubscriptionPlans.AsNoTracking()
+        .OrderBy(item => item.SortOrder).ThenBy(item => item.Name)
+        .Select(item => new { item.PlanId, item.Code, item.Name, item.CurrencyCode,
+            item.MonthlyPrice, item.QuarterlyPrice, item.SemiAnnualPrice, item.AnnualPrice,
+            item.MaxBuildings, item.MaxUsers, item.IsActive })
+        .ToListAsync(ct);
+    return Results.Ok(plans.Select(item => new MobileSaasPlanDto(
+        item.PlanId, item.Code, item.Name, item.CurrencyCode,
+        item.MonthlyPrice, item.QuarterlyPrice, item.SemiAnnualPrice, item.AnnualPrice,
+        item.MaxBuildings, item.MaxUsers, item.IsActive, counts.GetValueOrDefault(item.PlanId),
+        featureRows.Where(feature => feature.PlanId == item.PlanId).Select(feature => feature.FeatureKey)
+            .OrderBy(key => key, StringComparer.Ordinal).ToArray())).ToArray());
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/superadmin/plans/{id:guid}/toggle", async (
+    Guid id, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    IDbContextFactory<AppDbContext> factory, IAuditLogger audit, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    await using var db = await factory.CreateDbContextAsync(ct);
+    var plan = await db.SubscriptionPlans.SingleOrDefaultAsync(item => item.PlanId == id, ct);
+    if (plan is null) return Results.NotFound();
+    plan.IsActive = !plan.IsActive;
+    plan.UpdatedAtUtc = DateTime.UtcNow;
+    await db.SaveChangesAsync(ct);
+    await audit.LogAsync(plan.IsActive ? "saas.plan.activated" : "saas.plan.deactivated",
+        userId: user.FindFirstValue(ClaimTypes.NameIdentifier), userRole: "superadmin",
+        metadata: new { plan.PlanId, plan.Code, plan.IsActive }, severity: "info");
+    return Results.Ok(new { planId = plan.PlanId, isActive = plan.IsActive });
+}).RequireAuthorization("MobileBearer");
+
 endpoints.MapGet("/api/v1/mobile/tenant-billing", async (
     ClaimsPrincipal user, TenantBillingService billing, CancellationToken ct) =>
 {
