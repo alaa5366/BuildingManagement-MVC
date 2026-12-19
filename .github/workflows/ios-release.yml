@@ -1,0 +1,81 @@
+name: iOS Release (App Store package)
+
+# iOS builds require macOS with Xcode, so this workflow runs on GitHub's macOS
+# runner. It is manual: the App Store submission needs your Apple Developer
+# account, distribution certificate and provisioning profile (see docs/deployment).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Validate signing secrets
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+          IOS_CODESIGN_KEY: ${{ secrets.APPLE_CODESIGN_KEY }}
+          IOS_CODESIGN_PROVISION: ${{ secrets.APPLE_CODESIGN_PROVISION }}
+        run: |
+          missing=""
+          [ -z "$IOS_CERTIFICATE_BASE64" ] && missing="$missing APPLE_DISTRIBUTION_CERTIFICATE_BASE64"
+          [ -z "$IOS_CERTIFICATE_PASSWORD" ] && missing="$missing APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD"
+          [ -z "$IOS_PROVISIONING_BASE64" ] && missing="$missing APPLE_PROVISIONING_PROFILE_BASE64"
+          [ -z "$IOS_CODESIGN_KEY" ] && missing="$missing APPLE_CODESIGN_KEY"
+          [ -z "$IOS_CODESIGN_PROVISION" ] && missing="$missing APPLE_CODESIGN_PROVISION"
+          if [ -n "$missing" ]; then
+            echo "Missing Apple signing secrets:$missing. Nothing was built."
+            exit 1
+          fi
+
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install MAUI iOS workload
+        run: dotnet workload install maui-ios
+
+      - name: Import the distribution certificate and provisioning profile
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          echo "$IOS_CERTIFICATE_BASE64" | base64 --decode > certificate.p12
+          security create-keychain -p actions build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p actions build.keychain
+          security import certificate.p12 -k build.keychain -P "$IOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k actions build.keychain
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          echo "$IOS_PROVISIONING_BASE64" | base64 --decode > "$HOME/Library/MobileDevice/Provisioning Profiles/release.mobileprovision"
+
+      - name: Publish the signed iOS app package
+        env:
+          IOS_CODESIGN_KEY: ${{ secrets.APPLE_CODESIGN_KEY }}
+          IOS_CODESIGN_PROVISION: ${{ secrets.APPLE_CODESIGN_PROVISION }}
+        run: |
+          dotnet publish src/BuildingManagement.Mobile/BuildingManagement.Mobile.csproj \
+            -f net10.0-ios -c Release \
+            -p:RuntimeIdentifier=ios-arm64 \
+            -p:BuildIpa=true \
+            -p:CodesignKey="$IOS_CODESIGN_KEY" \
+            -p:CodesignProvision="$IOS_CODESIGN_PROVISION"
+
+      - name: Upload the IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BuildingManagement-iOS-${{ github.run_number }}
+          path: src/BuildingManagement.Mobile/bin/Release/net10.0-ios/ios-arm64/**/*.ipa
+          if-no-files-found: error
+          retention-days: 30

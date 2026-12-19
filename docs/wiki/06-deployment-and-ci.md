@@ -13,6 +13,13 @@
 - يعمل تلقائياً عند تغييرات كود الموبايل (ويمكن تشغيله يدوياً من Actions).
 - الـ APK لم يعد مخزناً في المستودع؛ هو أصل إصدار يديره CI.
 
+## إصدار iOS (App Store)
+- **لا يمكن بناء iOS على ويندوز**: يحتاج macOS مع Xcode (أو خادم macOS عبر SSH من Visual Studio).
+- `ios-release.yml` (في GitHub Actions) يبني حزمة IPA موقعة على `macos-latest` يدوياً.
+- الأسرار المطلوبة في GitHub: `APPLE_DISTRIBUTION_CERTIFICATE_BASE64`، `APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD`، `APPLE_PROVISIONING_PROFILE_BASE64`، `APPLE_CODESIGN_KEY`، `APPLE_CODESIGN_PROVISION` (من حساب Apple Developer).
+- الرفع إلى App Store Connect ثم TestFlight/المراجعة يتم بحسابك عبر Transporter أو Xcode.
+- للمعاينة دون Mac: أجهزة سحابية (BrowserStack / LambdaTest / Appetize) أو جهاز iPhone حقيقي مع TestFlight.
+
 ## الاختبارات
 - `dotnet-ci.yml`: يبني الحل ويشغّل اختبارات الويب والموبايل وتكامل SQL Server، ويبني تطبيق الأندرويد.
 
