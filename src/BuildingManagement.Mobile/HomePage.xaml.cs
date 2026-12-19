@@ -86,23 +86,35 @@ public partial class HomePage : ContentPage
         WalletNavButton.Text = MobileLocalization.Get("walletTitle");
         MaintenanceNavButton.Text = MobileLocalization.Get("maintenance");
         PollsNavButton.Text = MobileLocalization.Get("polls");
-        PlatformOverviewNavButton.Text = MobileLocalization.Get("platformOverview");
+        PlatformOverviewNavButton.Text = "📈 " + MobileLocalization.Get("platformOverview");
         PlatformSubscriptionsNavButton.Text = MobileLocalization.Get("customerSubscriptions");
-        SettingsNavButton.Text = MobileLocalization.Get("settings");
+        SettingsNavButton.Text = "⚙️ " + MobileLocalization.Get("settings");
         AnnouncementsNavButton.Text = MobileLocalization.Get("announcements");
         FinanceNavButton.Text = MobileLocalization.Get("expenses");
-        QrNavButton.Text = MobileLocalization.Get("qrAccess");
-        ResidentHomeSummaryNavButton.Text = MobileLocalization.Get("residentHomeSummary");
-        BuildingManagementNavButton.Text = "Building";
-        ResidentsNavButton.Text = MobileLocalization.Get("resident");
-        PlatformAccountsNavButton.Text = "Accounts";
-        PlatformBuildingsNavButton.Text = "Buildings";
-        PlatformDemosNavButton.Text = "Demo requests";
-        CamerasNavButton.Text = MobileLocalization.CurrentLanguage == "ar" ? "الكاميرات و DVR" : "DVR & Cameras";
-        ReportsNavButton.Text = MobileLocalization.CurrentLanguage == "ar" ? "التقارير المالية" : "Financial reports";
-        BackupsNavButton.Text = MobileLocalization.CurrentLanguage == "ar" ? "النسخ الاحتياطي" : "Backups";
-        LanguagesNavButton.Text = MobileLocalization.CurrentLanguage == "ar" ? "اللغات والترجمة" : "Languages";
-        PhoneCorrectionsNavButton.Text = MobileLocalization.CurrentLanguage == "ar" ? "تصحيح الهاتف" : "Phone updates";
+        QrNavButton.Text = "🔑 " + MobileLocalization.Get("qrAccess");
+        ResidentHomeSummaryNavButton.Text = "🏠 " + MobileLocalization.Get("residentHomeSummary");
+        BuildingManagementNavButton.Text = "🏢 Building";
+        ResidentsNavButton.Text = "👥 " + MobileLocalization.Get("resident");
+        PlatformAccountsNavButton.Text = "👤 Accounts";
+        PlatformBuildingsNavButton.Text = "🏬 Buildings";
+        PlatformDemosNavButton.Text = "📝 Demo requests";
+        CamerasNavButton.Text = "📷 " + (MobileLocalization.CurrentLanguage == "ar" ? "الكاميرات و DVR" : "DVR & Cameras");
+        ReportsNavButton.Text = "📊 " + (MobileLocalization.CurrentLanguage == "ar" ? "التقارير المالية" : "Financial reports");
+        BackupsNavButton.Text = "💾 " + (MobileLocalization.CurrentLanguage == "ar" ? "النسخ الاحتياطي" : "Backups");
+        LanguagesNavButton.Text = "🌐 " + (MobileLocalization.CurrentLanguage == "ar" ? "اللغات والترجمة" : "Languages");
+        PhoneCorrectionsNavButton.Text = "📱 " + (MobileLocalization.CurrentLanguage == "ar" ? "تصحيح الهاتف" : "Phone updates");
+
+        // These tiles all shared one generic icon: the emoji in the title is the icon now.
+        foreach (var element in new VisualElement[]
+        {
+            PlatformOverviewNavButton, SettingsNavButton, QrNavButton, BuildingManagementNavButton,
+            ResidentsNavButton, PlatformAccountsNavButton, PlatformBuildingsNavButton,
+            PlatformDemosNavButton, ResidentHomeSummaryNavButton, CamerasNavButton,
+            ReportsNavButton, BackupsNavButton, LanguagesNavButton, PhoneCorrectionsNavButton
+        })
+        {
+            if (element is Button tile) tile.ImageSource = null;
+        }
     }
 
     private async void OnDashboardNavigateClicked(object sender, EventArgs e)

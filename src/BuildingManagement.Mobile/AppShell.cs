@@ -13,6 +13,11 @@ public sealed class AppShell : Shell
     public AppShell(MobileApiClient api, MobileOfflineCache offlineCache, MobileContextDto context)
     {
         FlyoutBehavior = FlyoutBehavior.Disabled;
+        BackgroundColor = Colors.White;
+        SetForegroundColor(this, Color.FromArgb("#176B5B"));
+        SetTitleColor(this, Color.FromArgb("#12433C"));
+        SetUnselectedColor(this, Color.FromArgb("#71808A"));
+        SetDisabledColor(this, Color.FromArgb("#A8B8B0"));
         SetTabBarBackgroundColor(this, Color.FromArgb("#FFFFFF"));
         SetTabBarTitleColor(this, Color.FromArgb("#176B5B"));
         SetTabBarForegroundColor(this, Color.FromArgb("#176B5B"));

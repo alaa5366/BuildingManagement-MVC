@@ -23,7 +23,7 @@ public static class MobileApiSettings
 #endif
 }
 
-public sealed class MobileApiClient(HttpClient http)
+public sealed partial class MobileApiClient(HttpClient http)
 {
     public void ConfigureBaseAddress()
     {
