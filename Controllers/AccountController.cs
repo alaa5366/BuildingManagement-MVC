@@ -36,6 +36,7 @@ public partial class AccountController : Controller
     private readonly QrGeneratorService _qrGenerator;
     private readonly TargetQrService _targetQr;
     private readonly SettingsService _settings;
+    private readonly RoleContextSelectionService _roleContexts;
     private readonly ILogger<AccountController> _log;
     private string? ClientIp => HttpContext.Connection.RemoteIpAddress?.ToString();
     // مفتاح قفل موحّد لكل طرق الدخول: الرقم بعد التطبيع (0100.. = +20100.. = 20100..) أو الإيميل
@@ -60,6 +61,7 @@ public partial class AccountController : Controller
         QrGeneratorService qrGenerator,
         TargetQrService targetQr,
         SettingsService settings,
+        RoleContextSelectionService roleContexts,
         ILogger<AccountController> logger,
         IConfiguration? configuration = null)
     {
@@ -70,14 +72,8 @@ public partial class AccountController : Controller
         _qrGenerator = qrGenerator;
         _targetQr = targetQr;
         _settings = settings;
+        _roleContexts = roleContexts;
         _log = logger;
-    }
-
-    private sealed class PendingRoleContexts
-    {
-        public List<AuthResult> Contexts { get; set; } = new();
-        public string? ThrottleKey { get; set; }
-        public DateTimeOffset ExpiresAt { get; set; }
     }
 
     private static AuthResult CloneAuthResult(

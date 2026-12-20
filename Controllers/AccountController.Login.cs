@@ -359,7 +359,7 @@ public partial class AccountController
         Response.Headers["Pragma"] = "no-cache";
         Response.Headers["Referrer-Policy"] = "no-referrer";
         var token = HttpContext.Session.GetString("role_ctx_token") ?? "";
-        var pending = GetPendingRoleContexts(token);
+        var pending = _roleContexts.Get(HttpContext.Session, token);
         if (pending == null)
         {
             TempData["Error"] = Loc.T("The_Session_Has_Expired_Please_Try");
@@ -371,7 +371,7 @@ public partial class AccountController
         {
             FullName = pending.Contexts.FirstOrDefault()?.Name ?? Loc.T("User"),
             SessionToken = token,
-            Contexts = await BuildRoleContextOptionsAsync(pending.Contexts)
+            Contexts = await _roleContexts.BuildOptionsAsync(pending.Contexts)
         };
         return View(vm);
     }
@@ -382,7 +382,7 @@ public partial class AccountController
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SelectRoleContext(string sessionToken, string contextId)
     {
-        var pending = GetPendingRoleContexts(sessionToken);
+        var pending = _roleContexts.Get(HttpContext.Session, sessionToken);
         if (pending == null)
         {
             TempData["Error"] = Loc.T("The_Session_Has_Expired_Please_Try");
@@ -390,7 +390,7 @@ public partial class AccountController
         }
 
         var selected = pending.Contexts.FirstOrDefault(result =>
-            string.Equals(GetRoleContextId(result), contextId, StringComparison.Ordinal));
+            string.Equals(RoleContextSelectionService.GetContextId(result), contextId, StringComparison.Ordinal));
         if (selected == null)
         {
             TempData["Error"] = Loc.T("The_Selected_Context_Does_Not_Exist");
@@ -399,7 +399,7 @@ public partial class AccountController
 
         if (!await _identityAuth.IsRoleContextStillAuthorizedAsync(selected, HttpContext.RequestAborted))
         {
-            HttpContext.Session.Remove("role_ctx_" + sessionToken);
+            _roleContexts.RemovePending(HttpContext.Session, sessionToken);
             TempData["Error"] = Loc.T("Invalid_Login_Details");
             return RedirectToAction(nameof(UnifiedLogin));
         }
@@ -413,7 +413,7 @@ public partial class AccountController
             var buildingId = selected.BuildingIds.SingleOrDefault();
             if (string.IsNullOrWhiteSpace(selected.Phone) || (string.IsNullOrWhiteSpace(buildingId) && selected.Role != "tenantbilling"))
             {
-                HttpContext.Session.Remove("role_ctx_" + sessionToken);
+                _roleContexts.RemovePending(HttpContext.Session, sessionToken);
                 TempData["Error"] = Loc.T("The_Session_Has_Expired_Please_Try");
                 return RedirectToAction(nameof(UnifiedLogin));
             }
@@ -426,118 +426,15 @@ public partial class AccountController
                 selected.Role);
         }
 
-        HttpContext.Session.Remove("role_ctx_" + sessionToken);
-        HttpContext.Session.Remove("role_ctx_token");
+        _roleContexts.RemovePending(HttpContext.Session, sessionToken);
+        _roleContexts.RemoveToken(HttpContext.Session);
         return await CompleteSignInAsync(selected, pending.ThrottleKey);
     }
 
-    private async Task<IActionResult> StartRoleContextSelectionAsync(
-        List<AuthResult> contexts, string throttleKey)
+    private Task<IActionResult> StartRoleContextSelectionAsync(List<AuthResult> contexts, string throttleKey)
     {
-        var token = Guid.NewGuid().ToString("N");
-        var pending = new PendingRoleContexts
-        {
-            Contexts = contexts,
-            ThrottleKey = throttleKey,
-            ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5)
-        };
-        HttpContext.Session.Clear();
-        HttpContext.Session.SetString("role_ctx_token", token);
-        HttpContext.Session.SetString(
-            "role_ctx_" + token, System.Text.Json.JsonSerializer.Serialize(pending));
-        return RedirectToAction(nameof(SelectRoleContext));
-    }
-
-    private PendingRoleContexts? GetPendingRoleContexts(string token)
-    {
-        if (!Guid.TryParseExact(token, "N", out _) ||
-            !string.Equals(HttpContext.Session.GetString("role_ctx_token"), token, StringComparison.Ordinal))
-            return null;
-        var json = HttpContext.Session.GetString("role_ctx_" + token);
-        if (string.IsNullOrWhiteSpace(json)) return null;
-        try
-        {
-            var pending = System.Text.Json.JsonSerializer.Deserialize<PendingRoleContexts>(json);
-            if (pending == null || pending.ExpiresAt <= DateTimeOffset.UtcNow ||
-                pending.Contexts.Count < 2 || pending.Contexts.Any(result =>
-                    !result.Success || !result.UsesTargetIdentity || result.Uid == null))
-            {
-                HttpContext.Session.Remove("role_ctx_" + token);
-                return null;
-            }
-            return pending;
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            HttpContext.Session.Remove("role_ctx_" + token);
-            return null;
-        }
-    }
-
-    private static string GetRoleContextId(AuthResult result) =>
-        result.Role == "tenantbilling"
-            ? "tenantbilling:" + result.TenantId?.ToString("D")
-            : result.Role == "resident"
-            ? "resident:" + (result.BuildingIds.FirstOrDefault() ?? "") + ":" + (result.ApartmentId ?? "")
-            : result.Role == "admin"
-                ? "admin:" + (result.Uid ?? "") + ":" + (result.BuildingIds.FirstOrDefault() ?? "")
-                : result.Role ?? "";
-
-    private async Task<List<RoleContextOptionVm>> BuildRoleContextOptionsAsync(List<AuthResult> contexts)
-    {
-        var options = new List<RoleContextOptionVm>();
-        foreach (var context in contexts)
-        {
-            if (context.Role == "resident")
-            {
-                var buildingId = context.BuildingIds.FirstOrDefault() ?? "";
-                var building = await _buildings.GetByIdAsync(buildingId);
-                var apartment = building?.Apartments.FirstOrDefault(item => item.Id == context.ApartmentId);
-                var buildingLabel = building == null
-                    ? Loc.T("Building")
-                    : $"{building.Name} ({building.BuildingNumber})";
-                var apartmentLabel = apartment == null
-                    ? context.ApartmentId ?? ""
-                    : Loc.T("Apartment_N", apartment.Number);
-                options.Add(new RoleContextOptionVm
-                {
-                    Id = GetRoleContextId(context),
-                    Role = "resident",
-                    GroupTitle = buildingLabel,
-                    Title = apartmentLabel,
-                    Description = "دخول الساكن لهذه الشقة"
-                });
-            }
-            else if (context.Role == "admin")
-            {
-                var buildingId = context.BuildingIds.SingleOrDefault();
-                if (string.IsNullOrWhiteSpace(buildingId)) continue;
-                var building = await _buildings.GetByIdAsync(buildingId);
-                var buildingLabel = building == null
-                    ? Loc.T("Building")
-                    : $"{building.Name} ({building.BuildingNumber})";
-                options.Add(new RoleContextOptionVm
-                {
-                    Id = GetRoleContextId(context),
-                    Role = "admin",
-                    GroupTitle = buildingLabel,
-                    Title = "مدير العمارة",
-                    Description = $"إدارة وصلاحيات عمارة {buildingLabel}"
-                });
-            }
-            else if (context.Role == "tenantbilling")
-            {
-                options.Add(new RoleContextOptionVm
-                {
-                    Id = GetRoleContextId(context),
-                    Role = "tenantbilling",
-                    GroupTitle = context.TenantName ?? "Tenant account",
-                    Title = context.TenantRole ?? "Tenant member",
-                    Description = "Tenant subscription and billing workspace"
-                });
-            }
-        }
-        return options;
+        _roleContexts.Start(HttpContext.Session, contexts, throttleKey);
+        return Task.FromResult<IActionResult>(RedirectToAction(nameof(SelectRoleContext)));
     }
 
     // ═══════════════════════════════════════════════════════════

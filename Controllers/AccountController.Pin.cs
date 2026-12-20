@@ -43,7 +43,7 @@ public partial class AccountController
         }
 
         return results
-            .GroupBy(GetRoleContextId, StringComparer.Ordinal)
+            .GroupBy(RoleContextSelectionService.GetContextId, StringComparer.Ordinal)
             .Select(group => group.First())
             .ToList();
     }
