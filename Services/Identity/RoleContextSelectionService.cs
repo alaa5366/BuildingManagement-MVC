@@ -75,6 +75,9 @@ public sealed class RoleContextSelectionService
         }
     }
 
+    /// <summary>Returns the current selection token, if any.</summary>
+    public string GetToken(ISession session) => session.GetString(TokenKey) ?? "";
+
     /// <summary>Removes one pending selection.</summary>
     public void RemovePending(ISession session, string token) =>
         session.Remove(PendingPrefix + token);

@@ -65,6 +65,7 @@ public static class ApplicationServices
         builder.Services.AddScoped<ApartmentRecoveryService>();
         builder.Services.AddScoped<RoleContextSelectionService>();
         builder.Services.AddScoped<ApartmentWelcomeService>();
+        builder.Services.AddScoped<BuildingCommandService>();
         builder.Services.AddSingleton<WalletService>();
         builder.Services.AddSingleton<ExpensesService>();
         builder.Services.AddSingleton<RevenuesService>();

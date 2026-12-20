@@ -358,7 +358,7 @@ public partial class AccountController
         Response.Headers["Cache-Control"] = "no-store, no-cache, max-age=0";
         Response.Headers["Pragma"] = "no-cache";
         Response.Headers["Referrer-Policy"] = "no-referrer";
-        var token = HttpContext.Session.GetString("role_ctx_token") ?? "";
+        var token = _roleContexts.GetToken(HttpContext.Session);
         var pending = _roleContexts.Get(HttpContext.Session, token);
         if (pending == null)
         {

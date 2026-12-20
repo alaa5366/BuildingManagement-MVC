@@ -70,6 +70,7 @@ public class RoleContextSelectionServiceTests
 
         var token = service.Start(session, contexts, "acct:+201000000001");
 
+        Assert.Equal(token, service.GetToken(session));
         var pending = service.Get(session, token);
         Assert.NotNull(pending);
         Assert.Equal(2, pending!.Contexts.Count);

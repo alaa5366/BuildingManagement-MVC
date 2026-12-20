@@ -21,6 +21,7 @@ public class BuildingsController : Controller
     private readonly BuildingsService _service;
     private readonly QrCodePdfService _qrPdf;
     private readonly BuildingStructureService _structure;
+    private readonly BuildingCommandService _commands;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BuildingsController"/> class.
@@ -28,11 +29,13 @@ public class BuildingsController : Controller
     public BuildingsController(
         BuildingsService service,
         QrCodePdfService qrPdf,
-        BuildingStructureService structure)
+        BuildingStructureService structure,
+        BuildingCommandService commands)
     {
         _service = service;
         _qrPdf = qrPdf;
         _structure = structure;
+        _commands = commands;
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -90,52 +93,18 @@ public class BuildingsController : Controller
         bool addDefaultExpenseCategories = false,
         bool addDefaultRevenueCategories = false)
     {
-        if (string.IsNullOrWhiteSpace(name) || name.Length < 2 || name.Length > 100)
+        var result = await _commands.CreateAsync(new BuildingCreateCommand(
+            name, buildingNumber, adminPin, adminWhatsapp, logoUrl,
+            addDefaultExpenseCategories, addDefaultRevenueCategories));
+
+        if (result.Outcome == BuildingCommandOutcome.ValidationFailed)
         {
-            ModelState.AddModelError("", Loc.T("Building_Name_Is_Required_2_To"));
+            ModelState.AddModelError("", result.Error!);
             return View();
         }
 
-        if (string.IsNullOrWhiteSpace(adminPin) || adminPin.Length is < 6 or > 12 || !adminPin.All(char.IsDigit))
-        {
-            ModelState.AddModelError("", Loc.T("PIN_Must_Be_6_To_12_Digits"));
-            return View();
-        }
-
-        if (string.IsNullOrWhiteSpace(adminWhatsapp))
-        {
-            ModelState.AddModelError("", Loc.T("Admin_WhatsApp_Number_Is_Required"));
-            return View();
-        }
-
-        var phoneClean = adminWhatsapp.Replace("+", "").Trim();
-        if (!phoneClean.All(char.IsDigit) || phoneClean.Length < 7)
-        {
-            ModelState.AddModelError("", Loc.T("Admin_WhatsApp_Number_Is_Invalid_Digits"));
-            return View();
-        }
-
-        if (!string.IsNullOrWhiteSpace(buildingNumber))
-        {
-            if (!System.Text.RegularExpressions.Regex.IsMatch(buildingNumber.Trim(), @"^BLD-\d{3}$"))
-            {
-                ModelState.AddModelError("", Loc.T("Building_Number_Must_Be_In_The"));
-                return View();
-            }
-        }
-
-        var (id, number) = await _service.CreateAsync(
-            name.Trim(),
-            adminPin.Trim(),
-            adminWhatsapp.Trim(),
-            logoUrl?.Trim(),
-            buildingNumber?.Trim(),
-            addDefaultExpenseCategories,
-            addDefaultRevenueCategories
-        );
-
-        TempData["Message"] = Loc.T("Building_N_Created_Successfully", number);
-        return RedirectToAction("Details", new { id });
+        TempData["Message"] = Loc.T("Building_N_Created_Successfully", result.BuildingNumber);
+        return RedirectToAction("Details", new { id = result.BuildingId });
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -198,27 +167,19 @@ public class BuildingsController : Controller
             !string.Equals(User.FindFirst("buildingId")?.Value, id, StringComparison.Ordinal))
             return Forbid();
 
-        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length < 2)
+        var result = await _commands.UpdateAsync(
+            new BuildingUpdateCommand(id, name, buildingNumber, adminWhatsapp, logoUrl));
+
+        if (result.Outcome == BuildingCommandOutcome.ValidationFailed)
         {
-            ModelState.AddModelError("", Loc.T("Building_Name_Is_Required_2_To"));
+            ModelState.AddModelError("", result.Error!);
             var current = await _service.GetByIdAsync(id);
             if (current == null) return NotFound();
             return View(current);
         }
 
-        try
-        {
-            await _service.UpdateAsync(id, name, buildingNumber, adminWhatsapp, logoUrl);
-            TempData["Message"] = Loc.T("Building_Updated_Successfully");
-            return RedirectToAction(nameof(Details), new { id });
-        }
-        catch (InvalidOperationException ex)
-        {
-            ModelState.AddModelError("", ex.Message);
-            var current = await _service.GetByIdAsync(id);
-            if (current == null) return NotFound();
-            return View(current);
-        }
+        TempData["Message"] = Loc.T("Building_Updated_Successfully");
+        return RedirectToAction(nameof(Details), new { id });
     }
     // ═══════════════════════════════════════════════════════════
     // QrCodes - SuperAdmin only
