@@ -10,7 +10,7 @@ This page records the decisions behind the security code so they survive comment
 ## Sign-in
 
 * PINs and passwords are expected to use BCrypt verifiers. Startup does not rewrite credentials or clear legacy PIN columns. Legacy credential reconciliation must run only through a separately reviewed, checkpointed migration; do not assume that restoring an old backup will automatically hash its PINs.
-* `LoginThrottle` locks an account after 5 failures and an IP address after 20, for 15 minutes. Account keys are normalized and hashed. Counters are currently in-process only and reset on application restart; durable persistence is intentionally disabled until an EF-managed schema and integration tests are in place.
+* `LoginThrottle` locks an account after 5 failures and an IP address after 20, for 15 minutes. Account keys are normalized and hashed. Counters are currently in-process only and reset on application restart; durable persistence is intentionally disabled until an EF-managed schema and integration tests are in place. See [Known limitation: single-server deployment](#known-limitation-single-server-deployment).
 * `X-Forwarded-For` is trusted only from the proxies listed in `Proxy:KnownProxies`. Without that setting only `X-Forwarded-Proto` is honored. Behind a reverse proxy, set it, otherwise every user shares the proxy's IP address.
 * Error messages for wrong phone, wrong PIN and unknown account are identical, and a dummy hash is computed for unknown accounts so timing does not reveal them.
 * Admin and super admin sessions last 12 hours and do not slide; resident sessions last 7 days. Residents are re-validated against the database.
@@ -50,6 +50,19 @@ This page records the decisions behind the security code so they survive comment
 * Client libraries (video.js, Chart.js, Bootstrap Icons) are served from `wwwroot/lib`. Restore them with LibMan (see below).
 * `AllowedHosts` in `appsettings.Production.json` lists the real host names. Add a custom domain there before pointing it at the site, otherwise requests are rejected with 400.
 
+## Known limitation: single-server deployment
+
+The application is designed to run as **one instance**. Several components keep their state in process memory only:
+
+* The application cache registered with `AddMemoryCache()` and `AddDistributedMemoryCache()` (the distributed registration resolves to the in-memory implementation).
+* ASP.NET session state (the `bm_session` cookie identifies data held in the process).
+* ASP.NET rate-limiter windows for the `lookup`, `login`, `mobile-login`, `mobile-refresh` and `demo-request` policies.
+* `LoginThrottle` failure counters (see Sign-in).
+
+Consequences of running more than one instance (web farm, autoscaling, blue/green swap without session draining): each instance has its own cache, sessions, rate-limit windows and throttle counters. Users can be sent to an instance that does not know their session, and rate limits or account lockouts can be bypassed by hitting another instance.
+
+To scale out, replace these stores first: a shared distributed cache and session store (for example Redis), a distributed rate limiter, and durable throttle persistence. Sticky sessions alone are not sufficient because rate limits and throttling would still be per instance. Until then, deploy a single instance.
+
 ## Authorization
 
 Every controller action must have `[Authorize]` or `[AllowAnonymous]`. `ControllerAuthorizationTests` and `SourceIntegrityTests` fail the build's test run when one is missing or hidden inside a comment.
@@ -60,7 +73,8 @@ Every controller action must have `[Authorize]` or `[AllowAnonymous]`. `Controll
 2. Set `DataProtection:KeysPath`, `Proxy:KnownProxies` (when behind a proxy) and `AllowedHosts`.
 3. Run `dotnet libman restore` (or Restore Client-Side Libraries in Visual Studio) so `wwwroot/lib` contains video.js, Chart.js and Bootstrap Icons.
 4. Run `dotnet test Tests/BuildingManagement.Tests`.
-5. Publish, then check: sign-in (resident, admin, super admin), a welcome message with its set-PIN link, a receipt upload, a backup download and restore, the live cameras page and the reports page.
+5. Publish as a single instance unless shared cache, session and rate-limit stores are configured (see Known limitation: single-server deployment).
+6. Check: sign-in (resident, admin, super admin), a welcome message with its set-PIN link, a receipt upload, a backup download and restore, the live cameras page and the reports page.
 
 
 ## Administrator two-factor authentication
