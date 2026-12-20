@@ -60,6 +60,7 @@ public static class ApplicationServices
         builder.Services.AddSingleton<BuildingSqlStore>();
 
         builder.Services.AddSingleton<BuildingsService>();
+        builder.Services.AddScoped<ApartmentLifecycleService>();
         builder.Services.AddSingleton<WalletService>();
         builder.Services.AddSingleton<ExpensesService>();
         builder.Services.AddSingleton<RevenuesService>();

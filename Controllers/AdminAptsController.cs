@@ -23,14 +23,12 @@ namespace BuildingManagementMvc.Controllers;
 public class AdminAptsController : Controller
 {
     private readonly BuildingsService _buildings;
-    private readonly WalletService _wallet;
+    private readonly ApartmentLifecycleService _apartmentLifecycle;
     private readonly QrSecurityService _qrSecurity;
     private readonly TargetQrService _targetQr;
     private readonly QrGeneratorService _qrGen;
     private readonly TargetWhatsAppService _targetWhatsApp;
-    private readonly TargetNotificationsService _targetNotifications;
     private readonly IdentityAccountAuthenticationService _identityAuth;
-    private readonly Microsoft.Extensions.Logging.ILogger<AdminAptsController> _logger;
     private readonly IAuditLogger _auditLogger;
 
     /// <summary>
@@ -38,26 +36,22 @@ public class AdminAptsController : Controller
     /// </summary>
     public AdminAptsController(
         BuildingsService buildings,
-        WalletService wallet,
+        ApartmentLifecycleService apartmentLifecycle,
         QrSecurityService qrSecurity,
         TargetQrService targetQr,
         QrGeneratorService qrGen,
         TargetWhatsAppService targetWhatsApp,
         IAuditLogger auditLogger,
-        TargetNotificationsService targetNotifications,
-        IdentityAccountAuthenticationService identityAuth,
-        Microsoft.Extensions.Logging.ILogger<AdminAptsController> logger)
+        IdentityAccountAuthenticationService identityAuth)
     {
         _buildings = buildings;
-        _wallet = wallet;
+        _apartmentLifecycle = apartmentLifecycle;
         _qrSecurity = qrSecurity;
         _targetQr = targetQr;
         _qrGen = qrGen;
         _targetWhatsApp = targetWhatsApp;
         _auditLogger = auditLogger;
-        _targetNotifications = targetNotifications;
         _identityAuth = identityAuth;
-        _logger = logger;
     }
 
     private string BuildingId => User.FindFirst("buildingId")!.Value;
@@ -349,37 +343,19 @@ public class AdminAptsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> OpenApartment(string aptId)
     {
-        var building = await _buildings.GetByIdAsync(BuildingId);
-        if (building == null) return NotFound();
+        var result = await _apartmentLifecycle.OpenAsync(
+            BuildingId, aptId, CurrentUserId, HttpContext.RequestAborted);
 
-        var apt = building.Apartments.FirstOrDefault(a => a.Id == aptId);
-        if (apt == null) return NotFound();
+        if (result.Outcome == ApartmentLifecycleOutcome.NotFound)
+            return NotFound();
 
-        if (!apt.Closed)
+        if (result.Outcome == ApartmentLifecycleOutcome.AlreadyOpen)
         {
             TempData["Error"] = Loc.T("The_Apartment_Is_Already_Open");
             return RedirectToAction("Index", "AdminHome");
         }
 
-        apt.Closed = false;
-        apt.OpenDate = DateTime.UtcNow.ToString("o");
-        apt.CloseDate = null;
-
-        await _buildings.SaveFullAsync(building);
-        await TryNotifyResidentAsync(apt.Id, "تم إعادة تفعيل شقتك",
-            $"تم إعادة تفعيل شقتك رقم {apt.Number} في {building.Name}.",
-            "apartment_reopened", "🔓");
-
-        await _auditLogger.LogAsync(
-            action: "apartment.opened",
-            buildingId: building.Id,
-            apartmentId: apt.Id,
-            userId: CurrentUserId,
-            userRole: "admin",
-            metadata: new { aptNumber = apt.Number, aptOwner = apt.Owner },
-            severity: "warning");
-
-        TempData["Message"] = Loc.T("Apartment_N_Was_Opened_The_Resident", apt.Number);
+        TempData["Message"] = Loc.T("Apartment_N_Was_Opened_The_Resident", result.ApartmentNumber);
         return RedirectToAction("Index", "AdminHome");
     }
 
@@ -396,51 +372,23 @@ public class AdminAptsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CloseApartment(string aptId, string? reason, string? returnUrl = null)
     {
-        var building = await _buildings.GetByIdAsync(BuildingId);
-        if (building == null) return NotFound();
-
-        var apt = building.Apartments.FirstOrDefault(a => a.Id == aptId);
-        if (apt == null) return NotFound();
-
         IActionResult Back() => !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
             ? Redirect(returnUrl)
             : RedirectToAction("Index", "AdminHome");
 
-        if (apt.Closed)
+        var result = await _apartmentLifecycle.CloseAsync(
+            BuildingId, aptId, reason, CurrentUserId, HttpContext.RequestAborted);
+
+        if (result.Outcome == ApartmentLifecycleOutcome.NotFound)
+            return NotFound();
+
+        if (result.Outcome == ApartmentLifecycleOutcome.AlreadyClosed)
         {
             TempData["Error"] = Loc.T("The_Apartment_Is_Already_Closed");
             return Back();
         }
 
-        apt.Closed = true;
-        apt.CloseDate = DateTime.UtcNow.ToString("o");
-
-        if (!string.IsNullOrWhiteSpace(reason))
-        {
-            apt.Notes = string.IsNullOrWhiteSpace(apt.Notes)
-                ? reason
-                : $"{apt.Notes}\n{reason}";
-        }
-
-        var currentMonth = WalletService.CurrentMonthKey();
-        _wallet.RecalculateDistribution(building, currentMonth);
-        _wallet.RecalculateRevenueDistribution(building, currentMonth);
-
-        await _buildings.SaveFullAsync(building);
-        await TryNotifyResidentAsync(apt.Id, "تم إغلاق شقتك",
-            $"تم إغلاق شقتك رقم {apt.Number} في {building.Name}. {reason}".Trim(),
-            "apartment_closed", "🔒");
-
-        await _auditLogger.LogAsync(
-            action: "apartment.closed",
-            buildingId: building.Id,
-            apartmentId: apt.Id,
-            userId: CurrentUserId,
-            userRole: "admin",
-            metadata: new { aptNumber = apt.Number, aptOwner = apt.Owner, reason = reason ?? "" },
-            severity: "warning");
-
-        TempData["Message"] = Loc.T("Apartment_N_Was_Closed", apt.Number);
+        TempData["Message"] = Loc.T("Apartment_N_Was_Closed", result.ApartmentNumber);
         return Back();
     }
 
@@ -457,36 +405,19 @@ public class AdminAptsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DisableApartment(string aptId, string? reason)
     {
-        var building = await _buildings.GetByIdAsync(BuildingId);
-        if (building == null) return NotFound();
+        var result = await _apartmentLifecycle.DisableAsync(
+            BuildingId, aptId, reason, CurrentUserId, HttpContext.RequestAborted);
 
-        var apt = building.Apartments.FirstOrDefault(a => a.Id == aptId);
-        if (apt == null) return NotFound();
+        if (result.Outcome == ApartmentLifecycleOutcome.NotFound)
+            return NotFound();
 
-        if (apt.Disabled)
+        if (result.Outcome == ApartmentLifecycleOutcome.AlreadyDisabled)
         {
             TempData["Error"] = Loc.T("The_Apartment_Is_Already_Disabled");
             return RedirectToAction("Index", "AdminHome");
         }
 
-        apt.Disabled = true;
-        apt.DisabledReason = reason ?? "";
-
-        await _buildings.SaveFullAsync(building);
-        await TryNotifyResidentAsync(apt.Id, "تم تعطيل حساب الشقة",
-            $"تم تعطيل الشقة رقم {apt.Number} في {building.Name}. {reason}".Trim(),
-            "apartment_disabled", "🚫");
-
-        await _auditLogger.LogAsync(
-            action: "apartment.disabled",
-            buildingId: building.Id,
-            apartmentId: apt.Id,
-            userId: CurrentUserId,
-            userRole: "admin",
-            metadata: new { aptNumber = apt.Number, aptOwner = apt.Owner, reason = reason ?? "" },
-            severity: "warning");
-
-        TempData["Message"] = Loc.T("Apartment_N_Was_Disabled", apt.Number);
+        TempData["Message"] = Loc.T("Apartment_N_Was_Disabled", result.ApartmentNumber);
         return RedirectToAction("Index", "AdminHome");
     }
 
@@ -503,36 +434,19 @@ public class AdminAptsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EnableApartment(string aptId, string? reason)
     {
-        var building = await _buildings.GetByIdAsync(BuildingId);
-        if (building == null) return NotFound();
+        var result = await _apartmentLifecycle.EnableAsync(
+            BuildingId, aptId, reason, CurrentUserId, HttpContext.RequestAborted);
 
-        var apt = building.Apartments.FirstOrDefault(a => a.Id == aptId);
-        if (apt == null) return NotFound();
+        if (result.Outcome == ApartmentLifecycleOutcome.NotFound)
+            return NotFound();
 
-        if (!apt.Disabled)
+        if (result.Outcome == ApartmentLifecycleOutcome.AlreadyEnabled)
         {
             TempData["Error"] = Loc.T("The_Apartment_Is_Already_Enabled");
             return RedirectToAction("Index", "AdminHome");
         }
 
-        apt.Disabled = false;
-        apt.DisabledReason = "";
-
-        await _buildings.SaveFullAsync(building);
-        await TryNotifyResidentAsync(apt.Id, "تم إعادة تفعيل حساب الشقة",
-            $"تم إعادة تفعيل الشقة رقم {apt.Number} في {building.Name}. {reason}".Trim(),
-            "apartment_enabled", "✅");
-
-        await _auditLogger.LogAsync(
-            action: "apartment.enabled",
-            buildingId: building.Id,
-            apartmentId: apt.Id,
-            userId: CurrentUserId,
-            userRole: "admin",
-            metadata: new { aptNumber = apt.Number, aptOwner = apt.Owner, reason = reason ?? "" },
-            severity: "info");
-
-        TempData["Message"] = Loc.T("Apartment_N_Was_Enabled", apt.Number);
+        TempData["Message"] = Loc.T("Apartment_N_Was_Enabled", result.ApartmentNumber);
         return RedirectToAction("Index", "AdminHome");
     }
 
@@ -625,17 +539,4 @@ public class AdminAptsController : Controller
         return RedirectToAction(nameof(Edit), new { aptId });
     }
 
-    private async Task TryNotifyResidentAsync(string apartmentId, string title, string body, string type, string icon)
-    {
-        try
-        {
-            await _targetNotifications.CreateResidentDepositNoticeAsync(
-                BuildingId, apartmentId, title, body, HttpContext.RequestAborted, type, icon);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Apartment notification failed for building {BuildingId}, apartment {ApartmentId}.",
-                BuildingId, apartmentId);
-        }
-    }
 }
