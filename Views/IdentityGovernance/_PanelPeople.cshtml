@@ -2,14 +2,14 @@
 @{
 }
 <section class="identity-panel" id="panel-people" role="tabpanel" hidden>
-            <div class="panel-heading"><div><span class="panel-kicker">IDENTITY DIRECTORY</span><h2>الأشخاص والهويات</h2><p>إدارة سجل الشخص وبيانات الاتصال، دون خلطه بحساب الدخول.</p></div><button type="button" class="identity-action" data-toggle-details="create-person"><i class="bi bi-plus-lg"></i> إضافة هوية</button></div>
-            <details class="identity-create" id="create-person"><summary><i class="bi bi-person-plus"></i> إنشاء سجل شخص جديد</summary>
+            <div class="panel-heading"><div><span class="panel-kicker">IDENTITY DIRECTORY</span><h2>الأشخاص والهويات</h2><p>@Loc.T("IdGovP_Manage_the_person_record_and_contact_data_without_")</p></div><button type="button" class="identity-action" data-toggle-details="create-person"><i class="bi bi-plus-lg"></i> @Loc.T("IdGovP_Add_identity")</button></div>
+            <details class="identity-create" id="create-person"><summary><i class="bi bi-person-plus"></i> @Loc.T("IdGovP_Create_a_new_person_record")</summary>
                 <form asp-action="CreatePerson" method="post" class="identity-form">@Html.AntiForgeryToken()
-                    <label>اسم العرض<input name="displayName" maxlength="160" required /></label><label>الاسم القانوني<input name="legalName" maxlength="200" /></label><label>رقم الهاتف<input name="phone" maxlength="32" /></label><label>البريد الإلكتروني<input name="email" type="email" maxlength="254" /></label><button type="submit" class="identity-submit">إنشاء الهوية</button><p class="form-hint">إنشاء Person لا ينشئ حساب دخول أو PIN تلقائيًا.</p>
+                    <label>@Loc.T("IdGovP_Display_name")<input name="displayName" maxlength="160" required /></label><label>@Loc.T("IdGovP_Legal_name")<input name="legalName" maxlength="200" /></label><label>@Loc.T("IdGovP_Phone_number")<input name="phone" maxlength="32" /></label><label>@Loc.T("IdGovP_Email")<input name="email" type="email" maxlength="254" /></label><button type="submit" class="identity-submit">@Loc.T("IdGovP_Create_identity")</button><p class="form-hint">@Loc.T("IdGovP_Creating_a_Person_does_not_create_a_sign_in_accoun")</p>
                 </form>
             </details>
-            <div class="table-card"><div class="table-card-heading"><div><h3>دليل الأشخاص</h3><p>حتى 200 نتيجة مطابقة للبحث</p></div><span>@Model.Persons.Count نتيجة</span></div>
-                <div class="table-responsive"><table class="table identity-table" data-identity-table data-server-filtered="true"><thead><tr><th>الشخص</th><th>بيانات الاتصال</th><th>الحساب</th><th>الإشغال</th><th>الأدوار</th><th>الحالة والإجراءات</th></tr></thead><tbody>
+            <div class="table-card"><div class="table-card-heading"><div><h3>@Loc.T("IdGovP_People_directory")</h3><p>@Loc.T("IdGovP_Up_to_200_results_matching_the_search")</p></div><span>@Model.Persons.Count نتيجة</span></div>
+                <div class="table-responsive"><table class="table identity-table" data-identity-table data-server-filtered="true"><thead><tr><th>@Loc.T("IdGovP_Person")</th><th>@Loc.T("IdGovP_Contact_details")</th><th>@Loc.T("IdGovP_Account")</th><th>@Loc.T("IdGovP_Occupancy")</th><th>@Loc.T("IdGovP_Roles")</th><th>@Loc.T("IdGovP_Status_and_actions")</th></tr></thead><tbody>
                 @foreach(var p in Model.Persons)
                 {
                     <tr data-state="@(p.IsArchived?"archived":"active")">
@@ -18,12 +18,12 @@
                         <td>@(p.AccountId?.ToString("N")??"لا يوجد")<small>الحالة: @(p.AccountStatus?.ToString()??"—")</small></td>
                         <td><span class="number-pill">@p.ActiveOccupancies</span></td><td><span class="number-pill">@p.ActiveRoles</span></td>
                         <td><span class="state-pill @(p.IsArchived?"muted":"success")">@(p.IsArchived?"مؤرشفة":"نشطة")</span>
-                            <details class="row-actions"><summary>إجراءات</summary>
+                            <details class="row-actions"><summary>@Loc.T("IdGovP_Actions")</summary>
                                 <form asp-action="UpdatePerson" method="post" class="row-edit-form">@Html.AntiForgeryToken()<input type="hidden" name="personId" value="@p.PersonId" />
-                                    <label>اسم العرض<input name="displayName" value="@p.DisplayName" maxlength="160" required /></label><label>الاسم القانوني<input name="legalName" value="@p.LegalName" maxlength="200" /></label><label>الهاتف<input name="phone" value="@p.Phone" maxlength="32" /></label><label>البريد<input name="email" value="@p.Email" maxlength="254" /></label><button type="submit" class="identity-submit">حفظ التعديلات</button>
+                                    <label>@Loc.T("IdGovP_Display_name")<input name="displayName" value="@p.DisplayName" maxlength="160" required /></label><label>@Loc.T("IdGovP_Legal_name")<input name="legalName" value="@p.LegalName" maxlength="200" /></label><label>@Loc.T("IdGovP_Phone")<input name="phone" value="@p.Phone" maxlength="32" /></label><label>@Loc.T("IdGovP_Email")<input name="email" value="@p.Email" maxlength="254" /></label><button type="submit" class="identity-submit">@Loc.T("IdGovP_Save_changes")</button>
                                 </form>
                                 <form asp-action="SetPersonArchived" method="post" class="inline-action">@Html.AntiForgeryToken()<input type="hidden" name="personId" value="@p.PersonId" /><input type="hidden" name="archived" value="@(!p.IsArchived)" /><button type="submit" class="danger-link" onclick="return confirm('تأكيد تغيير حالة أرشفة الهوية؟')">@(p.IsArchived?"استعادة الهوية":"أرشفة الهوية")</button></form>
-                                @if(p.AccountId==null&&p.ActiveOccupancies>0&&!p.IsArchived){<form asp-action="CreatePendingAccount" method="post" class="inline-action">@Html.AntiForgeryToken()<input type="hidden" name="personId" value="@p.PersonId" /><button type="submit" class="success-link" onclick="return confirm('إنشاء حساب انتظار دون PIN؟')">إنشاء حساب انتظار</button></form>}
+                                @if(p.AccountId==null&&p.ActiveOccupancies>0&&!p.IsArchived){<form asp-action="CreatePendingAccount" method="post" class="inline-action">@Html.AntiForgeryToken()<input type="hidden" name="personId" value="@p.PersonId" /><button type="submit" class="success-link" onclick="return confirm('إنشاء حساب انتظار دون PIN؟')">@Loc.T("IdGovP_Create_a_pending_account")</button></form>}
                             </details>
                         </td>
                     </tr>

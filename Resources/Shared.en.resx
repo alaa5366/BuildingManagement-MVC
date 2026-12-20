@@ -3264,4 +3264,91 @@
   <data name="IdGov_Pending" xml:space="preserve"><value>Pending</value></data>
   <data name="IdGov_Historical" xml:space="preserve"><value>Historical</value></data>
   <data name="IdGov_ChooseRole" xml:space="preserve"><value>Choose the role</value></data>
+  <data name="IdGovP_People_records_contact_details_and_archiving" xml:space="preserve"><value>People records, contact details and archiving</value></data>
+  <data name="IdGovP_Occupancies_and_apartments" xml:space="preserve"><value>Occupancies and apartments</value></data>
+  <data name="IdGovP_The_person_apartment_and_occupancy_period" xml:space="preserve"><value>The person, apartment and occupancy period</value></data>
+  <data name="IdGovP_Roles_and_permissions" xml:space="preserve"><value>Roles and permissions</value></data>
+  <data name="IdGovP_Resident_and_BuildingAdmin_with_the_scope_of_each_" xml:space="preserve"><value>Resident and BuildingAdmin with the scope of each permission</value></data>
+  <data name="IdGovP_Accounts_and_security" xml:space="preserve"><value>Accounts and security</value></data>
+  <data name="IdGovP_Sign_in_status_PIN_2FA_and_protection_indicators" xml:space="preserve"><value>Sign-in status, PIN, 2FA and protection indicators</value></data>
+  <data name="IdGovP_Catalogs_historical_records_and_audit" xml:space="preserve"><value>Catalogs, historical records and audit</value></data>
+  <data name="IdGovP_Governance_view" xml:space="preserve"><value>Governance view</value></data>
+  <data name="IdGovP_Relation_between_identity_records" xml:space="preserve"><value>Relation between identity records</value></data>
+  <data name="IdGovP_The_person_identity" xml:space="preserve"><value>The person identity,</value></data>
+  <data name="IdGovP_the_sign_in_account" xml:space="preserve"><value>the sign-in account,</value></data>
+  <data name="IdGovP_a_housing_relation_to_an_apartment_and_a_period_an" xml:space="preserve"><value>a housing relation to an apartment and a period, and</value></data>
+  <data name="IdGovP_An_independent_permission_scoped_to_a_building_or_" xml:space="preserve"><value>An independent permission scoped to a building or apartment. One account can combine several roles and apartments without a second identity.</value></data>
+  <data name="IdGovP_Manage_the_person_record_and_contact_data_without_" xml:space="preserve"><value>Manage the person record and contact data without mixing it with the sign-in account.</value></data>
+  <data name="IdGovP_Add_identity" xml:space="preserve"><value>Add identity</value></data>
+  <data name="IdGovP_Create_a_new_person_record" xml:space="preserve"><value>Create a new person record</value></data>
+  <data name="IdGovP_Display_name" xml:space="preserve"><value>Display name</value></data>
+  <data name="IdGovP_Legal_name" xml:space="preserve"><value>Legal name</value></data>
+  <data name="IdGovP_Phone_number" xml:space="preserve"><value>Phone number</value></data>
+  <data name="IdGovP_Email" xml:space="preserve"><value>Email</value></data>
+  <data name="IdGovP_Create_identity" xml:space="preserve"><value>Create identity</value></data>
+  <data name="IdGovP_Creating_a_Person_does_not_create_a_sign_in_accoun" xml:space="preserve"><value>Creating a Person does not create a sign-in account or PIN automatically.</value></data>
+  <data name="IdGovP_People_directory" xml:space="preserve"><value>People directory</value></data>
+  <data name="IdGovP_Up_to_200_results_matching_the_search" xml:space="preserve"><value>Up to 200 results matching the search</value></data>
+  <data name="IdGovP_Person" xml:space="preserve"><value>Person</value></data>
+  <data name="IdGovP_Contact_details" xml:space="preserve"><value>Contact details</value></data>
+  <data name="IdGovP_Account" xml:space="preserve"><value>Account</value></data>
+  <data name="IdGovP_Occupancy" xml:space="preserve"><value>Occupancy</value></data>
+  <data name="IdGovP_Roles" xml:space="preserve"><value>Roles</value></data>
+  <data name="IdGovP_Status_and_actions" xml:space="preserve"><value>Status and actions</value></data>
+  <data name="IdGovP_Actions" xml:space="preserve"><value>Actions</value></data>
+  <data name="IdGovP_Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="IdGovP_Save_changes" xml:space="preserve"><value>Save changes</value></data>
+  <data name="IdGovP_Create_a_pending_account" xml:space="preserve"><value>Create a pending account</value></data>
+  <data name="IdGovP_Every_occupancy_links_a_person_to_a_specific_apart" xml:space="preserve"><value>Every occupancy links a person to a specific apartment in a building for a period.</value></data>
+  <data name="IdGovP_Register_a_new_occupancy" xml:space="preserve"><value>Register a new occupancy</value></data>
+  <data name="IdGovP_Building" xml:space="preserve"><value>Building</value></data>
+  <data name="IdGovP_Occupancy_type" xml:space="preserve"><value>Occupancy type</value></data>
+  <data name="IdGovP_Occupancy_start" xml:space="preserve"><value>Occupancy start</value></data>
+  <data name="IdGovP_Primary_occupancy" xml:space="preserve"><value>Primary occupancy</value></data>
+  <data name="IdGovP_Notes_or_document_reference" xml:space="preserve"><value>Notes or document reference</value></data>
+  <data name="IdGovP_Save_occupancy" xml:space="preserve"><value>Save occupancy</value></data>
+  <data name="IdGovP_Occupancy_log" xml:space="preserve"><value>Occupancy log</value></data>
+  <data name="IdGovP_Current_and_historical_up_to_300_results" xml:space="preserve"><value>Current and historical — up to 300 results</value></data>
+  <data name="IdGovP_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="IdGovP_Period" xml:space="preserve"><value>Period</value></data>
+  <data name="IdGovP_Status" xml:space="preserve"><value>Status</value></data>
+  <data name="IdGovP_Action" xml:space="preserve"><value>Action</value></data>
+  <data name="IdGovP_End" xml:space="preserve"><value>End</value></data>
+  <data name="IdGovP_An_assignment_defines_the_role_and_scope_one_accou" xml:space="preserve"><value>An assignment defines the role and scope; one account can hold several roles and scopes.</value></data>
+  <data name="IdGovP_Grant_a_new_permission" xml:space="preserve"><value>Grant a new permission</value></data>
+  <data name="IdGovP_Role" xml:space="preserve"><value>Role</value></data>
+  <data name="IdGovP_Permission_scope" xml:space="preserve"><value>Permission scope</value></data>
+  <data name="IdGovP_Personal" xml:space="preserve"><value>Personal</value></data>
+  <data name="IdGovP_Permission_start" xml:space="preserve"><value>Permission start</value></data>
+  <data name="IdGovP_Grant_reason" xml:space="preserve"><value>Grant reason</value></data>
+  <data name="IdGovP_Grant_permission" xml:space="preserve"><value>Grant permission</value></data>
+  <data name="IdGovP_SuperAdmin_cannot_be_granted_here_A_Resident_permi" xml:space="preserve"><value>SuperAdmin cannot be granted here. A Resident permission requires an active occupancy matching the apartment.</value></data>
+  <data name="IdGovP_Role_assignment_log" xml:space="preserve"><value>Role assignment log</value></data>
+  <data name="IdGovP_Every_assignment_with_its_scope_and_validity_perio" xml:space="preserve"><value>Every assignment with its scope and validity period</value></data>
+  <data name="IdGovP_Scope" xml:space="preserve"><value>Scope</value></data>
+  <data name="IdGovP_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="IdGovP_Account_status_sign_in_methods_and_protection_indi" xml:space="preserve"><value>Account status, sign-in methods and protection indicators without showing any secrets.</value></data>
+  <data name="IdGovP_Open_the_PIN_center" xml:space="preserve"><value>Open the PIN center</value></data>
+  <data name="IdGovP_User_accounts" xml:space="preserve"><value>User accounts</value></data>
+  <data name="IdGovP_Credentials_and_authentication_status" xml:space="preserve"><value>Credentials and authentication status</value></data>
+  <data name="IdGovP_Account_owner" xml:space="preserve"><value>Account owner</value></data>
+  <data name="IdGovP_Last_sign_in" xml:space="preserve"><value>Last sign-in</value></data>
+  <data name="IdGovP_Active_credentials" xml:space="preserve"><value>Active credentials</value></data>
+  <data name="IdGovP_Preferences" xml:space="preserve"><value>Preferences</value></data>
+  <data name="IdGovP_PIN_hashes_2FA_secrets_and_recovery_codes_are_neve" xml:space="preserve"><value>PIN hashes, 2FA secrets and recovery codes are never displayed. Manage PINs from the account center.</value></data>
+  <data name="IdGovP_Governance_and_reference_records" xml:space="preserve"><value>Governance and reference records</value></data>
+  <data name="IdGovP_Read_and_review_data_audit_records_and_secrets_can" xml:space="preserve"><value>Read and review data; audit records and secrets cannot be edited here.</value></data>
+  <data name="IdGovP_Role_definitions" xml:space="preserve"><value>Role definitions</value></data>
+  <data name="IdGovP_RoleDefinitions_system_catalog" xml:space="preserve"><value>RoleDefinitions · system catalog</value></data>
+  <data name="IdGovP_Role_permissions" xml:space="preserve"><value>Role permissions</value></data>
+  <data name="IdGovP_Role_and_permission" xml:space="preserve"><value>Role and permission</value></data>
+  <data name="IdGovP_Effect" xml:space="preserve"><value>Effect</value></data>
+  <data name="IdGovP_Permission_overrides" xml:space="preserve"><value>Permission overrides</value></data>
+  <data name="IdGovP_Apartment_access_grants" xml:space="preserve"><value>Apartment access grants</value></data>
+  <data name="IdGovP_Apartment_ownership" xml:space="preserve"><value>Apartment ownership</value></data>
+  <data name="IdGovP_Historical_mapping" xml:space="preserve"><value>Historical mapping</value></data>
+  <data name="IdGovP_Presence_sessions" xml:space="preserve"><value>Presence sessions</value></data>
+  <data name="IdGovP_PresenceSessions_read_only" xml:space="preserve"><value>PresenceSessions · read-only</value></data>
+  <data name="IdGovP_Audit_log" xml:space="preserve"><value>Audit log</value></data>
+  <data name="IdGovP_Phone_correction_requests" xml:space="preserve"><value>Phone correction requests</value></data>
 </root>
