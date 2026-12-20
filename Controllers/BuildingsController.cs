@@ -20,8 +20,7 @@ public class BuildingsController : Controller
 {
     private readonly BuildingsService _service;
     private readonly QrCodePdfService _qrPdf;
-    private readonly ResidentsService _residents;
-    private readonly ILogger<BuildingsController> _log;
+    private readonly BuildingStructureService _structure;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BuildingsController"/> class.
@@ -29,13 +28,11 @@ public class BuildingsController : Controller
     public BuildingsController(
         BuildingsService service,
         QrCodePdfService qrPdf,
-        ResidentsService residents,
-        ILogger<BuildingsController> log)
+        BuildingStructureService structure)
     {
         _service = service;
         _qrPdf = qrPdf;
-        _residents = residents;
-        _log = log;
+        _structure = structure;
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -309,50 +306,20 @@ public class BuildingsController : Controller
             !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
             return Forbid();
 
-        var owners = (aptOwners ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var phones = (aptPhones ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var pins = (aptPins ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var result = await _structure.AddFloorAsync(
+            buildingId, label, aptOwners, aptPhones, aptPins,
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "");
 
-        // An empty PIN list means the shared bootstrap PIN; every resident must
-        // replace it on first sign-in anyway.
-        var pairCount = Math.Min(owners.Length, phones.Length);
-        if (pins.Length == 0)
-            pins = Enumerable.Repeat("111111", pairCount).ToArray();
-
-        var count = Math.Min(pairCount, pins.Length);
-        var apts = new List<(string Name, string Phone, string Pin)>();
-        for (var i = 0; i < count; i++) apts.Add((owners[i], phones[i], pins[i]));
-
-        if (apts.Count == 0 || apts.Any(a => a.Name.Length < 2 ||
-            string.IsNullOrWhiteSpace(a.Phone) || a.Pin.Length is < 6 or > 12 || !a.Pin.All(char.IsDigit)))
+        if (result.Outcome == BuildingStructureOutcome.ValidationFailed)
         {
             TempData["Error"] = Loc.T("Resident_Names_Phones_And_Pins_Must_Match");
             return RedirectBack(buildingId, returnUrl);
         }
 
-        var (_, created) = await _service.AddFloorAsync(buildingId, label, apts);
-        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
-        var failed = 0;
-        foreach (var apt in created)
-        {
-            try
-            {
-                await _residents.CreateAsync(
-                    buildingId, apt.ApartmentId, apt.Owner, apt.Phone, apt.Phone, email: null,
-                    isPrimary: true, isOwner: true, createdBy: actorId, initialPin: apt.Pin);
-            }
-            catch (Exception ex)
-            {
-                failed++;
-                _log.LogWarning(ex,
-                    "Resident registration failed for the new apartment {ApartmentId} in building {BuildingId}",
-                    apt.ApartmentId, buildingId);
-            }
-        }
-
-        TempData[failed == 0 ? "Message" : "Error"] = failed == 0
-            ? Loc.T("Floor_Added_Successfully")
-            : Loc.T("Floor_Added_Resident_Login_Failed", failed);
+        TempData[result.Outcome == BuildingStructureOutcome.Completed ? "Message" : "Error"] =
+            result.Outcome == BuildingStructureOutcome.Completed
+                ? Loc.T("Floor_Added_Successfully")
+                : Loc.T("Floor_Added_Resident_Login_Failed", result.FailedCount);
         return RedirectBack(buildingId, returnUrl);
     }
 
@@ -376,35 +343,20 @@ public class BuildingsController : Controller
             !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
             return Forbid();
 
-        if (string.IsNullOrWhiteSpace(owner) || owner.Trim().Length < 2 ||
-            string.IsNullOrWhiteSpace(phone) ||
-            string.IsNullOrWhiteSpace(pin) || pin.Length is < 6 or > 12 || !pin.All(char.IsDigit))
+        var result = await _structure.AddApartmentAsync(
+            buildingId, floorId, owner, phone, pin,
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "");
+
+        if (result.Outcome == BuildingStructureOutcome.ValidationFailed)
         {
             TempData["Error"] = Loc.T("PIN_Must_Be_6_To_12_Digits");
             return RedirectBack(buildingId, returnUrl);
         }
 
-        var aptId = await _service.AddApartmentAsync(buildingId, floorId, owner, phone);
-
-        try
-        {
-            // Register the resident identity as well; otherwise the apartment never
-            // appears in the login contexts (they are built from identity rows only).
-            await _residents.CreateAsync(
-                buildingId, aptId, owner.Trim(), phone, phone, email: null,
-                isPrimary: true, isOwner: true,
-                createdBy: User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
-                initialPin: pin);
-
-            TempData["Message"] = Loc.T("Apartment_Added_Successfully");
-        }
-        catch (Exception ex)
-        {
-            _log.LogWarning(ex,
-                "Resident registration failed for the new apartment {ApartmentId} in building {BuildingId}",
-                aptId, buildingId);
-            TempData["Error"] = Loc.T("Apartment_Added_Resident_Login_Failed");
-        }
+        TempData[result.Outcome == BuildingStructureOutcome.Completed ? "Message" : "Error"] =
+            result.Outcome == BuildingStructureOutcome.Completed
+                ? Loc.T("Apartment_Added_Successfully")
+                : Loc.T("Apartment_Added_Resident_Login_Failed");
 
         return RedirectBack(buildingId, returnUrl);
     }
@@ -425,8 +377,7 @@ public class BuildingsController : Controller
             return Forbid();
 
         var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
-        await _service.DeleteApartmentAsync(buildingId, aptId, actorId);
-        await _residents.SetApartmentAccessAsync(buildingId, aptId, true, "Apartment soft-deleted", actorId);
+        await _structure.DeleteApartmentAsync(buildingId, aptId, actorId);
 
         TempData["Message"] = Loc.T("Apartment_Deleted_Successfully");
         return RedirectBack(buildingId, returnUrl);
@@ -445,8 +396,7 @@ public class BuildingsController : Controller
             return Forbid();
 
         var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
-        await _service.RestoreApartmentAsync(buildingId, aptId);
-        await _residents.SetApartmentAccessAsync(buildingId, aptId, false, "Apartment restored", actorId);
+        await _structure.RestoreApartmentAsync(buildingId, aptId, actorId);
 
         TempData["Message"] = Loc.T("Apartment_Restored_Successfully");
         return RedirectBack(buildingId, returnUrl);
@@ -464,14 +414,9 @@ public class BuildingsController : Controller
             !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
             return Forbid();
 
-        var building = await _service.GetByIdAsync(buildingId);
-        if (building == null) return NotFound();
-        var aptIds = building.Apartments.Where(a => a.FloorId == floorId).Select(a => a.Id).ToList();
-
         var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
-        await _service.DeleteFloorAsync(buildingId, floorId, actorId);
-        foreach (var aptId in aptIds)
-            await _residents.SetApartmentAccessAsync(buildingId, aptId, true, "Floor soft-deleted", actorId);
+        var result = await _structure.DeleteFloorAsync(buildingId, floorId, actorId);
+        if (result.Outcome == BuildingStructureOutcome.NotFound) return NotFound();
 
         TempData["Message"] = Loc.T("Floor_Deleted_Successfully");
         return RedirectBack(buildingId, returnUrl);
@@ -489,14 +434,9 @@ public class BuildingsController : Controller
             !string.Equals(User.FindFirst("buildingId")?.Value, buildingId, StringComparison.Ordinal))
             return Forbid();
 
-        var building = await _service.GetByIdAsync(buildingId);
-        if (building == null) return NotFound();
-        var aptIds = building.Apartments.Where(a => a.FloorId == floorId).Select(a => a.Id).ToList();
-
         var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
-        await _service.RestoreFloorAsync(buildingId, floorId);
-        foreach (var aptId in aptIds)
-            await _residents.SetApartmentAccessAsync(buildingId, aptId, false, "Floor restored", actorId);
+        var result = await _structure.RestoreFloorAsync(buildingId, floorId, actorId);
+        if (result.Outcome == BuildingStructureOutcome.NotFound) return NotFound();
 
         TempData["Message"] = Loc.T("Floor_Restored_Successfully");
         return RedirectBack(buildingId, returnUrl);

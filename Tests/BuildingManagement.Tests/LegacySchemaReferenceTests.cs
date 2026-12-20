@@ -47,8 +47,23 @@ public sealed class LegacySchemaReferenceTests
             Path.Combine("Data", "ResidentSqlStore.cs")
         })
         {
-            Assert.False(File.Exists(Path.Combine(root!, relativePath)), relativePath);
+            // Search recursively: source files are organized in feature folders,
+            // so checking only one fixed path would miss a reintroduced legacy file.
+            var fileName = Path.GetFileName(relativePath);
+            var matches = Directory
+                .EnumerateFiles(root!, fileName, SearchOption.AllDirectories)
+                .Where(path => !IsBuildOutput(root!, path))
+                .ToList();
+            Assert.True(matches.Count == 0,
+                relativePath + " must not exist. Found: " + string.Join(", ", matches));
         }
+    }
+
+    private static bool IsBuildOutput(string root, string path)
+    {
+        var parts = Path.GetRelativePath(root, path)
+            .Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return parts.Any(part => part is "bin" or "obj" or ".git" or "node_modules");
     }
 
     private static string? FindRepositoryRoot()

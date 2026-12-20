@@ -61,6 +61,7 @@ public static class ApplicationServices
 
         builder.Services.AddSingleton<BuildingsService>();
         builder.Services.AddScoped<ApartmentLifecycleService>();
+        builder.Services.AddScoped<BuildingStructureService>();
         builder.Services.AddSingleton<WalletService>();
         builder.Services.AddSingleton<ExpensesService>();
         builder.Services.AddSingleton<RevenuesService>();
