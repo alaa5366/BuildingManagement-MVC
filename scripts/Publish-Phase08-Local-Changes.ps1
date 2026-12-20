@@ -14,7 +14,7 @@ $Files = @(
 'Migrations/20261118213732_Phase08_FinancialLedgerFoundation.Designer.cs',
 'Migrations/20261118224524_Phase08FinanceReversalScopeIntegrity.cs',
 'Migrations/20261118224524_Phase08FinanceReversalScopeIntegrity.Designer.cs',
-'Program.cs','Services/AuthResult.cs','Services/IdentityAccountAuthenticationService.cs','Services/SessionRevalidator.cs',
+'Program.cs','Services/Identity/AuthResult.cs','Services/Identity/IdentityAccountAuthenticationService.cs','Services/Identity/SessionRevalidator.cs',
 'Tests/BuildingManagement.Tests/FinanceModelConfigurationTests.cs',
 'Tests/BuildingManagement.Tests/IdentityAccountAuthenticationServiceTests.cs',
 'docs/database-redesign/Financial-Ledger-and-Wallet-Target-Design.md',
