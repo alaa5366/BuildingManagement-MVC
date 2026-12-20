@@ -5,7 +5,7 @@ using System.Security.Claims;
 
 namespace BuildingManagementMvc.Controllers;
 // ============================================================
-//  AdminHomeController â€” لوحة تحكم الأدمن الرئيسية (Building Map)
+//  AdminHomeController — لوحة تحكم الأدمن الرئيسية (Building Map)
 // ============================================================
 /// <summary>
 /// Admin dashboard: building map, apartment details modal and key statistics.
@@ -58,7 +58,7 @@ public class AdminHomeController : Controller
         return View(vm);
     }
     // ============================================================
-    // âœ… Phase 24.3 â€” Apartment Details (AJAX)
+    // ✅ Phase 24.3 — Apartment Details (AJAX)
     // ============================================================
     /// <summary>
     /// Returns the apartment details modal (partial view) shown from the building map.

@@ -71,7 +71,7 @@ public class ResidentWalletController : Controller
         var vm = await BuildViewModelAsync(building, apt, mk, allMonths, fromMonth, toMonth,
             typeFilter, statusFilter, page, pageSize);
 
-        // âœ… AJAX â€” ارجع Partial بس
+        // ✅ AJAX — ارجع Partial بس
         if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
         {
             return PartialView("_StatementPartial", vm.Statement);
@@ -94,7 +94,7 @@ public class ResidentWalletController : Controller
     }
 
     // ============================================================
-    // âœ… Helper: بناء ViewModel
+    // ✅ Helper: بناء ViewModel
     // ============================================================
     private async Task<(StatementPartialViewModels Statement, PagedResult<Deposit> PendingDeposits, decimal Balance)> BuildViewModelAsync(
         Building building, Apartment apt, string mk,
@@ -160,7 +160,7 @@ public class ResidentWalletController : Controller
     }
 
     // ============================================================
-    // âœ… CreateDeposit
+    // ✅ CreateDeposit
     // ============================================================
     /// <summary>
     /// Creates the deposit.
@@ -301,7 +301,7 @@ public class ResidentWalletController : Controller
         return File(receipt.Bytes, receipt.ContentType);
     }
     // ============================================================
-    // âœ… ParseReceiptImage (OCR)
+    // ✅ ParseReceiptImage (OCR)
     // ============================================================
     /// <summary>
     /// Parses the receipt image.

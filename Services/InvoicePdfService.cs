@@ -30,7 +30,7 @@ public class InvoicePdfService
             {
                 page.Size(PageSizes.A4);
                 page.Margin(28);
-                // âœ… السطر الأهم
+                // ✅ السطر الأهم
                 page.DefaultTextStyle(x => x.FontSize(10).FontFamily("Cairo"));
 
                 page.Content().Column(col =>

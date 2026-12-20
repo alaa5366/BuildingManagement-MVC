@@ -15,9 +15,9 @@ namespace BuildingManagementMvc.Controllers;
 /// <summary>JSON and Excel export operations for <see cref="BackupController"/>.</summary>
 public partial class BackupController
 {
-    // â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ
+    // ═══════════════════════════════════════════════════════════
     // Export
-    // â•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گâ•گ
+    // ═══════════════════════════════════════════════════════════
     /// <summary>
     /// Exports the JSON.
     /// </summary>
@@ -89,14 +89,14 @@ public partial class BackupController
         using var workbook = new XLWorkbook();
 
         var infoSheet = workbook.Worksheets.Add("Building Info");
-        infoSheet.Cell(1, 1).Value = "ط§ظ„ط­ظ‚ظ„";
-        infoSheet.Cell(1, 2).Value = "ط§ظ„ظ‚ظٹظ…ط©";
+        infoSheet.Cell(1, 1).Value = "الحقل";
+        infoSheet.Cell(1, 2).Value = "القيمة";
         infoSheet.Cell(2, 1).Value = "Building Name";
         infoSheet.Cell(2, 2).Value = building.Name;
         infoSheet.Cell(3, 1).Value = "Building Number";
         infoSheet.Cell(3, 2).Value = building.BuildingNumber;
         infoSheet.Cell(4, 1).Value = "Admin PIN";
-        infoSheet.Cell(4, 2).Value = ""; // ظ„ط§ ظ†طµط¯ظ‘ط± ط§ظ„ظ€ PIN
+        infoSheet.Cell(4, 2).Value = ""; // لا نصدّر الـ PIN
         infoSheet.Cell(5, 1).Value = "Admin WhatsApp";
         infoSheet.Cell(5, 2).Value = building.AdminWhatsapp;
         infoSheet.Cell(6, 1).Value = "Logo URL";
@@ -123,7 +123,7 @@ public partial class BackupController
                 aptsSheet.Cell(row, 3).Value = apt.Number;
                 aptsSheet.Cell(row, 4).Value = apt.Owner;
                 aptsSheet.Cell(row, 5).Value = apt.Phone;
-                aptsSheet.Cell(row, 6).Value = ""; // ظ„ط§ ظ†طµط¯ظ‘ط± ط§ظ„ظ€ PIN
+                aptsSheet.Cell(row, 6).Value = ""; // لا نصدّر الـ PIN
                 aptsSheet.Cell(row, 7).Value = apt.MonthlyFee;
                 aptsSheet.Cell(row, 8).Value = apt.Label;
                 aptsSheet.Cell(row, 9).Value = apt.Closed ? "closed" : "open";

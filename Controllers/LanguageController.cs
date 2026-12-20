@@ -43,7 +43,7 @@ public class LanguageController : Controller
         var cookieValue = CookieRequestCultureProvider.MakeCookieValue(
             new RequestCulture(value));
 
-        // âœ… إعدادات الكوكي بشكل صريح ومضمون
+        // ✅ إعدادات الكوكي بشكل صريح ومضمون
         Response.Cookies.Append(
             CookieRequestCultureProvider.DefaultCookieName,
             cookieValue,
@@ -56,7 +56,7 @@ public class LanguageController : Controller
                 Secure = Request.IsHttps // في localhost بيكون false، فبيشتغل عادي
             });
 
-        // âœ… كوكي إضافية للاحتياط
+        // ✅ كوكي إضافية للاحتياط
         Response.Cookies.Append("bm_lang", value, new CookieOptions
         {
             Expires = DateTimeOffset.UtcNow.AddYears(1),

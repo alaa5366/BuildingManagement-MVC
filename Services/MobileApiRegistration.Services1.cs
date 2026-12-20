@@ -154,7 +154,7 @@ endpoints.MapPost("/api/v1/mobile/announcements", async (
         return Results.Forbid();
     if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Trim().Length > 250 ||
         string.IsNullOrWhiteSpace(request.Body) || request.Body.Trim().Length > 4000)
-        return Results.ValidationProblem(new Dictionary<string, string[]> { ["announcement"] = ["ط¹ظ†ظˆط§ظ† ط§ظ„ط¥ط¹ظ„ط§ظ† ظˆظ…ط­طھظˆط§ظ‡ ظ…ط·ظ„ظˆط¨ط§ظ† ظˆط¨ط­ط¯ظˆط¯ ط§ظ„ط·ظˆظ„ ط§ظ„ظ…ط³ظ…ظˆط­."] });
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["announcement"] = ["عنوان الإعلان ومحتواه مطلوبان وبحدود الطول المسموح."] });
     try
     {
         var result = await notifications.CreateBuildingAnnouncementAsync(buildingId,
@@ -211,7 +211,7 @@ endpoints.MapPost("/api/v1/mobile/maintenance", async (
         return Results.Forbid();
     if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Length > 200 ||
         (request.Description?.Length ?? 0) > 4000 || (request.Category?.Length ?? 0) > 100)
-        return Results.ValidationProblem(new Dictionary<string, string[]> { ["request"] = ["ط¨ظٹط§ظ†ط§طھ ط·ظ„ط¨ ط§ظ„طµظٹط§ظ†ط© ط؛ظٹط± طµط­ظٹط­ط©."] });
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["request"] = ["بيانات طلب الصيانة غير صحيحة."] });
     var created = await maintenance.CreateResidentRequestAsync(
         buildingId, apartmentId, accountId, request.Title, request.Description, request.Category, ct);
     return created is null ? Results.NotFound() : Results.Ok(ToMaintenanceDto(created));
@@ -230,7 +230,7 @@ endpoints.MapPatch("/api/v1/mobile/maintenance/{id}/status", async (
         return Results.Forbid();
     if (string.IsNullOrWhiteSpace(request.Status) || request.Status.Length > 32 ||
         (request.Reason?.Length ?? 0) > 500)
-        return Results.ValidationProblem(new Dictionary<string, string[]> { ["status"] = ["ط¨ظٹط§ظ†ط§طھ ط§ظ„ط­ط§ظ„ط© ط؛ظٹط± طµط­ظٹط­ط©."] });
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["status"] = ["بيانات الحالة غير صحيحة."] });
     try
     {
         var updated = await maintenance.UpdateStatusAsync(
@@ -240,7 +240,7 @@ endpoints.MapPatch("/api/v1/mobile/maintenance/{id}/status", async (
     }
     catch (ArgumentException)
     {
-        return Results.ValidationProblem(new Dictionary<string, string[]> { ["status"] = ["ط­ط§ظ„ط© ط§ظ„طµظٹط§ظ†ط© ط؛ظٹط± ظ…ط¯ط¹ظˆظ…ط©."] });
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["status"] = ["حالة الصيانة غير مدعومة."] });
     }
     catch (InvalidOperationException ex)
     {

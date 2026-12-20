@@ -28,6 +28,18 @@ jobs:
         run: dotnet test Tests/BuildingManagement.Tests/BuildingManagement.SqlServerIntegration.csproj --configuration Release
       - name: Run mobile application tests
         run: dotnet test Tests/BuildingManagement.Mobile.Tests/BuildingManagement.Mobile.Tests.csproj --configuration Release
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Tests/JavaScript/package-lock.json
+      - name: Install JavaScript test dependencies
+        run: npm ci
+        working-directory: Tests/JavaScript
+      - name: Run JavaScript dispatcher tests
+        run: npm test
+        working-directory: Tests/JavaScript
       - name: Install .NET MAUI Android workload
         run: dotnet workload install maui-android
       - name: Build Android mobile app

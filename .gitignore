@@ -64,3 +64,6 @@ keystore-base64.txt
 
 # Visual Studio connected-service metadata (regenerated on publish)
 Properties/serviceDependencies*.json
+
+# Node.js tooling for JavaScript tests
+node_modules/

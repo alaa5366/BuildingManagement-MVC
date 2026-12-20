@@ -35,7 +35,7 @@ public partial class AccountController
         if (string.IsNullOrEmpty(token))
             return RedirectToAction("LoginChoice");
 
-        // âœ… GET مابيستهلكش التوكن — بيعرض صفحة تأكيد بس (معاينة الرابط في واتساب/الأنتي فايروس ماتحرقوش)
+        // ✅ GET مابيستهلكش التوكن — بيعرض صفحة تأكيد بس (معاينة الرابط في واتساب/الأنتي فايروس ماتحرقوش)
         var ctx = await ResolveQuickLoginAsync(token, qrSecurity);
         if (ctx.Error != null)
         {

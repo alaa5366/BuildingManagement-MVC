@@ -47,7 +47,7 @@ endpoints.MapPost("/api/v1/mobile/invoices/issue", async (
         : request.Month;
     if (month.Length != 7 || !DateOnly.TryParseExact(month + "-01", "yyyy-MM-dd",
         CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
-        return Results.ValidationProblem(new Dictionary<string, string[]> { ["month"] = ["ط§ظ„ظپطھط±ط© ط§ظ„ظ…ط§ظ„ظٹط© ظٹط¬ط¨ ط£ظ† طھظƒظˆظ† ط¨طµظٹط؛ط© yyyy-MM."] });
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["month"] = ["الفترة المالية يجب أن تكون بصيغة yyyy-MM."] });
     try
     {
         var invoice = await invoices.BuildInvoiceDataAsync(buildingId, apartmentId, month, ct);
@@ -60,7 +60,7 @@ endpoints.MapPost("/api/v1/mobile/invoices/issue", async (
     }
     catch (InvoiceFinancialPeriodMissingException)
     {
-        return Results.NotFound(new { error = "ط§ظ„ظپطھط±ط© ط§ظ„ظ…ط§ظ„ظٹط© ط؛ظٹط± ظ…طھط§ط­ط©." });
+        return Results.NotFound(new { error = "الفترة المالية غير متاحة." });
     }
 }).RequireAuthorization("MobileBearer");
 
@@ -147,7 +147,7 @@ endpoints.MapPost("/api/v1/mobile/deposits", async (
         decimal.Round(request.Amount, 4, MidpointRounding.AwayFromZero) != request.Amount ||
         (request.Note?.Length ?? 0) > 1000 ||
         !Guid.TryParse(request.CommandId, out var commandId) || commandId == Guid.Empty)
-        return Results.ValidationProblem(new Dictionary<string, string[]> { ["deposit"] = ["ط¨ظٹط§ظ†ط§طھ ط§ظ„ط¥ظٹط¯ط§ط¹ ط؛ظٹط± طµط­ظٹط­ط©."] });
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["deposit"] = ["بيانات الإيداع غير صحيحة."] });
     var actorId = await identities.ResolveAsync(user, ct);
     if (actorId is null) return Results.Forbid();
     var month = string.IsNullOrWhiteSpace(request.Month)
@@ -155,9 +155,9 @@ endpoints.MapPost("/api/v1/mobile/deposits", async (
         : request.Month;
     if (month.Length != 7 || !DateOnly.TryParseExact(month + "-01", "yyyy-MM-dd",
         CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
-        return Results.ValidationProblem(new Dictionary<string, string[]> { ["month"] = ["ط§ظ„ظپطھط±ط© ط§ظ„ظ…ط§ظ„ظٹط© ط؛ظٹط± طµط­ظٹط­ط©."] });
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["month"] = ["الفترة المالية غير صحيحة."] });
     var submission = await wallet.GetSubmissionContextAsync(buildingId, month, ct);
-    if (submission is null) return Results.Conflict(new { error = "ط§ظ„ظپطھط±ط© ط§ظ„ظ…ط§ظ„ظٹط© ظ…ط؛ظ„ظ‚ط© ط£ظˆ ط؛ظٹط± ظ…طھط§ط­ط©." });
+    if (submission is null) return Results.Conflict(new { error = "الفترة المالية مغلقة أو غير متاحة." });
     try
     {
         var id = await deposits.CreatePendingAsync(buildingId, apartmentId, submission.PeriodId,

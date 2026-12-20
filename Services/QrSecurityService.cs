@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BuildingManagementMvc.Services;
 
 /// <summary>
-/// خدمة توليد والتحقق من Quick QR Tokens (v2 â€” AES-GCM).
+/// خدمة توليد والتحقق من Quick QR Tokens (v2 — AES-GCM).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -21,7 +21,7 @@ namespace BuildingManagementMvc.Services;
 ///   <item><b>Quick QR (v2):</b> AES-GCM (تشفير + توثيق) لتوكنات الدخول السريع.</item>
 /// </list>
 /// <para>
-/// <b>âڑ ï¸ڈ الأمان:</b> التوكنات القديمة (v1) بطلت. لازم تولّد توكنات جديدة بعد الترقية.
+/// <b>⚠️ الأمان:</b> التوكنات القديمة (v1) بطلت. لازم تولّد توكنات جديدة بعد الترقية.
 /// </para>
 /// </remarks>
 /// <seealso cref="QuickQrOptions"/>
@@ -115,7 +115,7 @@ public class QrSecurityService
     }
 
     /// <summary>
-    /// ظٹظˆظ„ط¯ Quick QR Token (v2).
+    /// يولد Quick QR Token (v2).
     /// </summary>
     /// <param name="options">خيارات التوكن (الصلاحية، الاستخدام، إلخ).</param>
     /// <returns>التوكن جاهز للاستخدام (يبدأ بـ <c>v2.</c>).</returns>
@@ -146,7 +146,7 @@ public class QrSecurityService
     /// <returns>نتيجة التحقق مع الـ payload لو صحيح.</returns>
     /// <remarks>
     /// <para>
-    /// <b>âڑ ï¸ڈ ملاحظة:</b> الدالة دي ما بتستهلكش التوكن. استخدم
+    /// <b>⚠️ ملاحظة:</b> الدالة دي ما بتستهلكش التوكن. استخدم
     /// <see cref="TryConsumeQuickTokenAsync"/> عشان تستهلكه atomic.
     /// </para>
     /// </remarks>
@@ -302,7 +302,7 @@ public class QrSecurityService
     /// </returns>
     /// <remarks>
     /// <para>
-    /// <b>âڑ ï¸ڈ الأمان:</b> الدالة دي بتستخدم <c>UPDATE ... WHERE UseCount &lt; limit</c>
+    /// <b>⚠️ الأمان:</b> الدالة دي بتستخدم <c>UPDATE ... WHERE UseCount &lt; limit</c>
     /// عشان تمنع race condition لما طلبين يوصلوا في نفس اللحظة.
     /// </para>
     /// </remarks>
