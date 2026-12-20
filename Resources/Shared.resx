@@ -5506,4 +5506,26 @@ This operation can take a few seconds.</value>
   <data name="Floor_Restored_Successfully" xml:space="preserve"><value>Floor restored successfully.</value></data>
   <data name="Default_Pin_111111_Hint" xml:space="preserve"><value>Leave empty to use 111111 for each apartment (changed on first sign-in).</value></data>
   <data name="Invoice_Snapshot_Note" xml:space="preserve"><value>The invoice is a snapshot for the month: it does not change after it is issued, even if your balance changes later. Your current balance is shown above.</value></data>
+  <data name="PhoneCorrection_Title" xml:space="preserve"><value>Phone number correction requests</value></data>
+  <data name="PhoneCorrection_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="PhoneCorrection_Building" xml:space="preserve"><value>Building</value></data>
+  <data name="PhoneCorrection_Apartment" xml:space="preserve"><value>Apartment</value></data>
+  <data name="PhoneCorrection_CurrentPhone" xml:space="preserve"><value>Current number</value></data>
+  <data name="PhoneCorrection_NewPhone" xml:space="preserve"><value>New number</value></data>
+  <data name="PhoneCorrection_RequestDate" xml:space="preserve"><value>Request date</value></data>
+  <data name="PhoneCorrection_Decision" xml:space="preserve"><value>Decision</value></data>
+  <data name="PhoneCorrection_ReasonPlaceholder" xml:space="preserve"><value>Decision reason (required)</value></data>
+  <data name="PhoneCorrection_Approve" xml:space="preserve"><value>Approve</value></data>
+  <data name="PhoneCorrection_Reject" xml:space="preserve"><value>Reject</value></data>
+  <data name="PhoneCorrection_NoPending" xml:space="preserve"><value>No pending requests.</value></data>
+  <data name="PhoneCorrection_RequestTitle" xml:space="preserve"><value>Phone number correction request</value></data>
+  <data name="PhoneCorrection_RequestIntro" xml:space="preserve"><value>Your number will not change automatically. Building management will verify your identity before approving it.</value></data>
+  <data name="PhoneCorrection_SelectBuilding" xml:space="preserve"><value>Choose the building</value></data>
+  <data name="PhoneCorrection_Floor" xml:space="preserve"><value>Floor</value></data>
+  <data name="PhoneCorrection_SelectBuildingFirst" xml:space="preserve"><value>Choose a building first</value></data>
+  <data name="PhoneCorrection_SelectFloorFirst" xml:space="preserve"><value>Choose a floor first</value></data>
+  <data name="PhoneCorrection_SubmitRequest" xml:space="preserve"><value>Submit for review</value></data>
+  <data name="PhoneCorrection_BackToLogin" xml:space="preserve"><value>Back to sign in</value></data>
+  <data name="PhoneCorrection_SelectFloor" xml:space="preserve"><value>Choose the floor</value></data>
+  <data name="PhoneCorrection_SelectApartment" xml:space="preserve"><value>Choose the apartment</value></data>
 </root>

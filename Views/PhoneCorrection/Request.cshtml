@@ -1,28 +1,28 @@
 @{
-    ViewData["Title"] = "طلب تصحيح رقم الهاتف";
+    ViewData["Title"] = Loc.T("PhoneCorrection_RequestTitle");
     var buildings = ViewBag.Buildings as List<Building> ?? new();
 }
 <div class="container py-4" style="max-width:560px">
-    <h2>طلب تصحيح رقم الهاتف</h2>
-    <p>لن يتغير رقمك تلقائيًا. ستتحقق إدارة العمارة من هويتك قبل اعتماد الرقم الجديد.</p>
+    <h2>@Loc.T("PhoneCorrection_RequestTitle")</h2>
+    <p>@Loc.T("PhoneCorrection_RequestIntro")</p>
     @if (ViewBag.Message != null) { <div class="alert alert-info">@ViewBag.Message</div> }
     <form method="post" asp-action="Request">
         @Html.AntiForgeryToken()
-        <label class="form-label">رقم الهاتف المسجل حاليًا</label>
+        <label class="form-label">@Loc.T("PhoneCorrection_CurrentPhone")</label>
         <input class="form-control mb-3" name="previousPhone" type="tel" required maxlength="32" dir="ltr" />
-        <label class="form-label">رقم الهاتف الجديد</label>
+        <label class="form-label">@Loc.T("PhoneCorrection_NewPhone")</label>
         <input class="form-control mb-3" name="requestedPhone" type="tel" required maxlength="32" dir="ltr" />
-        <label class="form-label">العمارة</label>
+        <label class="form-label">@Loc.T("PhoneCorrection_Building")</label>
         <select class="form-select mb-3" name="buildingId" id="buildingId" required>
-            <option value="">اختر العمارة</option>
+            <option value="">@Loc.T("PhoneCorrection_SelectBuilding")</option>
             @foreach (var b in buildings) { <option value="@b.Id">@b.BuildingNumber</option> }
         </select>
-        <label class="form-label">الدور</label>
-        <select class="form-select mb-3" id="floorId" required disabled><option value="">اختر العمارة أولاً</option></select>
-        <label class="form-label">الشقة</label>
-        <select class="form-select mb-3" name="apartmentId" id="apartmentId" required disabled><option value="">اختر الدور أولاً</option></select>
-        <button class="btn btn-primary" type="submit">إرسال طلب المراجعة</button>
-        <a class="btn btn-link" asp-controller="Account" asp-action="UnifiedLogin">العودة للدخول</a>
+        <label class="form-label">@Loc.T("PhoneCorrection_Floor")</label>
+        <select class="form-select mb-3" id="floorId" required disabled><option value="">@Loc.T("PhoneCorrection_SelectBuildingFirst")</option></select>
+        <label class="form-label">@Loc.T("PhoneCorrection_Apartment")</label>
+        <select class="form-select mb-3" name="apartmentId" id="apartmentId" required disabled><option value="">@Loc.T("PhoneCorrection_SelectFloorFirst")</option></select>
+        <button class="btn btn-primary" type="submit">@Loc.T("PhoneCorrection_SubmitRequest")</button>
+        <a class="btn btn-link" asp-controller="Account" asp-action="UnifiedLogin">@Loc.T("PhoneCorrection_BackToLogin")</a>
     </form>
 </div>
 @section Scripts {
@@ -32,8 +32,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const floor = document.getElementById('floorId');
     const apartment = document.getElementById('apartmentId');
     building.addEventListener('change', async () => {
-        floor.innerHTML = '<option value="">اختر الدور</option>';
-        apartment.innerHTML = '<option value="">اختر الدور أولاً</option>';
+        floor.innerHTML = '<option value="">@Html.Raw(Loc.Js("PhoneCorrection_SelectFloor"))</option>';
+        apartment.innerHTML = '<option value="">@Html.Raw(Loc.Js("PhoneCorrection_SelectFloorFirst"))</option>';
         floor.disabled = apartment.disabled = true;
         if (!building.value) return;
         const response = await fetch('/Account/GetFloors?buildingId=' + encodeURIComponent(building.value));
@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
         floor.disabled = items.length === 0;
     });
     floor.addEventListener('change', async () => {
-        apartment.innerHTML = '<option value="">اختر الشقة</option>';
+        apartment.innerHTML = '<option value="">@Html.Raw(Loc.Js("PhoneCorrection_SelectApartment"))</option>';
         apartment.disabled = true;
         if (!building.value || !floor.value) return;
         const url = '/Account/GetApartments?buildingId=' + encodeURIComponent(building.value) + '&floorId=' + encodeURIComponent(floor.value);

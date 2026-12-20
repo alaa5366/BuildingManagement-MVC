@@ -1,14 +1,14 @@
 @model List<BuildingManagementMvc.Services.PhoneCorrectionQueueItem>
 @{
-    ViewData["Title"] = "طلبات تصحيح أرقام الهاتف";
+    ViewData["Title"] = Loc.T("PhoneCorrection_Title");
 }
 <div class="container-fluid py-4">
-    <h2>طلبات تصحيح أرقام الهاتف</h2>
+    <h2>@Loc.T("PhoneCorrection_Title")</h2>
     @if (TempData["Message"] != null) { <div class="alert alert-success">@TempData["Message"]</div> }
     @if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
     <div class="table-responsive">
         <table class="table table-striped">
-            <thead><tr><th>الاسم</th><th>العمارة</th><th>الشقة</th><th>الرقم الحالي</th><th>الرقم الجديد</th><th>تاريخ الطلب</th><th>القرار</th></tr></thead>
+            <thead><tr><th>@Loc.T("PhoneCorrection_Name")</th><th>@Loc.T("PhoneCorrection_Building")</th><th>@Loc.T("PhoneCorrection_Apartment")</th><th>@Loc.T("PhoneCorrection_CurrentPhone")</th><th>@Loc.T("PhoneCorrection_NewPhone")</th><th>@Loc.T("PhoneCorrection_RequestDate")</th><th>@Loc.T("PhoneCorrection_Decision")</th></tr></thead>
             <tbody>
             @foreach (var item in Model)
             {
@@ -21,14 +21,14 @@
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="requestId" value="@item.RequestId" />
                             <input type="hidden" name="buildingId" value="@item.BuildingId" />
-                            <input name="reason" class="form-control form-control-sm" placeholder="سبب القرار (مطلوب)" maxlength="500" required />
-                            <button class="btn btn-sm btn-success" name="approve" value="true">موافقة</button>
-                            <button class="btn btn-sm btn-outline-danger" name="approve" value="false">رفض</button>
+                            <input name="reason" class="form-control form-control-sm" placeholder="@Loc.T("PhoneCorrection_ReasonPlaceholder")" maxlength="500" required />
+                            <button class="btn btn-sm btn-success" name="approve" value="true">@Loc.T("PhoneCorrection_Approve")</button>
+                            <button class="btn btn-sm btn-outline-danger" name="approve" value="false">@Loc.T("PhoneCorrection_Reject")</button>
                         </form>
                     </td>
                 </tr>
             }
-            @if (Model.Count == 0) { <tr><td colspan="7">لا توجد طلبات معلقة.</td></tr> }
+            @if (Model.Count == 0) { <tr><td colspan="7">@Loc.T("PhoneCorrection_NoPending")</td></tr> }
             </tbody>
         </table>
     </div>
