@@ -5639,4 +5639,16 @@ This operation can take a few seconds.</value>
   <data name="IdGovP_PresenceSessions_read_only" xml:space="preserve"><value>PresenceSessions · read-only</value></data>
   <data name="IdGovP_Audit_log" xml:space="preserve"><value>Audit log</value></data>
   <data name="IdGovP_Phone_correction_requests" xml:space="preserve"><value>Phone correction requests</value></data>
+  <data name="IdGov_TabsAriaLabel" xml:space="preserve"><value>Identity management sections</value></data>
+  <data name="IdGov_FilterByStatus" xml:space="preserve"><value>Filter by status</value></data>
+  <data name="IdGov_Of" xml:space="preserve"><value>of</value></data>
+  <data name="IdGov_NoResults" xml:space="preserve"><value>No results</value></data>
+  <data name="IdGov_PreviousPage" xml:space="preserve"><value>Previous</value></data>
+  <data name="IdGov_NextPage" xml:space="preserve"><value>Next</value></data>
+  <data name="IdGov_ActiveIdentitiesInResults" xml:space="preserve"><value>{0} active identities in results</value></data>
+  <data name="IdGov_PendingAccountsInResults" xml:space="preserve"><value>{0} pending accounts in results</value></data>
+  <data name="IdGov_ActiveOccupancyLinks" xml:space="preserve"><value>active residency links</value></data>
+  <data name="IdGov_PendingPhoneRequests" xml:space="preserve"><value>{0} pending phone requests</value></data>
+  <data name="IdGov_SearchPlaceholder" xml:space="preserve"><value>Search by name, phone, email, building, apartment or floor...</value></data>
+  <data name="IdGov_SearchAriaLabel" xml:space="preserve"><value>Global search</value></data>
 </root>

@@ -2943,4 +2943,16 @@ Dieser Vorgang kann einige Sekunden dauern.</value>
   <data name="IdGovP_PresenceSessions_read_only" xml:space="preserve"><value>PresenceSessions · schreibgeschützt</value></data>
   <data name="IdGovP_Audit_log" xml:space="preserve"><value>Audit-Protokoll</value></data>
   <data name="IdGovP_Phone_correction_requests" xml:space="preserve"><value>Telefonnummernkorrekturen</value></data>
+  <data name="IdGov_TabsAriaLabel" xml:space="preserve"><value>Bereiche der Identitätsverwaltung</value></data>
+  <data name="IdGov_FilterByStatus" xml:space="preserve"><value>Nach Status filtern</value></data>
+  <data name="IdGov_Of" xml:space="preserve"><value>von</value></data>
+  <data name="IdGov_NoResults" xml:space="preserve"><value>Keine Ergebnisse</value></data>
+  <data name="IdGov_PreviousPage" xml:space="preserve"><value>Zurück</value></data>
+  <data name="IdGov_NextPage" xml:space="preserve"><value>Weiter</value></data>
+  <data name="IdGov_ActiveIdentitiesInResults" xml:space="preserve"><value>{0} aktive Identitäten in den Ergebnissen</value></data>
+  <data name="IdGov_PendingAccountsInResults" xml:space="preserve"><value>{0} ausstehende Konten in den Ergebnissen</value></data>
+  <data name="IdGov_ActiveOccupancyLinks" xml:space="preserve"><value>aktive Wohnverknüpfungen</value></data>
+  <data name="IdGov_PendingPhoneRequests" xml:space="preserve"><value>{0} ausstehende Telefonanfragen</value></data>
+  <data name="IdGov_SearchPlaceholder" xml:space="preserve"><value>Nach Name, Telefon, E-Mail, Gebäude, Wohnung oder Etage suchen...</value></data>
+  <data name="IdGov_SearchAriaLabel" xml:space="preserve"><value>Globale Suche</value></data>
 </root>

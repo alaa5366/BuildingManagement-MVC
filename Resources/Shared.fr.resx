@@ -5717,4 +5717,16 @@ Cette opération peut prendre quelques secondes.</value>
   <data name="IdGovP_PresenceSessions_read_only" xml:space="preserve"><value>PresenceSessions · lecture seule</value></data>
   <data name="IdGovP_Audit_log" xml:space="preserve"><value>Journal d'audit</value></data>
   <data name="IdGovP_Phone_correction_requests" xml:space="preserve"><value>Demandes de correction de numéro</value></data>
+  <data name="IdGov_TabsAriaLabel" xml:space="preserve"><value>Sections de gestion des identités</value></data>
+  <data name="IdGov_FilterByStatus" xml:space="preserve"><value>Filtrer par état</value></data>
+  <data name="IdGov_Of" xml:space="preserve"><value>sur</value></data>
+  <data name="IdGov_NoResults" xml:space="preserve"><value>Aucun résultat</value></data>
+  <data name="IdGov_PreviousPage" xml:space="preserve"><value>Précédent</value></data>
+  <data name="IdGov_NextPage" xml:space="preserve"><value>Suivant</value></data>
+  <data name="IdGov_ActiveIdentitiesInResults" xml:space="preserve"><value>{0} identités actives dans les résultats</value></data>
+  <data name="IdGov_PendingAccountsInResults" xml:space="preserve"><value>{0} comptes en attente dans les résultats</value></data>
+  <data name="IdGov_ActiveOccupancyLinks" xml:space="preserve"><value>liens de résidence actifs</value></data>
+  <data name="IdGov_PendingPhoneRequests" xml:space="preserve"><value>{0} demandes de téléphone en attente</value></data>
+  <data name="IdGov_SearchPlaceholder" xml:space="preserve"><value>Rechercher par nom, téléphone, e-mail, immeuble, appartement ou étage...</value></data>
+  <data name="IdGov_SearchAriaLabel" xml:space="preserve"><value>Recherche globale</value></data>
 </root>

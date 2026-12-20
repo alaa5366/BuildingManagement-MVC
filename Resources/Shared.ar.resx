@@ -5560,4 +5560,16 @@
   <data name="IdGovP_PresenceSessions_read_only" xml:space="preserve"><value>PresenceSessions · قراءة فقط</value></data>
   <data name="IdGovP_Audit_log" xml:space="preserve"><value>سجل التدقيق</value></data>
   <data name="IdGovP_Phone_correction_requests" xml:space="preserve"><value>طلبات تصحيح الهاتف</value></data>
+  <data name="IdGov_TabsAriaLabel" xml:space="preserve"><value>أقسام إدارة الهوية</value></data>
+  <data name="IdGov_FilterByStatus" xml:space="preserve"><value>تصفية حسب الحالة</value></data>
+  <data name="IdGov_Of" xml:space="preserve"><value>من</value></data>
+  <data name="IdGov_NoResults" xml:space="preserve"><value>لا توجد نتائج</value></data>
+  <data name="IdGov_PreviousPage" xml:space="preserve"><value>السابق</value></data>
+  <data name="IdGov_NextPage" xml:space="preserve"><value>التالي</value></data>
+  <data name="IdGov_ActiveIdentitiesInResults" xml:space="preserve"><value>{0} هوية نشطة ضمن النتائج</value></data>
+  <data name="IdGov_PendingAccountsInResults" xml:space="preserve"><value>{0} حساب انتظار ضمن النتائج</value></data>
+  <data name="IdGov_ActiveOccupancyLinks" xml:space="preserve"><value>ارتباطات سكن سارية</value></data>
+  <data name="IdGov_PendingPhoneRequests" xml:space="preserve"><value>{0} طلب هاتف معلق</value></data>
+  <data name="IdGov_SearchPlaceholder" xml:space="preserve"><value>ابحث بالاسم أو الهاتف أو البريد أو العمارة أو الشقة أو الدور...</value></data>
+  <data name="IdGov_SearchAriaLabel" xml:space="preserve"><value>بحث شامل</value></data>
 </root>

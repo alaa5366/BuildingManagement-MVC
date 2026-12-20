@@ -176,6 +176,20 @@ function bmDispatchAction(event) {
     // Form-level confirm actions are handled by the submit listener so a
     // submit button's click does not show the dialog twice.
     if (event.type === 'click' && element.tagName === 'FORM') return;
+    // Selects, textareas and non-button inputs act on change, not on click:
+    // a click only opens the picker and must not submit/navigate yet.
+    if (event.type === 'click') {
+        var tag = element.tagName;
+        if (tag === 'SELECT' || tag === 'TEXTAREA') return;
+        if (tag === 'INPUT') {
+            var type = (element.getAttribute('type') || 'text').toLowerCase();
+            if (type !== 'button' && type !== 'submit' && type !== 'reset' && type !== 'image') return;
+        }
+    }
+    // Change events bubble from inner fields; only the element that declares
+    // the action may handle its own change (a form-level confirm must not
+    // re-run when a select inside it changes).
+    if (event.type === 'change' && element !== target) return;
     var actionName = element.getAttribute('data-action');
     var handler = bmActions[actionName];
     if (typeof handler !== 'function') return;
