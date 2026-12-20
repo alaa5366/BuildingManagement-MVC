@@ -28,7 +28,7 @@ public class AdminAptsController : Controller
     private readonly TargetQrService _targetQr;
     private readonly QrGeneratorService _qrGen;
     private readonly TargetWhatsAppService _targetWhatsApp;
-    private readonly IdentityAccountAuthenticationService _identityAuth;
+    private readonly ApartmentRecoveryService _recovery;
     private readonly IAuditLogger _auditLogger;
 
     /// <summary>
@@ -42,7 +42,7 @@ public class AdminAptsController : Controller
         QrGeneratorService qrGen,
         TargetWhatsAppService targetWhatsApp,
         IAuditLogger auditLogger,
-        IdentityAccountAuthenticationService identityAuth)
+        ApartmentRecoveryService recovery)
     {
         _buildings = buildings;
         _apartmentLifecycle = apartmentLifecycle;
@@ -51,7 +51,7 @@ public class AdminAptsController : Controller
         _qrGen = qrGen;
         _targetWhatsApp = targetWhatsApp;
         _auditLogger = auditLogger;
-        _identityAuth = identityAuth;
+        _recovery = recovery;
     }
 
     private string BuildingId => User.FindFirst("buildingId")!.Value;
@@ -140,75 +140,27 @@ public class AdminAptsController : Controller
         Response.Headers.Pragma = "no-cache";
         Response.Headers["Referrer-Policy"] = "no-referrer";
 
-        var apt = await _targetQr.GetApartmentAsync(
-            BuildingId, aptId, requireActive: true, HttpContext.RequestAborted);
-        if (apt is null) return NotFound();
+        var baseUrl = $"{Request.Scheme}://{Request.Host}{Request.PathBase}";
+        var result = await _recovery.IssueAsync(
+            BuildingId, aptId, baseUrl, CurrentUserId, HttpContext.RequestAborted);
 
-        var phone = AuthHelpers.NormalizePhone(apt.Phone);
-        if (string.IsNullOrWhiteSpace(phone))
+        if (result.Outcome == ApartmentRecoveryOutcome.NotFound)
+            return NotFound();
+
+        if (result.Outcome != ApartmentRecoveryOutcome.Issued)
         {
-            TempData["Error"] = "لا يوجد رقم هاتف مسجل للشقة.";
+            TempData["Error"] = result.ErrorMessage;
             return RedirectToAction(nameof(Index));
         }
 
-        // Never send a recovery credential to a phone shared by another active apartment.
-        var buildingPage = await _targetQr.GetBuildingPageAsync(
-            BuildingId, HttpContext.RequestAborted);
-        var duplicatePhone = buildingPage?.Apartments.Any(x =>
-            x.ApartmentId != apt.ApartmentId &&
-            string.Equals(AuthHelpers.NormalizePhone(x.Phone), phone, StringComparison.Ordinal)) == true;
-        if (duplicatePhone)
-        {
-            TempData["Error"] = "رقم الهاتف مكرر في شقة أخرى؛ راجع بيانات الهاتف قبل إصدار رمز الدخول.";
-            return RedirectToAction(nameof(Index));
-        }
-
-        if (!await _identityAuth.IsPrimaryResidentPhoneMatchAsync(
-            apt.BuildingId, apt.ApartmentId, phone, HttpContext.RequestAborted))
-        {
-            TempData["Error"] = "رقم هاتف الشقة لا يطابق الهاتف الأساسي لحساب الساكن الرئيسي في قاعدة الهوية؛ راجع البيانات قبل إصدار QR.";
-            return RedirectToAction(nameof(Index));
-        }
-
-        var token = _qrSecurity.GenerateQuickToken(new QuickQrOptions
-        {
-            BuildingId = apt.BuildingId,
-            AptId = apt.ApartmentId,
-            AptNumber = apt.ApartmentNumber,
-            FloorOrder = apt.FloorOrder,
-            Validity = TimeSpan.FromMinutes(5),
-            OneTime = true,
-            MaxUses = 1,
-            Purpose = "recovery"
-        });
-
-        var quickUrl = $"{Request.Scheme}://{Request.Host}{Request.PathBase}/Account/QuickLogin?token={Uri.EscapeDataString(token)}";
-        var message =
-            $"مرحباً، هذا رابط دخول مؤقت لحساب شقتك رقم {apt.ApartmentNumber} في {apt.BuildingName}.\n" +
-            "صالح لمدة 5 دقائق ويُستخدم مرة واحدة فقط. افتح الرابط ثم أكد الدخول.\n" +
-            "إذا لم تطلب هذا الرابط، تجاهل الرسالة ولا تشاركها مع أي شخص.\n" +
-            quickUrl;
-        var waLink = WhatsAppTemplateService.BuildWaLink(phone, message);
-        var qrBase64 = Convert.ToBase64String(_qrGen.GeneratePng(quickUrl, 12));
-        await _qrSecurity.RegisterRecoveryTokenAsync(token, apt.BuildingId, apt.ApartmentId, HttpContext.RequestAborted);
-
-        await _auditLogger.LogAsync(
-            action: "resident.recovery_qr_issued",
-            buildingId: apt.BuildingId,
-            apartmentId: apt.ApartmentId,
-            userId: CurrentUserId,
-            userRole: "admin",
-            metadata: new { aptNumber = apt.ApartmentNumber, phoneSuffix = phone.Length > 4 ? phone[^4..] : phone, expiresInMinutes = 5, oneTime = true },
-            severity: "warning");
-
-        ViewBag.BuildingName = apt.BuildingName;
-        ViewBag.ApartmentId = apt.ApartmentId;
-        ViewBag.ApartmentNumber = apt.ApartmentNumber;
-        ViewBag.ApartmentPhone = apt.Phone;
-        ViewBag.QuickUrl = quickUrl;
-        ViewBag.WhatsAppLink = waLink;
-        ViewBag.QrBase64 = qrBase64;
-        ViewBag.ExpiresInMinutes = 5;
+        ViewBag.BuildingName = result.View!.BuildingName;
+        ViewBag.ApartmentId = result.View.ApartmentId;
+        ViewBag.ApartmentNumber = result.View.ApartmentNumber;
+        ViewBag.ApartmentPhone = result.View.ApartmentPhone;
+        ViewBag.QuickUrl = result.View.QuickUrl;
+        ViewBag.WhatsAppLink = result.View.WhatsAppLink;
+        ViewBag.QrBase64 = result.View.QrBase64;
+        ViewBag.ExpiresInMinutes = result.View.ExpiresInMinutes;
         return View("RecoveryQr");
     }
 
@@ -218,20 +170,11 @@ public class AdminAptsController : Controller
     public async Task<IActionResult> CancelRecoveryQr(string aptId)
     {
         if (User.HasClaim("impersonated", "true")) return Forbid();
-        var apt = await _targetQr.GetApartmentAsync(
-            BuildingId, aptId, requireActive: true, HttpContext.RequestAborted);
-        if (apt is null) return NotFound();
+        var result = await _recovery.CancelAsync(
+            BuildingId, aptId, CurrentUserId, HttpContext.RequestAborted);
+        if (result.Outcome == ApartmentRecoveryOutcome.NotFound) return NotFound();
 
-        var revoked = await _qrSecurity.RevokeRecoveryTokenAsync(
-            apt.BuildingId, apt.ApartmentId, HttpContext.RequestAborted);
-        await _auditLogger.LogAsync(
-            action: "resident.recovery_qr_revoked",
-            buildingId: apt.BuildingId,
-            apartmentId: apt.ApartmentId,
-            userId: CurrentUserId,
-            userRole: "admin",
-            metadata: new { aptNumber = apt.ApartmentNumber, revoked },
-            severity: "warning");
+        var revoked = result.Outcome == ApartmentRecoveryOutcome.Revoked;
         TempData[revoked ? "Success" : "Info"] = revoked
             ? "تم إلغاء رمز استعادة الدخول بنجاح."
             : "لا يوجد رمز استعادة نشط لهذه الشقة.";
