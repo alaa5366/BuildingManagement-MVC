@@ -1,4 +1,4 @@
-﻿# Phase 46 â€” Legacy source versus new target database comparison
+﻿# Phase 46 — Legacy source versus new target database comparison
 
 - Run: 2026-11-19T04:36:36.1724782+02:00
 - Source database: BuildingManagement

@@ -2,7 +2,7 @@
 
 namespace BuildingManagementMvc.Services;
 
-// طھط±ط¬ظ…ط© ط­ط±ظپظٹط© ظ„ظ€ js/features/polls.js
+// ترجمة حرفية لـ js/features/polls.js
 /// <summary>
 /// Business logic for polls and votes.
 /// </summary>

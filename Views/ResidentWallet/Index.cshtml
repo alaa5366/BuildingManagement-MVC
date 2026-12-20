@@ -57,10 +57,10 @@
             <strong>@Loc.T("Do_You_Have_The_Transfer_Image")</strong>
             <div class="small text-muted">@Loc.T("Upload_It_And_We_Ll_Read")</div>
         </div>
-        <button type="button" class="btn btn-brand" onclick="document.getElementById('receiptFile').click()">
+        <button type="button" class="btn btn-brand" data-action="clickReceiptFile">
             @Loc.T("Read_From_Image")
         </button>
-        <input type="file" id="receiptFile" accept="image/*" style="display:none" onchange="handleReceiptUpload(this)" />
+        <input type="file" id="receiptFile" accept="image/*" style="display:none" data-action="handleReceiptUpload" />
     </div>
 
     <div id="ocrStatus" class="alert alert-secondary" style="display:none"></div>
@@ -268,7 +268,7 @@
         <div class="col-md-3">
             <label class="form-label small">@Loc.T("Month")</label>
             <select name="allMonths" class="form-select form-select-sm"
-                    onchange="this.form.submit()">
+                    data-action="submitForm">
                 <option value="false" selected="@(!allMonths)">@Loc.T("Current_Month_Only")</option>
                 <option value="true" selected="@allMonths">@Loc.T("All_Months")</option>
             </select>

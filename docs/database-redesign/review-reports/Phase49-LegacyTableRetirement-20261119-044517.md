@@ -1,4 +1,4 @@
-﻿# Phase 49 â€” Legacy table retirement
+﻿# Phase 49 — Legacy table retirement
 
 - Run: 2026-11-19T04:45:17.2103530+02:00
 - Mode: APPLY

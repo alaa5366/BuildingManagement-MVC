@@ -21,7 +21,7 @@
     <form method="get" class="row g-2 mb-3">
         <input type="hidden" name="pageSize" value="@Model.PageSize" />
         <div class="col-md-4">
-            <select name="buildingId" class="form-select" onchange="this.form.submit()">
+            <select name="buildingId" class="form-select" data-action="submitForm">
                 <option value="">@Loc.T("All_Buildings")</option>
                 @foreach (var b in buildings)
                 {
@@ -99,7 +99,7 @@
                                 <form asp-action="Deactivate" method="post" class="d-inline">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@a.Uid" />
-                                    <button class="btn btn-sm btn-outline-warning" onclick="return confirm('@Loc.Js("Disable")')">@Loc.T("Disable_2")</button>
+                                    <button class="btn btn-sm btn-outline-warning" data-action="confirm" data-confirm='@Loc.T("Disable")'>@Loc.T("Disable_2")</button>
                                 </form>
                             }
                             else
@@ -113,7 +113,7 @@
                             <form asp-action="Delete" method="post" class="d-inline">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="id" value="@a.Uid" />
-                                <button class="btn btn-sm btn-outline-danger" onclick="return confirm('@Loc.Js("Delete")')">@Loc.T("Delete_2")</button>
+                                <button class="btn btn-sm btn-outline-danger" data-action="confirm" data-confirm='@Loc.T("Delete")'>@Loc.T("Delete_2")</button>
                             </form>
                         </td>
                     </tr>

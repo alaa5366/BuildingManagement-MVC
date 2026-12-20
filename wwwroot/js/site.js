@@ -100,14 +100,94 @@
   try { apply(localStorage.getItem(KEY) || getCookie(COOKIE) || document.documentElement.getAttribute("data-bm-theme") || "green"); } catch (e) { /* ignore */ }
 })();
 
-// Delegated actions for data-action/data-args attributes (replaces inline handlers that carry server data).
-document.addEventListener('click', function (event) {
-    var element = event.target.closest('[data-action]');
+// Delegated actions for data-action/data-args attributes (replaces inline handlers).
+// The registry (bmActions) maps data-action names to handler functions.
+// Handlers receive the data-args values followed by the triggering element
+// (the element carrying data-action), so handlers written against the old
+// inline `this` parameter keep working.
+var bmActions = (function () {
+    function forward(name) {
+        return function () {
+            return window[name].apply(null, arguments);
+        };
+    }
+    var actions = {
+        selectContext: forward('selectContext'),
+        openQuickQrModal: forward('openQuickQrModal'),
+        copyQuickUrl: forward('copyQuickUrl'),
+        generateQuickQr: forward('generateQuickQr'),
+        resetQuickQrForm: forward('resetQuickQrForm'),
+        downloadRecoveryQr: forward('downloadRecoveryQr'),
+        copyRecoveryUrl: forward('copyRecoveryUrl'),
+        downloadQr: forward('downloadQr'),
+        copyImageToClipboard: forward('copyImageToClipboard'),
+        copyText: forward('copyText'),
+        copyMsg: forward('copyMsg'),
+        generateQuickQrFromDetails: forward('generateQuickQrFromDetails'),
+        openApartmentDetails: forward('openApartmentDetails'),
+        sendWelcomeFromDetails: forward('sendWelcomeFromDetails'),
+        openQuickQrFromDetails: forward('openQuickQrFromDetails'),
+        enableApartment: forward('enableApartment'),
+        openApartment: forward('openApartment'),
+        closeApartment: forward('closeApartment'),
+        disableApartment: forward('disableApartment'),
+        disableResident: forward('disableResident'),
+        deleteResident: forward('deleteResident'),
+        selectAll: forward('selectAll'),
+        selectAllCols: forward('selectAllCols'),
+        expandAll: forward('expandAll'),
+        collapseAll: forward('collapseAll'),
+        clearAll: forward('clearAll'),
+        openEdit: forward('openEdit'),
+        applyTemplate: forward('applyTemplate'),
+        togglePassword: forward('togglePassword'),
+        handleReceiptUpload: forward('handleReceiptUpload'),
+        print: forward('print')
+    };
+    actions.confirm = function (element) {
+        return window.confirm(element.getAttribute('data-confirm'));
+    };
+    actions.submitForm = function (element) {
+        if (element && element.form) element.form.submit();
+    };
+    actions.clickReceiptFile = function () {
+        var input = document.getElementById('receiptFile');
+        if (input) input.click();
+    };
+    actions.copyLink = function () {
+        var linkBox = document.getElementById('linkBox');
+        if (linkBox) navigator.clipboard.writeText(linkBox.value);
+    };
+    actions.setTenantCheck = function (element) {
+        var checked = element ? element.checked : true;
+        document.querySelectorAll('[name=tenantIds]').forEach(function (input) { input.checked = checked; });
+    };
+    actions.navigate = function (element) {
+        if (element && element.value) window.location.href = element.value;
+    };
+    return actions;
+})();
+
+function bmDispatchAction(event) {
+    var target = event.target;
+    if (!target || !target.closest) return;
+    var element = target.closest('[data-action]');
     if (!element) return;
-    var handler = window[element.getAttribute('data-action')];
+    // Form-level confirm actions are handled by the submit listener so a
+    // submit button's click does not show the dialog twice.
+    if (event.type === 'click' && element.tagName === 'FORM') return;
+    var actionName = element.getAttribute('data-action');
+    var handler = bmActions[actionName];
     if (typeof handler !== 'function') return;
     var args = [];
-    try { args = JSON.parse(element.getAttribute('data-args') || '[]'); } catch (error) { return; }
-    handler.apply(null, args);
+    var rawArgs = element.getAttribute('data-args');
+    if (rawArgs) {
+        try { args = JSON.parse(rawArgs); } catch (error) { return; }
+    }
+    var result = handler.apply(null, args.concat([element]));
+    if (result === false && event.cancelable) event.preventDefault();
+}
+['click', 'submit', 'change'].forEach(function (type) {
+    document.addEventListener(type, bmDispatchAction);
 });
 

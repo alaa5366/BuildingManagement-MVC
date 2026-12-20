@@ -162,8 +162,8 @@
                 @Html.AntiForgeryToken()
 
                 <div class="mb-3">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="selectAll(true)">@Loc.T("Select_All")</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="selectAll(false)">@Loc.T("Clear_All")</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="selectAll" data-args='@JsString.Args(true)'>@Loc.T("Select_All")</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="selectAll" data-args='@JsString.Args(false)'>@Loc.T("Clear_All")</button>
                 </div>
 
                 <div class="row g-2 mb-3">
@@ -372,8 +372,8 @@
 
                 <div class="mb-2">
                     <strong>@Loc.T("Included_Collections")</strong>
-                    <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="selectAllCols(true)">@Loc.T("All_2")</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary ms-1" onclick="selectAllCols(false)">@Loc.T("None")</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary ms-2" data-action="selectAllCols" data-args='@JsString.Args(true)'>@Loc.T("All_2")</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary ms-1" data-action="selectAllCols" data-args='@JsString.Args(false)'>@Loc.T("None")</button>
                 </div>
 
                 <div class="row g-2">
@@ -408,7 +408,7 @@
     </div>
 
     <form method="post" asp-action="RunNow" class="mb-3"
-          onsubmit="return confirm('@Loc.Js("Run_A_Backup_Now_Manually")');">
+          data-action="confirm" data-confirm='@Loc.T("Run_A_Backup_Now_Manually")'>
         @Html.AntiForgeryToken()
         <button class="btn btn-warning">@Loc.T("Run_Backup_Now_Manual")</button>
     </form>
@@ -442,7 +442,7 @@
                                 <td>@f.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
                                 <td>
                                     <a asp-action="DownloadBackup" asp-route-fileName="@f.FileName" class="btn btn-sm btn-outline-primary">@Loc.T("Download")</a>
-                                    <form method="post" asp-action="DeleteBackup" class="d-inline" onsubmit="return confirm('@Loc.Js("Delete_The_File")');">
+                                    <form method="post" asp-action="DeleteBackup" class="d-inline" data-action="confirm" data-confirm='@Loc.T("Delete_The_File")'>
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="fileName" value="@f.FileName" />
                                         <button class="btn btn-sm btn-outline-danger">🗑️</button>
@@ -533,7 +533,7 @@
                                     }
 
                                     <form method="post" asp-action="DeleteBackup" class="d-inline"
-                                          onsubmit="return confirm('@Loc.Js("Permanently_Delete_The_File_And_Its")');">
+                                          data-action="confirm" data-confirm='@Loc.T("Permanently_Delete_The_File_And_Its")'>
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="fileName" value="@h.FileName" />
                                         <button class="btn btn-sm btn-outline-danger" title="@Loc.T("Delete_2")">

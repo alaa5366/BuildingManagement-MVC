@@ -226,7 +226,7 @@
                                     <td>
                                         <form asp-action="DeleteCamera" method="post"
                                               class="d-inline"
-                                              onsubmit="return confirm('@Loc.Js("Delete_Camera_Confirm")');">
+                                              data-action="confirm" data-confirm='@Loc.T("Delete_Camera_Confirm")'>
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="cameraId" value="@cam.Id" />
                                             <input type="hidden" name="dvrId" value="@Model.Id" />
@@ -259,7 +259,7 @@
                     </div>
                 </div>
                 <form asp-action="Delete" asp-route-id="@Model.Id" method="post"
-                      onsubmit="return confirm('@Loc.Js("Delete_DVR_Confirm")');">
+                      data-action="confirm" data-confirm='@Loc.T("Delete_DVR_Confirm")'>
                     @Html.AntiForgeryToken()
                     <button type="submit" class="btn btn-danger">
                         <i class="bi bi-trash"></i> @Loc.T("Delete_DVR")

@@ -29,7 +29,7 @@
                  class="img-fluid border rounded p-2 bg-white"
                  style="width:300px;max-width:100%" />
             <div class="d-flex justify-content-center flex-wrap gap-2 mt-3">
-                <button type="button" class="btn btn-outline-primary" onclick="downloadRecoveryQr()">
+                <button type="button" class="btn btn-outline-primary" data-action="downloadRecoveryQr">
                     <i class="bi bi-download"></i> تحميل صورة QR
                 </button>
                 <a href="@waLink" target="_blank" rel="noopener" class="btn btn-success">
@@ -48,12 +48,12 @@
         <label class="form-label fw-bold">رابط الدخول المؤقت</label>
         <div class="input-group">
             <input id="recoveryUrl" class="form-control" value="@quickUrl" readonly dir="ltr" />
-            <button type="button" class="btn btn-outline-secondary" onclick="copyRecoveryUrl()">نسخ الرابط</button>
+            <button type="button" class="btn btn-outline-secondary" data-action="copyRecoveryUrl">نسخ الرابط</button>
         </div>
     </div>
 
     <div class="d-flex flex-wrap gap-2">
-        <form method="post" asp-action="CancelRecoveryQr" onsubmit="return confirm('هل تريد إلغاء رمز الاستعادة الحالي فوراً؟');">
+        <form method="post" asp-action="CancelRecoveryQr" data-action="confirm" data-confirm="هل تريد إلغاء رمز الاستعادة الحالي فوراً؟">
             @Html.AntiForgeryToken()
             <input type="hidden" name="aptId" value="@apartmentId" />
             <button type="submit" class="btn btn-outline-danger">إلغاء هذا الرمز فوراً</button>

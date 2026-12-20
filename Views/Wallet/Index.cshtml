@@ -23,7 +23,7 @@
     <h3>@Loc.T("Wallet_Of_N", building.Name)</h3>
     <form method="get" class="d-flex gap-2">
         <input type="hidden" name="pageSize" value="@balances.PageSize" />
-        <input type="month" name="month" value="@month" class="form-control" onchange="this.form.submit()" />
+        <input type="month" name="month" value="@month" class="form-control" data-action="submitForm" />
     </form>
 </div>
 
@@ -93,7 +93,7 @@
                                 <input type="hidden" name="depositId" value="@dep.Id" />
                                 <button class="btn btn-sm btn-success">@Loc.T("Confirm")</button>
                             </form>
-                            <form method="post" asp-action="CancelDeposit" onsubmit="return confirm('@Loc.Js("Cancel_The_Payment")');">
+                            <form method="post" asp-action="CancelDeposit" data-action="confirm" data-confirm='@Loc.T("Cancel_The_Payment")'>
                                 <input type="hidden" name="month" value="@depMonth" />
                                 <input type="hidden" name="depositId" value="@dep.Id" />
                                 <input name="reason" required maxlength="500" class="form-control form-control-sm" style="width:150px" placeholder="سبب الإلغاء" />

@@ -40,4 +40,4 @@
 - PaymentDeposits
 
 ## Disposition
-**PASS** â€” both Phase08 migrations are present and the required schema objects are enabled/trusted on the disposable RestoreTest database.
+**PASS** — both Phase08 migrations are present and the required schema objects are enabled/trusted on the disposable RestoreTest database.

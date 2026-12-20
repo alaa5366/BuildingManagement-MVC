@@ -113,7 +113,7 @@ else
                     {
                         <span class="badge bg-success align-self-center">@Loc.T("Added_To_Expenses")</span>
                     }
-                    <form method="post" asp-action="Delete" onsubmit="return confirm('@Loc.Js("Delete_The_Record")');">
+                    <form method="post" asp-action="Delete" data-action="confirm" data-confirm='@Loc.T("Delete_The_Record")'>
                         <input type="hidden" name="id" value="@m.Id" />
                         <button class="btn btn-sm btn-outline-danger">@Loc.T("Delete_2")</button>
                     </form>

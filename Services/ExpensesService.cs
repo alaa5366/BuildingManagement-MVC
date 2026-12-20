@@ -3,7 +3,7 @@ using System.Globalization;
 
 namespace BuildingManagementMvc.Services;
 
-// طھط±ط¬ظ…ط© ط­ط±ظپظٹط© ظ„ظ€ js/core/expenses.js
+// ترجمة حرفية لـ js/core/expenses.js
 /// <summary>
 /// Business logic for monthly expenses.
 /// </summary>

@@ -1,4 +1,4 @@
-﻿# Phase 50 â€” Exact source/target database count verification
+﻿# Phase 50 — Exact source/target database count verification
 
 - Run: 2026-11-19T04:50:57.6427660+02:00
 - Mode: READ ONLY

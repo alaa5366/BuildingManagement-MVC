@@ -159,7 +159,7 @@
                     <input type="hidden" name="aptId" value="@Model.AptId" />
                     <input type="hidden" name="buildingId" value="@Model.BuildingId" />
                     <button type="submit" class="qa-btn qa-wallet"
-                            onclick="return confirm('@Loc.Js("Confirm_Enter_Resident_Wallet")');">
+                            data-action="confirm" data-confirm='@Loc.T("Confirm_Enter_Resident_Wallet")'>
                         <span class="qa-icon">💼</span>
                         <span>@Loc.T("Wallet_2")</span>
                     </button>
@@ -192,7 +192,7 @@
                     <input type="hidden" name="aptId" value="@Model.AptId" />
                     <input type="hidden" name="buildingId" value="@Model.BuildingId" />
                     <button type="submit" class="qa-btn qa-impersonate"
-                            onclick="return confirm('@Loc.Js("Confirm_Enter_As_Resident")');">
+                            data-action="confirm" data-confirm='@Loc.T("Confirm_Enter_As_Resident")'>
                         <span class="qa-icon">🚪</span>
                         <span>@Loc.T("Log_In_As_Resident")</span>
                     </button>

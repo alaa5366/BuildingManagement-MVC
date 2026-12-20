@@ -227,15 +227,15 @@
                         <label class="form-label small fw-bold">@Loc.T("Quick_Link")</label>
                         <div class="input-group">
                             <input type="text" id="quickQrUrl" class="form-control form-control-sm" readonly />
-                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="copyQuickUrl()">@Loc.T("Copy")</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-action="copyQuickUrl">@Loc.T("Copy")</button>
                             <a id="quickQrOpenLink" href="" target="_blank" class="btn btn-sm btn-outline-success">@Loc.T("Open")</a>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" id="generateBtnQr" class="btn btn-warning" onclick="generateQuickQrFromDetails()">@Loc.T("Generate_QR")</button>
-                <button type="button" id="newQrBtn" class="btn btn-outline-warning" style="display:none" onclick="resetQuickQrForm()">@Loc.T("Generate_New")</button>
+                <button type="button" id="generateBtnQr" class="btn btn-warning" data-action="generateQuickQrFromDetails">@Loc.T("Generate_QR")</button>
+                <button type="button" id="newQrBtn" class="btn btn-outline-warning" style="display:none" data-action="resetQuickQrForm">@Loc.T("Generate_New")</button>
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@Loc.T("Close")</button>
             </div>
         </div>

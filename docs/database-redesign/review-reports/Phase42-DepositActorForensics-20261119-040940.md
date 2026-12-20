@@ -1,4 +1,4 @@
-# Phase 42 â€” Deposit actor forensics
+# Phase 42 — Deposit actor forensics
 
 - Run: 2026-11-19T04:09:40.9757858+02:00
 - Database: BuildingManagement_RestoreTest

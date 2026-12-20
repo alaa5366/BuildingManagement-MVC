@@ -93,7 +93,7 @@ else
                     }
                     @if (total == 0)
                     {
-                        <form method="post" asp-action="Delete" onsubmit="return confirm('@Loc.Js("Delete_The_Poll")');"><input type="hidden" name="id" value="@poll.Id" /><button class="btn btn-sm btn-outline-danger">@Loc.T("Delete_2")</button></form>
+                        <form method="post" asp-action="Delete" data-action="confirm" data-confirm='@Loc.T("Delete_The_Poll")'><input type="hidden" name="id" value="@poll.Id" /><button class="btn btn-sm btn-outline-danger">@Loc.T("Delete_2")</button></form>
                     }
                 </div>
             </div>

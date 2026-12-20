@@ -27,7 +27,7 @@ READ ONLY: no INSERT, UPDATE, DELETE, ledger posting, period creation, or wallet
 Actor resolution rule: exact legacy Users UID only, with reviewed MappingStatus=1 and a real UserAccounts row. Display-name/email/fuzzy matching is deliberately excluded.
 Timestamp note: legacy DepositEntity timestamps are SQL DateTime/DateTime? values, not free-text fields. Their original timezone semantics are not established by this scan.
 Period note: a present FinancialPeriod is not sufficient by itself; its timezone and UTC boundaries still require business-owner validation.
-# Phase 41 â€” Deposit readiness audit
+# Phase 41 — Deposit readiness audit
 
 - Run: 2026-11-19T04:06:12.1542005+02:00
 - Database: BuildingManagement_RestoreTest

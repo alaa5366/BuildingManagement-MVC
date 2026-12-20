@@ -108,7 +108,7 @@
                                 <i class="bi bi-pencil"></i> @Loc.T("Edit")
                             </a>
                             <form asp-action="Delete" asp-route-id="@dvr.Id" method="post"
-                                  onsubmit="return confirm('@Loc.Js("Delete_DVR_Confirm")');"
+                                  data-action="confirm" data-confirm='@Loc.T("Delete_DVR_Confirm")'
                                   class="d-inline">
                                 @Html.AntiForgeryToken()
                                 <button type="submit" class="btn btn-sm btn-danger">

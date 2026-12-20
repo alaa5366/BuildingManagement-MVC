@@ -1,4 +1,4 @@
-﻿# Phase 44 â€” Expense, revenue and historical apartment-share cutover
+﻿# Phase 44 — Expense, revenue and historical apartment-share cutover
 
 - Run: 2026-11-19T04:30:12.5736231+02:00
 - Database: BuildingManagement_RestoreTest

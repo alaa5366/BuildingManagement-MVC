@@ -242,8 +242,8 @@ builder.Services.AddHostedService<TenantSubscriptionLifecycleService>();
     builder.Services.AddScoped<ApplicationLogQueryService>();
     builder.Services.AddScoped<CategoriesService>();
 
-    builder.Services.AddSingleton<IAuditLogger, AuditLogger>();
     builder.Services.AddSingleton<AuditLogger>();
+    builder.Services.AddSingleton<IAuditLogger>(provider => provider.GetRequiredService<AuditLogger>());
     builder.Services.AddScoped<AdminManagementService>();
     builder.Services.AddScoped<PersonPhoneCorrectionService>();
     builder.Services.AddScoped<ResidentAccountProvisioningService>();
@@ -532,17 +532,20 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
             throw new InvalidOperationException(
                 "SuperAdmin bootstrap is restricted to the BuildingManagement_RestoreTest database.");
 
+        var hotmailEmail = Environment.GetEnvironmentVariable("BM_SUPERADMIN_HOTMAIL_EMAIL");
+        var gmailEmail = Environment.GetEnvironmentVariable("BM_SUPERADMIN_GMAIL_EMAIL");
         var hotmailPassword = Environment.GetEnvironmentVariable("BM_SUPERADMIN_HOTMAIL_PASSWORD");
         var gmailPassword = Environment.GetEnvironmentVariable("BM_SUPERADMIN_GMAIL_PASSWORD");
-        if (string.IsNullOrWhiteSpace(hotmailPassword) || hotmailPassword.Length < 14 ||
+        if (string.IsNullOrWhiteSpace(hotmailEmail) || string.IsNullOrWhiteSpace(gmailEmail) ||
+            string.IsNullOrWhiteSpace(hotmailPassword) || hotmailPassword.Length < 14 ||
             string.IsNullOrWhiteSpace(gmailPassword) || gmailPassword.Length < 14)
             throw new InvalidOperationException(
-                "Both BM_SUPERADMIN_HOTMAIL_PASSWORD and BM_SUPERADMIN_GMAIL_PASSWORD must be supplied (minimum 14 characters).");
+                "BM_SUPERADMIN_HOTMAIL_EMAIL, BM_SUPERADMIN_GMAIL_EMAIL and both passwords must be supplied (passwords minimum 14 characters).");
 
         using var bootstrapScope = app.Services.CreateScope();
         var identityAuth = bootstrapScope.ServiceProvider.GetRequiredService<IdentityAccountAuthenticationService>();
-        var hotmailCreated = await identityAuth.BootstrapSuperAdminAsync("alaa5366@hotmail.com", hotmailPassword);
-        var gmailCreated = await identityAuth.BootstrapSuperAdminAsync("alaa5366@gmail.com", gmailPassword);
+        var hotmailCreated = await identityAuth.BootstrapSuperAdminAsync(hotmailEmail, hotmailPassword);
+        var gmailCreated = await identityAuth.BootstrapSuperAdminAsync(gmailEmail, gmailPassword);
 
         Console.WriteLine($"Hotmail SuperAdmin bootstrap: {(hotmailCreated ? "created" : "not changed — verify account/role/credential state")}");
         Console.WriteLine($"Gmail SuperAdmin bootstrap: {(gmailCreated ? "created" : "not changed — verify account/role/credential state")}");
@@ -605,16 +608,14 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
             });
         }
 
-        // Razor pages are buffered so each response can receive a fresh nonce and
-        // hashes for the exact legacy event-handler bodies rendered in that page.
+        // Razor pages are buffered so each response can receive a fresh nonce.
         // This removes unsafe-inline without breaking existing MVC interactions.
         var htmlNavigation = ctx.Request.Headers["Accept"].Any(value =>
             value?.Contains("text/html", StringComparison.OrdinalIgnoreCase) == true);
         var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(18));
-        var hashes = new HashSet<string>(StringComparer.Ordinal);
         var cspHeader = cspMode == "report-only" ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy";
         if (!htmlNavigation && cspMode != "off")
-            h[cspHeader] = BuildCspPolicy(nonce, hashes);
+            h[cspHeader] = BuildCspPolicy(nonce);
         var originalBody = ctx.Response.Body;
         await using var buffer = htmlNavigation ? new MemoryStream() : null;
         if (buffer is not null) ctx.Response.Body = buffer;
@@ -632,25 +633,15 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
                         "<script\\b(?![^>]*\\bsrc\\s*=)(?![^>]*\\bnonce\\s*=)([^>]*)>",
                         match => "<script nonce=\"" + nonce + "\"" + match.Groups[1].Value + ">",
                         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-                    foreach (Match handler in Regex.Matches(html,
-                        "\\son[a-z][a-z0-9_-]*\\s*=\\s*(?:\\\"(?<double>[^\\\"]*)\\\"|'(?<single>[^']*)')",
-                        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
-                    {
-                        var value = WebUtility.HtmlDecode(handler.Groups["double"].Success
-                            ? handler.Groups["double"].Value : handler.Groups["single"].Value).Trim();
-                        if (value.Length == 0) continue;
-                        var digest = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
-                        hashes.Add("'sha256-" + digest + "'");
-                    }
                     var htmlBytes = Encoding.UTF8.GetBytes(html);
                     ctx.Response.ContentLength = htmlBytes.Length;
-                    h[cspHeader] = BuildCspPolicy(nonce, hashes);
+                    h[cspHeader] = BuildCspPolicy(nonce);
                     ctx.Response.Body = originalBody;
                     await originalBody.WriteAsync(htmlBytes, ctx.RequestAborted);
                 }
                 else
                 {
-                    h[cspHeader] = BuildCspPolicy(nonce, hashes);
+                    h[cspHeader] = BuildCspPolicy(nonce);
                     ctx.Response.Body = originalBody;
                     buffer.Position = 0;
                     await buffer.CopyToAsync(originalBody, ctx.RequestAborted);
@@ -669,11 +660,10 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
         }
     });
 
-    static string BuildCspPolicy(string nonce, IEnumerable<string> eventHashes)
+    static string BuildCspPolicy(string nonce)
     {
-        var hashSources = string.Join(" ", eventHashes);
         return "default-src 'self'; " +
-            $"script-src 'self' 'nonce-{nonce}' 'unsafe-hashes' {hashSources}; " +
+            $"script-src 'self' 'nonce-{nonce}'; " +
             "style-src 'self' 'unsafe-inline'; " +
             "font-src 'self' data:; " +
             "img-src 'self' data: blob: https:; " +

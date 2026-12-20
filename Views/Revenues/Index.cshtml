@@ -21,7 +21,7 @@
     <h3>@Loc.T("Revenues_Of_N", building.Name)</h3>
     <form method="get" class="d-flex gap-2">
         <input type="hidden" name="pageSize" value="@Model.PageSize" />
-        <input type="month" name="month" value="@month" class="form-control" onchange="this.form.submit()" />
+        <input type="month" name="month" value="@month" class="form-control" data-action="submitForm" />
     </form>
 </div>
 
@@ -98,7 +98,7 @@
                         <td>@r.Note</td>
                         <td>@r.Amount.ToString("0.##")</td>
                         <td>
-                            <form method="post" asp-action="Delete" onsubmit="return confirm('هل تريد عكس هذا القيد؟');">
+                            <form method="post" asp-action="Delete" data-action="confirm" data-confirm="هل تريد عكس هذا القيد؟">
                                 <input type="hidden" name="month" value="@month" />
                                 <input type="hidden" name="id" value="@r.Id" />
                                 <button class="btn btn-sm btn-outline-danger">عكس القيد</button>

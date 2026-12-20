@@ -119,7 +119,7 @@
                 </div>
                 <button type="button" class="btn btn-sm btn-outline-primary edit-saved-template"
                         data-id="@item.Id" data-name="@item.Name" data-message="@item.Message">تعديل</button>
-                <form method="post" asp-action="DeleteTemplate" onsubmit="return confirm('حذف الرسالة المحفوظة؟');">
+                <form method="post" asp-action="DeleteTemplate" data-action="confirm" data-confirm="حذف الرسالة المحفوظة؟">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="id" value="@item.Id" />
                     <button class="btn btn-sm btn-outline-danger">حذف</button>

@@ -2,7 +2,7 @@
 
 namespace BuildingManagementMvc.Services;
 
-// طھط±ط¬ظ…ط© ط­ط±ظپظٹط© ظ„ظ€ js/core/revenues.js
+// ترجمة حرفية لـ js/core/revenues.js
 /// <summary>
 /// Business logic for monthly revenues.
 /// </summary>

@@ -60,7 +60,7 @@
                 </div>
 
                 <button type="submit" class="btn btn-warning btn-lg w-100"
-                        onclick="return confirm('@Loc.T("Confirm_Migration")')">
+                        data-action="confirm" data-confirm='@Loc.T("Confirm_Migration")'>
                     <i class="bi bi-play-circle"></i>
                     @Loc.T("Run_Migration")
                 </button>

@@ -1,4 +1,4 @@
-﻿# Phase 48 â€” Changed-row diagnostic
+﻿# Phase 48 — Changed-row diagnostic
 
 - Read-only comparison of the two Phase 47 exception tables.
 - Source and target values, primary keys, credentials, tokens, and personal data are never written to this report.

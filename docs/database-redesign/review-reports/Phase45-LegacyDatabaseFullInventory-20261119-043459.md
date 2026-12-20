@@ -1,4 +1,4 @@
-﻿# Phase 45 â€” Full database table and relationship inventory
+﻿# Phase 45 — Full database table and relationship inventory
 
 - Run: 2026-11-19T04:35:00.2846444+02:00
 - Database: BuildingManagement_RestoreTest

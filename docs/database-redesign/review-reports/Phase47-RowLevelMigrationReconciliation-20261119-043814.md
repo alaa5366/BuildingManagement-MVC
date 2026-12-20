@@ -1,4 +1,4 @@
-﻿# Phase 47 â€” Row-level source/target migration reconciliation
+﻿# Phase 47 — Row-level source/target migration reconciliation
 
 - Run: 2026-11-19T04:38:15.7505964+02:00
 - Source: BuildingManagement

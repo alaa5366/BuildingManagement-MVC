@@ -17,7 +17,7 @@
         <a asp-action="QrCodesPdf" asp-route-id="@Model.Id" class="btn btn-success btn-sm">
             @Loc.T("Download_PDF")
         </a>
-        <button onclick="window.print()" class="btn btn-outline-primary btn-sm">@Loc.T("Print")</button>
+        <button data-action="print" class="btn btn-outline-primary btn-sm">@Loc.T("Print")</button>
         <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm">@Loc.T("Back")</a>
     </div>
 </div>

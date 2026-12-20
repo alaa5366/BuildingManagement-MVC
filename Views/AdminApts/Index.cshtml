@@ -41,7 +41,7 @@
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h5 class="mb-0">@floor.Label <span class="text-muted small">@Loc.T("Floor_No_N", floor.Order)</span></h5>
                     <form method="post" asp-controller="Buildings" asp-action="DeleteFloor" class="d-inline"
-                          onsubmit="return confirm('@Loc.Js("Js_ConfirmDeleteFloor")');">
+                          data-action="confirm" data-confirm='@Loc.T("Js_ConfirmDeleteFloor")'>
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="buildingId" value="@Model.Id" />
                         <input type="hidden" name="floorId" value="@floor.Id" />
@@ -83,7 +83,7 @@
 
                                 @* QR مؤقت لاستعادة دخول الساكن عند نسيان PIN *@
                                 <form method="post" asp-action="GenerateRecoveryQr" class="d-inline"
-                                      onsubmit="return confirm('سيتم إنشاء رمز جديد صالح 5 دقائق ولمرة واحدة وإرسال رابط الدخول إلى رقم الهاتف المسجل، وسيتم إبطال أي رمز استعادة سابق للشقة. هل تريد المتابعة؟');">
+                                      data-action="confirm" data-confirm="سيتم إنشاء رمز جديد صالح 5 دقائق ولمرة واحدة وإرسال رابط الدخول إلى رقم الهاتف المسجل، وسيتم إبطال أي رمز استعادة سابق للشقة. هل تريد المتابعة؟">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="aptId" value="@apt.Id" />
                                     <button type="submit" class="apt-action-btn btn-welcome">
@@ -92,7 +92,7 @@
                                     </button>
                                 </form>
                                 <form method="post" asp-action="CancelRecoveryQr" class="d-inline"
-                                      onsubmit="return confirm('هل تريد إلغاء رمز الاستعادة الحالي لهذه الشقة فوراً؟');">
+                                      data-action="confirm" data-confirm="هل تريد إلغاء رمز الاستعادة الحالي لهذه الشقة فوراً؟">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="aptId" value="@apt.Id" />
                                     <button type="submit" class="apt-action-btn btn-danger">
@@ -118,7 +118,7 @@
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="aptId" value="@apt.Id" />
                                     <button type="submit" class="apt-action-btn btn-wallet"
-                                            onclick="return confirm('@Loc.Js("Confirm_Enter_Resident_Wallet")');">
+                                            data-action="confirm" data-confirm='@Loc.T("Confirm_Enter_Resident_Wallet")'>
                                         <span class="icon">💼</span>
                                         <span class="label">@Loc.T("Wallet_2")</span>
                                     </button>
@@ -144,7 +144,7 @@
 
                                 @* 6. إغلاق الشقة *@
                                 <form method="post" asp-action="CloseApartment" class="d-inline"
-                                      onsubmit="return confirm('@Loc.Js("Js_ConfirmCloseApt")');">
+                                      data-action="confirm" data-confirm='@Loc.T("Js_ConfirmCloseApt")'>
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="aptId" value="@apt.Id" />
                                     <input type="hidden" name="returnUrl" value="@returnUrl" />
@@ -156,7 +156,7 @@
 
                                 @* 7. مسح الشقة (مع إمكانية الاسترجاع) *@
                                 <form method="post" asp-controller="Buildings" asp-action="DeleteApartment" class="d-inline"
-                                      onsubmit="return confirm('@Loc.Js("Js_ConfirmDeleteApartment")');">
+                                      data-action="confirm" data-confirm='@Loc.T("Js_ConfirmDeleteApartment")'>
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="buildingId" value="@Model.Id" />
                                     <input type="hidden" name="aptId" value="@apt.Id" />
@@ -324,15 +324,15 @@
                         <label class="form-label small fw-bold">@Loc.T("Quick_Link")</label>
                         <div class="input-group">
                             <input type="text" id="quickQrUrl" class="form-control form-control-sm" readonly />
-                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="copyQuickUrl()">@Loc.T("Copy")</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-action="copyQuickUrl">@Loc.T("Copy")</button>
                             <a id="quickQrOpenLink" href="" target="_blank" class="btn btn-sm btn-outline-success">@Loc.T("Open")</a>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" id="generateBtn" class="btn btn-warning" onclick="generateQuickQr()">@Loc.T("Generate_QR")</button>
-                <button type="button" id="newQrBtn" class="btn btn-outline-warning" style="display:none" onclick="resetQuickQrForm()">@Loc.T("Generate_New")</button>
+                <button type="button" id="generateBtn" class="btn btn-warning" data-action="generateQuickQr">@Loc.T("Generate_QR")</button>
+                <button type="button" id="newQrBtn" class="btn btn-outline-warning" style="display:none" data-action="resetQuickQrForm">@Loc.T("Generate_New")</button>
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@Loc.T("Close")</button>
             </div>
         </div>

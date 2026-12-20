@@ -1,4 +1,4 @@
-﻿# Phase 43 â€” Deposit and ledger cutover
+﻿# Phase 43 — Deposit and ledger cutover
 
 - Run: 2026-11-19T04:19:23.0740992+02:00
 - Database: BuildingManagement_RestoreTest

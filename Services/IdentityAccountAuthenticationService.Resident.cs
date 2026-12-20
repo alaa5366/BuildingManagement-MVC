@@ -314,8 +314,9 @@ public sealed partial class IdentityAccountAuthenticationService
         string newPin,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrEmpty(newPin) || newPin.Length < 4 || newPin.Length > 12 || newPin.Any(character => character < '0' || character > '9')
-            || string.Equals(newPin, "1234", StringComparison.Ordinal))
+        // Same policy as the change-PIN screens: 6 to 12 digits.
+        if (string.IsNullOrEmpty(newPin) || newPin.Length is < 6 or > 12
+            || newPin.Any(character => character < '0' || character > '9'))
             return false;
 
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);

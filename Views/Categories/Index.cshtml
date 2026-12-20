@@ -70,11 +70,11 @@
                                         </td>
                                         <td class="text-nowrap">
                                             <button class="btn btn-sm btn-outline-primary"
-                                                    onclick="openEdit(@JsString.Literal(c.Id),@JsString.Literal(c.Name),@JsString.Literal(c.Color),@(c.Active.ToString().ToLower()),'expense')">
+                                                    data-action="openEdit" data-args='@JsString.Args(c.Id, c.Name, c.Color, c.Active, "expense")'>
                                                 ✏️
                                             </button>
                                             <form method="post" asp-action="Delete" class="d-inline"
-                                                  onsubmit="return confirm('@Loc.Js("Confirm_Deletion")')">
+                                                  data-action="confirm" data-confirm='@Loc.T("Confirm_Deletion")'>
                                                 @Html.AntiForgeryToken()
                                                 <input type="hidden" name="buildingId" value="@(building?.Id ?? "")" />
                                                 <input type="hidden" name="isExpense" value="true" />
@@ -139,11 +139,11 @@
                                         </td>
                                         <td class="text-nowrap">
                                             <button class="btn btn-sm btn-outline-primary"
-                                                    onclick="openEdit(@JsString.Literal(c.Id),@JsString.Literal(c.Name),@JsString.Literal(c.Color),@(c.Active.ToString().ToLower()),'revenue')">
+                                                    data-action="openEdit" data-args='@JsString.Args(c.Id, c.Name, c.Color, c.Active, "revenue")'>
                                                 ✏️
                                             </button>
                                             <form method="post" asp-action="Delete" class="d-inline"
-                                                  onsubmit="return confirm('@Loc.Js("Confirm_Deletion")')">
+                                                  data-action="confirm" data-confirm='@Loc.T("Confirm_Deletion")'>
                                                 @Html.AntiForgeryToken()
                                                 <input type="hidden" name="buildingId" value="@(building?.Id ?? "")" />
                                                 <input type="hidden" name="isExpense" value="false" />

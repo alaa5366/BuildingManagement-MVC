@@ -1,4 +1,4 @@
-﻿# Phase 53 â€” Refined legacy runtime reference audit
+﻿# Phase 53 — Refined legacy runtime reference audit
 
 - Run: 2026-11-19T05:13:03.6535023+02:00
 - Mode: READ ONLY repository scan; no database connection and no database changes.
@@ -2409,7 +2409,7 @@
 | Buildings | Views\Settings\ChooseBuilding.cshtml | 22 | @foreach (var b in buildings) |
 | GlobalSettings | Views\Settings\Global.cshtml | 4 | Model:       BuildingManagementMvc.Models.GlobalSettings |
 | GlobalSettings | Views\Settings\Global.cshtml | 7 | @model BuildingManagementMvc.Models.GlobalSettings |
-| Presence | Views\Shared\_Layout.cshtml | 114 | @* âœ… Presence Heartbeat â€” ظٹط³ط¬ظ‘ظ„ ط§ظ„ظ…ط³طھط®ط¯ظ… ظƒظ€ "ظ†ط´ط·" *@ |
+| Presence | Views\Shared\_Layout.cshtml | 114 | @* âœ… Presence Heartbeat — ظٹط³ط¬ظ‘ظ„ ط§ظ„ظ…ط³طھط®ط¯ظ… ظƒظ€ "ظ†ط´ط·" *@ |
 | Presence | Views\Shared\_Layout.cshtml | 115 | <script src="~/js/presence-heartbeat.js" asp-append-version="true"></script> |
 | Notifications | Views\Shared\_Sidebar.cshtml | 94 | <li><a asp-controller="Notifications" asp-action="Index" class="nav-link @Active("Notifications")"><i class="bi bi-bell"></i><span>@Loc.T("Nav_Notifications")</span></a></li> |
 | AuditLog | Views\Shared\_Sidebar.cshtml | 95 | <li><a asp-controller="AuditLog" asp-action="Index" class="nav-link @Active("AuditLog")"><i class="bi bi-journal-text"></i><span>@Loc.T("Nav_MyLog")</span></a></li> |

@@ -39,7 +39,7 @@
         <div class="d-flex align-items-center gap-2">
             <label class="form-label mb-0 small">@Loc.T("Page_Size")</label>
             <select class="form-select form-select-sm" style="width:auto;"
-                    onchange="window.location.href = this.value;">
+                    data-action="navigate">
                 @foreach (var opt in pageSizeOptions)
                 {
                     var newRoute = new Dictionary<string, string>(routeValues)

@@ -71,7 +71,7 @@
                     <select class="form-select form-select-sm"
                             aria-label="@Loc.T("Sidebar_SelectLanguage")"
                             style="width: auto; min-width: 130px; border-radius: 8px; font-size: 13px;"
-                            onchange="window.location.href=this.value">
+                            data-action="navigate">
                         @foreach (var language in enabledLanguages)
                         {
                             var selected = string.Equals(selectedLanguageCode, language.CultureCode, StringComparison.OrdinalIgnoreCase);

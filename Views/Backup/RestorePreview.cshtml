@@ -81,8 +81,8 @@
             <div class="card-header">
                 <strong>@Loc.T("Choose_Collections_To_Restore")</strong>
                 <div class="float-end">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="selectAll(true)">@Loc.T("Select_All")</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="selectAll(false)">@Loc.T("Clear_All")</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="selectAll" data-args='@JsString.Args(true)'>@Loc.T("Select_All")</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="selectAll" data-args='@JsString.Args(false)'>@Loc.T("Clear_All")</button>
                 </div>
             </div>
             <div class="card-body">
@@ -131,7 +131,7 @@
            - "إلغاء" — يرجع لصفحة Backup الرئيسية.
         *@
         <button type="submit" class="btn btn-danger btn-lg"
-                onclick="return confirm('@Loc.Js("Confirm_The_Restore")');">
+                data-action="confirm" data-confirm='@Loc.T("Confirm_The_Restore")'>
             @Loc.T("Run_Restore")
         </button>
         <a asp-action="Index" asp-route-tab="backup" class="btn btn-secondary">@Loc.T("Cancel_2")</a>
