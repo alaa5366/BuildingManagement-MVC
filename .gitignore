@@ -67,3 +67,8 @@ Properties/serviceDependencies*.json
 
 # Node.js tooling for JavaScript tests
 node_modules/
+
+# Playwright artifacts
+Tests/JavaScript/test-results/
+Tests/JavaScript/playwright-report/
+Tests/JavaScript/blob-report/
