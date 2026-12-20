@@ -55,7 +55,9 @@ public sealed partial class LanguageAdministrationService
     public async Task<(bool Success,string Message)> SaveTranslationAsync(string key,string category,string sourceGroup,string? description,string culture,string value,string actor,CancellationToken ct)
     {
         key=(key??"").Trim(); culture=(culture??"").Trim();
-        if(string.IsNullOrWhiteSpace(key)||key.Length>200||value is null||value.Length>4000||!BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key,value)) return (false,BuildingManagementMvc.Loc.T("LanguageAdmin_TranslationInvalid"));
+        // Translations may be rendered as raw HTML: keep only safe formatting markup.
+        value=TranslationHtmlSanitizer.Sanitize(value);
+        if(string.IsNullOrWhiteSpace(key)||key.Length>200||string.IsNullOrEmpty(value)||value.Length>4000||!BuildingManagementMvc.Loc.IsUsableRuntimeTranslation(key,value)) return (false,BuildingManagementMvc.Loc.T("LanguageAdmin_TranslationInvalid"));
         await using var db=await _factory.CreateDbContextAsync(ct);
         var language=await db.Languages.FirstOrDefaultAsync(x=>x.CultureCode==culture&&x.IsEnabled,ct);
         if(language==null) return (false,BuildingManagementMvc.Loc.T("LanguageAdmin_LanguageNotEnabled"));
@@ -154,7 +156,8 @@ public sealed partial class LanguageAdministrationService
         {
             Key = row.Key?.Trim() ?? string.Empty,
             Culture = row.Culture?.Trim() ?? string.Empty,
-            Value = row.Value?.Trim() ?? string.Empty
+            // Imported values may be rendered as raw HTML: keep only safe formatting markup.
+            Value = TranslationHtmlSanitizer.Sanitize(row.Value)
         }).ToList();
         var valid = normalized.Where(x => !string.IsNullOrWhiteSpace(x.Key) && x.Key.Length <= 200
             && x.Value.Length > 0 && x.Value.Length <= 4000
