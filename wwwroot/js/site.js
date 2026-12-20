@@ -99,3 +99,15 @@
   // Ensure attribute/localStorage/cookie stay consistent even if only inline head script ran.
   try { apply(localStorage.getItem(KEY) || getCookie(COOKIE) || document.documentElement.getAttribute("data-bm-theme") || "green"); } catch (e) { /* ignore */ }
 })();
+
+// Delegated actions for data-action/data-args attributes (replaces inline handlers that carry server data).
+document.addEventListener('click', function (event) {
+    var element = event.target.closest('[data-action]');
+    if (!element) return;
+    var handler = window[element.getAttribute('data-action')];
+    if (typeof handler !== 'function') return;
+    var args = [];
+    try { args = JSON.parse(element.getAttribute('data-args') || '[]'); } catch (error) { return; }
+    handler.apply(null, args);
+});
+

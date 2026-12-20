@@ -76,7 +76,7 @@
                             <div class="apt-actions">
                                 @* 1. QR سريع *@
                                 <button type="button" class="apt-action-btn btn-qr"
-                                        onclick="openQuickQrModal(@JsString.Literal(apt.Id), @JsString.Literal(apt.Number), @JsString.Literal(floor.Label))">
+                                        data-action="openQuickQrModal" data-args="@JsString.Args(apt.Id, apt.Number, floor.Label)">
                                     <span class="icon">⚡</span>
                                     <span class="label">@Loc.T("Quick_QR_2")</span>
                                 </button>

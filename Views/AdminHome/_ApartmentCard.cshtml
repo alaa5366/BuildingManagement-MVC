@@ -17,7 +17,7 @@
      data-bs-toggle="tooltip"
      data-bs-placement="top"
      title="@Model.OwnerDisplay — @Model.StatusLabel — @Model.LastSeenText"
-     onclick="openApartmentDetails(@JsString.Literal(apt.Id))">
+     data-action="openApartmentDetails" data-args="@JsString.Args(apt.Id)">
 
     <div class="apt-status" style="background: @Model.StatusColor;"></div>
 

@@ -12,4 +12,11 @@ public static class JsString
 {
     /// <summary>Returns a quoted, escaped JavaScript string literal for the value.</summary>
     public static string Literal(object? value) => JsonSerializer.Serialize(value?.ToString() ?? "");
+
+    /// <summary>
+    /// Returns a JSON argument array for <c>data-args</c> attributes. Razor
+    /// HTML-encodes the JSON, and the browser decodes it back before JSON.parse,
+    /// so quotes inside values can never break out of the attribute.
+    /// </summary>
+    public static string Args(params object?[] values) => JsonSerializer.Serialize(values);
 }

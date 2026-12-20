@@ -141,7 +141,7 @@
                                         @Loc.T("Maintenance_Template_4")
                                     </button>
                                     <button type="button" class="btn btn-sm btn-outline-danger"
-                                            onclick="clearAll(@JsString.Literal(admin.Uid))">
+                                            data-action="clearAll" data-args="@JsString.Args(admin.Uid)">
                                         @Loc.T("Clear_All_2")
                                     </button>
                                 </div>

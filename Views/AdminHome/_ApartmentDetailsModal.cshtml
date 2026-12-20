@@ -169,7 +169,7 @@
                 @if (hasWhatsAppFeature) {
                 @* 4. Welcome Message *@
                 <button type="button" class="qa-btn qa-welcome"
-                        onclick="sendWelcomeFromDetails(@JsString.Literal(Model.AptId))">
+                        data-action="sendWelcomeFromDetails" data-args="@JsString.Args(Model.AptId)">
                     <span class="qa-icon">💌</span>
                     <span>@Loc.T("Welcome_Message")</span>
                 </button>
@@ -178,7 +178,7 @@
                 @if (hasQrFeature) {
                 @* 5. Quick QR *@
                 <button type="button" class="qa-btn qa-qr"
-                        onclick="openQuickQrFromDetails(@JsString.Literal(Model.AptId), @JsString.Literal(Model.AptNumber), @JsString.Literal(Model.FloorLabel))">
+                        data-action="openQuickQrFromDetails" data-args="@JsString.Args(Model.AptId, Model.AptNumber, Model.FloorLabel)">
                     <span class="qa-icon">⚡</span>
                     <span>@Loc.T("Quick_QR_4")</span>
                 </button>
@@ -220,7 +220,7 @@
                 @Loc.T("Disable_Apartment_Means_It_Will")
             </div>
             <button type="button" class="btn btn-success btn-lg w-100"
-                    onclick="enableApartment(@JsString.Literal(Model.AptId), @JsString.Literal(Model.AptNumber))">
+                    data-action="enableApartment" data-args="@JsString.Args(Model.AptId, Model.AptNumber)">
                 ✅ @Loc.T("Enable_Apartment")
             </button>
         </div>
@@ -238,7 +238,7 @@
                     @Loc.T("When_You_Open_The_Apartment_It")
                 </div>
                 <button type="button" class="btn btn-success btn-lg w-100"
-                        onclick="openApartment(@JsString.Literal(Model.AptId), @JsString.Literal(Model.AptNumber))">
+                        data-action="openApartment" data-args="@JsString.Args(Model.AptId, Model.AptNumber)">
                     @Loc.T("Open_Apartment")
                 </button>
             </div>
@@ -251,12 +251,12 @@
                     @Loc.T("Closing_The_Apartment_Means_It_Will")
                 </div>
                 <button type="button" class="btn btn-outline-danger w-100 mb-2"
-                        onclick="closeApartment(@JsString.Literal(Model.AptId), @JsString.Literal(Model.AptNumber))">
+                        data-action="closeApartment" data-args="@JsString.Args(Model.AptId, Model.AptNumber)">
                     @Loc.T("Close_Apartment")
                 </button>
 
                 <button type="button" class="btn btn-outline-secondary w-100"
-                        onclick="disableApartment(@JsString.Literal(Model.AptId), @JsString.Literal(Model.AptNumber))">
+                        data-action="disableApartment" data-args="@JsString.Args(Model.AptId, Model.AptNumber)">
                     🚫 @Loc.T("Disable_Apartment")
                 </button>
             </div>
