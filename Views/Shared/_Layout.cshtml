@@ -80,10 +80,8 @@
         <meta name="twitter:image" content="@(publicBaseUrl)/videos/product-tour-ar-poster.jpg" />
     }
 
-    @* ===== Fonts ===== *@
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+    @* ===== Fonts (served locally from wwwroot/fonts) ===== *@
+    <link rel="stylesheet" href="~/css/fonts.css" asp-append-version="true" />
 
     @* ===== Bootstrap ===== *@
     <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
@@ -173,6 +171,7 @@
     @* ===== Scripts ===== *@
     <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/pwa.js" asp-append-version="true"></script>
 
     @if (showSidebar)
     {

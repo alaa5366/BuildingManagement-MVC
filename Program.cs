@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using BuildingManagementMvc.Services;
 using BuildingManagementMvc.Data;
 using Microsoft.EntityFrameworkCore;
@@ -674,8 +674,8 @@ builder.Services.AddSingleton<TenantSubscriptionAccessService>();
         var hashSources = string.Join(" ", eventHashes);
         return "default-src 'self'; " +
             $"script-src 'self' 'nonce-{nonce}' 'unsafe-hashes' {hashSources}; " +
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-            "font-src 'self' data: https://fonts.gstatic.com; " +
+            "style-src 'self' 'unsafe-inline'; " +
+            "font-src 'self' data:; " +
             "img-src 'self' data: blob: https:; " +
             "media-src 'self' blob:; " +
             "connect-src 'self'; " +
