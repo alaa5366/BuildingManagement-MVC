@@ -5,7 +5,7 @@ using BuildingManagementMvc.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
+using Moq;
 
 namespace BuildingManagement.Tests;
 
@@ -373,14 +373,14 @@ public sealed class SettingsServiceOwnSettingsTests
     private static SettingsService CreateService(
         IDbContextFactory<AppDbContext> factory, IPasswordHasher? hasher = null)
     {
-        var audit = Substitute.For<IAuditLogger>();
-        audit.LogAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(),
-            Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<object?>(), Arg.Any<string>())
+        var audit = new Mock<IAuditLogger>();
+        audit.Setup(logger => logger.LogAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(),
+                It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<object?>(), It.IsAny<string>()))
             .Returns(Task.CompletedTask);
 
         return new SettingsService(
             factory,
-            audit,
+            audit.Object,
             buildings: null!,
             encryption: null!,
             hasher: hasher ?? null!,
