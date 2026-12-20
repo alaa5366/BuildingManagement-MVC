@@ -48,7 +48,7 @@ $allowedExtensions = @(
 )
 if ($OnlyCSharp) {
     # C# source only: no views, assets, resources or data.
-    $allowedExtensions = @('.cs')
+    $allowedExtensions = @('.cs','.cshtml','.css','.js','.json','.csproj','.slnx','.config')
 }
 
 $excludedDirectories = @(

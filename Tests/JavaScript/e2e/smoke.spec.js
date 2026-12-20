@@ -4,31 +4,51 @@ const { test, expect } = require("@playwright/test");
 // so they only run when E2E_SMOKE=1 is set. See playwright.config.js.
 const enabled = process.env.E2E_SMOKE === "1";
 const hasSession = Boolean(process.env.E2E_STORAGE_STATE);
+const phone = process.env.E2E_PHONE;
+const pin = process.env.E2E_PIN;
+const canSignIn = hasSession || (phone && pin);
+
+async function signIn(page) {
+  if (hasSession) return;
+  await page.goto("/Account/UnifiedLogin");
+  await page.fill('input[name="Identifier"]', phone);
+  await page.fill('input[name="Credential"]', pin);
+  await page.locator('input[name="Credential"]').press("Enter");
+  await page.waitForLoadState("networkidle");
+
+  // A multi-context account first chooses its workspace.
+  if (page.url().includes("SelectRoleContext")) {
+    await page.locator("form[action*='SelectRoleContext'] button").first().click();
+    await page.waitForLoadState("networkidle");
+  }
+}
 
 test.describe("browser smoke", () => {
   test.skip(!enabled, "Set E2E_SMOKE=1 and E2E_BASE_URL to run browser smoke tests.");
 
   test("sign-in page renders without a server error", async ({ page }) => {
-    const response = await page.goto("/Account/LoginChoice");
+    const response = await page.goto("/Account/UnifiedLogin");
     expect(response && response.status()).toBeLessThan(500);
-    await expect(page.locator("body")).toBeVisible();
-    await expect(page.locator("form, a[href*='Login'], a[href*='UnifiedLogin']").first()).toBeVisible();
+    await expect(page.locator('input[name="Identifier"]')).toBeVisible();
+    await expect(page.locator('input[name="Credential"]')).toBeVisible();
   });
 
   test("month filter does not submit on click and submits on change", async ({ page }) => {
-    test.skip(!hasSession, "Set E2E_STORAGE_STATE to an authenticated session file.");
+    test.skip(!canSignIn, "Set E2E_PHONE/E2E_PIN or E2E_STORAGE_STATE.");
 
-    const filterPath = process.env.E2E_FILTER_PATH || "/Expenses";
-    await page.goto(filterPath);
-    const month = page.locator('input[type="month"][data-action="submitForm"]').first();
-    await expect(month).toBeVisible();
+    await signIn(page);
+    await page.goto("/ResidentWallet");
+
+    const filter = page.locator('select[name="allMonths"][data-action="submitForm"]').first();
+    await expect(filter).toBeVisible();
 
     const urlBefore = page.url();
-    await month.click();
-    await expect(page).toHaveURL(urlBefore);
+    await filter.dispatchEvent("click");
+    await page.waitForTimeout(500);
+    expect(page.url()).toBe(urlBefore);
 
-    await month.fill("2026-01");
-    await page.waitForURL(/month=2026-01/);
-    await expect(page.locator('input[type="month"][data-action="submitForm"]').first()).toBeVisible();
+    await filter.selectOption("true");
+    await page.waitForURL(/allMonths=True/i);
+    await expect(page.locator('select[name="allMonths"]').first()).toHaveValue("true");
   });
 });

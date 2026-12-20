@@ -44,13 +44,30 @@ Real-browser smoke tests live in `Tests/JavaScript/e2e` and are skipped unless a
 
 ```
 cd Tests/JavaScript
+npm install
 npx playwright install chromium
 $env:E2E_SMOKE = "1"
-$env:E2E_BASE_URL = "http://localhost:8080"
-$env:E2E_STORAGE_STATE = "auth.json"   # optional: authenticated session for the filter test
+$env:E2E_BASE_URL = "https://localhost:7443"
+$env:E2E_PHONE = "01000000099"   # a seeded resident
+$env:E2E_PIN = "123456"
 npm run test:e2e
 ```
 
-They check that the sign-in page renders and that the month filter does not submit on click but submits on change.
-Create `auth.json` with `npx playwright codegen --save-storage=auth.json <base URL>`. Without `E2E_SMOKE=1` the
-suite is skipped, so the normal unit-test step stays fast and database-free.
+They sign in through the unified login form and check that the resident-wallet month filter does not submit on click
+but submits on change. Use `E2E_STORAGE_STATE=auth.json` instead of credentials to reuse an authenticated session
+(created with `npx playwright codegen --save-storage=auth.json <base URL>`). Without `E2E_SMOKE=1` the suite is
+skipped, so the normal unit-test step stays fast and database-free.
+
+The app must run over HTTPS outside Development (secure cookies), with a reachable database. To prepare a
+disposable local database:
+
+```
+# 1. Schema (needs the encryption secret only)
+dotnet ef database update --connection "Server=.;Database=BM_Playwright_E2E;Trusted_Connection=True;TrustServerCertificate=True"
+
+# 2. Resident, tenant, membership and a wallet subscription (never point this at a real database)
+$env:E2E_SEED_CONNECTION = "Server=.;Database=BM_Playwright_E2E;Trusted_Connection=True;TrustServerCertificate=True"
+dotnet test Tests/BuildingManagement.Tests --filter E2ESeedTests
+```
+
+`E2ESeedTests` is a no-op unless `E2E_SEED_CONNECTION` is set. The seeded resident is `01000000099` with PIN `123456`.
