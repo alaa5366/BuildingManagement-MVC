@@ -5449,4 +5449,28 @@
   <data name="PhoneCorrection_BackToLogin" xml:space="preserve"><value>العودة للدخول</value></data>
   <data name="PhoneCorrection_SelectFloor" xml:space="preserve"><value>اختر الدور</value></data>
   <data name="PhoneCorrection_SelectApartment" xml:space="preserve"><value>اختر الشقة</value></data>
+  <data name="IdGov_Title" xml:space="preserve"><value>مركز الهوية والصلاحيات</value></data>
+  <data name="IdGov_Subtitle" xml:space="preserve"><value>إدارة الأشخاص والحسابات والإشغالات والأدوار، مع رقابة أمنية وسجل مرجعي.</value></data>
+  <data name="IdGov_ManageAccounts" xml:space="preserve"><value>إدارة الحسابات وPIN</value></data>
+  <data name="IdGov_MetricIdentities" xml:space="preserve"><value>إجمالي الهويات</value></data>
+  <data name="IdGov_MetricAccounts" xml:space="preserve"><value>حسابات الدخول</value></data>
+  <data name="IdGov_MetricOccupancies" xml:space="preserve"><value>الإشغالات النشطة</value></data>
+  <data name="IdGov_MetricRoles" xml:space="preserve"><value>إسنادات الصلاحيات</value></data>
+  <data name="IdGov_Search" xml:space="preserve"><value>بحث</value></data>
+  <data name="IdGov_Clear" xml:space="preserve"><value>مسح</value></data>
+  <data name="IdGov_SearchHint" xml:space="preserve"><value>البحث يشمل الأشخاص والحسابات والإشغالات والأدوار. يمكن تضييق النتائج حسب الحالة.</value></data>
+  <data name="IdGov_Overview" xml:space="preserve"><value>نظرة عامة</value></data>
+  <data name="IdGov_TabPeople" xml:space="preserve"><value>الأشخاص والهويات</value></data>
+  <data name="IdGov_TabOccupancies" xml:space="preserve"><value>الإشغالات والشقق</value></data>
+  <data name="IdGov_TabRoles" xml:space="preserve"><value>الأدوار والصلاحيات</value></data>
+  <data name="IdGov_TabAccounts" xml:space="preserve"><value>الحسابات والأمان</value></data>
+  <data name="IdGov_TabGovernance" xml:space="preserve"><value>السجلات الرقابية</value></data>
+  <data name="IdGov_SensitiveNotice" xml:space="preserve"><value>المعلومات الحساسة محمية · السجلات الرقابية للقراءة فقط</value></data>
+  <data name="IdGov_AllStatuses" xml:space="preserve"><value>كل الحالات</value></data>
+  <data name="IdGov_Active" xml:space="preserve"><value>نشط</value></data>
+  <data name="IdGov_Archived" xml:space="preserve"><value>مؤرشف</value></data>
+  <data name="IdGov_Inactive" xml:space="preserve"><value>غير نشط</value></data>
+  <data name="IdGov_Pending" xml:space="preserve"><value>انتظار</value></data>
+  <data name="IdGov_Historical" xml:space="preserve"><value>تاريخي</value></data>
+  <data name="IdGov_ChooseRole" xml:space="preserve"><value>اختر الدور</value></data>
 </root>

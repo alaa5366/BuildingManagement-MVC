@@ -5606,4 +5606,28 @@ Cette opération peut prendre quelques secondes.</value>
   <data name="PhoneCorrection_BackToLogin" xml:space="preserve"><value>Retour à la connexion</value></data>
   <data name="PhoneCorrection_SelectFloor" xml:space="preserve"><value>Choisissez l'étage</value></data>
   <data name="PhoneCorrection_SelectApartment" xml:space="preserve"><value>Choisissez l'appartement</value></data>
+  <data name="IdGov_Title" xml:space="preserve"><value>Centre d'identité et de permissions</value></data>
+  <data name="IdGov_Subtitle" xml:space="preserve"><value>Gérez les personnes, comptes, occupations et rôles avec supervision de sécurité et journal de référence.</value></data>
+  <data name="IdGov_ManageAccounts" xml:space="preserve"><value>Comptes et PIN</value></data>
+  <data name="IdGov_MetricIdentities" xml:space="preserve"><value>Identités totales</value></data>
+  <data name="IdGov_MetricAccounts" xml:space="preserve"><value>Comptes de connexion</value></data>
+  <data name="IdGov_MetricOccupancies" xml:space="preserve"><value>Occupations actives</value></data>
+  <data name="IdGov_MetricRoles" xml:space="preserve"><value>Attributions de permissions</value></data>
+  <data name="IdGov_Search" xml:space="preserve"><value>Rechercher</value></data>
+  <data name="IdGov_Clear" xml:space="preserve"><value>Effacer</value></data>
+  <data name="IdGov_SearchHint" xml:space="preserve"><value>La recherche couvre les personnes, comptes, occupations et rôles. Affinez les résultats par statut.</value></data>
+  <data name="IdGov_Overview" xml:space="preserve"><value>Aperçu</value></data>
+  <data name="IdGov_TabPeople" xml:space="preserve"><value>Personnes et identités</value></data>
+  <data name="IdGov_TabOccupancies" xml:space="preserve"><value>Occupations et appartements</value></data>
+  <data name="IdGov_TabRoles" xml:space="preserve"><value>Rôles et permissions</value></data>
+  <data name="IdGov_TabAccounts" xml:space="preserve"><value>Comptes et sécurité</value></data>
+  <data name="IdGov_TabGovernance" xml:space="preserve"><value>Registres de gouvernance</value></data>
+  <data name="IdGov_SensitiveNotice" xml:space="preserve"><value>Les données sensibles sont protégées · les registres sont en lecture seule</value></data>
+  <data name="IdGov_AllStatuses" xml:space="preserve"><value>Tous les statuts</value></data>
+  <data name="IdGov_Active" xml:space="preserve"><value>Actif</value></data>
+  <data name="IdGov_Archived" xml:space="preserve"><value>Archivé</value></data>
+  <data name="IdGov_Inactive" xml:space="preserve"><value>Inactif</value></data>
+  <data name="IdGov_Pending" xml:space="preserve"><value>En attente</value></data>
+  <data name="IdGov_Historical" xml:space="preserve"><value>Historique</value></data>
+  <data name="IdGov_ChooseRole" xml:space="preserve"><value>Choisir le rôle</value></data>
 </root>

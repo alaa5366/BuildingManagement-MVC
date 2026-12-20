@@ -1,31 +1,31 @@
 @model BuildingManagementMvc.Models.IdentityGovernancePage
 @{
-    ViewData["Title"] = "مركز الهوية والصلاحيات";
+    ViewData["Title"] = Loc.T("IdGov_Title");
     var activePeople = Model.Persons.Count(x => !x.IsArchived);
     var pendingAccounts = Model.Accounts.Count(x => x.Status == 0);
 }
 <div class="identity-console" dir="rtl">
     <header class="identity-hero">
-        <div><div class="identity-eyebrow"><i class="bi bi-shield-check"></i> IDENTITY GOVERNANCE</div><h1>مركز الهوية والصلاحيات</h1><p>إدارة الأشخاص والحسابات والإشغالات والأدوار، مع رقابة أمنية وسجل مرجعي.</p></div>
-        <a asp-controller="AccountManagement" asp-action="Index" class="identity-primary-link"><i class="bi bi-key"></i> إدارة الحسابات وPIN</a>
+        <div><div class="identity-eyebrow"><i class="bi bi-shield-check"></i> IDENTITY GOVERNANCE</div><h1>@Loc.T("IdGov_Title")</h1><p>@Loc.T("IdGov_Subtitle")</p></div>
+        <a asp-controller="AccountManagement" asp-action="Index" class="identity-primary-link"><i class="bi bi-key"></i> @Loc.T("IdGov_ManageAccounts")</a>
     </header>
     <section class="identity-metrics">
-        <article class="metric-card"><span class="metric-icon blue"><i class="bi bi-people"></i></span><div><small>إجمالي الهويات</small><strong>@Model.PersonCount.ToString("N0")</strong><span>@activePeople هوية نشطة ضمن النتائج</span></div></article>
-        <article class="metric-card"><span class="metric-icon violet"><i class="bi bi-person-badge"></i></span><div><small>حسابات الدخول</small><strong>@Model.AccountCount.ToString("N0")</strong><span>@pendingAccounts حساب انتظار ضمن النتائج</span></div></article>
-        <article class="metric-card"><span class="metric-icon teal"><i class="bi bi-house-check"></i></span><div><small>الإشغالات النشطة</small><strong>@Model.ActiveOccupancyCount.ToString("N0")</strong><span>ارتباطات سكن سارية</span></div></article>
-        <article class="metric-card"><span class="metric-icon amber"><i class="bi bi-shield-lock"></i></span><div><small>إسنادات الصلاحيات</small><strong>@Model.ActiveRoleAssignmentCount.ToString("N0")</strong><span>@Model.PendingPhoneChangeCount طلب هاتف معلق</span></div></article>
+        <article class="metric-card"><span class="metric-icon blue"><i class="bi bi-people"></i></span><div><small>@Loc.T("IdGov_MetricIdentities")</small><strong>@Model.PersonCount.ToString("N0")</strong><span>@activePeople هوية نشطة ضمن النتائج</span></div></article>
+        <article class="metric-card"><span class="metric-icon violet"><i class="bi bi-person-badge"></i></span><div><small>@Loc.T("IdGov_MetricAccounts")</small><strong>@Model.AccountCount.ToString("N0")</strong><span>@pendingAccounts حساب انتظار ضمن النتائج</span></div></article>
+        <article class="metric-card"><span class="metric-icon teal"><i class="bi bi-house-check"></i></span><div><small>@Loc.T("IdGov_MetricOccupancies")</small><strong>@Model.ActiveOccupancyCount.ToString("N0")</strong><span>ارتباطات سكن سارية</span></div></article>
+        <article class="metric-card"><span class="metric-icon amber"><i class="bi bi-shield-lock"></i></span><div><small>@Loc.T("IdGov_MetricRoles")</small><strong>@Model.ActiveRoleAssignmentCount.ToString("N0")</strong><span>@Model.PendingPhoneChangeCount طلب هاتف معلق</span></div></article>
     </section>
     <section class="identity-toolbar">
-        <form asp-action="Index" method="get" class="identity-search"><i class="bi bi-search"></i><input type="search" name="q" value="@Model.SearchTerm" placeholder="ابحث بالاسم أو الهاتف أو البريد أو العمارة أو الشقة أو الدور..." aria-label="بحث شامل" /><button type="submit">بحث</button>@if(!string.IsNullOrWhiteSpace(Model.SearchTerm)){<a asp-action="Index">مسح</a>}</form>
-        <div class="identity-search-hint">البحث يشمل الأشخاص والحسابات والإشغالات والأدوار. يمكن تضييق النتائج حسب الحالة.</div>
+        <form asp-action="Index" method="get" class="identity-search"><i class="bi bi-search"></i><input type="search" name="q" value="@Model.SearchTerm" placeholder="ابحث بالاسم أو الهاتف أو البريد أو العمارة أو الشقة أو الدور..." aria-label="بحث شامل" /><button type="submit">@Loc.T("IdGov_Search")</button>@if(!string.IsNullOrWhiteSpace(Model.SearchTerm)){<a asp-action="Index">@Loc.T("IdGov_Clear")</a>}</form>
+        <div class="identity-search-hint">@Loc.T("IdGov_SearchHint")</div>
     </section>
     <nav class="identity-tabs" role="tablist" aria-label="أقسام إدارة الهوية">
-        <button type="button" class="identity-tab active" role="tab" aria-selected="true" data-tab="overview"><i class="bi bi-grid-1x2"></i> نظرة عامة</button>
-        <button type="button" class="identity-tab" role="tab" aria-selected="false" data-tab="people"><i class="bi bi-people"></i> الأشخاص والهويات <b>@Model.Persons.Count</b></button>
-        <button type="button" class="identity-tab" role="tab" aria-selected="false" data-tab="occupancies"><i class="bi bi-houses"></i> الإشغالات والشقق <b>@Model.Occupancies.Count</b></button>
-        <button type="button" class="identity-tab" role="tab" aria-selected="false" data-tab="roles"><i class="bi bi-shield-check"></i> الأدوار والصلاحيات <b>@Model.RoleAssignments.Count</b></button>
-        <button type="button" class="identity-tab" role="tab" aria-selected="false" data-tab="accounts"><i class="bi bi-person-lock"></i> الحسابات والأمان <b>@Model.Accounts.Count</b></button>
-        <button type="button" class="identity-tab" role="tab" aria-selected="false" data-tab="governance"><i class="bi bi-journal-text"></i> السجلات الرقابية</button>
+        <button type="button" class="identity-tab active" role="tab" aria-selected="true" data-tab="overview"><i class="bi bi-grid-1x2"></i> @Loc.T("IdGov_Overview")</button>
+        <button type="button" class="identity-tab" role="tab" aria-selected="false" data-tab="people"><i class="bi bi-people"></i> @Loc.T("IdGov_TabPeople") <b>@Model.Persons.Count</b></button>
+        <button type="button" class="identity-tab" role="tab" aria-selected="false" data-tab="occupancies"><i class="bi bi-houses"></i> @Loc.T("IdGov_TabOccupancies") <b>@Model.Occupancies.Count</b></button>
+        <button type="button" class="identity-tab" role="tab" aria-selected="false" data-tab="roles"><i class="bi bi-shield-check"></i> @Loc.T("IdGov_TabRoles") <b>@Model.RoleAssignments.Count</b></button>
+        <button type="button" class="identity-tab" role="tab" aria-selected="false" data-tab="accounts"><i class="bi bi-person-lock"></i> @Loc.T("IdGov_TabAccounts") <b>@Model.Accounts.Count</b></button>
+        <button type="button" class="identity-tab" role="tab" aria-selected="false" data-tab="governance"><i class="bi bi-journal-text"></i> @Loc.T("IdGov_TabGovernance")</button>
     </nav>
     <main>
                     @await Html.PartialAsync("_PanelOverview")
@@ -35,7 +35,7 @@
             @await Html.PartialAsync("_PanelAccounts")
             @await Html.PartialAsync("_PanelGovernance")
         </main>
-    <footer class="identity-footer"><span>Identity Governance Center</span><span>المعلومات الحساسة محمية · السجلات الرقابية للقراءة فقط</span></footer>
+    <footer class="identity-footer"><span>Identity Governance Center</span><span>@Loc.T("IdGov_SensitiveNotice")</span></footer>
 </div>
 <style>
 .identity-console{--id-border:var(--bs-border-color);--id-muted:var(--bs-secondary-color);color:var(--bs-body-color);padding:8px 2px 30px}
@@ -75,7 +75,7 @@
     document.querySelectorAll('[data-toggle-details]').forEach(button=>button.addEventListener('click',()=>{const target=document.getElementById(button.dataset.toggleDetails);if(target){target.open=true;target.scrollIntoView({behavior:'smooth',block:'center'});}}));
     const search=document.querySelector('.identity-search input[name="q"]'), filter=document.createElement('select');
     filter.className='identity-state-filter';filter.setAttribute('aria-label','تصفية حسب الحالة');
-    filter.innerHTML='<option value="">كل الحالات</option><option value="active">نشط</option><option value="archived">مؤرشف</option><option value="inactive">غير نشط</option><option value="pending">انتظار</option><option value="historical">تاريخي</option>';
+    filter.innerHTML='<option value="">@Loc.T("IdGov_AllStatuses")</option><option value="active">@Loc.T("IdGov_Active")</option><option value="archived">@Loc.T("IdGov_Archived")</option><option value="inactive">@Loc.T("IdGov_Inactive")</option><option value="pending">@Loc.T("IdGov_Pending")</option><option value="historical">@Loc.T("IdGov_Historical")</option>';
     document.querySelector('.identity-search').appendChild(filter);
     const tables=[...document.querySelectorAll('[data-identity-table]')], size=10;
     const submittedTerm=(search?.value||'').trim().toLocaleLowerCase();

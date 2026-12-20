@@ -3240,4 +3240,28 @@
   <data name="PhoneCorrection_BackToLogin" xml:space="preserve"><value>Back to sign in</value></data>
   <data name="PhoneCorrection_SelectFloor" xml:space="preserve"><value>Choose the floor</value></data>
   <data name="PhoneCorrection_SelectApartment" xml:space="preserve"><value>Choose the apartment</value></data>
+  <data name="IdGov_Title" xml:space="preserve"><value>Identity and permissions center</value></data>
+  <data name="IdGov_Subtitle" xml:space="preserve"><value>Manage people, accounts, occupancies and roles with security oversight and a reference log.</value></data>
+  <data name="IdGov_ManageAccounts" xml:space="preserve"><value>Accounts and PIN</value></data>
+  <data name="IdGov_MetricIdentities" xml:space="preserve"><value>Total identities</value></data>
+  <data name="IdGov_MetricAccounts" xml:space="preserve"><value>Sign-in accounts</value></data>
+  <data name="IdGov_MetricOccupancies" xml:space="preserve"><value>Active occupancies</value></data>
+  <data name="IdGov_MetricRoles" xml:space="preserve"><value>Permission assignments</value></data>
+  <data name="IdGov_Search" xml:space="preserve"><value>Search</value></data>
+  <data name="IdGov_Clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="IdGov_SearchHint" xml:space="preserve"><value>Search covers people, accounts, occupancies and roles. Narrow the results by status.</value></data>
+  <data name="IdGov_Overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="IdGov_TabPeople" xml:space="preserve"><value>People and identities</value></data>
+  <data name="IdGov_TabOccupancies" xml:space="preserve"><value>Occupancies and apartments</value></data>
+  <data name="IdGov_TabRoles" xml:space="preserve"><value>Roles and permissions</value></data>
+  <data name="IdGov_TabAccounts" xml:space="preserve"><value>Accounts and security</value></data>
+  <data name="IdGov_TabGovernance" xml:space="preserve"><value>Governance records</value></data>
+  <data name="IdGov_SensitiveNotice" xml:space="preserve"><value>Sensitive data is protected · governance records are read-only</value></data>
+  <data name="IdGov_AllStatuses" xml:space="preserve"><value>All statuses</value></data>
+  <data name="IdGov_Active" xml:space="preserve"><value>Active</value></data>
+  <data name="IdGov_Archived" xml:space="preserve"><value>Archived</value></data>
+  <data name="IdGov_Inactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="IdGov_Pending" xml:space="preserve"><value>Pending</value></data>
+  <data name="IdGov_Historical" xml:space="preserve"><value>Historical</value></data>
+  <data name="IdGov_ChooseRole" xml:space="preserve"><value>Choose the role</value></data>
 </root>
