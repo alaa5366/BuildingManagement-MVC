@@ -26,8 +26,7 @@ public class AdminAptsController : Controller
     private readonly ApartmentLifecycleService _apartmentLifecycle;
     private readonly QrSecurityService _qrSecurity;
     private readonly TargetQrService _targetQr;
-    private readonly QrGeneratorService _qrGen;
-    private readonly TargetWhatsAppService _targetWhatsApp;
+    private readonly ApartmentWelcomeService _welcome;
     private readonly ApartmentRecoveryService _recovery;
     private readonly IAuditLogger _auditLogger;
 
@@ -39,8 +38,7 @@ public class AdminAptsController : Controller
         ApartmentLifecycleService apartmentLifecycle,
         QrSecurityService qrSecurity,
         TargetQrService targetQr,
-        QrGeneratorService qrGen,
-        TargetWhatsAppService targetWhatsApp,
+        ApartmentWelcomeService welcome,
         IAuditLogger auditLogger,
         ApartmentRecoveryService recovery)
     {
@@ -48,8 +46,7 @@ public class AdminAptsController : Controller
         _apartmentLifecycle = apartmentLifecycle;
         _qrSecurity = qrSecurity;
         _targetQr = targetQr;
-        _qrGen = qrGen;
-        _targetWhatsApp = targetWhatsApp;
+        _welcome = welcome;
         _auditLogger = auditLogger;
         _recovery = recovery;
     }
@@ -194,81 +191,29 @@ public class AdminAptsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> GenerateWelcome(string aptId, int validityHours)
     {
-        var apt = await _targetQr.GetApartmentAsync(
-            BuildingId, aptId, requireActive: true, HttpContext.RequestAborted);
-        if (apt is null) return NotFound();
         var baseUrl = $"{Request.Scheme}://{Request.Host}";
+        var result = await _welcome.GenerateAsync(
+            BuildingId, aptId, validityHours, baseUrl, HttpContext.RequestAborted);
 
-        var hours = validityHours <= 0 ? 24 : validityHours;
-        if (hours > 72)
+        if (result.Outcome == ApartmentWelcomeOutcome.NotFound)
+            return NotFound();
+
+        if (result.Outcome != ApartmentWelcomeOutcome.Generated)
         {
-            TempData["Error"] = "مدة رابط الترحيب يجب ألا تتجاوز 72 ساعة.";
+            TempData["Error"] = result.ErrorMessage;
             return RedirectToAction(nameof(Index));
         }
 
-        var options = new QuickQrOptions
-        {
-            BuildingId = apt.BuildingId,
-            AptId = apt.ApartmentId,
-            AptNumber = apt.ApartmentNumber,
-            FloorOrder = apt.FloorOrder,
-            Validity = TimeSpan.FromHours(hours),
-            OneTime = false,
-            MaxUses = 5
-        };
-
-        var token = _qrSecurity.GenerateQuickToken(options);
-        var quickUrl = $"{baseUrl}/Account/QuickLogin?token={token}";
-
-        // رابط تعيين الـ PIN (مرة واحدة) — بدل ما نبعت الـ PIN نفسه
-        var setPinToken = _qrSecurity.GenerateQuickToken(new QuickQrOptions
-        {
-            BuildingId = apt.BuildingId,
-            AptId = apt.ApartmentId,
-            AptNumber = apt.ApartmentNumber,
-            FloorOrder = apt.FloorOrder,
-            Validity = TimeSpan.FromHours(hours),
-            OneTime = true,
-            MaxUses = 1,
-            Purpose = "setpin"
-        });
-        var setPinUrl = $"{baseUrl}/Account/SetPin?token={setPinToken}";
-
-        var extra = new Dictionary<string, string>
-        {
-            ["setpin_link"] = setPinUrl,
-            ["quick_link"] = quickUrl,
-            ["login_url"] = WhatsAppTemplateService.BuildLoginUrl(baseUrl)
-        };
-
-        WhatsAppResultViewModel welcomeDraft;
-        try
-        {
-            welcomeDraft = await _targetWhatsApp.GenerateAsync(
-                BuildingId, apt.ApartmentId, "welcome", extra, baseUrl, HttpContext.RequestAborted)
-                ?? throw new InvalidOperationException("تعذر العثور على بيانات الشقة في النظام المستهدف.");
-        }
-        catch (InvalidOperationException ex)
-        {
-            TempData["Error"] = ex.Message;
-            return RedirectToAction(nameof(Index));
-        }
-        var messageText = welcomeDraft.Message;
-        var waLink = welcomeDraft.Link;
-
-        var qrPng = _qrGen.GeneratePng(quickUrl, 10);
-        var qrBase64 = Convert.ToBase64String(qrPng);
-
-        ViewBag.BuildingName = apt.BuildingName;
-        ViewBag.BuildingNumber = apt.BuildingNumber;
-        ViewBag.ApartmentNumber = apt.ApartmentNumber;
-        ViewBag.ApartmentPhone = apt.Phone;
-        ViewBag.FloorLabel = apt.FloorLabel;
-        ViewBag.QuickUrl = quickUrl;
-        ViewBag.MessageText = messageText;
-        ViewBag.WhatsAppLink = waLink;
-        ViewBag.QrBase64 = qrBase64;
-        ViewBag.ValidityHours = hours;
+        ViewBag.BuildingName = result.View!.BuildingName;
+        ViewBag.BuildingNumber = result.View.BuildingNumber;
+        ViewBag.ApartmentNumber = result.View.ApartmentNumber;
+        ViewBag.ApartmentPhone = result.View.ApartmentPhone;
+        ViewBag.FloorLabel = result.View.FloorLabel;
+        ViewBag.QuickUrl = result.View.QuickUrl;
+        ViewBag.MessageText = result.View.MessageText;
+        ViewBag.WhatsAppLink = result.View.WhatsAppLink;
+        ViewBag.QrBase64 = result.View.QrBase64;
+        ViewBag.ValidityHours = result.View.ValidityHours;
 
         return View("WelcomeMessage");
     }
