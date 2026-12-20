@@ -1,6 +1,16 @@
 # BuildingManagement Mobile
 
-This directory contains the new mobile product and its independently hosted API.
+This directory contains the mobile product and its API host.
+
+## Hosting model
+
+The mobile API is implemented once in `Services/MobileApiRegistration.cs`
+(`AddMobileApi` + `MapMobileApi`) and is hosted **by default inside the main MVC
+web application** on `building-management.runasp.net`. `BuildingManagement.Mobile.Api`
+is a thin standalone host for deployments that want the API isolated: it calls the
+same registration and mapping extensions, so both hosts expose identical routes.
+Both hosts must share the same secrets (`Encryption:SecretKey`, the JWT signing key,
+Data Protection keys and connection strings) - that shared key is what binds them.
 
 ## Projects
 
