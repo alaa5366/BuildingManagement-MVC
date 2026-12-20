@@ -21,7 +21,7 @@
                 </div>
                 <div class="col-md-3">
                     <button type="submit" class="btn @(Model.Status == "Active" ? "btn-outline-danger" : "btn-success") w-100"
-                            onclick="return confirm('@tenantStatusConfirm')">
+                            onclick="return confirm(@JsString.Literal(tenantStatusConfirm))">
                         @tenantStatusAction
                     </button>
                 </div>

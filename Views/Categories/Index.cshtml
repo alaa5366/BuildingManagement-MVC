@@ -70,7 +70,7 @@
                                         </td>
                                         <td class="text-nowrap">
                                             <button class="btn btn-sm btn-outline-primary"
-                                                    onclick="openEdit('@c.Id','@c.Name','@c.Color',@(c.Active.ToString().ToLower()),'expense')">
+                                                    onclick="openEdit(@JsString.Literal(c.Id),@JsString.Literal(c.Name),@JsString.Literal(c.Color),@(c.Active.ToString().ToLower()),'expense')">
                                                 ✏️
                                             </button>
                                             <form method="post" asp-action="Delete" class="d-inline"
@@ -139,7 +139,7 @@
                                         </td>
                                         <td class="text-nowrap">
                                             <button class="btn btn-sm btn-outline-primary"
-                                                    onclick="openEdit('@c.Id','@c.Name','@c.Color',@(c.Active.ToString().ToLower()),'revenue')">
+                                                    onclick="openEdit(@JsString.Literal(c.Id),@JsString.Literal(c.Name),@JsString.Literal(c.Color),@(c.Active.ToString().ToLower()),'revenue')">
                                                 ✏️
                                             </button>
                                             <form method="post" asp-action="Delete" class="d-inline"

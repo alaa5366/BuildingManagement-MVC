@@ -63,7 +63,7 @@
                 <button type="button" onclick="copyImageToClipboard()" class="btn btn-outline-primary">
                     @Loc.T("Copy_Image_To_Clipboard")
                 </button>
-                <button type="button" onclick="copyText('@quickUrl', this)" class="btn btn-outline-secondary">
+                <button type="button" onclick="copyText(@JsString.Literal(quickUrl), this)" class="btn btn-outline-secondary">
                     @Loc.T("Copy_Link")
                 </button>
             </div>

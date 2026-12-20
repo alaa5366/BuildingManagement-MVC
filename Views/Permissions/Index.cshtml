@@ -121,27 +121,27 @@
                                 @* أزرار عامة للأدمن *@
                                 <div class="d-flex justify-content-end gap-2 mb-3 flex-wrap">
                                     <button type="button" class="btn btn-sm btn-outline-success"
-                                            onclick="applyTemplate('@admin.Uid', 'full')"
+                                            onclick="applyTemplate(@JsString.Literal(admin.Uid), 'full')"
                                             title="@Loc.T("17_Permissions_For_A_Regular_Admin")">
                                         @Loc.T("Full_Template_17")
                                     </button>
                                     <button type="button" class="btn btn-sm btn-danger"
-                                            onclick="applyTemplate('@admin.Uid', 'super')"
+                                            onclick="applyTemplate(@JsString.Literal(admin.Uid), 'super')"
                                             title="@Loc.T("27_Permissions_Super_Admin_Permissions")">
                                         @Loc.T("Super_Template_27")
                                     </button>
                                     <button type="button" class="btn btn-sm btn-outline-primary"
-                                            onclick="applyTemplate('@admin.Uid', 'financial')"
+                                            onclick="applyTemplate(@JsString.Literal(admin.Uid), 'financial')"
                                             title="@Loc.T("7_Permissions_Financial_Management")">
                                         @Loc.T("Financial_Template_7")
                                     </button>
                                     <button type="button" class="btn btn-sm btn-outline-info"
-                                            onclick="applyTemplate('@admin.Uid', 'maintenance')"
+                                            onclick="applyTemplate(@JsString.Literal(admin.Uid), 'maintenance')"
                                             title="@Loc.T("4_Permissions_Maintenance_And_Notifications")">
                                         @Loc.T("Maintenance_Template_4")
                                     </button>
                                     <button type="button" class="btn btn-sm btn-outline-danger"
-                                            onclick="clearAll('@admin.Uid')">
+                                            onclick="clearAll(@JsString.Literal(admin.Uid))">
                                         @Loc.T("Clear_All_2")
                                     </button>
                                 </div>

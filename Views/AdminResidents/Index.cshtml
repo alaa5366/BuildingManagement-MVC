@@ -222,13 +222,13 @@
                                     else
                                     {
                                         <button type="button" class="btn btn-sm btn-outline-secondary"
-                                                onclick="disableResident('@r.Id', '@r.Name')"
+                                                onclick="disableResident(@JsString.Literal(r.Id), @JsString.Literal(r.Name))"
                                                 title="@Loc.T("Disable")">
                                             <i class="bi bi-slash-circle"></i>
                                         </button>
                                     }
                                     <button type="button" class="btn btn-sm btn-outline-danger"
-                                            onclick="deleteResident('@r.Id', '@r.Name')"
+                                            onclick="deleteResident(@JsString.Literal(r.Id), @JsString.Literal(r.Name))"
                                             title="@Loc.T("Delete")">
                                         <i class="bi bi-trash"></i>
                                     </button>

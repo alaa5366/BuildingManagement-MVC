@@ -52,7 +52,7 @@
                     {
                         <div class="col-md-4 col-sm-6">
                             <div class="context-card" style="background: #FFF3CD;"
-                                 onclick="selectContext('@ctx.Id')">
+                                 onclick="selectContext(@JsString.Literal(ctx.Id))">
                                 <div class="d-flex align-items-center gap-3">
                                     <div style="font-size: 36px;">👑</div>
                                     <div class="flex-grow-1">
@@ -78,7 +78,7 @@
                     {
                         <div class="col-md-4 col-sm-6">
                             <div class="context-card" style="background: #DCEAE5;"
-                                 onclick="selectContext('@ctx.Id')">
+                                 onclick="selectContext(@JsString.Literal(ctx.Id))">
                                 <div class="d-flex align-items-center gap-3">
                                     <div style="font-size: 36px;">🏢</div>
                                     <div class="flex-grow-1">
@@ -116,7 +116,7 @@
                                 <div class="building-apartments">
                                     @foreach (var apt in buildingGroup.Apartments)
                                     {
-                                        <div class="apt-card" onclick="selectContext('@apt.Id')">
+                                        <div class="apt-card" onclick="selectContext(@JsString.Literal(apt.Id))">
                                             <span style="font-size: 18px;">🏠</span>
                                             <div class="flex-grow-1">
                                                 <div class="fw-bold">@Loc.T("Apartment_N", apt.AptNumber)</div>
