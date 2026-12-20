@@ -2,9 +2,11 @@
   "name": "buildingmanagement-js-tests",
   "private": true,
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "jsdom": "^31.3.0"
   }
 }

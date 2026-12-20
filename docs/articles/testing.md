@@ -37,3 +37,20 @@ npm test
 It covers the event-routing rules that caused a real regression: `<select>` and month inputs act on `change` only (a click
 must not submit or navigate), and a bubbled `change` inside a form-level `confirm` must not re-run the confirmation.
 The CI workflow runs it on every push and pull request.
+
+### Browser smoke tests (Playwright)
+
+Real-browser smoke tests live in `Tests/JavaScript/e2e` and are skipped unless a running application is available:
+
+```
+cd Tests/JavaScript
+npx playwright install chromium
+$env:E2E_SMOKE = "1"
+$env:E2E_BASE_URL = "http://localhost:8080"
+$env:E2E_STORAGE_STATE = "auth.json"   # optional: authenticated session for the filter test
+npm run test:e2e
+```
+
+They check that the sign-in page renders and that the month filter does not submit on click but submits on change.
+Create `auth.json` with `npx playwright codegen --save-storage=auth.json <base URL>`. Without `E2E_SMOKE=1` the
+suite is skipped, so the normal unit-test step stays fast and database-free.
