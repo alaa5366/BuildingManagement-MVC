@@ -1,9 +1,7 @@
 ﻿using BuildingManagementMvc.Attributes;
-using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -23,7 +21,7 @@ namespace BuildingManagementMvc.Controllers;
 [BuildingManagementMvc.Attributes.PlanFeature("dvr_cctv")]
 public class CamerasController : Controller
 {
-    private readonly IDbContextFactory<AppDbContext> _sqlFactory;
+    private readonly BuildingsService _buildings;
     private readonly DvrService _dvrService;
     private readonly IConfiguration _config;
     private readonly ILogger<CamerasController> _log;
@@ -34,14 +32,14 @@ public class CamerasController : Controller
     /// Initializes a new instance of the <see cref="CamerasController"/> class.
     /// </summary>
     public CamerasController(
-        IDbContextFactory<AppDbContext> sqlFactory,
+        BuildingsService buildings,
         DvrService dvrService,
         IConfiguration config,
         ILogger<CamerasController> log,
         IWebHostEnvironment env,
         IHttpClientFactory httpClientFactory)
     {
-        _sqlFactory = sqlFactory;
+        _buildings = buildings;
         _dvrService = dvrService;
         _config = config;
         _log = log;
@@ -74,12 +72,9 @@ public class CamerasController : Controller
         if (!CanViewBuilding(buildingId))
             return Forbid();
 
-        await using var db = await _sqlFactory.CreateDbContextAsync();
-        var buildingName = await db.Buildings.AsNoTracking()
-            .Where(building => building.Id == buildingId)
-            .Select(building => building.Name)
-            .FirstOrDefaultAsync();
-        if (buildingName is null) return NotFound();
+        var building = await _buildings.GetByIdAsync(buildingId);
+        if (building is null) return NotFound();
+        var buildingName = building.Name;
 
         var devices = await _dvrService.GetByBuildingAsync(buildingId);
         var cameras = devices.Where(device => device.IsActive)

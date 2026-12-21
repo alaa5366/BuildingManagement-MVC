@@ -80,6 +80,33 @@ public sealed partial class LanguageAdministrationService
         }
     }
 
+    /// <summary>
+    /// Resolves a requested language code against the enabled catalog: the requested
+    /// language when enabled, otherwise the default language, otherwise the first
+    /// enabled language, otherwise <c>en</c>.
+    /// </summary>
+    public static string ResolveEnabledCulture(string? requestedCulture)
+    {
+        lock (CacheLock)
+        {
+            var value = requestedCulture;
+            if (string.IsNullOrWhiteSpace(value) ||
+                !_enabledLanguages.Any(language =>
+                    string.Equals(language.CultureCode, value, StringComparison.OrdinalIgnoreCase)))
+            {
+                value = _defaultCulture;
+            }
+
+            if (_enabledLanguages.Any(language =>
+                string.Equals(language.CultureCode, value, StringComparison.OrdinalIgnoreCase)))
+            {
+                return value;
+            }
+
+            return _enabledLanguages.FirstOrDefault()?.CultureCode ?? "en";
+        }
+    }
+
     /// <summary>Reloads the localization runtime configuration.</summary>
     public async Task RefreshRuntimeAsync(CancellationToken ct = default)
     {

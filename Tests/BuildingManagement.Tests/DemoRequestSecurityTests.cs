@@ -3,6 +3,7 @@ using System.ComponentModel.DataAnnotations;
 using BuildingManagementMvc.Controllers;
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Models;
+using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -32,7 +33,7 @@ public sealed class DemoRequestSecurityTests
     [Fact]
     public async Task Honeypot_submission_is_discarded_without_database_access()
     {
-        var controller = new DemoRequestController(null!, NullLogger<DemoRequestController>.Instance);
+        var controller = new DemoRequestController(new DemoRequestService(null!, NullLogger<DemoRequestService>.Instance));
 
         var result = await controller.Index(
             new DemoRequestCreateVm { Website = "bot-filled-this" }, CancellationToken.None);
@@ -44,7 +45,7 @@ public sealed class DemoRequestSecurityTests
     [Fact]
     public async Task Unknown_building_count_range_is_rejected_before_database_access()
     {
-        var controller = new DemoRequestController(null!, NullLogger<DemoRequestController>.Instance);
+        var controller = new DemoRequestController(new DemoRequestService(null!, NullLogger<DemoRequestService>.Instance));
         var model = new DemoRequestCreateVm
         {
             Name = "Test User",
@@ -64,7 +65,7 @@ public sealed class DemoRequestSecurityTests
     [Fact]
     public void Demo_request_captures_only_safe_campaign_tags_from_the_landing_url()
     {
-        var controller = new DemoRequestController(null!, NullLogger<DemoRequestController>.Instance);
+        var controller = new DemoRequestController(new DemoRequestService(null!, NullLogger<DemoRequestService>.Instance));
 
         var result = Assert.IsType<ViewResult>(
             controller.Index("trial", "Facebook", "social", "november-launch"));
@@ -79,7 +80,7 @@ public sealed class DemoRequestSecurityTests
     [Fact]
     public void Demo_request_ignores_unsafe_campaign_tags()
     {
-        var controller = new DemoRequestController(null!, NullLogger<DemoRequestController>.Instance);
+        var controller = new DemoRequestController(new DemoRequestService(null!, NullLogger<DemoRequestService>.Instance));
 
         var result = Assert.IsType<ViewResult>(
             controller.Index(null, "<script>alert(1)</script>", "social media", "launch"));
@@ -93,7 +94,7 @@ public sealed class DemoRequestSecurityTests
     [Fact]
     public async Task Demo_request_submission_keeps_campaign_source_with_customer_message()
     {
-        var controller = new DemoRequestController(null!, NullLogger<DemoRequestController>.Instance);
+        var controller = new DemoRequestController(new DemoRequestService(null!, NullLogger<DemoRequestService>.Instance));
         var model = new DemoRequestCreateVm
         {
             Name = "Test User",

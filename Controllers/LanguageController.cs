@@ -1,8 +1,7 @@
-﻿﻿using Microsoft.AspNetCore.Authorization;
+﻿using BuildingManagementMvc.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
-using BuildingManagementMvc.Data;
-using Microsoft.EntityFrameworkCore;
 
 namespace BuildingManagementMvc.Controllers;
 // ============================================================
@@ -17,9 +16,6 @@ namespace BuildingManagementMvc.Controllers;
 [AllowAnonymous]
 public class LanguageController : Controller
 {
-    private readonly IDbContextFactory<AppDbContext> _factory;
-    public LanguageController(IDbContextFactory<AppDbContext> factory) => _factory = factory;
-
     /// <summary>
     /// Sets the language data.
     /// </summary>
@@ -27,23 +23,13 @@ public class LanguageController : Controller
     /// HTTP GET.
     /// </remarks>
     [HttpGet]
-    public async Task<IActionResult> Set(string lang, string? returnUrl, CancellationToken ct)
+    public IActionResult Set(string lang, string? returnUrl)
     {
-        await using var db = await _factory.CreateDbContextAsync(ct);
-        var requestedCulture = await db.Languages.AsNoTracking()
-            .Where(x => x.CultureCode == lang && x.IsEnabled)
-            .Select(x => x.CultureCode)
-            .FirstOrDefaultAsync(ct);
-        var value = requestedCulture ?? BuildingManagementMvc.Services.LanguageAdministrationService.GetDefaultCulture();
-        if (!await db.Languages.AsNoTracking().AnyAsync(x => x.CultureCode == value && x.IsEnabled, ct))
-            value = await db.Languages.AsNoTracking().Where(x => x.IsEnabled)
-                .OrderByDescending(x => x.IsDefault).ThenBy(x => x.SortOrder)
-                .Select(x => x.CultureCode).FirstOrDefaultAsync(ct) ?? "en";
+        var value = LanguageAdministrationService.ResolveEnabledCulture(lang);
 
         var cookieValue = CookieRequestCultureProvider.MakeCookieValue(
             new RequestCulture(value));
 
-        // ✅ إعدادات الكوكي بشكل صريح ومضمون
         Response.Cookies.Append(
             CookieRequestCultureProvider.DefaultCookieName,
             cookieValue,
@@ -51,12 +37,11 @@ public class LanguageController : Controller
             {
                 Expires = DateTimeOffset.UtcNow.AddYears(1),
                 IsEssential = true,
-                HttpOnly = false, // عشان نقدر نقرأها من الـ JS لو احتجنا
+                HttpOnly = false,
                 SameSite = SameSiteMode.Lax,
-                Secure = Request.IsHttps // في localhost بيكون false، فبيشتغل عادي
+                Secure = Request.IsHttps
             });
 
-        // ✅ كوكي إضافية للاحتياط
         Response.Cookies.Append("bm_lang", value, new CookieOptions
         {
             Expires = DateTimeOffset.UtcNow.AddYears(1),
