@@ -1,9 +1,12 @@
+using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
 namespace BuildingManagement.Tests;
@@ -53,6 +56,15 @@ public sealed class IntegrationAppFactory : WebApplicationFactory<Program>
             {
                 services.Remove(descriptor);
             }
+
+            // Force the application under test onto the same database as the seeder,
+            // regardless of any ambient connection string.
+            services.RemoveAll<IDbContextFactory<AppDbContext>>();
+            services.RemoveAll<DbContextOptions<AppDbContext>>();
+            services.RemoveAll<DbContextOptions>();
+            services.AddDbContextFactory<AppDbContext>(options =>
+                options.UseSqlServer(ConnectionString,
+                    sql => sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
         });
     }
 }

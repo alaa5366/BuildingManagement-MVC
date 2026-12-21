@@ -12,9 +12,21 @@ internal static class IntegrationDiagnostics
     internal static async Task<string> DescribeAsync(IntegrationAppFactory factory)
     {
         var configuration = factory.Services.GetRequiredService<IConfiguration>();
-        var connection = configuration.GetConnectionString("Default") ?? "";
-        var database = "";
-        try { database = new SqlConnectionStringBuilder(connection).InitialCatalog; } catch (ArgumentException) { }
+        var appConnection = configuration.GetConnectionString("Default") ?? "";
+        var seedConnection = IntegrationAppFactory.ConnectionString ?? "";
+
+        static string Describe(string connectionString)
+        {
+            try
+            {
+                var builder = new SqlConnectionStringBuilder(connectionString);
+                return builder.DataSource + "/" + builder.InitialCatalog;
+            }
+            catch (ArgumentException)
+            {
+                return "invalid";
+            }
+        }
 
         await using var db = await factory.Services
             .GetRequiredService<IDbContextFactory<AppDbContext>>()
@@ -25,7 +37,8 @@ internal static class IntegrationDiagnostics
         var credentials = await db.UserCredentials.CountAsync();
         var assignments = await db.UserRoleAssignments.CountAsync();
 
-        return $"db={database} personsWithE2EPhone={persons} accounts={accounts} " +
+        return $"app={Describe(appConnection)} seed={Describe(seedConnection)} " +
+               $"personsWithE2EPhone={persons} accounts={accounts} " +
                $"credentials={credentials} roleAssignments={assignments}";
     }
 }

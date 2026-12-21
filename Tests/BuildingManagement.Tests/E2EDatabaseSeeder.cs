@@ -376,5 +376,15 @@ public static class E2EDatabaseSeeder
             }
             await db.SaveChangesAsync();
         }
+
+        // Verify from a fresh context: a silent no-op would surface later as a
+        // misleading "invalid credentials" failure.
+        await using (var verify = new AppDbContext(options))
+        {
+            if (!await verify.Persons.AnyAsync(x => x.PrimaryPhone == Phone) ||
+                !await verify.UserAccounts.AnyAsync())
+                throw new InvalidOperationException(
+                    "The E2E seed did not persist. Check the seed connection string.");
+        }
     }
 }
