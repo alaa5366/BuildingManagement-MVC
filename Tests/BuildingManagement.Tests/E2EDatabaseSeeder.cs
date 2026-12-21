@@ -305,16 +305,6 @@ public static class E2EDatabaseSeeder
                 await db.SaveChangesAsync();
             }
 
-            if (!await db.RoleDefinitions.AnyAsync(x => x.RoleKey == "admin"))
-            {
-                db.RoleDefinitions.Add(new RoleDefinitionEntity
-                {
-                    RoleKey = "admin",
-                    DisplayName = "Building Administrator",
-                    IsSystemRole = true,
-                    IsActive = true
-                });
-            }
             if (!await db.UserRoleAssignments.AnyAsync(x => x.AccountId == adminAccount.AccountId && x.RoleKey == "admin"))
             {
                 db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
@@ -348,17 +338,32 @@ public static class E2EDatabaseSeeder
                 .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
                 .Where(field => field.IsLiteral)
                 .Select(field => (string)field.GetValue(null)!));
+            permissionKeys.UnionWith(BuildingManagementMvc.Models.AdminPermissions.All);
+            permissionKeys.UnionWith(BuildingManagementMvc.Models.AdminPermissions.SuperAdminAll);
 
-            foreach (var permission in permissionKeys)
+            foreach (var roleKey in new[] { "admin", "superadmin" })
             {
-                if (!await db.RolePermissions.AnyAsync(x => x.RoleKey == "admin" && x.PermissionKey == permission))
+                if (!await db.RoleDefinitions.AnyAsync(x => x.RoleKey == roleKey))
                 {
-                    db.RolePermissions.Add(new RolePermissionEntity
+                    db.RoleDefinitions.Add(new RoleDefinitionEntity
                     {
-                        RoleKey = "admin",
-                        PermissionKey = permission,
-                        Effect = (byte)AuthorizationEffect.Allow
+                        RoleKey = roleKey,
+                        DisplayName = roleKey == "admin" ? "Building Administrator" : "Platform Super Administrator",
+                        IsSystemRole = true,
+                        IsActive = true
                     });
+                }
+                foreach (var permission in permissionKeys)
+                {
+                    if (!await db.RolePermissions.AnyAsync(x => x.RoleKey == roleKey && x.PermissionKey == permission))
+                    {
+                        db.RolePermissions.Add(new RolePermissionEntity
+                        {
+                            RoleKey = roleKey,
+                            PermissionKey = permission,
+                            Effect = (byte)AuthorizationEffect.Allow
+                        });
+                    }
                 }
             }
             if (!await db.TenantMemberships.AnyAsync(x => x.TenantId == tenantId && x.AccountId == adminAccount.AccountId))
@@ -372,6 +377,60 @@ public static class E2EDatabaseSeeder
                     Status = TenantMembershipStatus.Active,
                     CreatedAtUtc = DateTime.UtcNow,
                     JoinedAtUtc = DateTime.UtcNow
+                });
+            }
+
+            // A platform SuperAdmin (email sign-in) for the mobile platform endpoints.
+            const string superAdminEmail = "superadmin@example.invalid";
+            var superAdminPerson = await db.Persons.FirstOrDefaultAsync(x => x.PrimaryEmail == superAdminEmail);
+            if (superAdminPerson == null)
+            {
+                superAdminPerson = new PersonEntity
+                {
+                    PersonId = Guid.NewGuid(),
+                    DisplayName = "E2E SuperAdmin",
+                    PrimaryEmail = superAdminEmail,
+                    PrimaryPhone = "+201000000077",
+                    CreatedAtUtc = DateTime.UtcNow
+                };
+                db.Persons.Add(superAdminPerson);
+                await db.SaveChangesAsync();
+            }
+            var superAdminAccount = await db.UserAccounts.FirstOrDefaultAsync(x => x.PersonId == superAdminPerson.PersonId);
+            if (superAdminAccount == null)
+            {
+                superAdminAccount = new UserAccountEntity
+                {
+                    AccountId = Guid.NewGuid(),
+                    PersonId = superAdminPerson.PersonId,
+                    AccountStatus = 1,
+                    MustChangePin = false,
+                    SecurityStamp = Guid.NewGuid().ToString("N"),
+                    NormalizedEmail = superAdminEmail.ToUpperInvariant(),
+                    CreatedAtUtc = DateTime.UtcNow
+                };
+                db.UserAccounts.Add(superAdminAccount);
+                db.UserCredentials.Add(new UserCredentialEntity
+                {
+                    CredentialId = Guid.NewGuid(),
+                    AccountId = superAdminAccount.AccountId,
+                    CredentialType = 0,
+                    CredentialHash = new BcryptPasswordHasher().HashPin(Pin),
+                    HashAlgorithm = "BCrypt.Net-Next",
+                    CreatedAtUtc = DateTime.UtcNow
+                });
+                await db.SaveChangesAsync();
+            }
+            if (!await db.UserRoleAssignments.AnyAsync(x => x.AccountId == superAdminAccount.AccountId && x.RoleKey == "superadmin"))
+            {
+                db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(),
+                    AccountId = superAdminAccount.AccountId,
+                    RoleKey = "superadmin",
+                    ScopeType = 0,
+                    ValidFromUtc = DateTime.UtcNow.AddDays(-1),
+                    GrantedAtUtc = DateTime.UtcNow
                 });
             }
             await db.SaveChangesAsync();

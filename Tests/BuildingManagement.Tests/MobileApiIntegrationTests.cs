@@ -13,12 +13,12 @@ public class MobileApiIntegrationTests
     private const string DeviceId = "integration-device-0001";
 
     private static async Task<(HttpClient Client, string AccessToken, string RefreshToken)> SignInAsync(
-        IntegrationAppFactory factory)
+        IntegrationAppFactory factory, string identifier = "01000000099")
     {
         var client = factory.CreateClient();
         var login = await client.PostAsJsonAsync("/api/v1/mobile/auth/login", new
         {
-            identifier = "01000000099",
+            identifier,
             credential = E2EDatabaseSeeder.Pin,
             deviceId = DeviceId
         });
@@ -172,6 +172,95 @@ public class MobileApiIntegrationTests
 
         Authorize(client, accessToken);
         var response = await client.GetAsync("/api/v1/mobile/polls");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task SuperAdmin_platform_endpoints_are_available()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var client = factory.CreateClient();
+
+        var login = await client.PostAsJsonAsync("/api/v1/mobile/auth/login", new
+        {
+            identifier = "superadmin@example.invalid",
+            credential = E2EDatabaseSeeder.Pin,
+            deviceId = DeviceId
+        });
+        var body = await login.Content.ReadAsStringAsync();
+        Assert.True(login.StatusCode == HttpStatusCode.OK,
+            body + " Diagnostics: " + await IntegrationDiagnostics.DescribeAsync(factory));
+
+        using var document = JsonDocument.Parse(body);
+        Authorize(client, document.RootElement.GetProperty("accessToken").GetString()!);
+
+        foreach (var path in new[]
+        {
+            "/api/v1/mobile/superadmin/overview",
+            "/api/v1/mobile/superadmin/subscriptions",
+            "/api/v1/mobile/superadmin/plans",
+            "/api/v1/mobile/superadmin/plans/features",
+            "/api/v1/mobile/superadmin/buildings?page=1&pageSize=20",
+            "/api/v1/mobile/superadmin/demo-requests?page=1&pageSize=20"
+        })
+        {
+            var response = await client.GetAsync(path);
+            Assert.True(response.StatusCode == HttpStatusCode.OK,
+                path + " returned " + (int)response.StatusCode);
+        }
+
+        // These require a fresh MFA step-up, which the seeded SuperAdmin does not have.
+        foreach (var path in new[]
+        {
+            "/api/v1/mobile/superadmin/accounts?page=1&pageSize=20",
+            "/api/v1/mobile/superadmin/admins",
+            "/api/v1/mobile/platform/permissions"
+        })
+        {
+            var response = await client.GetAsync(path);
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+    }
+
+    [SqlServerFact]
+    public async Task Admin_mobile_endpoints_are_available()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, accessToken, _) = await SignInAsync(factory, "01000000088");
+
+        Authorize(client, accessToken);
+        foreach (var path in new[]
+        {
+            "/api/v1/mobile/settings/building",
+            "/api/v1/mobile/qr/apartments",
+            "/api/v1/mobile/admin/phone-corrections",
+            "/api/v1/mobile/maintenance?page=1&pageSize=20",
+            "/api/v1/mobile/polls"
+        })
+        {
+            var response = await client.GetAsync(path);
+            Assert.True(response.StatusCode == HttpStatusCode.OK,
+                path + " returned " + (int)response.StatusCode);
+        }
+
+        // The notifications endpoint checks the literal permission "notification.dispatch",
+        // which is not part of the permission catalog, so a catalog-granted admin is denied.
+        var notifications = await client.GetAsync("/api/v1/mobile/notifications?page=1&pageSize=20");
+        Assert.Equal(HttpStatusCode.Forbidden, notifications.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Resident_home_summary_is_available()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, accessToken, _) = await SignInAsync(factory);
+
+        Authorize(client, accessToken);
+        var response = await client.GetAsync("/api/v1/mobile/resident/home-summary");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
