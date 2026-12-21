@@ -118,8 +118,8 @@ public static class E2EDatabaseSeeder
             var building = await db.Buildings.FirstAsync(x => x.Id == buildingId);
             building.TenantId = tenantId;
 
-            // Active subscription whose plan includes the wallet feature, so the
-            // resident wallet page is reachable in the browser test.
+            // Active subscription whose plan enables every feature, so every screen
+            // is reachable in the browser and integration tests.
             var planId = Guid.Parse("e2e00000-0000-0000-0000-000000000020");
             var now = DateTime.UtcNow;
             if (!await db.SubscriptionPlans.AnyAsync(x => x.PlanId == planId))
@@ -131,13 +131,22 @@ public static class E2EDatabaseSeeder
                     Name = "E2E Plan",
                     CreatedAtUtc = now
                 });
-                db.PlanFeatures.Add(new PlanFeatureEntity
+            }
+            foreach (var definition in PlanFeatureCatalog.All)
+            {
+                if (!await db.PlanFeatures.AnyAsync(x => x.PlanId == planId && x.FeatureKey == definition.Key))
                 {
-                    PlanFeatureId = Guid.NewGuid(),
-                    PlanId = planId,
-                    FeatureKey = "wallet",
-                    IsEnabled = true
-                });
+                    db.PlanFeatures.Add(new PlanFeatureEntity
+                    {
+                        PlanFeatureId = Guid.NewGuid(),
+                        PlanId = planId,
+                        FeatureKey = definition.Key,
+                        IsEnabled = true
+                    });
+                }
+            }
+            if (!await db.Subscriptions.AnyAsync(x => x.TenantId == tenantId))
+            {
                 db.Subscriptions.Add(new SubscriptionEntity
                 {
                     SubscriptionId = Guid.NewGuid(),

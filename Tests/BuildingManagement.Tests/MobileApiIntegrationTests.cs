@@ -123,6 +123,58 @@ public class MobileApiIntegrationTests
     }
 
     [SqlServerFact]
+    public async Task Wallet_WithToken_ReturnsOk()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, accessToken, _) = await SignInAsync(factory);
+
+        Authorize(client, accessToken);
+        var response = await client.GetAsync("/api/v1/mobile/wallet");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Announcements_WithToken_ReturnsOk()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, accessToken, _) = await SignInAsync(factory);
+
+        Authorize(client, accessToken);
+        var response = await client.GetAsync("/api/v1/mobile/announcements?page=1&pageSize=20");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Maintenance_WithToken_ReturnsOk()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, accessToken, _) = await SignInAsync(factory);
+
+        Authorize(client, accessToken);
+        var response = await client.GetAsync("/api/v1/mobile/maintenance?page=1&pageSize=20");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Polls_WithToken_ReturnsOk()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, accessToken, _) = await SignInAsync(factory);
+
+        Authorize(client, accessToken);
+        var response = await client.GetAsync("/api/v1/mobile/polls");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [SqlServerFact]
     public async Task Logout_WithRefreshToken_ReturnsNoContent()
     {
         await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
