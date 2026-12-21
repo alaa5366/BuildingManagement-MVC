@@ -9,18 +9,17 @@ namespace BuildingManagement.Tests;
 /// <summary>Integration tests for the JWT-protected mobile API.</summary>
 public class MobileApiIntegrationTests
 {
-    [SqlServerFact]
-    public async Task Login_WithSeededResident_ReturnsTokenAndProfile()
-    {
-        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
-        await using var factory = new IntegrationAppFactory();
-        var client = factory.CreateClient();
+    private const string DeviceId = "integration-device-0001";
 
+    private static async Task<(HttpClient Client, string AccessToken, string RefreshToken)> SignInAsync(
+        IntegrationAppFactory factory)
+    {
+        var client = factory.CreateClient();
         var login = await client.PostAsJsonAsync("/api/v1/mobile/auth/login", new
         {
             identifier = "01000000099",
             credential = E2EDatabaseSeeder.Pin,
-            deviceId = "integration-device-0001"
+            deviceId = DeviceId
         });
 
         var body = await login.Content.ReadAsStringAsync();
@@ -28,10 +27,25 @@ public class MobileApiIntegrationTests
 
         using var document = JsonDocument.Parse(body);
         var accessToken = document.RootElement.GetProperty("accessToken").GetString();
+        var refreshToken = document.RootElement.GetProperty("refreshToken").GetString();
         Assert.False(string.IsNullOrWhiteSpace(accessToken));
+        Assert.False(string.IsNullOrWhiteSpace(refreshToken));
+        return (client, accessToken!, refreshToken!);
+    }
 
+    private static void Authorize(HttpClient client, string accessToken) =>
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+    [SqlServerFact]
+    public async Task Login_WithSeededResident_ReturnsTokenAndProfile()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, accessToken, _) = await SignInAsync(factory);
+
+        Authorize(client, accessToken);
         var me = await client.GetAsync("/api/v1/mobile/me");
+
         Assert.Equal(HttpStatusCode.OK, me.StatusCode);
     }
 
@@ -46,9 +60,77 @@ public class MobileApiIntegrationTests
         {
             identifier = "01000000098",
             credential = "000000",
-            deviceId = "integration-device-0001"
+            deviceId = DeviceId
         });
 
         Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Me_WithoutToken_ReturnsUnauthorized()
+    {
+        await using var factory = new IntegrationAppFactory();
+        var client = factory.CreateClient();
+
+        var me = await client.GetAsync("/api/v1/mobile/me");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, me.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Notifications_WithToken_ReturnsOk()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, accessToken, _) = await SignInAsync(factory);
+
+        Authorize(client, accessToken);
+        var response = await client.GetAsync("/api/v1/mobile/notifications?page=1&pageSize=20");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task SettingsOwn_WithToken_ReturnsOk()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, accessToken, _) = await SignInAsync(factory);
+
+        Authorize(client, accessToken);
+        var response = await client.GetAsync("/api/v1/mobile/settings/own");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Refresh_WithRefreshToken_RotatesTheSession()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _, refreshToken) = await SignInAsync(factory);
+
+        var refresh = await client.PostAsJsonAsync("/api/v1/mobile/auth/refresh", new
+        {
+            refreshToken,
+            deviceId = DeviceId
+        });
+
+        var body = await refresh.Content.ReadAsStringAsync();
+        Assert.True(refresh.StatusCode == HttpStatusCode.OK, body);
+        using var document = JsonDocument.Parse(body);
+        Assert.False(string.IsNullOrWhiteSpace(document.RootElement.GetProperty("accessToken").GetString()));
+    }
+
+    [SqlServerFact]
+    public async Task Logout_WithRefreshToken_ReturnsNoContent()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _, refreshToken) = await SignInAsync(factory);
+
+        var logout = await client.PostAsJsonAsync("/api/v1/mobile/auth/logout", new { refreshToken });
+
+        Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
     }
 }
