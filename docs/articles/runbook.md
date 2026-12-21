@@ -1,0 +1,76 @@
+# Operations runbook
+
+Practical steps for operating and recovering the Building Management deployment. Update it whenever a
+workflow, secret or endpoint changes.
+
+## Health checks
+
+| Endpoint | Meaning |
+|---|---|
+| `/health/live` | The process is up (no database check) |
+| `/health/ready` (and `/health`) | The database is reachable |
+
+## Deploy the web application
+
+1. Merge to `main`. The `Web Production Release` workflow publishes the web app.
+2. Watch the run: `gh run list --workflow web-release.yml --limit 3`.
+3. After it succeeds, open the site and check:
+   - sign-in page loads,
+   - `/health/ready` returns healthy,
+   - one resident and one admin sign-in,
+   - a wallet page and a report page.
+4. If something is wrong, see Rollback.
+
+## Rollback the web application
+
+1. Re-run the previous successful `Web Production Release` run (GitHub Actions: open the previous run and
+   re-run it), or redeploy its artifact.
+2. Database migrations are forward-only: if the failed release applied a migration, code rollback alone may
+   not be enough. Restore the pre-release backup instead (see below) and involve the owner.
+
+## Restore a backup
+
+1. Take a copy of the current database first.
+2. Use the application's Backup screen (SuperAdmin) or the restore integration tests as a reference.
+3. Restores only accept an archive that was previewed in the same session (digest-checked, single use).
+4. After a restore, sign in and check buildings, residents and the wallet.
+5. Legacy plain-text PINs are not re-hashed automatically; reconcile credentials through the controlled
+   enrollment process.
+
+## Suspend / reactivate a tenant
+
+- Suspend or reactivate from the SaaS platform tenant page (SuperAdmin). A reason of 10-500 characters is
+  required and the action is audited.
+- Suspension blocks tenant access but deletes no data.
+
+## Secrets and keys
+
+- **Never rotate `Encryption:SecretKey` in place.** It protects stored DVR passwords, backups and the
+  data-protection key ring; changing it makes them unreadable. There is no built-in re-encryption command.
+- `Qr:SecretKey` / `Excel:SecretKey` rotation invalidates existing QR/set-PIN tokens; they expire quickly.
+- `Jwt:SigningKey` rotation ends mobile sessions (they must sign in again).
+- Data-protection keys live in `DataProtection:KeysPath`; back them up with the database.
+- After any secret change, redeploy with the new value and verify sign-in.
+
+## Certificate and domain
+
+- Before expiry: renew the TLS certificate at the host/proxy, then verify HTTPS.
+- New domain: add it to `AllowedHosts` before pointing DNS, otherwise requests fail with 400.
+
+## Incident playbook
+
+| Symptom | First checks | Mitigation |
+|---|---|---|
+| Site down | `/health/live`, hosting status, recent deploy | Rollback or restart from host panel |
+| 500 spike | Serilog file under `logs/serilog`, recent deploy | Rollback; inspect correlation IDs |
+| Database unavailable | `/health/ready`, SQL Server service, disk space | Restart SQL Server, free disk, restore if corrupt |
+| Slow pages | SQL Server CPU, missing-index report, table locks | Run index maintenance in a window |
+| Suspected breach | Audit log, sign-in logs, active sessions | Rotate affected secrets, force re-auth, notify owner |
+| Disk full | Logs and backup folders | Trim old logs/backups per retention |
+
+## Scheduled work
+
+- Weekly: update statistics (`scripts/database/sql/Maintenance-IndexesAndStatistics.sql`).
+- Monthly: review index fragmentation and missing-index suggestions.
+- Quarterly: restore drill into a separate database and run the SQL Server integration tests against it.
+- Quarterly: review Dependabot pull requests and the license inventory.

@@ -1,4 +1,5 @@
 const { test, expect } = require("@playwright/test");
+const AxeBuilder = require("@axe-core/playwright").default;
 
 // Browser-level smoke tests. They need a running application with a seeded database,
 // so they only run when E2E_SMOKE=1 is set. See playwright.config.js.
@@ -43,6 +44,15 @@ test.describe("browser smoke", () => {
     await expect(page.locator('input[name="Identifier"]')).toBeVisible();
     await expect(page.locator('input[name="Credential"]')).toBeVisible();
     expect(cspViolations, cspViolations.join("\n")).toEqual([]);
+
+    const axe = await new AxeBuilder({ page }).analyze();
+    const blocking = axe.violations.filter(
+      (violation) => violation.impact === "critical" || violation.impact === "serious"
+    );
+    expect(
+      blocking.map((violation) => violation.id + ": " + violation.help),
+      JSON.stringify(blocking, null, 2)
+    ).toEqual([]);
   });
 
   test("month filter does not submit on click and submits on change", async ({ page }) => {
