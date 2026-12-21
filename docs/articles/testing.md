@@ -72,6 +72,9 @@ dotnet test Tests/BuildingManagement.Tests --filter E2ESeedTests
 
 `E2ESeedTests` is a no-op unless `E2E_SEED_CONNECTION` is set. The seeded resident is `01000000099` with PIN `123456`
 (its `MustChangePin` flag is cleared so the browser test is not diverted to the mandatory PIN-change page).
+Locally, both `BM_SQLSERVER_TEST_CONNECTION` (integration tests) and `E2E_SEED_CONNECTION` (browser tests) can point at
+the existing `BuildingManagement_RestoreTest` database, with the application started against it, so no extra database
+is needed; CI uses throwaway SQL Server container databases instead.
 
 #### Point the application at the E2E database
 

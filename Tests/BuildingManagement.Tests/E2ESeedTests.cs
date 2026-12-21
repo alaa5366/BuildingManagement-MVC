@@ -78,7 +78,15 @@ public class E2ESeedTests
         var tenantId = Guid.Parse("e2e00000-0000-0000-0000-000000000010");
         await using (var db = new AppDbContext(options))
         {
-            var account = await db.UserAccounts.FirstAsync();
+            // Target the seeded resident's own account: the database may contain
+            // many other accounts, so never take an arbitrary first row.
+            var person = await db.Persons.FirstOrDefaultAsync(x => x.PrimaryPhone == phone);
+            var account = person == null
+                ? null
+                : await db.UserAccounts.FirstOrDefaultAsync(x => x.PersonId == person.PersonId);
+            if (account == null)
+                throw new InvalidOperationException("The seeded E2E resident account was not found.");
+
             // Provisioned accounts must change their PIN on first sign-in; the browser smoke
             // test signs in with the seeded PIN, so the disposable E2E account is exempt.
             account.MustChangePin = false;
@@ -92,6 +100,9 @@ public class E2ESeedTests
                     Status = TenantStatus.Active,
                     CreatedAtUtc = DateTime.UtcNow
                 });
+            }
+            if (!await db.TenantMemberships.AnyAsync(x => x.TenantId == tenantId && x.AccountId == account.AccountId))
+            {
                 db.TenantMemberships.Add(new TenantMembershipEntity
                 {
                     MembershipId = Guid.NewGuid(),
