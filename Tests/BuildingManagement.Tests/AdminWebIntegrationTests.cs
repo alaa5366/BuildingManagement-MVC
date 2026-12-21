@@ -4,7 +4,6 @@ using System.Net;
 namespace BuildingManagement.Tests;
 
 /// <summary>Web-page integration tests that sign in as the seeded building administrator.</summary>
-[Collection(SqlServerIntegrationCollection.Name)]
 public class AdminWebIntegrationTests
 {
     [SqlServerFact]
@@ -12,22 +11,33 @@ public class AdminWebIntegrationTests
     {
         await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
         await using var factory = new IntegrationAppFactory();
-        var client = await WebSignIn.SignInAsync(factory, "01000000088", E2EDatabaseSeeder.Pin);
+        var client = await WebSignIn.SignInAsync(factory, "01000000088", E2EDatabaseSeeder.Pin, "admin:");
+        await WebSignIn.AssertSignedInAsync(client, "/AdminHome");
 
+        var results = new List<string>();
         foreach (var path in new[]
         {
             "/AdminHome", "/AdminApts", "/AdminResidents", "/Wallet", "/Expenses",
             "/Revenues", "/Categories", "/Polls", "/Maintenance", "/Notifications",
-            "/Reports", "/Dvrs", "/Settings/Building"
+            "/Reports", "/Dvrs", "/Settings/Building", "/AuditLog", "/Help"
         })
         {
             var response = await client.GetAsync(path);
-            Assert.True(response.StatusCode == HttpStatusCode.OK,
-                path + " returned " + (int)response.StatusCode);
+            if (response.StatusCode != HttpStatusCode.OK)
+                results.Add(path + " returned " + (int)response.StatusCode);
         }
 
-        // The permission matrix is a platform SuperAdmin page, not a building-admin one.
-        var permissions = await client.GetAsync("/Permissions");
-        Assert.Equal(HttpStatusCode.Forbidden, permissions.StatusCode);
+        Assert.True(results.Count == 0, string.Join(Environment.NewLine, results));
+
+        // These platform pages are restricted to SuperAdmin, which a building admin is not.
+        foreach (var path in new[]
+        {
+            "/Permissions", "/ApplicationLogs", "/SystemHealth", "/IdentityGovernance",
+            "/AccountManagement", "/Admins", "/ResidentAccountProvisioning", "/LanguageManagement"
+        })
+        {
+            var response = await client.GetAsync(path);
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
     }
 }

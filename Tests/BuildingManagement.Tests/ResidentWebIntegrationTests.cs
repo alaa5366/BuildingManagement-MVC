@@ -12,12 +12,13 @@ public class ResidentWebIntegrationTests
     {
         await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
         await using var factory = new IntegrationAppFactory();
-        var client = await WebSignIn.SignInAsync(factory, "01000000099", E2EDatabaseSeeder.Pin);
+        var client = await WebSignIn.SignInAsync(factory, "01000000099", E2EDatabaseSeeder.Pin, "resident:");
+        await WebSignIn.AssertSignedInAsync(client, "/ResidentHome");
 
         foreach (var path in new[]
         {
             "/ResidentHome", "/ResidentWallet", "/Settings/Own",
-            "/Notifications", "/ResidentPolls", "/ResidentMaintenance"
+            "/Notifications", "/ResidentPolls", "/ResidentMaintenance", "/Help"
         })
         {
             var response = await client.GetAsync(path);

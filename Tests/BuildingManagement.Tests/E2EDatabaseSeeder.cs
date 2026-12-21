@@ -99,15 +99,97 @@ public static class E2EDatabaseSeeder
             // Target the seeded resident's own account: the database may contain
             // many other accounts, so never take an arbitrary first row.
             var person = await db.Persons.FirstOrDefaultAsync(x => x.PrimaryPhone == Phone);
+            if (person == null)
+                throw new InvalidOperationException("The seeded E2E resident person was not found.");
+            var personId = person.PersonId;
             var account = person == null
                 ? null
-                : await db.UserAccounts.FirstOrDefaultAsync(x => x.PersonId == person.PersonId);
+                : await db.UserAccounts.FirstOrDefaultAsync(x => x.PersonId == personId);
             if (account == null)
                 throw new InvalidOperationException("The seeded E2E resident account was not found.");
 
             // Provisioned accounts must change their PIN on first sign-in; the tests
             // sign in with the seeded PIN, so the disposable E2E account is exempt.
             account.MustChangePin = false;
+            account.AccountStatus = 1;
+
+            // Self-healing: a previous test or restore may have left an old credential.
+            var hasher = new BcryptPasswordHasher();
+            var credentials = await db.UserCredentials.Where(x => x.AccountId == account.AccountId).ToListAsync();
+            if (!credentials.Any(x => hasher.Verify(Pin, x.CredentialHash)))
+            {
+                foreach (var stale in credentials) stale.RevokedAtUtc ??= DateTime.UtcNow;
+                db.UserCredentials.Add(new UserCredentialEntity
+                {
+                    CredentialId = Guid.NewGuid(),
+                    AccountId = account.AccountId,
+                    CredentialType = 0,
+                    CredentialHash = hasher.HashPin(Pin),
+                    HashAlgorithm = "BCrypt.Net-Next",
+                    CreatedAtUtc = DateTime.UtcNow
+                });
+            }
+
+            // The apartment and its active occupancy must be usable for sign-in.
+            var apartment = await db.Apartments.FirstAsync(x => x.BuildingId == buildingId && x.Id == aptId);
+            apartment.IsClosed = false;
+            apartment.IsDisabled = false;
+            var occupancy = await db.ApartmentOccupancies.FirstOrDefaultAsync(x =>
+                x.PersonId == personId && x.BuildingId == buildingId && x.ApartmentId == aptId && x.ValidToUtc == null);
+            if (occupancy == null)
+            {
+                db.ApartmentOccupancies.Add(new ApartmentOccupancyEntity
+                {
+                    OccupancyId = Guid.NewGuid(),
+                    BuildingId = buildingId,
+                    ApartmentId = aptId,
+                    PersonId = personId,
+                    OccupancyType = 1,
+                    IsPrimary = true,
+                    ValidFromUtc = DateTime.UtcNow.AddMinutes(-1),
+                    RecordedAtUtc = DateTime.UtcNow
+                });
+            }
+            else
+            {
+                occupancy.IsPrimary = true;
+                occupancy.ValidFromUtc = occupancy.ValidFromUtc > DateTime.UtcNow
+                    ? DateTime.UtcNow.AddMinutes(-1)
+                    : occupancy.ValidFromUtc;
+            }
+
+            if (!await db.RoleDefinitions.AnyAsync(x => x.RoleKey == "resident"))
+            {
+                db.RoleDefinitions.Add(new RoleDefinitionEntity
+                {
+                    RoleKey = "resident",
+                    DisplayName = "Resident",
+                    IsSystemRole = true,
+                    IsActive = true
+                });
+            }
+            var residentAssignment = await db.UserRoleAssignments.FirstOrDefaultAsync(x =>
+                x.AccountId == account.AccountId && x.RoleKey == "resident");
+            if (residentAssignment == null)
+            {
+                db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(),
+                    AccountId = account.AccountId,
+                    RoleKey = "resident",
+                    ScopeType = 2,
+                    ScopeBuildingId = buildingId,
+                    ScopeApartmentId = aptId,
+                    ValidFromUtc = DateTime.UtcNow.AddMinutes(-1),
+                    GrantedAtUtc = DateTime.UtcNow
+                });
+            }
+            else
+            {
+                residentAssignment.RevokedAtUtc = null;
+                if (residentAssignment.ValidFromUtc > DateTime.UtcNow)
+                    residentAssignment.ValidFromUtc = DateTime.UtcNow.AddMinutes(-1);
+            }
             if (!await db.Tenants.AnyAsync(x => x.TenantId == tenantId))
             {
                 db.Tenants.Add(new TenantEntity
