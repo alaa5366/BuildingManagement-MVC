@@ -24,8 +24,8 @@ jobs:
         run: dotnet build BuildingManagementMVC.csproj --configuration Release
       - name: Run unit tests
         run: dotnet test Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj --configuration Release
-      - name: Run SQL Server integration tests
-        run: dotnet test Tests/BuildingManagement.Tests/BuildingManagement.SqlServerIntegration.csproj --configuration Release
+      # The SQL Server integration tests are skipped (not failed) unless BM_SQLSERVER_TEST_CONNECTION points at an
+      # approved QA database, so they are run for real, and checked for skips, in the sql-server-and-browser-tests job.
       - name: Run mobile application tests
         run: dotnet test Tests/BuildingManagement.Mobile.Tests/BuildingManagement.Mobile.Tests.csproj --configuration Release
       - name: Install Node.js
@@ -44,3 +44,117 @@ jobs:
         run: dotnet workload install maui-android
       - name: Build Android mobile app
         run: dotnet build src/BuildingManagement.Mobile/BuildingManagement.Mobile.csproj --framework net10.0-android --configuration Release
+
+  sql-server-and-browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: Ci-Only-Passw0rd-123
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Ci-Only-Passw0rd-123 -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 20
+          --health-start-period 20s
+    env:
+      # Throwaway container and databases: nothing here is a real credential.
+      ASPNETCORE_ENVIRONMENT: Development
+      SQL_QA_CONNECTION: "Server=localhost,1433;Database=BuildingManagement_RestoreTest;User Id=sa;Password=Ci-Only-Passw0rd-123;TrustServerCertificate=True;MultipleActiveResultSets=True"
+      SQL_E2E_CONNECTION: "Server=localhost,1433;Database=BM_Playwright_E2E;User Id=sa;Password=Ci-Only-Passw0rd-123;TrustServerCertificate=True;MultipleActiveResultSets=True"
+      ConnectionStrings__Default: "Server=localhost,1433;Database=BM_Playwright_E2E;User Id=sa;Password=Ci-Only-Passw0rd-123;TrustServerCertificate=True;MultipleActiveResultSets=True"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Tests/JavaScript/package-lock.json
+      - name: Generate throwaway application secrets
+        run: |
+          {
+            echo "Encryption__SecretKey=$(openssl rand -base64 32 | tr -d '=\n')"
+            echo "Qr__SecretKey=$(openssl rand -base64 32 | tr -d '\n')"
+            echo "Excel__SecretKey=$(openssl rand -base64 32 | tr -d '\n')"
+            echo "Jwt__SigningKey=$(openssl rand -base64 48 | tr -d '\n')"
+            echo "Cloudinary__CloudName=ci"
+            echo "Cloudinary__ApiKey=ci"
+            echo "Cloudinary__ApiSecret=ci"
+            echo "Auth__SuperAdminEmails=ci-admin@example.invalid"
+          } >> "$GITHUB_ENV"
+      - name: Build application and tests
+        run: |
+          dotnet tool restore
+          dotnet build BuildingManagementMVC.csproj --configuration Release
+          dotnet build Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj --configuration Release
+      - name: Create the databases from the migrations
+        run: |
+          for connection in "$SQL_QA_CONNECTION" "$SQL_E2E_CONNECTION"; do
+            dotnet ef database update --configuration Release --no-build \
+              --project BuildingManagementMVC.csproj --connection "$connection"
+          done
+      - name: Run SQL Server integration tests (none may be skipped)
+        env:
+          BM_SQLSERVER_TEST_CONNECTION: ${{ env.SQL_QA_CONNECTION }}
+        run: |
+          set -o pipefail
+          dotnet test Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj \
+            --configuration Release --no-build --filter "FullyQualifiedName~SqlServerIntegration" 2>&1 | tee sql-tests.log
+          grep -E "Failed: +0," sql-tests.log
+          grep -E "Skipped: +0," sql-tests.log
+      - name: Seed the browser-test database
+        env:
+          E2E_SEED_CONNECTION: ${{ env.SQL_E2E_CONNECTION }}
+        run: |
+          set -o pipefail
+          dotnet test Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj \
+            --configuration Release --no-build --filter "FullyQualifiedName~E2ESeedTests" 2>&1 | tee seed.log
+          grep -E "Passed: +1," seed.log
+      - name: Start the application
+        run: |
+          nohup dotnet bin/Release/net10.0/BuildingManagementMVC.dll --urls http://localhost:5080 > app.log 2>&1 &
+          for attempt in $(seq 1 40); do
+            if curl -fs -o /dev/null http://localhost:5080/Account/UnifiedLogin; then
+              echo "Application is up"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Application did not start"
+          cat app.log
+          exit 1
+      - name: Install JavaScript test dependencies and Chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+        working-directory: Tests/JavaScript
+      - name: Run browser smoke tests
+        env:
+          E2E_SMOKE: "1"
+          E2E_BASE_URL: http://localhost:5080
+          E2E_PHONE: "01000000099"
+          E2E_PIN: "123456"
+        run: npm run test:e2e
+        working-directory: Tests/JavaScript
+      - name: Keep diagnostics when something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-diagnostics
+          path: |
+            app.log
+            sql-tests.log
+            seed.log
+            Tests/JavaScript/test-results
+          if-no-files-found: ignore

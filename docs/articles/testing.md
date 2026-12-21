@@ -70,4 +70,24 @@ $env:E2E_SEED_CONNECTION = "Server=.;Database=BM_Playwright_E2E;Trusted_Connecti
 dotnet test Tests/BuildingManagement.Tests --filter E2ESeedTests
 ```
 
-`E2ESeedTests` is a no-op unless `E2E_SEED_CONNECTION` is set. The seeded resident is `01000000099` with PIN `123456`.
+`E2ESeedTests` is a no-op unless `E2E_SEED_CONNECTION` is set. The seeded resident is `01000000099` with PIN `123456`
+(its `MustChangePin` flag is cleared so the browser test is not diverted to the mandatory PIN-change page).
+
+#### Point the application at the E2E database
+
+Configuration precedence is the standard .NET one: `appsettings` files, then user-secrets (Development only), then
+environment variables, then the command line. So `ConnectionStrings__Default` overrides a `ConnectionStrings:Default`
+user-secret. Still confirm which database the running application really uses before trusting a result (for example
+from SQL Server's `sys.dm_exec_sessions`, program name `EFCore%`). `Program.cs` must not call `AddUserSecrets` itself;
+`StartupConfigurationTests` guards that.
+
+The scheduled backup job (it takes a backup and applies the retention policy, which can delete the oldest backup files)
+is **off by default in Development** and on everywhere else. Set `Backup:Scheduler:Enabled` to `true` or `false` to
+override it. Even so, treat starting the application as a write to whichever database it connects to.
+
+#### Continuous integration
+
+The `sql-server-and-browser-tests` job in `.github/workflows/dotnet-ci.yml` starts a throwaway SQL Server container,
+creates `BuildingManagement_RestoreTest` (an approved QA name) and `BM_Playwright_E2E` from the migrations, runs the
+SQL Server integration tests and **fails if any of them is skipped**, seeds the E2E database, starts the application on
+`http://localhost:5080` with throwaway secrets taken from environment variables, and runs the Playwright smoke tests.

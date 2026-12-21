@@ -79,6 +79,9 @@ public class E2ESeedTests
         await using (var db = new AppDbContext(options))
         {
             var account = await db.UserAccounts.FirstAsync();
+            // Provisioned accounts must change their PIN on first sign-in; the browser smoke
+            // test signs in with the seeded PIN, so the disposable E2E account is exempt.
+            account.MustChangePin = false;
             if (!await db.Tenants.AnyAsync(x => x.TenantId == tenantId))
             {
                 db.Tenants.Add(new TenantEntity

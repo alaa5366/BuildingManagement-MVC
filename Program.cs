@@ -17,8 +17,8 @@ try
 {
     LoggingSetup.Configure(builder);
 
-    if (builder.Environment.IsDevelopment())
-        builder.Configuration.AddUserSecrets<Program>(optional: true);
+    // User secrets are already added by WebApplication.CreateBuilder in Development, below environment variables
+    // and the command line. Do not add them again here: a second registration would rank them above both.
 
     var cookieSecurePolicy = builder.Environment.IsDevelopment()
         ? CookieSecurePolicy.SameAsRequest

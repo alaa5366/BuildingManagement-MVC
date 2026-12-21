@@ -99,7 +99,8 @@ public static class ApplicationServices
 
         builder.Services.AddScoped<BackupService>();
         builder.Services.AddScoped<ScheduledBackupService>();
-        builder.Services.AddHostedService<BackupScheduler>();
+        if (BackgroundJobSettings.IsBackupSchedulerEnabled(builder.Configuration, builder.Environment))
+            builder.Services.AddHostedService<BackupScheduler>();
         builder.Services.AddHostedService<TenantSubscriptionLifecycleService>();
 
         builder.Services.AddScoped<AuditLogQueryService>();
