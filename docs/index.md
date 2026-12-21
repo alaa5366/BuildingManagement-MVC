@@ -11,6 +11,7 @@ The user interface supports Arabic, English, French and German.
 - [OCR evaluation](articles/ocr-evaluation.md) — public visual references, limitations and test-corpus rules.
 - [Architecture](articles/architecture.md) — application layers and cross-cutting flows.
 - [Security and deployment](articles/security.md) — security decisions and deployment checklist.
+- [Threat model](articles/threat-model.md) — assets, actors, trust boundaries, STRIDE summary and residual risks.
 - [Testing](articles/testing.md) — test commands, coverage areas and validation boundaries.
 - [Documentation guide](articles/documentation-guide.md) — XML comments, Razor headers and DocFX.
 - [Third-party notices](third-party-notices.md) — OCR models and image dependencies.

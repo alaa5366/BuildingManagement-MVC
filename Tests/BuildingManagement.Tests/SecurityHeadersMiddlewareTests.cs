@@ -36,6 +36,10 @@ public class SecurityHeadersMiddlewareTests
         Assert.Contains("'nonce-" + nonce + "'", policy);
         Assert.DoesNotContain("unsafe-hashes", policy);
         Assert.Contains("object-src 'none'", policy);
+        // Inline <style> elements need the nonce; only style attributes keep unsafe-inline.
+        Assert.Contains("style-src-elem 'self' 'nonce-" + nonce + "'", policy);
+        Assert.Contains("style-src-attr 'unsafe-inline'", policy);
+        Assert.DoesNotContain("style-src 'self' 'unsafe-inline'", policy);
     }
 
     [Fact]

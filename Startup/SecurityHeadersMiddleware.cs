@@ -51,7 +51,9 @@ public sealed class SecurityHeadersMiddleware
     {
         return "default-src 'self'; " +
             $"script-src 'self' 'nonce-{nonce}'; " +
-            "style-src 'self' 'unsafe-inline'; " +
+            "style-src 'self'; " +
+            $"style-src-elem 'self' 'nonce-{nonce}'; " +
+            "style-src-attr 'unsafe-inline'; " +
             "font-src 'self' data:; " +
             "img-src 'self' data: blob: https:; " +
             "media-src 'self' blob:; " +
