@@ -76,11 +76,11 @@
         <input type="hidden" name="commandId" value="@Guid.NewGuid()" />
 
         <div class="col-md-4">
-            <label class="form-label small">@Loc.T("Amount")</label>
+            <label class="form-label small" for="amountInput">@Loc.T("Amount")</label>
             <input name="amount" id="amountInput" type="number" step="0.01" class="form-control" required />
         </div>
         <div class="col-md-5">
-            <label class="form-label small">@Loc.T("Note")</label>
+            <label class="form-label small" for="noteInput">@Loc.T("Note")</label>
             <input name="note" id="noteInput" class="form-control" />
         </div>
         <div class="col-md-3">
@@ -266,8 +266,8 @@
 
         @* الفترة *@
         <div class="col-md-3">
-            <label class="form-label small">@Loc.T("Month")</label>
-            <select name="allMonths" class="form-select form-select-sm"
+            <label class="form-label small" for="allMonthsFilter">@Loc.T("Month")</label>
+            <select name="allMonths" id="allMonthsFilter" class="form-select form-select-sm"
                     data-action="submitForm">
                 <option value="false" selected="@(!allMonths)">@Loc.T("Current_Month_Only")</option>
                 <option value="true" selected="@allMonths">@Loc.T("All_Months")</option>
@@ -277,21 +277,21 @@
         @if (!allMonths)
         {
             <div class="col-md-2">
-                <label class="form-label small">@Loc.T("Month")</label>
-                <input type="month" name="month" value="@month"
+                <label class="form-label small" for="monthFilter">@Loc.T("Month")</label>
+                <input type="month" name="month" id="monthFilter" value="@month"
                        class="form-control form-control-sm" />
             </div>
         }
         else
         {
             <div class="col-md-2">
-                <label class="form-label small">@Loc.T("From_Date")</label>
-                <input type="month" name="fromMonth" value="@fromMonth"
+                <label class="form-label small" for="fromMonthFilter">@Loc.T("From_Date")</label>
+                <input type="month" name="fromMonth" id="fromMonthFilter" value="@fromMonth"
                        class="form-control form-control-sm" />
             </div>
             <div class="col-md-2">
-                <label class="form-label small">@Loc.T("To_Date")</label>
-                <input type="month" name="toMonth" value="@toMonth"
+                <label class="form-label small" for="toMonthFilter">@Loc.T("To_Date")</label>
+                <input type="month" name="toMonth" id="toMonthFilter" value="@toMonth"
                        class="form-control form-control-sm" />
             </div>
         }

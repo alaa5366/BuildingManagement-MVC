@@ -74,5 +74,14 @@ test.describe("browser smoke", () => {
     await page.waitForURL(/allMonths=True/i);
     await expect(page.locator('select[name="allMonths"]').first()).toHaveValue("true");
     expect(cspViolations, cspViolations.join("\n")).toEqual([]);
+
+    const axe = await new AxeBuilder({ page }).analyze();
+    const blocking = axe.violations.filter(
+      (violation) => violation.impact === "critical" || violation.impact === "serious"
+    );
+    expect(
+      blocking.map((violation) => violation.id + ": " + violation.help),
+      JSON.stringify(blocking, null, 2)
+    ).toEqual([]);
   });
 });
