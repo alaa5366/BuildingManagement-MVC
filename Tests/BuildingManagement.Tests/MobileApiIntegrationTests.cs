@@ -266,6 +266,58 @@ public class MobileApiIntegrationTests
     }
 
     [SqlServerFact]
+    public async Task Resident_can_mark_notifications_read()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, accessToken, _) = await SignInAsync(factory);
+
+        Authorize(client, accessToken);
+        var response = await client.PostAsync("/api/v1/mobile/notifications/read-all", null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Resident_can_update_own_settings()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, accessToken, _) = await SignInAsync(factory);
+
+        Authorize(client, accessToken);
+        var response = await client.PutAsJsonAsync("/api/v1/mobile/settings/own", new
+        {
+            displayName = "E2E Resident",
+            // Echo the current contact values so this is not treated as a contact change.
+            primaryPhone = E2EDatabaseSeeder.Phone,
+            whatsapp = E2EDatabaseSeeder.Phone,
+            notificationPreferences = new { whatsApp = true, email = true, inApp = true }
+        });
+
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.True(response.StatusCode == HttpStatusCode.NoContent, body);
+    }
+
+    [SqlServerFact]
+    public async Task Resident_can_create_a_maintenance_request()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, accessToken, _) = await SignInAsync(factory);
+
+        Authorize(client, accessToken);
+        var response = await client.PostAsJsonAsync("/api/v1/mobile/maintenance", new
+        {
+            title = "Leaking tap",
+            description = "The kitchen tap is leaking.",
+            category = "plumbing"
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [SqlServerFact]
     public async Task Logout_WithRefreshToken_ReturnsNoContent()
     {
         await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);

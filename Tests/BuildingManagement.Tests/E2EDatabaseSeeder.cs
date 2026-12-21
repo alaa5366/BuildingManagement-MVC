@@ -244,6 +244,20 @@ public static class E2EDatabaseSeeder
                     });
                 }
             }
+            if (!await db.Languages.AnyAsync(x => x.CultureCode == "ar"))
+            {
+                db.Languages.Add(new LanguageEntity
+                {
+                    CultureCode = "ar",
+                    EnglishName = "Arabic",
+                    NativeName = "العربية",
+                    Direction = "rtl",
+                    IsEnabled = true,
+                    IsDefault = true,
+                    SortOrder = 0,
+                    UpdatedAtUtc = DateTime.UtcNow
+                });
+            }
             if (!await db.Subscriptions.AnyAsync(x => x.TenantId == tenantId))
             {
                 db.Subscriptions.Add(new SubscriptionEntity
