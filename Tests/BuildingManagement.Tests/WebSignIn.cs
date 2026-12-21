@@ -41,7 +41,8 @@ internal static class WebSignIn
                 .Select(text => Regex.Replace(text, "\\s+", " ").Trim())
                 .Where(text => text.Length > 0));
             throw new InvalidOperationException(
-                $"Sign-in did not complete for {phone}. Page messages: {messages}");
+                $"Sign-in did not complete for {phone}. Page messages: {messages}. " +
+                $"Diagnostics: {await IntegrationDiagnostics.DescribeAsync(factory)}");
         }
 
         // A multi-context account first chooses its workspace.

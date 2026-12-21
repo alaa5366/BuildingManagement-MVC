@@ -24,7 +24,8 @@ public class MobileApiIntegrationTests
         });
 
         var body = await login.Content.ReadAsStringAsync();
-        Assert.True(login.StatusCode == HttpStatusCode.OK, body);
+        Assert.True(login.StatusCode == HttpStatusCode.OK,
+            body + " Diagnostics: " + await IntegrationDiagnostics.DescribeAsync(factory));
 
         using var document = JsonDocument.Parse(body);
         var accessToken = document.RootElement.GetProperty("accessToken").GetString();
