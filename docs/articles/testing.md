@@ -24,6 +24,18 @@ no comment hides an attribute, and every public type and controller/service meth
 Database-backed behavior that needs SQL Server features (raw SQL, `ExecuteUpdate`) is not covered by the in-memory provider
 and should be tested against a real test database.
 
+## Coverage goal
+
+The long-term target is **80% line coverage** for the web assembly, excluding generated code (migrations, Razor
+generated views and `.resx` resource classes). The current floor is enforced by `scripts/tools/check-coverage.ps1`
+in CI and is raised as coverage grows. The largest uncovered areas are:
+
+1. `MobileApiRegistration` minimal-API endpoints (best covered by integration tests through a `WebApplicationFactory`).
+2. Controller actions (thin, but numerous).
+3. Startup wiring and PDF/OCR adapters.
+
+When adding tests, prefer behavior-level integration tests for those areas over testing constants.
+
 ## JavaScript dispatcher tests
 
 The `data-action` dispatcher in `wwwroot/js/site.js` has its own Node test suite (jsdom, no browser or database needed):

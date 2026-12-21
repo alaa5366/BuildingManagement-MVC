@@ -26,6 +26,7 @@ try
 
     HostingSetup.ConfigureRequestLimits(builder);
     HostingSetup.AddRateLimiting(builder);
+    ObservabilitySetup.Configure(builder);
     ApplicationServices.AddMvc(builder);
     ApplicationServices.AddApplicationServices(builder);
     LocalizationSetup.Configure(builder);

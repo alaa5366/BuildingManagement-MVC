@@ -7,7 +7,7 @@
           <Format>cobertura</Format>
           <!-- Migrations are generated schema history and Razor views are generated
                markup; neither is hand-written behavior worth measuring. -->
-          <Exclude>[BuildingManagementMVC]BuildingManagementMvc.Migrations.*,[BuildingManagementMVC]AspNetCoreGeneratedDocument.*</Exclude>
+          <Exclude>[BuildingManagementMVC]BuildingManagementMvc.Migrations.*,[BuildingManagementMVC]AspNetCoreGeneratedDocument.*,[BuildingManagementMVC]BuildingManagementMvc.Resources.*</Exclude>
         </Configuration>
       </DataCollector>
     </DataCollectors>

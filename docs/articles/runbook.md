@@ -10,6 +10,10 @@ workflow, secret or endpoint changes.
 | `/health/live` | The process is up (no database check) |
 | `/health/ready` (and `/health`) | The database is reachable |
 
+Tracing and metrics use OpenTelemetry (ASP.NET Core + HttpClient). They are exported over OTLP only when
+`OpenTelemetry:Endpoint` is set (for example `http://collector:4317`); without it the instrumentation stays local.
+Serilog keeps writing to `logs/serilog` (and to any configured sink).
+
 ## Deploy the web application
 
 1. Merge to `main`. The `Web Production Release` workflow publishes the web app.

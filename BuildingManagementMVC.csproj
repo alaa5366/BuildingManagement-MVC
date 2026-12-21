@@ -133,6 +133,10 @@
   <ItemGroup>
     <Compile Include="src\BuildingManagement.Mobile.Application\**\*.cs" Exclude="src\BuildingManagement.Mobile.Contracts\obj\**\*.cs;src\BuildingManagement.Mobile.Contracts\bin\**\*.cs;src\BuildingManagement.Mobile.Application\obj\**\*.cs;src\BuildingManagement.Mobile.Application\bin\**\*.cs" />
     <Compile Include="src\BuildingManagement.Mobile.Api\MobileMfaChallengeStore.cs" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
     <ProjectReference Include="src\BuildingManagement.Mobile.Contracts\BuildingManagement.Mobile.Contracts.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
   </ItemGroup>
