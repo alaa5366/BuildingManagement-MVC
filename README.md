@@ -106,4 +106,5 @@ Please report vulnerabilities privately as described in [SECURITY.md](SECURITY.m
 
 ## License
 
-No license has been published yet; all rights are reserved until one is added.
+Proprietary. All rights reserved. See [LICENSE](LICENSE). Third-party components keep their own licenses
+(see [third-party notices](docs/third-party-notices.md)).
