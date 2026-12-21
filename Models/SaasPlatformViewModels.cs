@@ -30,8 +30,12 @@ public sealed class SaasTenantListItemVm
     public string SubscriptionStatus { get; set; } = "None";
     /// <summary>Gets or sets the current plan name.</summary>
     public string PlanName { get; set; } = "—";
-    /// <summary>Gets or sets the trial end timestamp.</summary>
-    public DateTime? TrialEndsAtUtc { get; set; }
+    /// <summary>
+    /// Gets or sets the effective end of the current subscription period:
+    /// the trial end for trial subscriptions, the grace end for past-due ones,
+    /// and the paid period end otherwise (same rule as access validation).
+    /// </summary>
+    public DateTime? PeriodEndsAtUtc { get; set; }
     /// <summary>Gets or sets the creation timestamp.</summary>
     public DateTime CreatedAtUtc { get; set; }
 }

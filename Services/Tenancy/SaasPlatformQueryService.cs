@@ -50,7 +50,10 @@ public sealed class SaasPlatformQueryService
                 subscription.TenantId,
                 Status = subscription.Status.ToString(),
                 PlanName = plan.Name,
-                subscription.TrialEndsAtUtc
+                RawStatus = subscription.Status,
+                subscription.TrialEndsAtUtc,
+                subscription.CurrentPeriodEndUtc,
+                subscription.GraceEndsAtUtc
             }).ToListAsync(cancellationToken);
 
         foreach (var tenant in tenants)
@@ -62,7 +65,14 @@ public sealed class SaasPlatformQueryService
             {
                 tenant.SubscriptionStatus = current.Status;
                 tenant.PlanName = current.PlanName;
-                tenant.TrialEndsAtUtc = current.TrialEndsAtUtc;
+                // Show the date that actually governs access, so the list and the
+                // details page never disagree after a subscription extension.
+                tenant.PeriodEndsAtUtc = current.RawStatus switch
+                {
+                    Data.Entities.SubscriptionStatus.Trial => current.TrialEndsAtUtc,
+                    Data.Entities.SubscriptionStatus.PastDue => current.GraceEndsAtUtc ?? current.CurrentPeriodEndUtc,
+                    _ => current.CurrentPeriodEndUtc
+                };
             }
         }
 

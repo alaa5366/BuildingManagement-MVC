@@ -322,4 +322,53 @@ public sealed class SaasPlatformServiceTests
         Assert.Equal(DemoRequestStatus.Qualified,
             (await verify.DemoRequests.SingleAsync(item => item.DemoRequestId == requestId)).Status);
     }
+
+    [Fact]
+    public async Task Tenant_overview_shows_the_effective_period_end_for_each_status()
+    {
+        var factory = new Factory();
+        var now = DateTime.UtcNow;
+        var planId = Guid.NewGuid();
+        var trialTenant = Guid.NewGuid();
+        var activeTenant = Guid.NewGuid();
+        var pastDueTenant = Guid.NewGuid();
+        await using (var db = factory.CreateDbContext())
+        {
+            db.Tenants.AddRange(
+                new TenantEntity { TenantId = trialTenant, TenantKey = "TRIAL", Name = "Trial", Status = TenantStatus.Active, CreatedAtUtc = now },
+                new TenantEntity { TenantId = activeTenant, TenantKey = "ACTIVE", Name = "Active", Status = TenantStatus.Active, CreatedAtUtc = now },
+                new TenantEntity { TenantId = pastDueTenant, TenantKey = "PASTDUE", Name = "Past due", Status = TenantStatus.Active, CreatedAtUtc = now });
+            db.SubscriptionPlans.Add(new SubscriptionPlanEntity
+            {
+                PlanId = planId, Code = "P", Name = "Plan", CreatedAtUtc = now
+            });
+            db.Subscriptions.AddRange(
+                new SubscriptionEntity
+                {
+                    SubscriptionId = Guid.NewGuid(), TenantId = trialTenant, PlanId = planId,
+                    Status = SubscriptionStatus.Trial, CreatedAtUtc = now,
+                    TrialEndsAtUtc = now.AddDays(5), CurrentPeriodEndUtc = now.AddDays(2)
+                },
+                new SubscriptionEntity
+                {
+                    SubscriptionId = Guid.NewGuid(), TenantId = activeTenant, PlanId = planId,
+                    Status = SubscriptionStatus.Active, CreatedAtUtc = now,
+                    // Stale trial end must not be shown for an active subscription.
+                    TrialEndsAtUtc = now.AddDays(1), CurrentPeriodEndUtc = now.AddDays(30)
+                },
+                new SubscriptionEntity
+                {
+                    SubscriptionId = Guid.NewGuid(), TenantId = pastDueTenant, PlanId = planId,
+                    Status = SubscriptionStatus.PastDue, CreatedAtUtc = now,
+                    CurrentPeriodEndUtc = now.AddDays(-1), GraceEndsAtUtc = now.AddDays(3)
+                });
+            await db.SaveChangesAsync();
+        }
+
+        var overview = await CreateQueryService(factory).GetTenantOverviewAsync();
+
+        Assert.Equal(now.AddDays(5), overview.Tenants.Single(x => x.TenantId == trialTenant).PeriodEndsAtUtc);
+        Assert.Equal(now.AddDays(30), overview.Tenants.Single(x => x.TenantId == activeTenant).PeriodEndsAtUtc);
+        Assert.Equal(now.AddDays(3), overview.Tenants.Single(x => x.TenantId == pastDueTenant).PeriodEndsAtUtc);
+    }
 }

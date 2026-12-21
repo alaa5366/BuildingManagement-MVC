@@ -15,7 +15,7 @@
 @if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
 <form asp-action="ExtendSubscriptions" method="post"><div class="card shadow-sm mb-3"><div class="card-body"><h5>Bulk subscription extension</h5><p class="text-muted small">Select active tenants below. The extension starts at the later of today or the current subscription end date. Each tenant receives an audit event.</p><div class="row g-2 align-items-end"><div class="col-md-2"><label class="form-label" for="days">Additional days</label><input class="form-control" id="days" name="days" type="number" min="1" max="3650" value="30" required /></div><div class="col-md-7"><label class="form-label" for="reason">Reason (10-500 characters)</label><input class="form-control" id="reason" name="reason" minlength="10" maxlength="500" required /></div><div class="col-md-3"><button type="submit" class="btn btn-outline-primary w-100">Extend selected</button></div></div><div class="table-responsive">
 <table class="table table-hover align-middle mb-0">
-<thead><tr><th><input type="checkbox" aria-label="Select all tenants" data-action="setTenantCheck" /></th><th>@Loc.T("Platform_Tenant")</th><th>@Loc.T("Platform_Status")</th><th>@Loc.T("Platform_Buildings")</th><th>@Loc.T("Platform_Members")</th><th>@Loc.T("Platform_Plan_Subscription")</th><th>@Loc.T("Platform_Trial_Ends_UTC")</th><th></th></tr></thead>
+<thead><tr><th><input type="checkbox" aria-label="Select all tenants" data-action="setTenantCheck" /></th><th>@Loc.T("Platform_Tenant")</th><th>@Loc.T("Platform_Status")</th><th>@Loc.T("Platform_Buildings")</th><th>@Loc.T("Platform_Members")</th><th>@Loc.T("Platform_Plan_Subscription")</th><th>@Loc.T("Platform_Current_Period_End")</th><th></th></tr></thead>
 <tbody>
 @if (Model.Tenants.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-4">@Loc.T("Platform_No_Tenants")</td></tr> }
 @foreach (var tenant in Model.Tenants)
@@ -25,7 +25,7 @@
 <td><span class="badge bg-@(tenant.Status == "Active" ? "success" : "secondary")">@Loc.T("Platform_Tenant_Status_" + tenant.Status)</span></td>
 <td>@tenant.BuildingCount</td><td>@tenant.MembershipCount</td>
 <td>@tenant.PlanName<div class="small text-muted">@(string.IsNullOrWhiteSpace(tenant.SubscriptionStatus) ? Loc.T("No_Subscription_Records") : Loc.T("Platform_Subscription_Status_" + tenant.SubscriptionStatus))</div></td>
-<td>@(tenant.TrialEndsAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+<td>@(tenant.PeriodEndsAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
 <td><a asp-action="Details" asp-route-id="@tenant.TenantId" class="btn btn-sm btn-outline-primary">@Loc.T("Platform_Details")</a></td>
 </tr>
 }
