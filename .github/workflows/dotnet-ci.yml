@@ -22,8 +22,15 @@ jobs:
           dotnet-version: 10.0.x
       - name: Build application
         run: dotnet build BuildingManagementMVC.csproj --configuration Release
-      - name: Run unit tests
-        run: dotnet test Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj --configuration Release
+      - name: Run unit tests with coverage
+        run: dotnet test Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj --configuration Release --collect:"XPlat Code Coverage" --settings Tests/BuildingManagement.Tests/coverlet.runsettings
+      - name: Enforce the coverage floor
+        shell: pwsh
+        run: |
+          $file = Get-ChildItem Tests/BuildingManagement.Tests/TestResults -Recurse -Filter coverage.cobertura.xml |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $file) { throw "No coverage report was produced." }
+          ./scripts/tools/check-coverage.ps1 -Path $file.FullName -Minimum 42
       - name: Fail on vulnerable NuGet packages
         shell: pwsh
         run: |

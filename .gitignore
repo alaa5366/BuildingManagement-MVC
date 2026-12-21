@@ -72,3 +72,7 @@ node_modules/
 Tests/JavaScript/test-results/
 Tests/JavaScript/playwright-report/
 Tests/JavaScript/blob-report/
+
+# Test and coverage output
+TestResults/
+coverage.cobertura.xml

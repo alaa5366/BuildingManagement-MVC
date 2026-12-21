@@ -34,3 +34,6 @@ dotnet_diagnostic.CS1591.severity = none
 
 [*.cshtml]
 indent_size = 4
+
+# Security analyzer rules are errors: a security warning must fail the build.
+dotnet_analyzer_diagnostic.category-Security.severity = error

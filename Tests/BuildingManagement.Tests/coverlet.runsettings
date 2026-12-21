@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat code coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <!-- Migrations are generated schema history and Razor views are generated
+               markup; neither is hand-written behavior worth measuring. -->
+          <Exclude>[BuildingManagementMVC]BuildingManagementMvc.Migrations.*,[BuildingManagementMVC]AspNetCoreGeneratedDocument.*</Exclude>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

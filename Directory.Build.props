@@ -5,6 +5,10 @@
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
 
+    <!-- The MAUI app keeps platform workload warnings visible but non-fatal;
+         every other project must build with zero warnings. -->
+    <TreatWarningsAsErrors Condition="'$(MSBuildProjectName)' != 'BuildingManagement.Mobile'">true</TreatWarningsAsErrors>
+
     <!-- Fail restore when a direct or transitive package has a known vulnerability. -->
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>
