@@ -4,6 +4,7 @@ using BuildingManagementMvc.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using System.Reflection;
 
 namespace BuildingManagement.Tests;
 
@@ -27,8 +28,24 @@ public static class E2EDatabaseSeeder
             Task.FromResult(new AppDbContext(options));
     }
 
-    /// <summary>Creates the E2E building, resident, tenant membership and subscription when missing.</summary>
+    private static readonly SemaphoreSlim Gate = new(1, 1);
+
+    /// <summary>Creates the E2E building, resident, admin, tenant membership and subscription when missing.</summary>
     public static async Task SeedAsync(string connectionString)
+    {
+        // Several test classes seed the same database; serialize them inside this process.
+        await Gate.WaitAsync();
+        try
+        {
+            await SeedCoreAsync(connectionString);
+        }
+        finally
+        {
+            Gate.Release();
+        }
+    }
+
+    private static async Task SeedCoreAsync(string connectionString)
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlServer(connectionString, o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
@@ -158,6 +175,121 @@ public static class E2EDatabaseSeeder
                     CurrentPeriodStartUtc = now.AddDays(-1),
                     CurrentPeriodEndUtc = now.AddDays(30),
                     CreatedAtUtc = now
+                });
+            }
+            await db.SaveChangesAsync();
+        }
+
+        // A building administrator with every admin permission, used by the admin web tests.
+        const string adminPhone = "+201000000088";
+        await using (var db = new AppDbContext(options))
+        {
+            var adminPerson = await db.Persons.FirstOrDefaultAsync(x => x.PrimaryPhone == adminPhone);
+            if (adminPerson == null)
+            {
+                adminPerson = new PersonEntity
+                {
+                    PersonId = Guid.NewGuid(),
+                    DisplayName = "E2E Admin",
+                    PrimaryPhone = adminPhone,
+                    CreatedAtUtc = DateTime.UtcNow
+                };
+                db.Persons.Add(adminPerson);
+                await db.SaveChangesAsync();
+            }
+
+            var adminAccount = await db.UserAccounts.FirstOrDefaultAsync(x => x.PersonId == adminPerson.PersonId);
+            if (adminAccount == null)
+            {
+                adminAccount = new UserAccountEntity
+                {
+                    AccountId = Guid.NewGuid(),
+                    PersonId = adminPerson.PersonId,
+                    AccountStatus = 1,
+                    MustChangePin = false,
+                    SecurityStamp = Guid.NewGuid().ToString("N"),
+                    CreatedAtUtc = DateTime.UtcNow
+                };
+                db.UserAccounts.Add(adminAccount);
+                db.UserCredentials.Add(new UserCredentialEntity
+                {
+                    CredentialId = Guid.NewGuid(),
+                    AccountId = adminAccount.AccountId,
+                    CredentialType = 0,
+                    CredentialHash = new BcryptPasswordHasher().HashPin(Pin),
+                    HashAlgorithm = "BCrypt.Net-Next",
+                    CreatedAtUtc = DateTime.UtcNow
+                });
+                await db.SaveChangesAsync();
+            }
+
+            if (!await db.RoleDefinitions.AnyAsync(x => x.RoleKey == "admin"))
+            {
+                db.RoleDefinitions.Add(new RoleDefinitionEntity
+                {
+                    RoleKey = "admin",
+                    DisplayName = "Building Administrator",
+                    IsSystemRole = true,
+                    IsActive = true
+                });
+            }
+            if (!await db.UserRoleAssignments.AnyAsync(x => x.AccountId == adminAccount.AccountId && x.RoleKey == "admin"))
+            {
+                db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+                {
+                    RoleAssignmentId = Guid.NewGuid(),
+                    AccountId = adminAccount.AccountId,
+                    RoleKey = "admin",
+                    ScopeType = 1,
+                    ScopeBuildingId = buildingId,
+                    ValidFromUtc = DateTime.UtcNow.AddDays(-1),
+                    GrantedAtUtc = DateTime.UtcNow
+                });
+            }
+            // Grant every permission the web assembly actually uses (attributes may use
+            // string literals that are not part of the AdminPermissions constants).
+            var permissionKeys = new HashSet<string>(StringComparer.Ordinal);
+            var webAssembly = typeof(BuildingManagementMvc.Controllers.WalletController).Assembly;
+            foreach (var type in webAssembly.GetTypes())
+            {
+                foreach (var attribute in type.GetCustomAttributes<BuildingManagementMvc.Attributes.AdminPermissionAttribute>(inherit: true))
+                    permissionKeys.Add(attribute.Permission);
+                foreach (var method in type.GetMethods(
+                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic |
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static))
+                {
+                    foreach (var attribute in method.GetCustomAttributes<BuildingManagementMvc.Attributes.AdminPermissionAttribute>(inherit: true))
+                        permissionKeys.Add(attribute.Permission);
+                }
+            }
+            permissionKeys.UnionWith(typeof(BuildingManagementMvc.Models.AdminPermissions)
+                .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+                .Where(field => field.IsLiteral)
+                .Select(field => (string)field.GetValue(null)!));
+
+            foreach (var permission in permissionKeys)
+            {
+                if (!await db.RolePermissions.AnyAsync(x => x.RoleKey == "admin" && x.PermissionKey == permission))
+                {
+                    db.RolePermissions.Add(new RolePermissionEntity
+                    {
+                        RoleKey = "admin",
+                        PermissionKey = permission,
+                        Effect = (byte)AuthorizationEffect.Allow
+                    });
+                }
+            }
+            if (!await db.TenantMemberships.AnyAsync(x => x.TenantId == tenantId && x.AccountId == adminAccount.AccountId))
+            {
+                db.TenantMemberships.Add(new TenantMembershipEntity
+                {
+                    MembershipId = Guid.NewGuid(),
+                    TenantId = tenantId,
+                    AccountId = adminAccount.AccountId,
+                    Role = TenantMembershipRole.Administrator,
+                    Status = TenantMembershipStatus.Active,
+                    CreatedAtUtc = DateTime.UtcNow,
+                    JoinedAtUtc = DateTime.UtcNow
                 });
             }
             await db.SaveChangesAsync();

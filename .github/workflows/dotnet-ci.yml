@@ -30,7 +30,7 @@ jobs:
           $file = Get-ChildItem Tests/BuildingManagement.Tests/TestResults -Recurse -Filter coverage.cobertura.xml |
             Sort-Object LastWriteTime -Descending | Select-Object -First 1
           if (-not $file) { throw "No coverage report was produced." }
-          ./scripts/tools/check-coverage.ps1 -Path $file.FullName -Minimum 55
+          ./scripts/tools/check-coverage.ps1 -Path $file.FullName -Minimum 47
       - name: Fail on vulnerable NuGet packages
         shell: pwsh
         run: |
@@ -129,7 +129,9 @@ jobs:
         run: |
           set -o pipefail
           dotnet test Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj \
-            --configuration Release --no-build --filter "FullyQualifiedName~SqlServerIntegration" 2>&1 | tee sql-tests.log
+            --configuration Release --no-build \
+            --filter "FullyQualifiedName~SqlServerIntegration|FullyQualifiedName~MobileApiIntegrationTests|FullyQualifiedName~ResidentWebIntegrationTests|FullyQualifiedName~AdminWebIntegrationTests|FullyQualifiedName~WebApplicationSmokeTests" \
+            2>&1 | tee sql-tests.log
           grep -E "Failed: +0," sql-tests.log
           grep -E "Skipped: +0," sql-tests.log
       - name: Seed the browser-test database

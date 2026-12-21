@@ -4,6 +4,7 @@ using System.Net;
 namespace BuildingManagement.Tests;
 
 /// <summary>End-to-end smoke tests through the ASP.NET Core pipeline (TestServer).</summary>
+[Collection(SqlServerIntegrationCollection.Name)]
 public class WebApplicationSmokeTests
 {
     [SqlServerFact]

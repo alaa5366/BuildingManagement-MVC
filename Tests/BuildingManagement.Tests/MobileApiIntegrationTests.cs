@@ -7,6 +7,7 @@ using System.Text.Json;
 namespace BuildingManagement.Tests;
 
 /// <summary>Integration tests for the JWT-protected mobile API.</summary>
+[Collection(SqlServerIntegrationCollection.Name)]
 public class MobileApiIntegrationTests
 {
     private const string DeviceId = "integration-device-0001";
