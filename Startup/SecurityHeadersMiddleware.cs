@@ -12,11 +12,23 @@ public sealed class SecurityHeadersMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly string _cspMode;
+    private readonly string _imgSources;
 
     public SecurityHeadersMiddleware(RequestDelegate next, IConfiguration configuration)
     {
         _next = next;
         _cspMode = (configuration["Security:CspMode"] ?? "enforce").Trim().ToLowerInvariant();
+
+        // Profile photo URLs are free-form by default, so https: stays allowed unless
+        // the operator lists explicit image hosts (absolute https URLs).
+        var imageHosts = (configuration["Security:AllowedImageHosts"] ?? "")
+            .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(host => Uri.TryCreate(host, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        _imgSources = imageHosts.Length == 0
+            ? "img-src 'self' data: blob: https:; "
+            : "img-src 'self' data: blob: " + string.Join(" ", imageHosts) + "; ";
     }
 
     /// <summary>Writes the headers, stores the nonce and continues the pipeline.</summary>
@@ -47,7 +59,7 @@ public sealed class SecurityHeadersMiddleware
         await _next(context);
     }
 
-    private static string BuildCspPolicy(string nonce)
+    private string BuildCspPolicy(string nonce)
     {
         return "default-src 'self'; " +
             $"script-src 'self' 'nonce-{nonce}'; " +
@@ -55,7 +67,7 @@ public sealed class SecurityHeadersMiddleware
             $"style-src-elem 'self' 'nonce-{nonce}'; " +
             "style-src-attr 'unsafe-inline'; " +
             "font-src 'self' data:; " +
-            "img-src 'self' data: blob: https:; " +
+            _imgSources +
             "media-src 'self' blob:; " +
             "connect-src 'self'; " +
             "frame-src 'self'; " +

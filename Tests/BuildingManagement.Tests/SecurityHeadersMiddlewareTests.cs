@@ -7,10 +7,12 @@ namespace BuildingManagement.Tests;
 
 public class SecurityHeadersMiddlewareTests
 {
-    private static SecurityHeadersMiddleware Create(RequestDelegate next, string? cspMode = null)
+    private static SecurityHeadersMiddleware Create(
+        RequestDelegate next, string? cspMode = null, string? allowedImageHosts = null)
     {
         var settings = new Dictionary<string, string?>();
         if (cspMode != null) settings["Security:CspMode"] = cspMode;
+        if (allowedImageHosts != null) settings["Security:AllowedImageHosts"] = allowedImageHosts;
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         return new SecurityHeadersMiddleware(next, configuration);
     }
@@ -40,6 +42,7 @@ public class SecurityHeadersMiddlewareTests
         Assert.Contains("style-src-elem 'self' 'nonce-" + nonce + "'", policy);
         Assert.Contains("style-src-attr 'unsafe-inline'", policy);
         Assert.DoesNotContain("style-src 'self' 'unsafe-inline'", policy);
+        Assert.Contains("img-src 'self' data: blob: https:;", policy);
     }
 
     [Fact]
@@ -55,6 +58,32 @@ public class SecurityHeadersMiddlewareTests
         Assert.NotEqual(
             first.Items[ScriptNonceTagHelper.NonceItemKey],
             second.Items[ScriptNonceTagHelper.NonceItemKey]);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_AllowlistedImageHosts_NarrowImgSrc()
+    {
+        var context = new DefaultHttpContext();
+
+        await Create(_ => Task.CompletedTask,
+            allowedImageHosts: "https://res.cloudinary.com; https://images.example.com")
+            .InvokeAsync(context);
+
+        var policy = context.Response.Headers["Content-Security-Policy"].ToString();
+        Assert.Contains("img-src 'self' data: blob: https://res.cloudinary.com https://images.example.com;", policy);
+        Assert.DoesNotContain("blob: https:;", policy);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_InvalidImageHost_IsIgnored()
+    {
+        var context = new DefaultHttpContext();
+
+        await Create(_ => Task.CompletedTask, allowedImageHosts: "not-a-url,http://insecure.example.com")
+            .InvokeAsync(context);
+
+        var policy = context.Response.Headers["Content-Security-Policy"].ToString();
+        Assert.Contains("img-src 'self' data: blob: https:;", policy);
     }
 
     [Fact]
