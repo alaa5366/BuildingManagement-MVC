@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)][string]$Path,
-    [double]$Minimum = 47
+    [double]$Minimum = 52
 )
 
 # Fails the build when line coverage drops below the floor.

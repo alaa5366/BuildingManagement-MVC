@@ -163,3 +163,6 @@ finally
 {
     Log.CloseAndFlush();
 }
+
+/// <summary>Entry point marker used by the integration tests (<c>WebApplicationFactory&lt;Program&gt;</c>).</summary>
+public partial class Program { }
