@@ -118,7 +118,8 @@ public sealed class RoleContextSelectionService
                     Role = "resident",
                     GroupTitle = buildingLabel,
                     Title = apartmentLabel,
-                    Description = "دخول الساكن لهذه الشقة"
+                    Description = "دخول الساكن لهذه الشقة",
+                    SortNumber = apartment?.Number ?? int.MaxValue
                 });
             }
             else if (context.Role == "admin")
@@ -150,6 +151,12 @@ public sealed class RoleContextSelectionService
                 });
             }
         }
-        return options;
+
+        // Keep the building groups in their original order but show each
+        // building's apartments by number (they arrive in authorization order).
+        return options
+            .GroupBy(option => (option.Role, option.GroupTitle))
+            .SelectMany(group => group.OrderBy(option => option.SortNumber))
+            .ToList();
     }
 }

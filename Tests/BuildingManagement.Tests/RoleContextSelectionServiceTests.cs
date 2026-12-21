@@ -164,4 +164,29 @@ public class RoleContextSelectionServiceTests
         Assert.Equal("Acme Tenant", option.GroupTitle);
         Assert.Equal("Owner", option.Title);
     }
+
+    [Fact]
+    public async Task BuildOptionsAsync_Resident_SortsApartmentsByNumberInsideEachBuilding()
+    {
+        var building = new Building
+        {
+            Id = "B1",
+            Name = "Tower",
+            BuildingNumber = "BLD-1",
+            Apartments =
+            {
+                new Apartment { Id = "A12", Number = 12 },
+                new Apartment { Id = "A3", Number = 3 }
+            }
+        };
+        var service = CreateService(building);
+
+        var options = await service.BuildOptionsAsync(new List<AuthResult>
+        {
+            Context("resident", apartmentId: "A12", buildingIds: "B1"),
+            Context("resident", apartmentId: "A3", buildingIds: "B1")
+        });
+
+        Assert.Equal(new[] { "A3", "A12" }, options.Select(option => option.Id.Split(':').Last()));
+    }
 }

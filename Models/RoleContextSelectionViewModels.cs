@@ -16,4 +16,6 @@ public sealed class RoleContextOptionVm
     public string GroupTitle { get; set; } = "";
     public string Title { get; set; } = "";
     public string Description { get; set; } = "";
+    /// <summary>Gets or sets the numeric sort key inside the group (apartment number, 0 when not applicable).</summary>
+    public int SortNumber { get; set; }
 }
