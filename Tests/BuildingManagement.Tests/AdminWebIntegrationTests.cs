@@ -4,6 +4,7 @@ using System.Net;
 namespace BuildingManagement.Tests;
 
 /// <summary>Web-page integration tests that sign in as the seeded building administrator.</summary>
+[Collection(SqlServerIntegrationCollection.Name)]
 public class AdminWebIntegrationTests
 {
     [SqlServerFact]
