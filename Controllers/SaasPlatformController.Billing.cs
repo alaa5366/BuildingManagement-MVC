@@ -1,12 +1,4 @@
-using System.Security.Claims;
-using BuildingManagementMvc.Data;
-using BuildingManagementMvc.Data.Entities;
-using BuildingManagementMvc.Models;
-using BuildingManagementMvc.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 
 namespace BuildingManagementMvc.Controllers;
 
@@ -16,58 +8,14 @@ public partial class SaasPlatformController
     /// <summary>Lists pending manual payments for platform review.</summary>
     [HttpGet]
     public async Task<IActionResult> Payments(CancellationToken cancellationToken)
-    {
-        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
-        var payments = await (
-            from payment in db.ManualPayments.AsNoTracking()
-            join tenant in db.Tenants.AsNoTracking() on payment.TenantId equals tenant.TenantId
-            join proof in db.PaymentProofs.AsNoTracking() on payment.PaymentId equals proof.PaymentId into proofRows
-            from proof in proofRows.DefaultIfEmpty()
-            where payment.Status == ManualPaymentStatus.PendingReview
-            orderby payment.SubmittedAtUtc
-            select new PlatformPaymentListItemVm
-            {
-                PaymentId = payment.PaymentId,
-                TenantName = tenant.Name,
-                TenantKey = tenant.TenantKey,
-                Amount = payment.Amount,
-                CurrencyCode = payment.CurrencyCode,
-                Method = payment.Method.ToString(),
-                BillingCycle = payment.RequestedBillingCycle.ToString(),
-                ExternalReference = payment.ExternalReference,
-                SubmittedAtUtc = payment.SubmittedAtUtc,
-                PaymentProofId = proof == null ? null : (Guid?)proof.PaymentProofId
-            }).Take(200).ToListAsync(cancellationToken);
-        return View(payments);
-    }
+        => View(await _queries.GetPendingPaymentsAsync(cancellationToken));
 
     /// <summary>Displays one pending payment and its private proof.</summary>
     [HttpGet]
     public async Task<IActionResult> ReviewPayment(Guid id, CancellationToken cancellationToken)
     {
-        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
-        var payment = await (
-            from item in db.ManualPayments.AsNoTracking()
-            join tenant in db.Tenants.AsNoTracking() on item.TenantId equals tenant.TenantId
-            join proof in db.PaymentProofs.AsNoTracking() on item.PaymentId equals proof.PaymentId into proofRows
-            from proof in proofRows.DefaultIfEmpty()
-            where item.PaymentId == id
-            select new PlatformPaymentReviewVm
-            {
-                PaymentId = item.PaymentId,
-                TenantId = item.TenantId,
-                TenantName = tenant.Name,
-                TenantKey = tenant.TenantKey,
-                Amount = item.Amount,
-                CurrencyCode = item.CurrencyCode,
-                Method = item.Method.ToString(),
-                BillingCycle = item.RequestedBillingCycle.ToString(),
-                ExternalReference = item.ExternalReference,
-                SubmittedAtUtc = item.SubmittedAtUtc,
-                PaymentProofId = proof == null ? null : (Guid?)proof.PaymentProofId
-            }).SingleOrDefaultAsync(cancellationToken);
-        if (payment is null) return NotFound();
-        return View(payment);
+        var payment = await _queries.GetPaymentReviewAsync(id, cancellationToken);
+        return payment is null ? NotFound() : View(payment);
     }
 
     /// <summary>Approves or rejects a pending payment using the atomic billing service.</summary>

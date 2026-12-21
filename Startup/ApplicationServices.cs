@@ -66,6 +66,8 @@ public static class ApplicationServices
         builder.Services.AddScoped<RoleContextSelectionService>();
         builder.Services.AddScoped<IdentityLookupService>();
         builder.Services.AddScoped<DemoRequestService>();
+        builder.Services.AddScoped<SaasPlatformQueryService>();
+        builder.Services.AddScoped<SaasPlatformPlanService>();
         builder.Services.AddScoped<ApartmentWelcomeService>();
         builder.Services.AddScoped<BuildingCommandService>();
         builder.Services.AddSingleton<WalletService>();

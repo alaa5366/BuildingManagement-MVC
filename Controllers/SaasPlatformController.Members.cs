@@ -1,12 +1,5 @@
-using System.Security.Claims;
-using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
-using BuildingManagementMvc.Models;
-using BuildingManagementMvc.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 
 namespace BuildingManagementMvc.Controllers;
 

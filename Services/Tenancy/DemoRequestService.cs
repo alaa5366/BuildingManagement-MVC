@@ -6,9 +6,24 @@ using System.Globalization;
 
 namespace BuildingManagementMvc.Services;
 
+/// <summary>Outcome of a platform review status update for one demo request.</summary>
+public enum DemoRequestStatusUpdateOutcome
+{
+    /// <summary>The new status was saved.</summary>
+    Updated,
+    /// <summary>No demo request exists with the supplied identifier.</summary>
+    NotFound,
+    /// <summary>The request changed concurrently and the update was not saved.</summary>
+    ConcurrencyConflict
+}
+
+/// <summary>Result of a platform review status update for one demo request.</summary>
+public sealed record DemoRequestStatusUpdateResult(
+    DemoRequestStatusUpdateOutcome Outcome, DemoRequestEntity? Request);
+
 /// <summary>
 /// Normalizes, validates and stores the anonymous demonstration requests submitted
-/// from the public form.
+/// from the public form, and supports their SuperAdmin review.
 /// </summary>
 public sealed class DemoRequestService
 {
@@ -102,6 +117,69 @@ public sealed class DemoRequestService
             _logger.LogError(exception, "Could not save a public demo request.");
             return false;
         }
+    }
+
+    /// <summary>
+    /// Loads the SuperAdmin demo request list, optionally filtered by status, together with
+    /// the per-status counts used by the review screen.
+    /// </summary>
+    public async Task<DemoRequestAdminIndexVm> GetAdminIndexAsync(
+        DemoRequestStatus? status, CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        var query = db.DemoRequests.AsNoTracking();
+        if (status.HasValue && Enum.IsDefined(status.Value))
+            query = query.Where(item => item.Status == status.Value);
+
+        var statusCounts = await db.DemoRequests.AsNoTracking()
+            .GroupBy(item => item.Status)
+            .Select(group => new { Status = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(item => item.Status, item => item.Count, cancellationToken);
+
+        var requests = await query
+            .OrderBy(item => item.Status)
+            .ThenByDescending(item => item.SubmittedAtUtc)
+            .Take(250)
+            .Select(item => new DemoRequestAdminItemVm
+            {
+                DemoRequestId = item.DemoRequestId,
+                Name = item.Name,
+                Organization = item.Organization,
+                Email = item.Email,
+                Phone = item.Phone,
+                BuildingCountRange = item.BuildingCountRange,
+                Message = item.Message,
+                Status = item.Status,
+                SubmittedAtUtc = item.SubmittedAtUtc,
+                RowVersion = item.RowVersion
+            }).ToListAsync(cancellationToken);
+
+        return new DemoRequestAdminIndexVm { StatusFilter = status, StatusCounts = statusCounts, Requests = requests };
+    }
+
+    /// <summary>
+    /// Updates the review status of one demo request without deleting its original submission.
+    /// Returns the persisted request, or the reason it could not be updated.
+    /// </summary>
+    public async Task<DemoRequestStatusUpdateResult> UpdateStatusAsync(
+        Guid id, DemoRequestStatus status, CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+        var request = await db.DemoRequests.SingleOrDefaultAsync(item => item.DemoRequestId == id, cancellationToken);
+        if (request is null) return new(DemoRequestStatusUpdateOutcome.NotFound, null);
+
+        request.Status = status;
+        request.UpdatedAtUtc = DateTime.UtcNow;
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new(DemoRequestStatusUpdateOutcome.ConcurrencyConflict, null);
+        }
+
+        return new(DemoRequestStatusUpdateOutcome.Updated, request);
     }
 
     /// <summary>Normalizes a campaign tracking value, or returns null when it is not a safe token.</summary>

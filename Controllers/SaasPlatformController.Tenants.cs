@@ -1,12 +1,7 @@
-using System.Security.Claims;
-using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Models;
 using BuildingManagementMvc.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 
 namespace BuildingManagementMvc.Controllers;
 
@@ -18,7 +13,7 @@ public partial class SaasPlatformController
     public async Task<IActionResult> CreateTenant(CancellationToken cancellationToken)
     {
         var model = new SaasTenantProvisionVm();
-        await PopulateProvisionOptionsAsync(model, cancellationToken);
+        await _queries.PopulateProvisionOptionsAsync(model, cancellationToken);
         return View(model);
     }
 
@@ -29,7 +24,7 @@ public partial class SaasPlatformController
     {
         if (!ModelState.IsValid)
         {
-            await PopulateProvisionOptionsAsync(model, cancellationToken);
+            await _queries.PopulateProvisionOptionsAsync(model, cancellationToken);
             return View(model);
         }
 
@@ -52,7 +47,7 @@ public partial class SaasPlatformController
         if (!result.Success || !result.TenantId.HasValue)
         {
             ModelState.AddModelError(string.Empty, ProvisioningError(result.Error));
-            await PopulateProvisionOptionsAsync(model, cancellationToken);
+            await _queries.PopulateProvisionOptionsAsync(model, cancellationToken);
             return View(model);
         }
 
@@ -66,71 +61,8 @@ public partial class SaasPlatformController
     [HttpGet]
     public async Task<IActionResult> Details(Guid id, CancellationToken cancellationToken)
     {
-        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
-        var tenant = await db.Tenants.AsNoTracking().SingleOrDefaultAsync(item => item.TenantId == id, cancellationToken);
-        if (tenant is null) return NotFound();
-
-        var buildings = await db.Buildings.AsNoTracking()
-            .Where(item => item.TenantId == id)
-            .OrderBy(item => item.BuildingNumber)
-            .Select(item => $"{item.BuildingNumber} — {item.Name}")
-            .ToListAsync(cancellationToken);
-        var members = await (
-            from membership in db.TenantMemberships.AsNoTracking()
-            join account in db.UserAccounts.AsNoTracking() on membership.AccountId equals account.AccountId
-            join person in db.Persons.AsNoTracking() on account.PersonId equals person.PersonId
-            where membership.TenantId == id
-            orderby person.DisplayName
-            select new SaasTenantMemberVm
-            {
-                MembershipId = membership.MembershipId,
-                AccountId = account.AccountId,
-                DisplayName = person.DisplayName,
-                Email = account.NormalizedEmail ?? person.PrimaryEmail,
-                Phone = person.PrimaryPhone,
-                Role = membership.Role,
-                Status = membership.Status,
-                CreatedAtUtc = membership.CreatedAtUtc
-            }).ToListAsync(cancellationToken);
-
-        var membershipRoleOptions = Enum.GetValues<TenantMembershipRole>()
-            .Select(role => new SelectListItem(role.ToString(), ((byte)role).ToString()))
-            .ToList();
-        var subscriptions = await (
-            from subscription in db.Subscriptions.AsNoTracking()
-            join plan in db.SubscriptionPlans.AsNoTracking() on subscription.PlanId equals plan.PlanId
-            where subscription.TenantId == id
-            orderby subscription.CreatedAtUtc descending, subscription.SubscriptionId descending
-            select new SaasTenantSubscriptionVm
-            {
-                PlanName = plan.Name,
-                Status = subscription.Status,
-                BillingCycle = subscription.BillingCycle,
-                PriceAmount = subscription.PriceAmount,
-                CurrencyCode = subscription.CurrencyCode,
-                CurrentPeriodEndUtc = subscription.CurrentPeriodEndUtc
-            }).ToListAsync(cancellationToken);
-        var auditEvents = await db.TenantAuditEvents.AsNoTracking()
-            .Where(item => item.TenantId == id)
-            .OrderByDescending(item => item.OccurredAtUtc)
-            .Take(100)
-            .Select(item => $"{item.OccurredAtUtc:yyyy-MM-dd HH:mm:ss} UTC — {item.EventType} — {item.ResourceType} {item.ResourceReference}")
-            .ToListAsync(cancellationToken);
-
-        return View(new SaasTenantDetailsVm
-        {
-            TenantId = tenant.TenantId,
-            TenantKey = tenant.TenantKey,
-            Name = tenant.Name,
-            Status = tenant.Status.ToString(),
-            CreatedAtUtc = tenant.CreatedAtUtc,
-            Buildings = buildings,
-            Members = members,
-            AvailableMemberOptions = new(),
-            MembershipRoleOptions = membershipRoleOptions,
-            Subscriptions = subscriptions,
-            AuditEvents = auditEvents
-        });
+        var model = await _queries.GetTenantDetailsAsync(id, cancellationToken);
+        return model is null ? NotFound() : View(model);
     }
 
     /// <summary>Extends one or more tenant subscriptions and synchronizes their server-side licenses.</summary>
