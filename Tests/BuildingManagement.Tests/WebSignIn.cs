@@ -30,6 +30,20 @@ internal static class WebSignIn
                 ["__RequestVerificationToken"] = ExtractToken(loginPage)
             }));
 
+        var responseHtml = await response.Content.ReadAsStringAsync();
+        if (responseHtml.Contains("name=\"Identifier\"", StringComparison.Ordinal))
+        {
+            var messages = string.Join(" | ", Regex.Matches(
+                    responseHtml,
+                    "<div[^>]*class=\"[^\"]*(?:alert|text-danger|validation-summary)[^\"]*\"[^>]*>(.*?)</div>",
+                    RegexOptions.Singleline)
+                .Select(match => Regex.Replace(match.Groups[1].Value, "<[^>]+>", " "))
+                .Select(text => Regex.Replace(text, "\\s+", " ").Trim())
+                .Where(text => text.Length > 0));
+            throw new InvalidOperationException(
+                $"Sign-in did not complete for {phone}. Page messages: {messages}");
+        }
+
         // A multi-context account first chooses its workspace.
         if (response.RequestMessage?.RequestUri?.AbsolutePath.Contains("SelectRoleContext") == true)
         {

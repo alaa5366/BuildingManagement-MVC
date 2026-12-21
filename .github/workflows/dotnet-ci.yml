@@ -123,6 +123,9 @@ jobs:
         run: |
           dotnet ef migrations has-pending-model-changes --configuration Release --no-build \
             --project BuildingManagementMVC.csproj
+      # The destructive SQL Server tests and the in-process web/browser tests run in
+      # separate processes: a restore test must not change the database under a
+      # WebApplicationFactory host that is signing users in.
       - name: Run SQL Server integration tests (none may be skipped)
         env:
           BM_SQLSERVER_TEST_CONNECTION: ${{ env.SQL_QA_CONNECTION }}
@@ -130,10 +133,21 @@ jobs:
           set -o pipefail
           dotnet test Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj \
             --configuration Release --no-build \
-            --filter "FullyQualifiedName~SqlServerIntegration|FullyQualifiedName~MobileApiIntegrationTests|FullyQualifiedName~ResidentWebIntegrationTests|FullyQualifiedName~AdminWebIntegrationTests|FullyQualifiedName~WebApplicationSmokeTests" \
+            --filter "FullyQualifiedName~SqlServerIntegration" \
             2>&1 | tee sql-tests.log
           grep -E "Failed: +0," sql-tests.log
           grep -E "Skipped: +0," sql-tests.log
+      - name: Run web and mobile API integration tests (none may be skipped)
+        env:
+          BM_SQLSERVER_TEST_CONNECTION: ${{ env.SQL_QA_CONNECTION }}
+        run: |
+          set -o pipefail
+          dotnet test Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj \
+            --configuration Release --no-build \
+            --filter "FullyQualifiedName~MobileApiIntegrationTests|FullyQualifiedName~ResidentWebIntegrationTests|FullyQualifiedName~AdminWebIntegrationTests|FullyQualifiedName~WebApplicationSmokeTests" \
+            2>&1 | tee web-tests.log
+          grep -E "Failed: +0," web-tests.log
+          grep -E "Skipped: +0," web-tests.log
       - name: Seed the browser-test database
         env:
           E2E_SEED_CONNECTION: ${{ env.SQL_E2E_CONNECTION }}
