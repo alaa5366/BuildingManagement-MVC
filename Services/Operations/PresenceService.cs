@@ -39,7 +39,9 @@ public class PresenceService
         if (string.IsNullOrWhiteSpace(uid)) return;
 
         var docId = BuildDocId(uid, aptId, buildingId);
-        const int maxDeadlockRetries = 3;
+        // Concurrent heartbeats for the same uid serialize on the session row; SQL Server
+        // can pick any of them as a deadlock victim, so allow a generous retry budget.
+        const int maxDeadlockRetries = 10;
         var totalTimer = Stopwatch.StartNew();
 
         for (var attempt = 0; ; attempt++)
@@ -120,7 +122,8 @@ public class PresenceService
             }
             catch (Exception ex) when (IsSqlDeadlock(ex) && attempt < maxDeadlockRetries)
             {
-                var delay = TimeSpan.FromMilliseconds(40 * (1 << attempt) + Random.Shared.Next(0, 35));
+                var backoffMs = Math.Min(500, 20 * (1 << Math.Min(attempt, 5)));
+                var delay = TimeSpan.FromMilliseconds(backoffMs + Random.Shared.Next(0, 40));
                 _logger.LogDebug(
                     ex,
                     "[Presence] SQL deadlock victim; retrying heartbeat {Attempt}/{MaxAttempts} after {DelayMs}ms",
