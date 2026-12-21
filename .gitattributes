@@ -1,0 +1,25 @@
+# Normalize text files; keep binary assets untouched.
+* text=auto
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.apk binary
+*.aab binary
+*.dll binary
+*.pdb binary
+*.pfx binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+
+*.slnx text
+*.csproj text
+*.props text
+*.targets text

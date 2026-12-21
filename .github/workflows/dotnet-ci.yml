@@ -24,6 +24,12 @@ jobs:
         run: dotnet build BuildingManagementMVC.csproj --configuration Release
       - name: Run unit tests
         run: dotnet test Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj --configuration Release
+      - name: Fail on vulnerable NuGet packages
+        shell: pwsh
+        run: |
+          $output = dotnet list package --vulnerable --include-transitive
+          $output
+          if ($output -match "has the following vulnerable packages") { exit 1 }
       # The SQL Server integration tests are skipped (not failed) unless BM_SQLSERVER_TEST_CONNECTION points at an
       # approved QA database, so they are run for real, and checked for skips, in the sql-server-and-browser-tests job.
       - name: Run mobile application tests
@@ -104,6 +110,12 @@ jobs:
             dotnet ef database update --configuration Release --no-build \
               --project BuildingManagementMVC.csproj --connection "$connection"
           done
+      - name: Verify no pending model changes
+        env:
+          ConnectionStrings__Default: ${{ env.SQL_QA_CONNECTION }}
+        run: |
+          dotnet ef migrations has-pending-model-changes --configuration Release --no-build \
+            --project BuildingManagementMVC.csproj
       - name: Run SQL Server integration tests (none may be skipped)
         env:
           BM_SQLSERVER_TEST_CONNECTION: ${{ env.SQL_QA_CONNECTION }}
