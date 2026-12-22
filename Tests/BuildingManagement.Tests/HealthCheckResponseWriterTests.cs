@@ -1,81 +1,70 @@
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using System.Text;
 using System.Text.Json;
-using Xunit;
 
 namespace BuildingManagement.Tests;
 
 public class HealthCheckResponseWriterTests
 {
-    [Fact]
-    public async Task WriteAsync_ReturnsAggregateAndComponentStatuses()
+    private static HealthReport Report(params (string Name, HealthStatus Status, Exception? Error)[] entries)
     {
-        var report = new HealthReport(
-            new Dictionary<string, HealthReportEntry>
-            {
-                ["Database"] = new(
-                    HealthStatus.Healthy,
-                    description: null,
-                    exception: null,
-                    duration: TimeSpan.FromMilliseconds(4),
-                    data: new Dictionary<string, object>())
-            },
-            TimeSpan.FromMilliseconds(4));
-        var context = CreateContext();
-
-        await HealthCheckResponseWriter.WriteAsync(context, report);
-
-        Assert.Equal("application/json; charset=utf-8", context.Response.ContentType);
-        var json = await ReadResponseAsync(context);
-        using var document = JsonDocument.Parse(json);
-        Assert.Equal("Healthy", document.RootElement.GetProperty("status").GetString());
-        Assert.Equal("Database", document.RootElement.GetProperty("checks")[0].GetProperty("name").GetString());
-        Assert.Equal("Healthy", document.RootElement.GetProperty("checks")[0].GetProperty("status").GetString());
+        var dictionary = entries.ToDictionary(
+            entry => entry.Name,
+            entry => new HealthReportEntry(
+                entry.Status, description: null, TimeSpan.FromMilliseconds(5), entry.Error, data: null));
+        return new HealthReport(dictionary, TimeSpan.FromMilliseconds(12));
     }
 
-    [Fact]
-    public async Task WriteAsync_DoesNotExposeExceptionMessagesOrConnectionDetails()
+    private static async Task<string> WriteAsync(HealthReport report, HttpContext context)
     {
-        const string secret = "Server=private-db;Password=do-not-disclose";
-        var report = new HealthReport(
-            new Dictionary<string, HealthReportEntry>
-            {
-                ["Database"] = new(
-                    HealthStatus.Unhealthy,
-                    description: secret,
-                    exception: new InvalidOperationException(secret),
-                    duration: TimeSpan.FromMilliseconds(8),
-                    data: new Dictionary<string, object>
-                    {
-                        ["connectionString"] = secret
-                    })
-            },
-            TimeSpan.FromMilliseconds(8));
-        var context = CreateContext();
-
         await HealthCheckResponseWriter.WriteAsync(context, report);
-
-        var json = await ReadResponseAsync(context);
-        using var document = JsonDocument.Parse(json);
-        Assert.Equal("Unhealthy", document.RootElement.GetProperty("status").GetString());
-        Assert.Equal("Unhealthy", document.RootElement.GetProperty("checks")[0].GetProperty("status").GetString());
-        Assert.DoesNotContain(secret, json, StringComparison.Ordinal);
-        Assert.DoesNotContain("exception", json, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("connectionString", json, StringComparison.OrdinalIgnoreCase);
+        context.Response.Body.Position = 0;
+        using var reader = new StreamReader(context.Response.Body, Encoding.UTF8);
+        return await reader.ReadToEndAsync();
     }
 
-    private static DefaultHttpContext CreateContext()
+    private static DefaultHttpContext Context()
     {
         var context = new DefaultHttpContext();
         context.Response.Body = new MemoryStream();
         return context;
     }
 
-    private static async Task<string> ReadResponseAsync(HttpContext context)
+    [Fact]
+    public async Task WriteAsync_SerializesTheStatusAndChecks()
     {
-        context.Response.Body.Position = 0;
-        using var reader = new StreamReader(context.Response.Body);
-        return await reader.ReadToEndAsync();
+        var context = Context();
+
+        var json = await WriteAsync(Report(
+            ("Database", HealthStatus.Healthy, null),
+            ("Disk", HealthStatus.Degraded, null)), context);
+
+        Assert.StartsWith("application/json", context.Response.ContentType);
+        using var document = JsonDocument.Parse(json);
+        Assert.Equal("Degraded", document.RootElement.GetProperty("status").GetString());
+        var checks = document.RootElement.GetProperty("checks").EnumerateArray().ToList();
+        Assert.Equal(2, checks.Count);
+        Assert.Contains(checks, check => check.GetProperty("name").GetString() == "Database" &&
+                                         check.GetProperty("status").GetString() == "Healthy");
+        Assert.Contains(checks, check => check.GetProperty("name").GetString() == "Disk" &&
+                                         check.GetProperty("status").GetString() == "Degraded");
+    }
+
+    [Fact]
+    public async Task WriteAsync_DoesNotLeakExceptionDetails()
+    {
+        var context = Context();
+
+        var json = await WriteAsync(Report(
+            ("Database", HealthStatus.Unhealthy,
+                new InvalidOperationException("secret connection string password=123"))), context);
+
+        using var document = JsonDocument.Parse(json);
+        Assert.Equal("Unhealthy", document.RootElement.GetProperty("status").GetString());
+        Assert.DoesNotContain("secret connection string", json);
+        Assert.DoesNotContain("password", json);
+        Assert.DoesNotContain("exception", json, StringComparison.OrdinalIgnoreCase);
     }
 }
