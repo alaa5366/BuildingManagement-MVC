@@ -30,9 +30,9 @@ and should be tested against a real test database.
 ## Coverage goal
 
 The long-term target is **80% line coverage** for the web assembly, excluding generated code (migrations, Razor
-generated views and `.resx` resource classes). The floor is currently **61%**, enforced by `scripts/tools/check-coverage.ps1`
+generated views and `.resx` resource classes). The floor is currently **62%**, enforced by `scripts/tools/check-coverage.ps1`
 in CI and raised as coverage grows (a ratchet: never lower it to make a change pass). It is calibrated against the
-CI job that has no SQL Server (~61.5% there, because the SQL-backed integration tests are skipped); a full run with a
+CI job that has no SQL Server (~62.5% there, because the SQL-backed integration tests are skipped); a full run with a
 QA database reaches ~71%. Raise the floor from a run in the environment that enforces it. The largest uncovered areas are:
 
 1. `MobileApiRegistration` minimal-API endpoints (best covered by integration tests through a `WebApplicationFactory`).
