@@ -7,7 +7,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
@@ -29,16 +31,20 @@ public sealed class BackupControllerExcelTests
             })
             .Build();
 
-    private static BackupController CreateController(ExcelTemplateService? templateService = null)
+    private static BackupController CreateController(
+        ExcelTemplateService? templateService = null,
+        BuildingsService? buildings = null,
+        ExcelImportService? importService = null,
+        IServiceProvider? requestServices = null)
     {
         var template = templateService ?? new ExcelTemplateService(CreateConfiguration(), NullLogger<ExcelTemplateService>.Instance);
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase("backup-excel-" + Guid.NewGuid().ToString("N"))
             .Options;
         var controller = new BackupController(
-            buildings: null!,
+            buildings: buildings!,
             template: template,
-            import: new ExcelImportService(template, new TestDbContextFactory(options), NullLogger<ExcelImportService>.Instance),
+            import: importService ?? new ExcelImportService(template, new TestDbContextFactory(options), NullLogger<ExcelImportService>.Instance),
             backup: null!,
             scheduled: null!,
             env: new Mock<IWebHostEnvironment>().Object,
@@ -49,6 +55,7 @@ public sealed class BackupControllerExcelTests
             User = new ClaimsPrincipal(new ClaimsIdentity(
                 [new Claim(ClaimTypes.Name, "superadmin@example.test")], "TestAuth"))
         };
+        if (requestServices is not null) httpContext.RequestServices = requestServices;
         controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
         controller.TempData = new TempDataDictionary(httpContext, new Mock<ITempDataProvider>().Object);
         return controller;
@@ -159,6 +166,61 @@ public sealed class BackupControllerExcelTests
             new BuildingImportData { Name = "Tower", Apartments = [] });
 
         var result = await controller.ConfirmImport(null!);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal("Index", redirect.ActionName);
+        Assert.NotNull(controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public async Task ConfirmImport_WhenTheAggregateSaveFails_RollsBackAndRedirectsWithAnError()
+    {
+        // The in-memory provider has no rowversion, so the second aggregate save of the
+        // imported building fails. The controller must not leave a half-imported building
+        // behind: it rolls back and reports the failure on the import tab.
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("backup-excel-confirm-" + Guid.NewGuid().ToString("N"))
+            .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options;
+        var factory = new TestDbContextFactory(options);
+        var template = new ExcelTemplateService(CreateConfiguration(), NullLogger<ExcelTemplateService>.Instance);
+        var buildings = new BuildingsService(
+            new BuildingSqlStore(factory, NullLogger<BuildingSqlStore>.Instance),
+            NullLogger<BuildingsService>.Instance);
+        var residents = new ResidentsService(
+            factory, new Mock<IAuditLogger>().Object, new BcryptPasswordHasher(),
+            new TenantMembershipProvisioner(), NullLogger<ResidentsService>.Instance);
+        var requestServices = new ServiceCollection()
+            .AddSingleton(residents)
+            .BuildServiceProvider();
+        var controller = CreateController(template, buildings,
+            new ExcelImportService(template, factory, NullLogger<ExcelImportService>.Instance), requestServices);
+        controller.Url = new Mock<Microsoft.AspNetCore.Mvc.IUrlHelper>().Object;
+
+        var suffix = Guid.NewGuid().ToString("N")[..6];
+        controller.TempData["ImportDataJson"] = System.Text.Json.JsonSerializer.Serialize(new BuildingImportData
+        {
+            Name = "Imported Tower " + suffix,
+            BuildingNumber = "IMP-" + suffix,
+            AdminPin = "123456",
+            AdminWhatsapp = "01000000011",
+            Apartments =
+            [
+                new ApartmentImportData
+                {
+                    FloorLabel = "Ground", FloorOrder = 0, AptNumber = 1, Owner = "Resident One",
+                    WhatsApp = "01000000012", Pin = "123456", MonthlyFee = 100m
+                },
+                new ApartmentImportData
+                {
+                    FloorLabel = "Ground", FloorOrder = 0, AptNumber = 2, Owner = "Resident Two",
+                    WhatsApp = "01000000013", Pin = "654321", MonthlyFee = 150m
+                }
+            ]
+        });
+
+        var result = await controller.ConfirmImport(
+            new ExcelImportService(template, factory, NullLogger<ExcelImportService>.Instance));
 
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal("Index", redirect.ActionName);
