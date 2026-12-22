@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
@@ -77,6 +78,65 @@ public sealed class WalletControllerTests
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(WalletController.Index), redirect.ActionName);
         Assert.NotNull(controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public async Task CancelDeposit_WithAnInvalidDepositId_RedirectsWithAnError()
+    {
+        await SeedBuildingAsync();
+        var controller = CreateController();
+
+        var result = await controller.CancelDeposit("2026-12", "not-a-guid", "reason");
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(WalletController.Index), redirect.ActionName);
+        Assert.NotNull(controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public async Task CancelDeposit_WithoutAReason_RedirectsWithAnError()
+    {
+        await SeedBuildingAsync();
+        var controller = CreateController();
+
+        var result = await controller.CancelDeposit("2026-12", Guid.NewGuid().ToString("D"), "  ");
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(WalletController.Index), redirect.ActionName);
+        Assert.NotNull(controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public async Task UpdateDeposit_WithAnInvalidDepositId_RedirectsWithAnError()
+    {
+        await SeedBuildingAsync();
+        var controller = CreateController();
+
+        var result = await controller.UpdateDeposit("2026-12", "not-a-guid", 10m, null, null);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(WalletController.Index), redirect.ActionName);
+        Assert.NotNull(controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public async Task Receipt_WithoutAStoredReceipt_ReturnsNotFound()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Cloudinary:CloudName"] = "test",
+                ["Cloudinary:ApiKey"] = "test",
+                ["Cloudinary:ApiSecret"] = "test"
+            })
+            .Build();
+        var receiptAccess = new WalletReceiptAccessService(
+            new TestDbContextFactory(_options),
+            new CloudinaryService(configuration, NullLogger<CloudinaryService>.Instance));
+
+        var result = await CreateController().Receipt(Guid.NewGuid(), receiptAccess);
+
+        Assert.IsType<NotFoundResult>(result);
     }
 
     private WalletController CreateController()
