@@ -64,6 +64,17 @@ public class MobileApiIntegrationTests
     }
 
     [SqlServerFact]
+    public async Task Anonymous_mobile_endpoints_are_available()
+    {
+        await using var factory = new IntegrationAppFactory();
+        var client = factory.CreateClient();
+
+        await AssertAllOkAsync(client,
+            "/api/v1/mobile/info",
+            "/api/v1/mobile/health/ready");
+    }
+
+    [SqlServerFact]
     public async Task Login_WithUnknownIdentifier_ReturnsUnauthorized()
     {
         await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
@@ -357,9 +368,14 @@ public class MobileApiIntegrationTests
 
         using var firstDocument = JsonDocument.Parse(firstBody);
         using var secondDocument = JsonDocument.Parse(secondBody);
+        var depositId = firstDocument.RootElement.GetProperty("id").GetString();
         Assert.Equal(
-            firstDocument.RootElement.GetProperty("id").GetString(),
+            depositId,
             secondDocument.RootElement.GetProperty("id").GetString());
+
+        // No receipt was attached, so the receipt endpoint must not return a file.
+        var receipt = await client.GetAsync("/api/v1/mobile/deposits/" + depositId + "/receipt");
+        Assert.Equal(HttpStatusCode.NotFound, receipt.StatusCode);
     }
 
     [SqlServerFact]
