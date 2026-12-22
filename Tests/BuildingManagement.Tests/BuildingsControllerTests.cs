@@ -143,6 +143,51 @@ public sealed class BuildingsControllerTests
         Assert.IsType<ForbidResult>(result);
     }
 
+    [Fact]
+    public async Task Edit_AsAdminForAnotherBuilding_Forbids()
+    {
+        var id = await SeedBuildingAsync("Tower");
+
+        var result = await CreateController("admin", buildingId: "some-other-building")
+            .Edit(id, "Tower", null, null, null);
+
+        Assert.IsType<ForbidResult>(result);
+    }
+
+    [Fact]
+    public async Task Edit_WithAnInvalidName_ReturnsTheValidationView()
+    {
+        var id = await SeedBuildingAsync("Tower");
+        var controller = CreateController("superadmin");
+
+        var result = await controller.Edit(id, "", null, null, null);
+
+        var view = Assert.IsType<ViewResult>(result);
+        Assert.IsType<Building>(view.Model);
+        Assert.False(controller.ModelState.IsValid);
+    }
+
+    [Fact]
+    public async Task Edit_WithValidData_RedirectsToDetails()
+    {
+        var id = await SeedBuildingAsync("Tower");
+        // The in-memory provider does not generate rowversion values; seed an 8-byte token
+        // so the aggregate concurrency guard accepts the update.
+        await using (var db = new AppDbContext(_options))
+        {
+            var entity = await db.Buildings.SingleAsync(x => x.Id == id);
+            entity.RowVersion = [1, 2, 3, 4, 5, 6, 7, 8];
+            await db.SaveChangesAsync();
+        }
+        var controller = CreateController("superadmin");
+
+        var result = await controller.Edit(id, "Renamed Tower", "2", null, null);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(BuildingsController.Details), redirect.ActionName);
+        Assert.NotNull(controller.TempData["Message"]);
+    }
+
     private BuildingsController CreateController(string role, string? buildingId = null)
     {
         var controller = new BuildingsController(_buildings, qrPdf: null!, structure: null!,
@@ -153,13 +198,13 @@ public sealed class BuildingsControllerTests
             new(ClaimTypes.Role, role)
         };
         if (buildingId is not null) claims.Add(new Claim("buildingId", buildingId));
-        controller.ControllerContext = new ControllerContext
+        var httpContext = new DefaultHttpContext
         {
-            HttpContext = new DefaultHttpContext
-            {
-                User = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "TestAuth"))
-            }
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "TestAuth"))
         };
+        controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
+        controller.TempData = new Microsoft.AspNetCore.Mvc.ViewFeatures.TempDataDictionary(
+            httpContext, new Moq.Mock<Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataProvider>().Object);
         return controller;
     }
 

@@ -1,10 +1,13 @@
 using System.Reflection;
 using System.Security.Claims;
 using BuildingManagementMvc.Controllers;
+using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -245,5 +248,79 @@ public sealed class ImpersonationControllerTests
         Assert.False(service.PushBackup(context, new AdminBackupData { Role = "overflow" }));
         Assert.Equal(5, service.StackDepth(context));
         Assert.Equal("role-4", service.PeekBackup(context)?.Role);
+    }
+
+    private static BuildingsService CreateBuildingsService()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase("impersonation-" + Guid.NewGuid().ToString("N"))
+            .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options;
+        return new BuildingsService(
+            new BuildingSqlStore(new TestDbContextFactory(options), NullLogger<BuildingSqlStore>.Instance),
+            NullLogger<BuildingsService>.Instance);
+    }
+
+    private static ImpersonationController CreateController(BuildingsService buildings, string role, string? buildingId = null)
+    {
+        var claims = new List<Claim> { new(ClaimTypes.Role, role) };
+        if (buildingId is not null) claims.Add(new Claim("buildingId", buildingId));
+        var httpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"))
+        };
+        var controller = new ImpersonationController(buildings, null!, NullLogger<ImpersonationController>.Instance)
+        {
+            ControllerContext = new ControllerContext { HttpContext = httpContext }
+        };
+        controller.TempData = new Microsoft.AspNetCore.Mvc.ViewFeatures.TempDataDictionary(
+            httpContext, new Moq.Mock<Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataProvider>().Object);
+        return controller;
+    }
+
+    [Fact]
+    public async Task EnterResidentWallet_AsAdminWithoutABuildingClaim_ReturnsNotFound()
+    {
+        var controller = CreateController(CreateBuildingsService(), "admin");
+
+        var result = await controller.EnterResidentWallet("apt-1");
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task EnterResidentWallet_ForAnUnknownBuilding_ReturnsNotFound()
+    {
+        var controller = CreateController(CreateBuildingsService(), "superadmin");
+
+        var result = await controller.EnterResidentWallet("apt-1", "missing-building");
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task EnterResidentWallet_ForAnUnknownApartment_ReturnsNotFound()
+    {
+        var buildings = CreateBuildingsService();
+        await buildings.SaveFullAsync(new BuildingManagementMvc.Models.Building
+        {
+            Id = "b1", Name = "Tower",
+            Floors = [new BuildingManagementMvc.Models.Floor { Id = "f1", Label = "Ground", Order = 0 }],
+            Apartments = [new BuildingManagementMvc.Models.Apartment { Id = "a1", FloorId = "f1", Number = 1 }]
+        });
+        var controller = CreateController(buildings, "admin", buildingId: "b1");
+
+        var result = await controller.EnterResidentWallet("missing-apt");
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    private sealed class TestDbContextFactory(DbContextOptions<AppDbContext> options)
+        : IDbContextFactory<AppDbContext>
+    {
+        public AppDbContext CreateDbContext() => new(options);
+
+        public Task<AppDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult(CreateDbContext());
     }
 }
