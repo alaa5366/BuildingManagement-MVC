@@ -370,8 +370,98 @@ public sealed class SettingsServiceOwnSettingsTests
         Assert.True(hasher.VerifyPin(nextPin, activeCredential.CredentialHash));
     }
 
+    [Fact]
+    public async Task GetOwnAsync_WithInvalidSavedPreferencesJson_IgnoresThem()
+    {
+        var accountId = Guid.NewGuid();
+        var factory = CreateFactory();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            var personId = Guid.NewGuid();
+            db.Persons.Add(new PersonEntity
+            {
+                PersonId = personId, DisplayName = "Admin", CreatedAtUtc = DateTime.UtcNow
+            });
+            db.UserAccounts.Add(new UserAccountEntity
+            {
+                AccountId = accountId, PersonId = personId, AccountStatus = 1,
+                SecurityStamp = Guid.NewGuid().ToString("N"), CreatedAtUtc = DateTime.UtcNow
+            });
+            db.UserPreferences.Add(new UserPreferenceEntity
+            {
+                PreferenceId = Guid.NewGuid(),
+                AccountId = accountId,
+                PreferenceKey = "profile.settings.v1",
+                PreferenceJson = "{not valid json",
+                UpdatedAtUtc = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var settings = await CreateService(factory).GetOwnAsync(accountId.ToString(), "admin");
+
+        Assert.Equal("Admin", settings.DisplayName);
+        Assert.Equal("ar", settings.Language);
+    }
+
+    [Fact]
+    public async Task GetBuildingAsync_WithAStoredSettingsRow_ReturnsIt()
+    {
+        var factory = CreateFactory();
+        await using (var db = await factory.CreateDbContextAsync())
+        {
+            db.BuildingSettings.Add(new BuildingSettingsEntity
+            {
+                BuildingId = "b1",
+                DisplayName = "Stored Name",
+                Address = "Stored Address",
+                WhatsappNumber = "+201000000002",
+                Currency = "USD",
+                InvoiceDayOfMonth = 5
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var settings = await CreateService(factory).GetBuildingAsync("b1");
+
+        Assert.Equal("Stored Name", settings.DisplayName);
+        Assert.Equal("Stored Address", settings.Address);
+        Assert.Equal("+201000000002", settings.WhatsappNumber);
+        Assert.Equal("USD", settings.Currency);
+        Assert.Equal(5, settings.InvoiceDayOfMonth);
+    }
+
+    [Fact]
+    public async Task GetBuildingAsync_WithoutASettingsRow_FallsBackToTheBuilding()
+    {
+        var factory = CreateFactory();
+        var buildings = CreateBuildingsService(factory);
+        await buildings.SaveFullAsync(new BuildingManagementMvc.Models.Building
+        {
+            Id = "b2", Name = "Tower B", AdminWhatsapp = "+201000000003"
+        });
+
+        var settings = await CreateService(factory, buildings: buildings).GetBuildingAsync("b2");
+
+        Assert.Equal("Tower B", settings.DisplayName);
+        Assert.Equal("+201000000003", settings.WhatsappNumber);
+    }
+
+    [Fact]
+    public async Task GetBuildingAsync_ForAnUnknownBuilding_Throws()
+    {
+        var factory = CreateFactory();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            CreateService(factory, buildings: CreateBuildingsService(factory)).GetBuildingAsync("missing"));
+    }
+
+    private static BuildingsService CreateBuildingsService(IDbContextFactory<AppDbContext> factory) =>
+        new(new BuildingSqlStore(factory, NullLogger<BuildingSqlStore>.Instance),
+            NullLogger<BuildingsService>.Instance);
+
     private static SettingsService CreateService(
-        IDbContextFactory<AppDbContext> factory, IPasswordHasher? hasher = null)
+        IDbContextFactory<AppDbContext> factory, IPasswordHasher? hasher = null, BuildingsService? buildings = null)
     {
         var audit = new Mock<IAuditLogger>();
         audit.Setup(logger => logger.LogAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(),
@@ -381,7 +471,7 @@ public sealed class SettingsServiceOwnSettingsTests
         return new SettingsService(
             factory,
             audit.Object,
-            buildings: null!,
+            buildings: buildings!,
             encryption: null!,
             hasher: hasher ?? null!,
             logger: NullLogger<SettingsService>.Instance);
