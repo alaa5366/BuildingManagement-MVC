@@ -5,6 +5,7 @@ using Xunit;
 
 namespace BuildingManagement.Tests;
 
+[Collection("Backup file protector")]
 public class BackupFileProtectorTests
 {
     public BackupFileProtectorTests() => BackupFileProtector.Initialize("unit-test-backup-secret-key");
