@@ -337,6 +337,32 @@ public class MobileApiIntegrationTests
     }
 
     [SqlServerFact]
+    public async Task Deposit_create_is_idempotent_per_command_id()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, accessToken, _) = await SignInAsync(factory);
+        Authorize(client, accessToken);
+
+        var commandId = Guid.NewGuid().ToString("D");
+        var payload = new { amount = 50m, commandId, note = "E2E deposit" };
+
+        var first = await client.PostAsJsonAsync("/api/v1/mobile/deposits", payload);
+        var firstBody = await first.Content.ReadAsStringAsync();
+        Assert.True(first.StatusCode == HttpStatusCode.OK, firstBody);
+
+        var second = await client.PostAsJsonAsync("/api/v1/mobile/deposits", payload);
+        var secondBody = await second.Content.ReadAsStringAsync();
+        Assert.True(second.StatusCode == HttpStatusCode.OK, secondBody);
+
+        using var firstDocument = JsonDocument.Parse(firstBody);
+        using var secondDocument = JsonDocument.Parse(secondBody);
+        Assert.Equal(
+            firstDocument.RootElement.GetProperty("id").GetString(),
+            secondDocument.RootElement.GetProperty("id").GetString());
+    }
+
+    [SqlServerFact]
     public async Task Logout_WithRefreshToken_ReturnsNoContent()
     {
         await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);

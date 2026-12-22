@@ -18,7 +18,8 @@ public class ResidentWebIntegrationTests
         foreach (var path in new[]
         {
             "/ResidentHome", "/ResidentWallet", "/Settings/Own",
-            "/Notifications", "/ResidentPolls", "/ResidentMaintenance", "/Help"
+            "/Notifications", "/ResidentPolls", "/ResidentMaintenance", "/Help",
+            "/Account/ChangePin"
         })
         {
             var response = await client.GetAsync(path);

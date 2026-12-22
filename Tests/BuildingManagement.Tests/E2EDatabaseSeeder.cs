@@ -244,6 +244,25 @@ public static class E2EDatabaseSeeder
                     });
                 }
             }
+            // An open financial period so wallet/deposit flows can run.
+            var nowUtc = DateTime.UtcNow;
+            var periodKey = nowUtc.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+            if (!await db.FinancialPeriods.AnyAsync(x => x.BuildingId == buildingId && x.PeriodKey == periodKey))
+            {
+                var monthStart = new DateTime(nowUtc.Year, nowUtc.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+                db.FinancialPeriods.Add(new FinancialPeriodEntity
+                {
+                    PeriodId = Guid.NewGuid(),
+                    BuildingId = buildingId,
+                    PeriodKey = periodKey,
+                    TimeZoneId = "UTC",
+                    Status = FinancialPeriodStatus.Open,
+                    StartsAtUtc = monthStart,
+                    EndsAtUtc = monthStart.AddMonths(1),
+                    CreatedAtUtc = nowUtc
+                });
+            }
+
             if (!await db.Languages.AnyAsync(x => x.CultureCode == "ar"))
             {
                 db.Languages.Add(new LanguageEntity
