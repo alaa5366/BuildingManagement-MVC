@@ -30,7 +30,7 @@ jobs:
           $file = Get-ChildItem Tests/BuildingManagement.Tests/TestResults -Recurse -Filter coverage.cobertura.xml |
             Sort-Object LastWriteTime -Descending | Select-Object -First 1
           if (-not $file) { throw "No coverage report was produced." }
-          ./scripts/tools/check-coverage.ps1 -Path $file.FullName -Minimum 64
+          ./scripts/tools/check-coverage.ps1 -Path $file.FullName -Minimum 66
       - name: Fail on vulnerable NuGet packages
         shell: pwsh
         run: |
