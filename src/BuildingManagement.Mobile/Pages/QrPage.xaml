@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:contracts="clr-namespace:BuildingManagement.Mobile.Contracts;assembly=BuildingManagement.Mobile.Contracts"
              x:Class="BuildingManagement.Mobile.Pages.QrPage"
              FlowDirection="RightToLeft"
              Title="رموز QR والدخول"
@@ -26,7 +27,8 @@
             </Border>
 
             <Picker x:Name="ApartmentPicker" IsVisible="False" Title="اختر الشقة"
-                    BackgroundColor="{StaticResource Surface}" ItemDisplayBinding="{Binding DisplayLabel}" />
+                    BackgroundColor="{StaticResource Surface}"
+                    ItemDisplayBinding="{Binding DisplayLabel, x:DataType=contracts:MobileQrApartmentOption}" />
 
             <Button x:Name="ShareBadgeButton" Text="مشاركة رمز QR" Clicked="OnShareBadgeClicked" IsVisible="False"
                     BackgroundColor="{StaticResource Primary}" TextColor="{StaticResource White}"

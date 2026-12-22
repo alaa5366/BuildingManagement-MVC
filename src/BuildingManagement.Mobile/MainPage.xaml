@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:BuildingManagement.Mobile"
              x:Class="BuildingManagement.Mobile.MainPage"
              Title="BuildingManagement"
              FlowDirection="RightToLeft"
@@ -75,7 +76,7 @@
                             <Label x:Name="ContextTitleLabel" Text="اختر سياق الدخول" FontSize="15" FontAttributes="Bold" TextColor="{StaticResource MidnightBlue}" />
                             <CollectionView x:Name="ContextCardsView" SelectionMode="Single" SelectionChanged="OnContextSelected">
                                 <CollectionView.ItemsLayout><GridItemsLayout Orientation="Vertical" Span="2" VerticalItemSpacing="10" HorizontalItemSpacing="10" /></CollectionView.ItemsLayout>
-                                <CollectionView.ItemTemplate><DataTemplate>
+                                <CollectionView.ItemTemplate><DataTemplate x:DataType="local:MobileContextOption">
                                     <Border BackgroundColor="{StaticResource Surface}" Stroke="#E3EBE7" StrokeThickness="1" StrokeShape="RoundRectangle 16" Padding="12,10">
                                         <VerticalStackLayout Spacing="4">
                                             <Label Text="{Binding Icon}" FontSize="22"
