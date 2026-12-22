@@ -1,6 +1,6 @@
 # Building Management
 
-ASP.NET Core 8 MVC application for residential building operations: identity and role governance, apartments and occupancy, wallet and ledger workflows, invoices, polls, maintenance, notifications, QR access, backups, reports and operational logs.
+ASP.NET Core MVC application (net10.0) for residential building operations: identity and role governance, apartments and occupancy, wallet and ledger workflows, invoices, polls, maintenance, notifications, QR access, backups, reports and operational logs.
 
 The user interface supports Arabic, English, French and German.
 
@@ -14,6 +14,7 @@ The user interface supports Arabic, English, French and German.
 - [Threat model](articles/threat-model.md) — assets, actors, trust boundaries, STRIDE summary and residual risks.
 - [Operations runbook](articles/runbook.md) — health checks, deploy/rollback, restore, tenant suspension, key rotation and incident playbook.
 - [Testing](articles/testing.md) — test commands, coverage areas and validation boundaries.
+- [Legacy paths inventory](articles/legacy-paths.md) — every legacy bridge that still exists, its exit criteria and proposed removal target.
 - [Documentation guide](articles/documentation-guide.md) — XML comments, Razor headers and DocFX.
 - [Third-party notices](third-party-notices.md) — OCR models and image dependencies.
 - [Generated API reference](api/index.md) — generated from XML documentation comments.
