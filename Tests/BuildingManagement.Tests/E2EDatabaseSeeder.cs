@@ -21,6 +21,9 @@ public static class E2EDatabaseSeeder
     /// <summary>The seeded resident's PIN.</summary>
     public const string Pin = "123456";
 
+    /// <summary>The seeded building identifier.</summary>
+    public const string BuildingId = "e2e00000000000000000000000000001";
+
     private sealed class CtxFactory(DbContextOptions<AppDbContext> options) : IDbContextFactory<AppDbContext>
     {
         public AppDbContext CreateDbContext() => new(options);

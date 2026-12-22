@@ -225,6 +225,7 @@ public class MobileApiIntegrationTests
             "/api/v1/mobile/superadmin/plans",
             "/api/v1/mobile/superadmin/plans/features",
             "/api/v1/mobile/superadmin/buildings?page=1&pageSize=20",
+            "/api/v1/mobile/superadmin/buildings/" + E2EDatabaseSeeder.BuildingId,
             "/api/v1/mobile/superadmin/demo-requests?page=1&pageSize=20",
             "/api/v1/mobile/superadmin/payments",
             "/api/v1/mobile/superadmin/audit?page=1&pageSize=25");
