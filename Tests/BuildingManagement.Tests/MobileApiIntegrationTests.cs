@@ -38,6 +38,18 @@ public class MobileApiIntegrationTests
     private static void Authorize(HttpClient client, string accessToken) =>
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
 
+    private static async Task AssertAllOkAsync(HttpClient client, params string[] paths)
+    {
+        var failures = new List<string>();
+        foreach (var path in paths)
+        {
+            var response = await client.GetAsync(path);
+            if (response.StatusCode != HttpStatusCode.OK)
+                failures.Add(path + " returned " + (int)response.StatusCode);
+        }
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
     [SqlServerFact]
     public async Task Login_WithSeededResident_ReturnsTokenAndProfile()
     {
@@ -196,27 +208,25 @@ public class MobileApiIntegrationTests
         using var document = JsonDocument.Parse(body);
         Authorize(client, document.RootElement.GetProperty("accessToken").GetString()!);
 
-        foreach (var path in new[]
-        {
+        await AssertAllOkAsync(client,
             "/api/v1/mobile/superadmin/overview",
             "/api/v1/mobile/superadmin/subscriptions",
             "/api/v1/mobile/superadmin/plans",
             "/api/v1/mobile/superadmin/plans/features",
             "/api/v1/mobile/superadmin/buildings?page=1&pageSize=20",
-            "/api/v1/mobile/superadmin/demo-requests?page=1&pageSize=20"
-        })
-        {
-            var response = await client.GetAsync(path);
-            Assert.True(response.StatusCode == HttpStatusCode.OK,
-                path + " returned " + (int)response.StatusCode);
-        }
+            "/api/v1/mobile/superadmin/demo-requests?page=1&pageSize=20",
+            "/api/v1/mobile/superadmin/payments",
+            "/api/v1/mobile/superadmin/audit?page=1&pageSize=25");
 
         // These require a fresh MFA step-up, which the seeded SuperAdmin does not have.
         foreach (var path in new[]
         {
             "/api/v1/mobile/superadmin/accounts?page=1&pageSize=20",
             "/api/v1/mobile/superadmin/admins",
-            "/api/v1/mobile/platform/permissions"
+            "/api/v1/mobile/platform/permissions",
+            "/api/v1/mobile/platform/languages?missingOnly=false",
+            "/api/v1/mobile/settings/global",
+            "/api/v1/mobile/platform/backups"
         })
         {
             var response = await client.GetAsync(path);
@@ -232,24 +242,33 @@ public class MobileApiIntegrationTests
         var (client, accessToken, _) = await SignInAsync(factory, "01000000088");
 
         Authorize(client, accessToken);
-        foreach (var path in new[]
-        {
+        await AssertAllOkAsync(client,
             "/api/v1/mobile/settings/building",
             "/api/v1/mobile/qr/apartments",
             "/api/v1/mobile/admin/phone-corrections",
             "/api/v1/mobile/maintenance?page=1&pageSize=20",
-            "/api/v1/mobile/polls"
+            "/api/v1/mobile/polls",
+            "/api/v1/mobile/building-management",
+            "/api/v1/mobile/admin/residents",
+            "/api/v1/mobile/finance/categories",
+            "/api/v1/mobile/finance/expenses",
+            "/api/v1/mobile/finance/revenues",
+            "/api/v1/mobile/reports/financial",
+            "/api/v1/mobile/media/dvrs");
+
+        // Not part of a building admin's scope: the notifications permission is not in the
+        // catalog, global settings are SuperAdmin-only, and deposits are resident-scoped.
+        foreach (var path in new[]
+        {
+            "/api/v1/mobile/notifications?page=1&pageSize=20",
+            "/api/v1/mobile/settings/buildings",
+            "/api/v1/mobile/deposits/pending",
+            "/api/v1/mobile/deposits/history"
         })
         {
             var response = await client.GetAsync(path);
-            Assert.True(response.StatusCode == HttpStatusCode.OK,
-                path + " returned " + (int)response.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         }
-
-        // The notifications endpoint checks the literal permission "notification.dispatch",
-        // which is not part of the permission catalog, so a catalog-granted admin is denied.
-        var notifications = await client.GetAsync("/api/v1/mobile/notifications?page=1&pageSize=20");
-        Assert.Equal(HttpStatusCode.Forbidden, notifications.StatusCode);
     }
 
     [SqlServerFact]
