@@ -380,6 +380,35 @@ public class MobileApiIntegrationTests
     }
 
     [SqlServerFact]
+    public async Task Admin_can_update_a_resident_maintenance_request()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+
+        var (residentClient, residentToken, _) = await SignInAsync(factory);
+        Authorize(residentClient, residentToken);
+        var created = await residentClient.PostAsJsonAsync("/api/v1/mobile/maintenance", new
+        {
+            title = "Broken door",
+            description = "The entrance door does not close.",
+            category = "general"
+        });
+        var createdBody = await created.Content.ReadAsStringAsync();
+        Assert.True(created.StatusCode == HttpStatusCode.OK, createdBody);
+        using var createdDocument = JsonDocument.Parse(createdBody);
+        var maintenanceId = createdDocument.RootElement.GetProperty("id").GetString();
+
+        var (adminClient, adminToken, _) = await SignInAsync(factory, "01000000088");
+        Authorize(adminClient, adminToken);
+        var patch = await adminClient.PatchAsJsonAsync(
+            "/api/v1/mobile/maintenance/" + maintenanceId + "/status",
+            new { status = "inprogress", reason = "Checked by the admin." });
+        var patchBody = await patch.Content.ReadAsStringAsync();
+
+        Assert.True(patch.StatusCode == HttpStatusCode.OK, patchBody);
+    }
+
+    [SqlServerFact]
     public async Task Logout_WithRefreshToken_ReturnsNoContent()
     {
         await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
