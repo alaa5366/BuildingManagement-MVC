@@ -1,0 +1,133 @@
+using BuildingManagement.SqlServerIntegration;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace BuildingManagement.Tests;
+
+/// <summary>
+/// Integration tests for the mutating building-management endpoints of the mobile API:
+/// the admin floor lifecycle plus the validation guards of the apartment endpoints.
+/// </summary>
+[Collection(SqlServerIntegrationCollection.Name)]
+public class MobileBuildingManagementIntegrationTests
+{
+    private const string DeviceId = "integration-device-building-management";
+
+    private static async Task<(HttpClient Client, string AccessToken)> SignInAsync(
+        IntegrationAppFactory factory, string identifier)
+    {
+        var client = factory.CreateClient();
+        var login = await client.PostAsJsonAsync("/api/v1/mobile/auth/login", new
+        {
+            identifier,
+            credential = E2EDatabaseSeeder.Pin,
+            deviceId = DeviceId
+        });
+        var body = await login.Content.ReadAsStringAsync();
+        Assert.True(login.StatusCode == HttpStatusCode.OK,
+            body + " Diagnostics: " + await IntegrationDiagnostics.DescribeAsync(factory));
+        using var document = JsonDocument.Parse(body);
+        var accessToken = document.RootElement.GetProperty("accessToken").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(accessToken));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return (client, accessToken!);
+    }
+
+    [SqlServerFact]
+    public async Task Admin_can_create_restore_and_delete_a_floor()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _) = await SignInAsync(factory, "01000000088");
+
+        var label = "IT Floor " + Guid.NewGuid().ToString("N")[..8];
+        var created = await client.PostAsJsonAsync("/api/v1/mobile/building-management/floors", new { label });
+        var createdBody = await created.Content.ReadAsStringAsync();
+        Assert.True(created.StatusCode == HttpStatusCode.OK, createdBody);
+        using var createdDocument = JsonDocument.Parse(createdBody);
+        var floorId = createdDocument.RootElement.GetProperty("floorId").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(floorId));
+
+        var deleted = await client.DeleteAsync($"/api/v1/mobile/building-management/floors/{floorId}");
+        Assert.Equal(HttpStatusCode.OK, deleted.StatusCode);
+
+        var restored = await client.PostAsync($"/api/v1/mobile/building-management/floors/{floorId}/restore", null);
+        Assert.Equal(HttpStatusCode.OK, restored.StatusCode);
+
+        // Leave no active fixture behind.
+        var deletedAgain = await client.DeleteAsync($"/api/v1/mobile/building-management/floors/{floorId}");
+        Assert.Equal(HttpStatusCode.OK, deletedAgain.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Admin_building_management_read_returns_the_building_structure()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _) = await SignInAsync(factory, "01000000088");
+
+        var response = await client.GetAsync("/api/v1/mobile/building-management");
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.True(response.StatusCode == HttpStatusCode.OK, body);
+        using var document = JsonDocument.Parse(body);
+        Assert.False(string.IsNullOrWhiteSpace(document.RootElement.GetProperty("buildingId").GetString()));
+        Assert.True(document.RootElement.GetProperty("apartments").GetArrayLength() > 0);
+    }
+
+    [SqlServerFact]
+    public async Task Admin_apartment_status_with_an_unknown_action_returns_bad_request()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _) = await SignInAsync(factory, "01000000088");
+        var apartmentId = await FirstApartmentIdAsync(client);
+
+        var response = await client.PatchAsJsonAsync(
+            $"/api/v1/mobile/building-management/apartments/{apartmentId}/status",
+            new { action = "bogus", reason = "test" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Admin_apartment_update_with_an_empty_owner_returns_bad_request()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _) = await SignInAsync(factory, "01000000088");
+        var apartmentId = await FirstApartmentIdAsync(client);
+
+        var response = await client.PutAsJsonAsync(
+            $"/api/v1/mobile/building-management/apartments/{apartmentId}",
+            new { owner = "", label = "", monthlyFee = 0, notes = "", email = "" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Resident_cannot_read_or_change_the_building_structure()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _) = await SignInAsync(factory, "01000000099");
+
+        var read = await client.GetAsync("/api/v1/mobile/building-management");
+        var createFloor = await client.PostAsJsonAsync(
+            "/api/v1/mobile/building-management/floors", new { label = "Resident Floor" });
+
+        Assert.Equal(HttpStatusCode.Forbidden, read.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, createFloor.StatusCode);
+    }
+
+    private static async Task<string> FirstApartmentIdAsync(HttpClient client)
+    {
+        var response = await client.GetAsync("/api/v1/mobile/building-management");
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.True(response.StatusCode == HttpStatusCode.OK, body);
+        using var document = JsonDocument.Parse(body);
+        return document.RootElement.GetProperty("apartments")[0].GetProperty("id").GetString()!;
+    }
+}
