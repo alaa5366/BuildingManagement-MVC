@@ -1,4 +1,5 @@
-﻿using System.Security.Cryptography;
+﻿using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.Json;
 using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
@@ -146,7 +147,12 @@ public sealed class ScheduledBackupService
         if (!settings.Enabled || settings.Hour is < 0 or > 23 || settings.MaxBackupsToKeep is < 1 or > 30)
             return false;
         if (string.IsNullOrEmpty(settings.LastRunAt)) return true;
-        if (!DateTime.TryParse(settings.LastRunAt, out var lastRun)) return true;
+        // LastRunAt is persisted as an ISO-8601 UTC string ("o"). Plain TryParse would convert it
+        // to local time and the date comparison against UtcNow would be wrong whenever the local
+        // and UTC dates differ (for example right after local midnight in UTC+ time zones).
+        if (!DateTime.TryParse(settings.LastRunAt, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var lastRun))
+            return true;
+        lastRun = lastRun.Kind == DateTimeKind.Utc ? lastRun : lastRun.ToUniversalTime();
         var now = DateTime.UtcNow;
         if (lastRun.Date == now.Date) return false;
         var target = new DateTime(now.Year, now.Month, now.Day, settings.Hour, 0, 0, DateTimeKind.Utc);
