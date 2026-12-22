@@ -45,10 +45,10 @@ public sealed class MobileAuthenticationService(IdentityAccountAuthenticationSer
         await Task.WhenAll(residentTask, adminTask);
 
         var matches = new List<AuthResult>();
-        if (residentTask.Result is { Success: true } resident)
+        if ((await residentTask) is { Success: true } resident)
             matches.Add(resident);
 
-        matches.AddRange(adminTask.Result.Where(x => x.Success &&
+        matches.AddRange((await adminTask).Where(x => x.Success &&
             (request.BuildingId is null || x.BuildingIds.Contains(request.BuildingId, StringComparer.OrdinalIgnoreCase))));
 
         return matches;
