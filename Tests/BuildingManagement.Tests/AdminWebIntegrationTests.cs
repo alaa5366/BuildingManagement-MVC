@@ -20,7 +20,7 @@ public class AdminWebIntegrationTests
         {
             "/AdminHome", "/AdminApts", "/AdminResidents", "/Wallet", "/Expenses",
             "/Revenues", "/Categories", "/Polls", "/Maintenance", "/Notifications",
-            "/Reports", "/Dvrs", "/Settings/Building", "/AuditLog", "/Help"
+            "/Reports", "/Dvrs", "/Settings/Building", "/AuditLog", "/Help", "/PhoneCorrection"
         })
         {
             var response = await client.GetAsync(path);
