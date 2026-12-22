@@ -39,7 +39,8 @@ public sealed class AccountControllerMfaFlowTests
     {
         var factory = new TestDbContextFactory(options);
         var controller = new AccountController(
-            identityAuth: null!,
+            identityAuth: new IdentityAccountAuthenticationService(
+                factory, new BcryptPasswordHasher(), NullLogger<IdentityAccountAuthenticationService>.Instance),
             buildings: null!,
             throttle: new LoginThrottle(new MemoryCache(new MemoryCacheOptions())),
             twoFactor: new TwoFactorService(factory, new AesEncryptionService(CreateConfiguration()),
@@ -240,6 +241,63 @@ public sealed class AccountControllerMfaFlowTests
         var result = await controller.DisableTwoFactor(new TwoFactorVerifyVm { Code = "123456" });
 
         Assert.IsType<ForbidResult>(result);
+    }
+
+    private static string EnrollmentPendingJson(DateTimeOffset? expiresAt = null) =>
+        System.Text.Json.JsonSerializer.Serialize(new
+        {
+            Result = new AuthResult
+            {
+                Uid = Guid.NewGuid().ToString("D"),
+                Role = "admin",
+                Name = "Admin",
+                Email = "admin@example.test",
+                UsesTargetIdentity = true
+            },
+            ExpiresAt = expiresAt ?? DateTimeOffset.UtcNow.AddMinutes(5),
+            RequiresEnrollment = true
+        });
+
+    [Fact]
+    public async Task TwoFactorSetup_WithAnExpiredEnrollmentSession_RedirectsToTheLogin()
+    {
+        var controller = CreateController(CreateOptions());
+        controller.HttpContext.Session.SetString("2fa_pending", EnrollmentPendingJson());
+
+        var result = await controller.TwoFactorSetup();
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(AccountController.UnifiedLogin), redirect.ActionName);
+        Assert.Null(controller.HttpContext.Session.GetString("2fa_pending"));
+    }
+
+    [Fact]
+    public async Task EnableTwoFactor_WithAnExpiredEnrollmentSession_RedirectsToTheLogin()
+    {
+        var controller = CreateController(CreateOptions());
+        controller.HttpContext.Session.SetString("2fa_pending", EnrollmentPendingJson());
+
+        var result = await controller.EnableTwoFactor(new TwoFactorVerifyVm { Code = "123456" });
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(AccountController.UnifiedLogin), redirect.ActionName);
+        Assert.Null(controller.HttpContext.Session.GetString("2fa_pending"));
+    }
+
+    [Fact]
+    public async Task EnableTwoFactor_WithAStaleRoleContext_RedirectsToTheLogin()
+    {
+        var controller = CreateController(CreateOptions());
+        controller.HttpContext.Session.SetString("2fa_pending", EnrollmentPendingJson());
+        controller.HttpContext.Session.SetString("2fa_setup_secret", "JBSWY3DPEHPK3PXP");
+        controller.HttpContext.Session.SetString("2fa_setup_expires",
+            DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeSeconds().ToString());
+
+        var result = await controller.EnableTwoFactor(new TwoFactorVerifyVm { Code = "123456" });
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(AccountController.UnifiedLogin), redirect.ActionName);
+        Assert.Null(controller.HttpContext.Session.GetString("2fa_pending"));
     }
 
     private sealed class TestDbContextFactory(DbContextOptions<AppDbContext> options)
