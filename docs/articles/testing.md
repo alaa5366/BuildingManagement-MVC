@@ -16,7 +16,10 @@ The test project (`Tests/BuildingManagement.Tests`) is excluded from the web pro
 | OCR | `TransactionParserTests`, `TransactionParserFallbackTests` |
 | Backup and restore | `BackupServiceTests`, `BackupRestorePersistenceTests` |
 | Other services | `BuildingsServiceTests`, `ExpensesRevenuesServiceTests`, `MaintenanceServiceTests`, `NotificationsServiceTests`, `PollsServiceTests`, `WhatsAppTemplateServiceTests`, `AuthHelpersTests` |
-| Project rules | `ControllerAuthorizationTests`, `SourceIntegrityTests`, `DocumentationCoverageTests` |
+| Controllers | `InvoiceControllerTests` (verification and role guards), `AdminAptsControllerTests`, `AccountControllerMfaTests`, `AccountControllerMfaFlowTests` (two-factor session flows) |
+| Mobile API | `MobileApiIntegrationTests` (JWT flows against SQL Server), `MobileApiEndpointAuthorizationTests` (sweeps every mapped endpoint: protected ones must answer 401 anonymously, anonymous ones must be allow-listed) |
+| Backup and import | `BackupServiceTests`, `BackupControllerExcelTests` (template download and rejected uploads) |
+| Project rules | `ControllerAuthorizationTests`, `SourceIntegrityTests`, `SourceFileSizeTests`, `DocumentationCoverageTests`, `ServiceAreaBoundaryTests` (Finance/Tenancy/Identity only reference each other through interfaces) |
 
 The *project rules* tests read the source files and protect conventions: every action is protected or explicitly anonymous,
 no comment hides an attribute, and every public type and controller/service method has XML documentation.
@@ -27,8 +30,8 @@ and should be tested against a real test database.
 ## Coverage goal
 
 The long-term target is **80% line coverage** for the web assembly, excluding generated code (migrations, Razor
-generated views and `.resx` resource classes). The current floor is enforced by `scripts/tools/check-coverage.ps1`
-in CI and is raised as coverage grows. The largest uncovered areas are:
+generated views and `.resx` resource classes). The floor is currently **70%**, enforced by `scripts/tools/check-coverage.ps1`
+in CI and raised as coverage grows (a ratchet: never lower it to make a change pass). The largest uncovered areas are:
 
 1. `MobileApiRegistration` minimal-API endpoints (best covered by integration tests through a `WebApplicationFactory`).
 2. Controller actions (thin, but numerous).
