@@ -19,7 +19,11 @@ public class ResidentWebIntegrationTests
         {
             "/ResidentHome", "/ResidentWallet", "/Settings/Own",
             "/Notifications", "/ResidentPolls", "/ResidentMaintenance", "/Help",
-            "/Account/ChangePin"
+            "/Account/ChangePin",
+            "/ResidentWallet?allMonths=true",
+            "/Notifications?page=1",
+            "/ResidentPolls?page=1",
+            "/ResidentMaintenance?status=open"
         })
         {
             var response = await client.GetAsync(path);
