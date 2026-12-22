@@ -47,6 +47,7 @@ public class BuildingStructureServiceTests
             new TestContextFactory(options),
             new Mock<IAuditLogger>().Object,
             new BcryptPasswordHasher(),
+            new TenantMembershipProvisioner(),
             NullLogger<ResidentsService>.Instance);
 
         return new BuildingStructureService(

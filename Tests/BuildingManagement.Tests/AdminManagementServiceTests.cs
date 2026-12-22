@@ -110,7 +110,7 @@ public sealed class AdminManagementServiceTests
             await db.SaveChangesAsync();
         }
 
-        var service = new AdminManagementService(factory, hasher);
+        var service = new AdminManagementService(factory, hasher, new TenantMembershipProvisioner());
         var returnedAccountId = await service.CreateAdminAsync(
             "Resident and Admin", "01000000123", "building-1", "583921",
             new List<string> { AdminPermissions.ManageResidents }, "superadmin-test",
@@ -191,7 +191,7 @@ public sealed class AdminManagementServiceTests
             await db.SaveChangesAsync();
         }
 
-        var service = new AdminManagementService(factory, hasher);
+        var service = new AdminManagementService(factory, hasher, new TenantMembershipProvisioner());
         var firstId = await service.CreateAdminAsync(
             "First Administrator", "01119221000", "building-1", "135790",
             new List<string> { AdminPermissions.ManageResidents }, "superadmin-test");
@@ -261,7 +261,7 @@ public sealed class AdminManagementServiceTests
             await db.SaveChangesAsync();
         }
 
-        var service = new AdminManagementService(factory, hasher);
+        var service = new AdminManagementService(factory, hasher, new TenantMembershipProvisioner());
         var accountId = await service.CreateAdminAsync(
             "Admin One", "01000000999", "building-1", "583921",
             new List<string> { AdminPermissions.ManageResidents }, "superadmin-test");

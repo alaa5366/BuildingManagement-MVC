@@ -128,6 +128,8 @@ public static class ApplicationServices
         builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
         builder.Services.AddScoped<IdentityAccountAuthenticationService>();
         builder.Services.AddScoped<TenantProvisioningService>();
+        // Singleton: ResidentsService is a singleton too, and the provisioner is stateless.
+        builder.Services.AddSingleton<ITenantMembershipProvisioner, TenantMembershipProvisioner>();
         builder.Services.AddScoped<TenantSubscriptionAdministrationService>();
         builder.Services.AddScoped<TenantBillingService>();
         builder.Services.AddScoped<TenantMembershipManagementService>();

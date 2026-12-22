@@ -27,7 +27,7 @@ public sealed class PermissionsControllerTests
             .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning))
             .Options;
         _admins = new AdminManagementService(
-            new TestDbContextFactory(_options), new BcryptPasswordHasher());
+            new TestDbContextFactory(_options), new BcryptPasswordHasher(), new TenantMembershipProvisioner());
     }
 
     [Fact]

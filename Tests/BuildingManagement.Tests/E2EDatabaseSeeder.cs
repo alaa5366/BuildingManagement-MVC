@@ -85,7 +85,8 @@ public static class E2EDatabaseSeeder
         }
 
         var residents = new ResidentsService(
-            factory, new Mock<IAuditLogger>().Object, new BcryptPasswordHasher(), NullLogger<ResidentsService>.Instance);
+            factory, new Mock<IAuditLogger>().Object, new BcryptPasswordHasher(),
+            new TenantMembershipProvisioner(), NullLogger<ResidentsService>.Instance);
 
         var existing = await residents.GetByApartmentAsync(buildingId, aptId);
         if (existing.Count == 0)

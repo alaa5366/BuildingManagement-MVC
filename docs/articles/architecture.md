@@ -15,6 +15,10 @@
 | `Tests/` | xUnit tests, source-integrity rules and service/controller tests |
 | `docs/` | DocFX source documentation and generated API reference |
 
+### Service area boundaries
+
+The service areas under `Services/` (`Finance`, `Tenancy`, `Identity`, ...) are application-layer modules. Finance, Tenancy and Identity may only reference each other through an explicit interface declared by the owning area (for example `ITenantMembershipProvisioner`), never through another area's class. `ServiceAreaBoundaryTests` enforces this; shared vocabulary that must cross a boundary (such as the `TenantMembershipRole` enum in that interface contract) is allow-listed in the test with a written reason.
+
 ## Identity model
 
 Identity separates people, accounts, credentials, role assignments and apartment occupancy. A single account can carry multiple active roles and scopes. Resident access is apartment/occupancy scoped; BuildingAdmin access is building scoped; SuperAdmin is a global allow-listed role. The selected context is revalidated by the server and is never treated as a standalone authorization grant.

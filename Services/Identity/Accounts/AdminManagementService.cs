@@ -11,14 +11,17 @@ public sealed partial class AdminManagementService
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly IPasswordHasher _hasher;
     private readonly SessionRevalidator? _sessionRevalidator;
+    private readonly ITenantMembershipProvisioner _tenantMemberships;
 
     public AdminManagementService(
         IDbContextFactory<AppDbContext> factory,
         IPasswordHasher hasher,
+        ITenantMembershipProvisioner tenantMemberships,
         SessionRevalidator? sessionRevalidator = null)
     {
         _factory = factory;
         _hasher = hasher;
+        _tenantMemberships = tenantMemberships;
         _sessionRevalidator = sessionRevalidator;
     }
 

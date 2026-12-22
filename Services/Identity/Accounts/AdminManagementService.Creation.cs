@@ -207,7 +207,7 @@ public sealed partial class AdminManagementService
         AddPermissionOverrides(db, account.AccountId, new[] { buildingId }, selectedPermissions, grantedBy, now);
         // Administrators added after tenant provisioning still need a tenant membership
         // so the building scope resolves when they sign in.
-        await TenantMembershipProvisioner.EnsureForBuildingAsync(
+        await _tenantMemberships.EnsureForBuildingAsync(
             db, buildingId, account.AccountId, TenantMembershipRole.Administrator, now);
         db.AuditEvents.Add(CreateAudit(grantedBy, createdBy, buildingId, "admin.create",
             account.AccountId.ToString("D"), new

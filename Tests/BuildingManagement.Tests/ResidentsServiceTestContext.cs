@@ -23,7 +23,8 @@ internal sealed class ResidentsServiceTestContext : IAsyncDisposable
             .Options;
         Db = new AppDbContext(_options);
         Factory = new TestFactory(_options);
-        Service = new ResidentsService(Factory, new Mock<IAuditLogger>().Object, new BcryptPasswordHasher(), NullLogger<ResidentsService>.Instance);
+        Service = new ResidentsService(Factory, new Mock<IAuditLogger>().Object, new BcryptPasswordHasher(),
+            new TenantMembershipProvisioner(), NullLogger<ResidentsService>.Instance);
     }
 
     public async Task SeedApartmentAsync(string buildingId = "b1", string apartmentId = "a1",

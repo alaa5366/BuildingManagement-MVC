@@ -19,17 +19,20 @@ public sealed partial class ResidentsService
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly IAuditLogger _audit;
     private readonly IPasswordHasher _hasher;
+    private readonly ITenantMembershipProvisioner _tenantMemberships;
     private readonly ILogger<ResidentsService> _logger;
 
     public ResidentsService(
         IDbContextFactory<AppDbContext> factory,
         IAuditLogger audit,
         IPasswordHasher hasher,
+        ITenantMembershipProvisioner tenantMemberships,
         ILogger<ResidentsService> logger)
     {
         _factory = factory;
         _audit = audit;
         _hasher = hasher;
+        _tenantMemberships = tenantMemberships;
         _logger = logger;
     }
 

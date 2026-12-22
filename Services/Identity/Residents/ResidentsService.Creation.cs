@@ -178,7 +178,7 @@ public sealed partial class ResidentsService
                     new { accountId, personId, roleKey = "building-admin" }, now);
             }
 
-            await TenantMembershipProvisioner.EnsureForBuildingAsync(
+            await _tenantMemberships.EnsureForBuildingAsync(
                 db, buildingId, accountId,
                 imported.IsBuildingAdmin ? TenantMembershipRole.Administrator : TenantMembershipRole.Viewer,
                 now, cancellationToken);
@@ -405,7 +405,7 @@ public sealed partial class ResidentsService
         // Sign-in resolves the building scope against the tenant, so a resident added
         // after tenant provisioning still needs a membership to enter immediately.
         if (account is not null)
-            await TenantMembershipProvisioner.EnsureForBuildingAsync(
+            await _tenantMemberships.EnsureForBuildingAsync(
                 db, buildingId, account.AccountId, TenantMembershipRole.Viewer, now);
 
         if (personCreated)

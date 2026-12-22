@@ -5,20 +5,37 @@ using Microsoft.EntityFrameworkCore;
 namespace BuildingManagementMvc.Services;
 
 /// <summary>
-/// Ensures accounts created inside a tenant-owned building also get the SaaS tenant
-/// membership that sign-in requires. Tenant provisioning only seeds memberships for
-/// accounts that exist at that moment; residents and administrators added afterwards
-/// would otherwise authenticate successfully but be rejected when their building
-/// scope is resolved against the tenant.
+/// The tenant boundary exposed to the other service areas (Identity, Finance):
+/// ensuring accounts created inside a tenant-owned building get their SaaS membership.
+/// Other areas must depend on this interface, never on the Tenancy implementation.
 /// </summary>
-internal static class TenantMembershipProvisioner
+public interface ITenantMembershipProvisioner
 {
     /// <summary>
     /// Adds an active membership for the building's tenant when the account has none.
     /// Buildings without a tenant are left untouched; an existing active membership
     /// is never duplicated or escalated.
     /// </summary>
-    public static async Task EnsureForBuildingAsync(
+    Task EnsureForBuildingAsync(
+        AppDbContext db,
+        string buildingId,
+        Guid accountId,
+        TenantMembershipRole role,
+        DateTime now,
+        CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Ensures accounts created inside a tenant-owned building also get the SaaS tenant
+/// membership that sign-in requires. Tenant provisioning only seeds memberships for
+/// accounts that exist at that moment; residents and administrators added afterwards
+/// would otherwise authenticate successfully but be rejected when their building
+/// scope is resolved against the tenant.
+/// </summary>
+internal sealed class TenantMembershipProvisioner : ITenantMembershipProvisioner
+{
+    /// <inheritdoc />
+    public async Task EnsureForBuildingAsync(
         AppDbContext db,
         string buildingId,
         Guid accountId,
