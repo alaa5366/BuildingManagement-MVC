@@ -182,11 +182,12 @@ public sealed class AdminAptsControllerTests
             It.IsAny<string?>(), It.IsAny<object?>(), It.IsAny<string>()), Times.Never);
     }
 
-    private AdminAptsController CreateController(bool impersonated = false)
+    private AdminAptsController CreateController(
+        bool impersonated = false, ApartmentLifecycleService? lifecycle = null)
     {
         var controller = new AdminAptsController(
             _buildings,
-            apartmentLifecycle: null!,
+            apartmentLifecycle: lifecycle ?? null!,
             qrSecurity: null!,
             targetQr: new TargetQrService(new TestDbContextFactory(_options)),
             welcome: null!,
@@ -207,6 +208,126 @@ public sealed class AdminAptsControllerTests
         controller.TempData = new Microsoft.AspNetCore.Mvc.ViewFeatures.TempDataDictionary(
             httpContext, new Moq.Mock<Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataProvider>().Object);
         return controller;
+    }
+
+    private ApartmentLifecycleService CreateLifecycle() => new(
+        _buildings, new WalletService(),
+        new TargetNotificationsService(new TestDbContextFactory(_options)),
+        _audit.Object, NullLogger<ApartmentLifecycleService>.Instance);
+
+    private async Task SeedApartmentAsync(bool closed = false, bool disabled = false, bool withRowVersion = false)
+    {
+        await _buildings.SaveFullAsync(new Building
+        {
+            Id = BuildingId, Name = "Tower",
+            Floors = [new Floor { Id = "f1", Label = "Ground", Order = 0 }],
+            Apartments =
+            [
+                new Apartment
+                {
+                    Id = "apt-1", FloorId = "f1", Number = 1, Owner = "Owner",
+                    Closed = closed, Disabled = disabled
+                }
+            ]
+        });
+        if (withRowVersion)
+        {
+            await using var db = new AppDbContext(_options);
+            var entity = await db.Buildings.SingleAsync(x => x.Id == BuildingId);
+            entity.RowVersion = [1, 2, 3, 4, 5, 6, 7, 8];
+            await db.SaveChangesAsync();
+        }
+    }
+
+    [Fact]
+    public async Task OpenApartment_ForAnUnknownApartment_ReturnsNotFound()
+    {
+        var result = await CreateController(lifecycle: CreateLifecycle()).OpenApartment("missing");
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task OpenApartment_WhenAlreadyOpen_RedirectsWithAnError()
+    {
+        await SeedApartmentAsync();
+        var controller = CreateController(lifecycle: CreateLifecycle());
+
+        var result = await controller.OpenApartment("apt-1");
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal("Index", redirect.ActionName);
+        Assert.Equal("AdminHome", redirect.ControllerName);
+        Assert.NotNull(controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public async Task OpenApartment_WhenClosed_OpensAndRedirects()
+    {
+        await SeedApartmentAsync(closed: true, withRowVersion: true);
+        var controller = CreateController(lifecycle: CreateLifecycle());
+
+        var result = await controller.OpenApartment("apt-1");
+
+        Assert.IsType<RedirectToActionResult>(result);
+        Assert.NotNull(controller.TempData["Message"]);
+        var building = await _buildings.GetByIdAsync(BuildingId);
+        Assert.False(Assert.Single(building!.Apartments).Closed);
+    }
+
+    [Fact]
+    public async Task CloseApartment_WhenAlreadyClosed_RedirectsWithAnError()
+    {
+        await SeedApartmentAsync(closed: true);
+        var controller = CreateController(lifecycle: CreateLifecycle());
+
+        var result = await controller.CloseApartment("apt-1", "reason");
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal("Index", redirect.ActionName);
+        Assert.NotNull(controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public async Task CloseApartment_WhenOpen_ClosesAndRedirects()
+    {
+        await SeedApartmentAsync(withRowVersion: true);
+        var controller = CreateController(lifecycle: CreateLifecycle());
+
+        var result = await controller.CloseApartment("apt-1", "reason");
+
+        Assert.IsType<RedirectToActionResult>(result);
+        Assert.NotNull(controller.TempData["Message"]);
+        var building = await _buildings.GetByIdAsync(BuildingId);
+        var apartment = Assert.Single(building!.Apartments);
+        Assert.True(apartment.Closed);
+        Assert.Contains("reason", apartment.Notes);
+    }
+
+    [Fact]
+    public async Task DisableApartment_WhenAlreadyDisabled_RedirectsWithAnError()
+    {
+        await SeedApartmentAsync(disabled: true);
+        var controller = CreateController(lifecycle: CreateLifecycle());
+
+        var result = await controller.DisableApartment("apt-1", "reason");
+
+        Assert.IsType<RedirectToActionResult>(result);
+        Assert.NotNull(controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public async Task EnableApartment_WhenDisabled_EnablesAndRedirects()
+    {
+        await SeedApartmentAsync(disabled: true, withRowVersion: true);
+        var controller = CreateController(lifecycle: CreateLifecycle());
+
+        var result = await controller.EnableApartment("apt-1", "reason");
+
+        Assert.IsType<RedirectToActionResult>(result);
+        Assert.NotNull(controller.TempData["Message"]);
+        var building = await _buildings.GetByIdAsync(BuildingId);
+        Assert.False(Assert.Single(building!.Apartments).Disabled);
     }
 
     private sealed class TestDbContextFactory(DbContextOptions<AppDbContext> options)
