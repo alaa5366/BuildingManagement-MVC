@@ -1,10 +1,16 @@
 <Solution>
-  <Project Path="BuildingManagementMVC.csproj" />
-  <Project Path="src/BuildingManagement.Mobile.Contracts/BuildingManagement.Mobile.Contracts.csproj" />
-  <Project Path="src/BuildingManagement.Mobile.Application/BuildingManagement.Mobile.Application.csproj" />
-  <Project Path="src/BuildingManagement.Mobile.Api/BuildingManagement.Mobile.Api.csproj" />
-  <Project Path="src/BuildingManagement.Mobile/BuildingManagement.Mobile.csproj" />
-  <Project Path="Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj" />
-  <Project Path="Tests/BuildingManagement.Tests/BuildingManagement.SqlServerIntegration.csproj" />
-  <Project Path="Tests/BuildingManagement.Mobile.Tests/BuildingManagement.Mobile.Tests.csproj" />
+  <Folder Name="/Web/">
+    <Project Path="BuildingManagementMVC.csproj" />
+  </Folder>
+  <Folder Name="/Mobile/">
+    <Project Path="src/BuildingManagement.Mobile.Contracts/BuildingManagement.Mobile.Contracts.csproj" />
+    <Project Path="src/BuildingManagement.Mobile.Application/BuildingManagement.Mobile.Application.csproj" />
+    <Project Path="src/BuildingManagement.Mobile.Api/BuildingManagement.Mobile.Api.csproj" />
+    <Project Path="src/BuildingManagement.Mobile/BuildingManagement.Mobile.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj" />
+    <Project Path="Tests/BuildingManagement.Tests/BuildingManagement.SqlServerIntegration.csproj" />
+    <Project Path="Tests/BuildingManagement.Mobile.Tests/BuildingManagement.Mobile.Tests.csproj" />
+  </Folder>
 </Solution>
