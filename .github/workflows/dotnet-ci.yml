@@ -187,7 +187,7 @@ jobs:
         working-directory: Tests/JavaScript
       - name: Keep diagnostics when something failed
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: browser-test-diagnostics
           path: |

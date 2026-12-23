@@ -135,7 +135,7 @@ jobs:
           "Release signer SHA-256: $signerFingerprint" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - name: Upload verified APK as build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: BuildingManagement-Android-Release-${{ github.run_number }}
           path: artifacts/mobile/BuildingManagement-latest.apk
