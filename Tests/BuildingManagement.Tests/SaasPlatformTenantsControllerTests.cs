@@ -136,14 +136,107 @@ public sealed class SaasPlatformTenantsControllerTests
         Assert.NotNull(controller.TempData["Error"]);
     }
 
-    private SaasPlatformController CreateController(bool actor = true)
+    [Fact]
+    public async Task CreateTenant_Post_WithoutAnActorClaim_IsForbidden()
+    {
+        var model = new SaasTenantProvisionVm
+        {
+            TenantKey = "TOWER",
+            Name = "Tower Tenant",
+            OwnerAccountId = Guid.NewGuid(),
+            PlanId = Guid.NewGuid()
+        };
+
+        var result = await CreateController(actor: false).CreateTenant(model, CancellationToken.None);
+
+        Assert.IsType<ForbidResult>(result);
+    }
+
+    [Fact]
+    public async Task CreateTenant_Post_WhenProvisioningRejectsTheRequest_ReturnsTheFormWithTheMappedError()
+    {
+        await SeedPlanAsync();
+        await SeedUnassignedBuildingAsync();
+        var controller = CreateController(provisioning: new TenantProvisioningService(
+            new TestDbContextFactory(_options), NullLogger<TenantProvisioningService>.Instance));
+
+        var result = await controller.CreateTenant(new SaasTenantProvisionVm
+        {
+            TenantKey = "x",
+            Name = "X",
+            OwnerAccountId = Guid.NewGuid(),
+            PlanId = Guid.NewGuid()
+        }, CancellationToken.None);
+
+        var view = Assert.IsType<ViewResult>(result);
+        var model = Assert.IsType<SaasTenantProvisionVm>(view.Model);
+        Assert.Contains(controller.ModelState.Values.SelectMany(entry => entry.Errors),
+            error => error.ErrorMessage == "The submitted tenant details are invalid.");
+        Assert.Single(model.PlanOptions);
+        Assert.Single(model.BuildingOptions);
+    }
+
+    [Fact]
+    public async Task SetTenantStatus_WithAReasonThatIsTooShort_RedirectsWithTheReasonError()
+    {
+        var tenantId = Guid.NewGuid();
+        var controller = CreateController();
+
+        var result = await controller.SetTenantStatus(
+            tenantId, TenantStatus.Suspended, "short", CancellationToken.None);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(SaasPlatformController.Details), redirect.ActionName);
+        Assert.Equal(tenantId, Assert.IsType<Guid>(redirect.RouteValues!["id"]));
+        Assert.Equal("Enter a reason of at least 10 characters (maximum 500).",
+            Assert.IsType<string>(controller.TempData["Error"]));
+    }
+
+    [Fact]
+    public async Task SetTenantStatus_SuspendingAnAlreadySuspendedTenant_RedirectsWithTheAlreadyInStateError()
+    {
+        var actorId = Guid.NewGuid();
+        await SeedPlatformSuperAdminAsync(actorId);
+        var tenantId = await SeedTenantAsync(TenantStatus.Suspended);
+        var controller = CreateController(actorId: actorId);
+
+        var result = await controller.SetTenantStatus(
+            tenantId, TenantStatus.Suspended, "a long enough reason", CancellationToken.None);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(SaasPlatformController.Details), redirect.ActionName);
+        Assert.Equal("The tenant is already in the requested state.",
+            Assert.IsType<string>(controller.TempData["Error"]));
+    }
+
+    [Fact]
+    public async Task SetTenantStatus_ResumingAnArchivedTenant_RedirectsWithTheArchivedError()
+    {
+        var actorId = Guid.NewGuid();
+        await SeedPlatformSuperAdminAsync(actorId);
+        var tenantId = await SeedTenantAsync(TenantStatus.Archived);
+        var controller = CreateController(actorId: actorId);
+
+        var result = await controller.SetTenantStatus(
+            tenantId, TenantStatus.Active, "a long enough reason", CancellationToken.None);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(SaasPlatformController.Details), redirect.ActionName);
+        Assert.Equal("Archived tenants cannot be reactivated through this workflow.",
+            Assert.IsType<string>(controller.TempData["Error"]));
+    }
+
+    private SaasPlatformController CreateController(
+        bool actor = true,
+        Guid? actorId = null,
+        TenantProvisioningService? provisioning = null)
     {
         var factory = new TestDbContextFactory(_options);
         var controller = new SaasPlatformController(
             queries: new SaasPlatformQueryService(factory),
             plans: null!,
             demoRequests: null!,
-            provisioning: null!,
+            provisioning: provisioning!,
             billing: null!,
             memberships: null!,
             tenantStatus: new TenantPlatformStatusService(factory, NullLogger<TenantPlatformStatusService>.Instance),
@@ -151,7 +244,7 @@ public sealed class SaasPlatformTenantsControllerTests
             audit: null!,
             logger: NullLogger<SaasPlatformController>.Instance);
         var claims = new List<Claim> { new(ClaimTypes.Role, "superadmin") };
-        if (actor) claims.Add(new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString("D")));
+        if (actor) claims.Add(new Claim(ClaimTypes.NameIdentifier, (actorId ?? Guid.NewGuid()).ToString("D")));
         var httpContext = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "TestAuth"))
@@ -179,17 +272,44 @@ public sealed class SaasPlatformTenantsControllerTests
         await db.SaveChangesAsync();
     }
 
-    private async Task<Guid> SeedTenantAsync()
+    private async Task<Guid> SeedTenantAsync(TenantStatus status = TenantStatus.Active)
     {
         var tenantId = Guid.NewGuid();
         await using var db = new AppDbContext(_options);
         db.Tenants.Add(new TenantEntity
         {
             TenantId = tenantId, TenantKey = "tower", Name = "Tower Tenant",
-            Status = TenantStatus.Active, CreatedAtUtc = DateTime.UtcNow
+            Status = status, CreatedAtUtc = DateTime.UtcNow
         });
         await db.SaveChangesAsync();
         return tenantId;
+    }
+
+    private async Task SeedPlatformSuperAdminAsync(Guid accountId)
+    {
+        await using var db = new AppDbContext(_options);
+        var personId = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+        db.Persons.Add(new PersonEntity
+        {
+            PersonId = personId, DisplayName = "Platform Operator", CreatedAtUtc = now
+        });
+        db.UserAccounts.Add(new UserAccountEntity
+        {
+            AccountId = accountId, PersonId = personId, AccountStatus = 1,
+            SecurityStamp = "platform-stamp", CreatedAtUtc = now
+        });
+        db.RoleDefinitions.Add(new RoleDefinitionEntity
+        {
+            RoleKey = "superadmin", DisplayName = "Platform SuperAdmin",
+            IsSystemRole = true, IsActive = true
+        });
+        db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+        {
+            RoleAssignmentId = Guid.NewGuid(), AccountId = accountId, RoleKey = "superadmin",
+            ScopeType = 0, ValidFromUtc = now.AddDays(-1), GrantedAtUtc = now.AddDays(-1)
+        });
+        await db.SaveChangesAsync();
     }
 
     private sealed class TestDbContextFactory(DbContextOptions<AppDbContext> options)

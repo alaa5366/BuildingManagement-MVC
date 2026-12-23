@@ -18,6 +18,8 @@ The user interface supports Arabic, English, French and German.
 - [Financial audit](articles/financial-audit.md) — reviewed money paths, findings and verified invariants.
 - [Identity audit](articles/identity-audit.md) — the session and authorization boundary for multi-role accounts.
 - [Production audit](articles/production-audit.md) — delivery pipeline, secrets, backups and observability readiness.
+- [Database audit](articles/database-audit.md) — migrations, transactions, concurrency and raw SQL review.
+- [Mobile audit](articles/mobile-audit.md) — mobile API authorization compared with the MVC surface.
 - [Documentation guide](articles/documentation-guide.md) — XML comments, Razor headers and DocFX.
 - [Third-party notices](third-party-notices.md) — OCR models and image dependencies.
 - [Generated API reference](api/index.md) — generated from XML documentation comments.

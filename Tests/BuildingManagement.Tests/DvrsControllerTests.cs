@@ -171,6 +171,68 @@ public sealed class DvrsControllerTests
         Assert.NotNull(controller.TempData["Error"]);
     }
 
+    [Fact]
+    public async Task Edit_Get_ForADvrOfAnotherBuilding_Forbids()
+    {
+        await SeedBuildingAsync();
+        await SeedDeviceAsync();
+
+        var result = await CreateController("admin", "other-building").Edit(_dvrId.ToString("N"));
+
+        Assert.IsType<ForbidResult>(result);
+    }
+
+    [Fact]
+    public async Task Details_ForADvrOfAnotherBuilding_Forbids()
+    {
+        await SeedBuildingAsync();
+        await SeedDeviceAsync();
+
+        var result = await CreateController("admin", "other-building").Details(_dvrId.ToString("N"));
+
+        Assert.IsType<ForbidResult>(result);
+    }
+
+    [Fact]
+    public async Task Delete_ForADvrOfAnotherBuilding_Forbids()
+    {
+        await SeedBuildingAsync();
+        await SeedDeviceAsync();
+
+        var result = await CreateController("admin", "other-building").Delete(_dvrId.ToString("N"));
+
+        Assert.IsType<ForbidResult>(result);
+    }
+
+    [Fact]
+    public async Task Details_ForTheOwningBuilding_ReturnsTheDvr()
+    {
+        await SeedBuildingAsync();
+        await SeedDeviceAsync();
+
+        var result = await CreateController("admin", BuildingId).Details(_dvrId.ToString("N"));
+
+        var view = Assert.IsType<ViewResult>(result);
+        var dvr = Assert.IsType<DvrEntity>(view.Model);
+        Assert.Equal(_dvrId.ToString("N"), dvr.Id);
+        Assert.Equal("Tower", view.ViewData["BuildingName"]);
+        Assert.Equal("1", view.ViewData["BuildingNumber"]);
+    }
+
+    [Fact]
+    public async Task Edit_Get_ForTheOwningBuilding_ReturnsTheDvr()
+    {
+        await SeedBuildingAsync();
+        await SeedDeviceAsync();
+
+        var result = await CreateController("admin", BuildingId).Edit(_dvrId.ToString("N"));
+
+        var view = Assert.IsType<ViewResult>(result);
+        var dvr = Assert.IsType<DvrEntity>(view.Model);
+        Assert.Equal(_dvrId.ToString("N"), dvr.Id);
+        Assert.Equal("Tower", view.ViewData["BuildingName"]);
+    }
+
     private DvrsController CreateController(string role, string? buildingId = null)
     {
         var controller = new DvrsController(_dvrs, mediamtx: null!,

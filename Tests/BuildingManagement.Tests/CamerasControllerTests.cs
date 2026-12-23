@@ -216,6 +216,85 @@ public sealed class CamerasControllerTests
         Assert.Equal(StatusCodes.Status502BadGateway, status.StatusCode);
     }
 
+    [Fact]
+    public async Task Stream_ForAnotherBuilding_IsForbidden()
+    {
+        await SeedBuildingAsync();
+        var cameraId = await SeedDeviceAsync(channels: new[] { (1, "Lobby", true) });
+
+        var result = await CreateController("admin", "other-building")
+            .Stream(cameraId, "index.m3u8", default);
+
+        Assert.IsType<ForbidResult>(result);
+    }
+
+    [Fact]
+    public async Task Stream_WithoutHlsConfiguration_Returns503()
+    {
+        await SeedBuildingAsync();
+        var cameraId = await SeedDeviceAsync(channels: new[] { (1, "Lobby", true) });
+
+        var result = await CreateController("admin", BuildingId, hlsBaseUrl: null, development: false)
+            .Stream(cameraId, "index.m3u8", default);
+
+        var status = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, status.StatusCode);
+    }
+
+    [Fact]
+    public async Task Stream_WhenAPlaylistReferencesAnotherHost_ReturnsBadGateway()
+    {
+        await SeedBuildingAsync();
+        var cameraId = await SeedDeviceAsync(channels: new[] { (1, "Lobby", true) });
+        const string playlist = "#EXTM3U\nhttp://evil.test/segment1.ts\n";
+        var controller = CreateController("admin", BuildingId,
+            responder: _ => new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent(playlist)
+            });
+
+        var result = await controller.Stream(cameraId, "index.m3u8", default);
+
+        var status = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status502BadGateway, status.StatusCode);
+    }
+
+    [Fact]
+    public async Task Stream_WhenAPlaylistKeyUriPointsOutsideTheStreamDirectory_ReturnsBadGateway()
+    {
+        await SeedBuildingAsync();
+        var cameraId = await SeedDeviceAsync(channels: new[] { (1, "Lobby", true) });
+        const string playlist = "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"http://evil.test/key.bin\"\n";
+        var controller = CreateController("admin", BuildingId,
+            responder: _ => new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent(playlist)
+            });
+
+        var result = await controller.Stream(cameraId, "index.m3u8", default);
+
+        var status = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status502BadGateway, status.StatusCode);
+    }
+
+    [Fact]
+    public async Task Stream_WhenThePlaylistIsTooLarge_ReturnsBadGateway()
+    {
+        await SeedBuildingAsync();
+        var cameraId = await SeedDeviceAsync(channels: new[] { (1, "Lobby", true) });
+        var playlist = "#EXTM3U\n" + new string('a', 512 * 1024);
+        var controller = CreateController("admin", BuildingId,
+            responder: _ => new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent(playlist)
+            });
+
+        var result = await controller.Stream(cameraId, "index.m3u8", default);
+
+        var status = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status502BadGateway, status.StatusCode);
+    }
+
     private CamerasController CreateController(
         string role,
         string? buildingId = null,
