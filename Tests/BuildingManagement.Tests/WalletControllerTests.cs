@@ -17,12 +17,19 @@ public sealed class WalletControllerTests
 {
     private const string BuildingId = "building-1";
     private readonly DbContextOptions<AppDbContext> _options;
+    private readonly TargetDepositWorkflowService _depositWorkflow;
+    private readonly TargetAccountIdentityResolver _identityResolver;
+    private Guid _actorAccountId = Guid.NewGuid();
 
     public WalletControllerTests()
     {
         _options = new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+            .ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning))
             .Options;
+        var factory = new TestDbContextFactory(_options);
+        _depositWorkflow = new TargetDepositWorkflowService(factory, TimeProvider.System);
+        _identityResolver = new TargetAccountIdentityResolver(factory);
     }
 
     [Fact]
@@ -139,13 +146,100 @@ public sealed class WalletControllerTests
         Assert.IsType<NotFoundResult>(result);
     }
 
+    private async Task SeedBillingContextAsync()
+    {
+        await SeedBuildingAsync();
+        await SeedLedgerAsync(new DateTime(2026, 12, 10, 0, 0, 0, DateTimeKind.Utc), 0m);
+        await using var db = new AppDbContext(_options);
+        var person = new PersonEntity
+        {
+            PersonId = Guid.NewGuid(), DisplayName = "Admin", CreatedAtUtc = DateTime.UtcNow
+        };
+        db.Persons.Add(person);
+        db.UserAccounts.Add(new UserAccountEntity
+        {
+            AccountId = _actorAccountId, PersonId = person.PersonId, AccountStatus = 1,
+            SecurityStamp = Guid.NewGuid().ToString("N"), CreatedAtUtc = DateTime.UtcNow
+        });
+        db.RoleDefinitions.Add(new RoleDefinitionEntity
+        {
+            RoleKey = "resident", DisplayName = "Resident", IsSystemRole = true, IsActive = true
+        });
+        db.RoleDefinitions.Add(new RoleDefinitionEntity
+        {
+            RoleKey = "building-admin", DisplayName = "Building Administrator", IsSystemRole = true, IsActive = true
+        });
+        db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+        {
+            RoleAssignmentId = Guid.NewGuid(), AccountId = _actorAccountId, RoleKey = "resident",
+            ScopeType = 2, ScopeBuildingId = BuildingId, ScopeApartmentId = "apt-1",
+            ValidFromUtc = DateTime.UtcNow.AddMinutes(-5), GrantedAtUtc = DateTime.UtcNow
+        });
+        db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+        {
+            RoleAssignmentId = Guid.NewGuid(), AccountId = _actorAccountId, RoleKey = "building-admin",
+            ScopeType = 1, ScopeBuildingId = BuildingId,
+            ValidFromUtc = DateTime.UtcNow.AddMinutes(-5), GrantedAtUtc = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+    }
+
+    private async Task<Guid> SeedPendingDepositAsync()
+    {
+        await SeedBillingContextAsync();
+        Guid periodId;
+        await using (var db = new AppDbContext(_options))
+            periodId = (await db.FinancialPeriods.SingleAsync()).PeriodId;
+        return await _depositWorkflow.CreatePendingAsync(
+            BuildingId, "apt-1", periodId, _actorAccountId, 100m, "EGP", Guid.NewGuid().ToString("N"));
+    }
+
+    [Fact]
+    public async Task ConfirmDeposit_ConfirmsThePendingDeposit()
+    {
+        var depositId = await SeedPendingDepositAsync();
+        var controller = CreateController();
+
+        var result = await controller.ConfirmDeposit("2026-12", depositId.ToString("D"));
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(WalletController.Index), redirect.ActionName);
+        Assert.True(controller.TempData["Message"] != null, "error=" + controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public async Task CancelDeposit_CancelsThePendingDeposit()
+    {
+        var depositId = await SeedPendingDepositAsync();
+        var controller = CreateController();
+
+        var result = await controller.CancelDeposit("2026-12", depositId.ToString("D"), "duplicate payment");
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(WalletController.Index), redirect.ActionName);
+        Assert.NotNull(controller.TempData["Message"]);
+    }
+
+    [Fact]
+    public async Task UpdateDeposit_UpdatesThePendingAmount()
+    {
+        var depositId = await SeedPendingDepositAsync();
+        var controller = CreateController();
+
+        var result = await controller.UpdateDeposit("2026-12", depositId.ToString("D"), 150m, "corrected", "typo");
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(WalletController.Index), redirect.ActionName);
+        Assert.NotNull(controller.TempData["Message"]);
+    }
+
     private WalletController CreateController()
     {
         var factory = new TestDbContextFactory(_options);
         var controller = new WalletController(
-            depositWorkflow: null!,
+            depositWorkflow: _depositWorkflow,
             targetWallet: new TargetWalletReadService(factory),
-            identityResolver: null!,
+            identityResolver: _identityResolver,
             adjustmentWorkflow: null!,
             targetNotifications: null!,
             logger: NullLogger<WalletController>.Instance);
@@ -153,7 +247,7 @@ public sealed class WalletControllerTests
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(new[]
             {
-                new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString("D")),
+                new Claim(ClaimTypes.NameIdentifier, _actorAccountId.ToString("D")),
                 new Claim(ClaimTypes.Role, "admin"),
                 new Claim("buildingId", BuildingId)
             }, authenticationType: "TestAuth"))
