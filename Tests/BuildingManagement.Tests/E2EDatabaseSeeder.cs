@@ -497,6 +497,9 @@ public static class E2EDatabaseSeeder
             mfaSetting.IsEnabled = true;
             mfaSetting.SecretCiphertext = System.Text.Encoding.UTF8.GetBytes(encryption.Encrypt(SuperAdminTotpSecret));
             mfaSetting.KeyVersion = "aes-gcm-v1";
+            // Test-only: forget the last accepted step so tests running inside the same
+            // 30-second TOTP window can reuse the computed code.
+            mfaSetting.LastAcceptedTimeStep = null;
             mfaSetting.EnrolledAtUtc ??= DateTime.UtcNow;
             mfaSetting.UpdatedAtUtc = DateTime.UtcNow;
             await db.SaveChangesAsync();
