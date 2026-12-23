@@ -16,9 +16,9 @@ The test project (`Tests/BuildingManagement.Tests`) is excluded from the web pro
 | OCR | `TransactionParserTests`, `TransactionParserFallbackTests` |
 | Backup and restore | `BackupServiceTests`, `BackupRestorePersistenceTests` |
 | Other services | `BuildingsServiceTests`, `ExpensesRevenuesServiceTests`, `MaintenanceServiceTests`, `NotificationsServiceTests`, `PollsServiceTests`, `WhatsAppTemplateServiceTests`, `AuthHelpersTests` |
-| Controllers | `InvoiceControllerTests` (verification and role guards), `AdminAptsControllerTests`, `AccountControllerMfaTests`, `AccountControllerMfaFlowTests` (two-factor session flows) |
-| Mobile API | `MobileApiIntegrationTests` (JWT flows against SQL Server), `MobileApiEndpointAuthorizationTests` (sweeps every mapped endpoint: protected ones must answer 401 anonymously, anonymous ones must be allow-listed) |
-| Backup and import | `BackupServiceTests`, `BackupControllerExcelTests` (template download and rejected uploads) |
+| Controllers | `InvoiceControllerTests` + `InvoiceControllerIntegrationTests` (verification, role guards, QR/PDF end to end), `AdminAptsControllerTests` (incl. the apartment lifecycle), `AdminResidentsControllerTests`, `AccountControllerMfaTests`, `AccountControllerMfaFlowTests` (two-factor session flows), `AccountControllerLoginTests` (sign-in entry points and role context selection), `SettingsControllerTests`, `AuditLogControllerTests`, `DvrsControllerTests`, `ImpersonationControllerTests`, `ResidentWalletControllerTests`, `WalletControllerTests` |
+| Mobile API | `MobileApiIntegrationTests` (JWT flows against SQL Server), `MobileApiEndpointAuthorizationTests` (sweeps every mapped endpoint: protected ones must answer 401 anonymously, anonymous ones must be allow-listed), `MobileAuthSessionIntegrationTests` (refresh rotation, replay rejection, logout revocation), `MobileBuildingManagementIntegrationTests`, `MobileSettingsIntegrationTests`, `MobileMfaSettingsIntegrationTests`, `MobileServicesGuardsIntegrationTests`, `MobileInvoiceIntegrationTests` |
+| Backup and import | `BackupServiceTests`, `BackupControllerExcelTests` (template download, rejected uploads and the import rollback) |
 | Project rules | `ControllerAuthorizationTests`, `SourceIntegrityTests`, `SourceFileSizeTests`, `DocumentationCoverageTests`, `ServiceAreaBoundaryTests` (Finance/Tenancy/Identity only reference each other through interfaces) |
 
 The *project rules* tests read the source files and protect conventions: every action is protected or explicitly anonymous,
@@ -30,10 +30,10 @@ and should be tested against a real test database.
 ## Coverage goal
 
 The long-term target is **80% line coverage** for the web assembly, excluding generated code (migrations, Razor
-generated views and `.resx` resource classes). The floor is currently **63%**, enforced by `scripts/tools/check-coverage.ps1`
+generated views and `.resx` resource classes). The floor is currently **64%**, enforced by `scripts/tools/check-coverage.ps1`
 in CI and raised as coverage grows (a ratchet: never lower it to make a change pass). It is calibrated against the
-CI job that has no SQL Server (~63.7% there, because the SQL-backed integration tests are skipped); a full run with a
-QA database reaches ~72%. Raise the floor from a run in the environment that enforces it. The largest uncovered areas are:
+CI job that has no SQL Server (~64.3% there, because the SQL-backed integration tests are skipped); a full run with a
+QA database reaches ~74.7%. Raise the floor from a run in the environment that enforces it. The largest uncovered areas are:
 
 1. `MobileApiRegistration` minimal-API endpoints (best covered by integration tests through a `WebApplicationFactory`).
 2. Controller actions (thin, but numerous).
