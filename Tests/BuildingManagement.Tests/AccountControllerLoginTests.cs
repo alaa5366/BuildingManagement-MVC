@@ -272,6 +272,101 @@ public sealed class AccountControllerLoginTests
         Assert.Equal(nameof(AccountController.UnifiedLogin), redirect.ActionName);
     }
 
+    [Fact]
+    public void ChangePin_Get_WithoutAChallenge_RedirectsToTheLogin()
+    {
+        var result = CreateController().ChangePin();
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(AccountController.UnifiedLogin), redirect.ActionName);
+    }
+
+    [Fact]
+    public void ChangePin_Get_WithAValidChallenge_ReturnsTheForm()
+    {
+        var controller = CreateController();
+        var session = controller.HttpContext.Session;
+        session.SetString("resident_pin_change_account", Guid.NewGuid().ToString("D"));
+        session.SetString("resident_pin_change_stamp", "stamp");
+        session.SetString("resident_pin_change_expires",
+            (DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 600).ToString());
+
+        var result = controller.ChangePin();
+
+        Assert.IsType<ViewResult>(result);
+    }
+
+    [Fact]
+    public void ChangePin_Get_WithAnExpiredChallenge_RedirectsToTheLogin()
+    {
+        var controller = CreateController();
+        var session = controller.HttpContext.Session;
+        session.SetString("resident_pin_change_account", Guid.NewGuid().ToString("D"));
+        session.SetString("resident_pin_change_stamp", "stamp");
+        session.SetString("resident_pin_change_expires",
+            (DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60).ToString());
+
+        var result = controller.ChangePin();
+
+        Assert.IsType<RedirectToActionResult>(result);
+    }
+
+    [Fact]
+    public async Task ChangePin_Post_WithAMismatchedPin_ShowsTheError()
+    {
+        var controller = CreateController();
+        var session = controller.HttpContext.Session;
+        session.SetString("resident_pin_change_account", Guid.NewGuid().ToString("D"));
+        session.SetString("resident_pin_change_stamp", "stamp");
+        session.SetString("resident_pin_change_expires",
+            (DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 600).ToString());
+
+        var result = await controller.ChangePin(new ResidentPinChangeVm
+        {
+            NewPin = "123456", ConfirmNewPin = "654321"
+        });
+
+        var view = Assert.IsType<ViewResult>(result);
+        Assert.NotNull(controller.ViewBag.Error);
+    }
+
+    [Fact]
+    public async Task ChangePin_Post_WithAnUnknownAccount_ClearsTheChallengeAndRedirects()
+    {
+        var controller = CreateController();
+        var session = controller.HttpContext.Session;
+        session.SetString("resident_pin_change_account", Guid.NewGuid().ToString("D"));
+        session.SetString("resident_pin_change_stamp", "stamp");
+        session.SetString("resident_pin_change_expires",
+            (DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 600).ToString());
+
+        var result = await controller.ChangePin(new ResidentPinChangeVm
+        {
+            NewPin = "123456", ConfirmNewPin = "123456"
+        });
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(AccountController.UnifiedLogin), redirect.ActionName);
+        Assert.Null(controller.HttpContext.Session.GetString("resident_pin_change_account"));
+    }
+
+    [Fact]
+    public async Task SetPin_Get_WithAnInvalidToken_ShowsTheError()
+    {
+        var qrSecurity = new QrSecurityService(new TestDbContextFactory(_options),
+            new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Qr:SecretKey"] = "0123456789abcdef0123456789abcdef"
+            }).Build(),
+            NullLogger<QrSecurityService>.Instance);
+
+        var result = await CreateController().SetPin("invalid-token", qrSecurity);
+
+        var view = Assert.IsType<ViewResult>(result);
+        Assert.Equal("QuickLoginError", view.ViewName);
+        Assert.NotNull(view.ViewData["Error"]);
+    }
+
     private sealed class TestDbContextFactory(DbContextOptions<AppDbContext> options)
         : IDbContextFactory<AppDbContext>
     {
