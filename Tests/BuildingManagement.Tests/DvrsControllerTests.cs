@@ -88,19 +88,102 @@ public sealed class DvrsControllerTests
         Assert.IsType<ViewResult>(await controller.Create(BuildingId));
     }
 
+    [Fact]
+    public async Task Create_Post_ForAnotherBuilding_Forbids()
+    {
+        await SeedBuildingAsync();
+
+        var result = await CreateController("admin", BuildingId)
+            .Create("other-building", "DVR", "192.168.1.50", 554, "brand", "user", "pass");
+
+        Assert.IsType<ForbidResult>(result);
+    }
+
+    [Fact]
+    public async Task Create_Post_WithAPublicIp_ShowsTheValidationError()
+    {
+        await SeedBuildingAsync();
+        var controller = CreateController("admin", BuildingId);
+
+        var result = await controller.Create(
+            BuildingId, "DVR", "8.8.8.8", 554, "brand", "user", "pass");
+
+        Assert.IsType<ViewResult>(result);
+        Assert.False(controller.ModelState.IsValid);
+    }
+
+    [Fact]
+    public async Task Edit_Get_ForAnUnknownDvr_ReturnsNotFound()
+    {
+        var result = await CreateController("admin", BuildingId).Edit(Guid.NewGuid().ToString("N"));
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task Details_ForAnUnknownDvr_ReturnsNotFound()
+    {
+        var result = await CreateController("admin", BuildingId).Details(Guid.NewGuid().ToString("N"));
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task Delete_ForAnUnknownDvr_ReturnsNotFound()
+    {
+        var result = await CreateController("admin", BuildingId).Delete(Guid.NewGuid().ToString("N"));
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task DeleteCamera_ForAnUnknownDvr_ReturnsNotFound()
+    {
+        var result = await CreateController("admin", BuildingId)
+            .DeleteCamera("camera-1", Guid.NewGuid().ToString("N"));
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task DeleteCamera_ForACameraThatDoesNotBelongToTheDvr_ReturnsNotFound()
+    {
+        await SeedBuildingAsync();
+        await SeedDeviceAsync();
+
+        var result = await CreateController("admin", BuildingId)
+            .DeleteCamera("camera-of-another-dvr", _dvrId.ToString("D"));
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task AddCamera_WithAnInvalidChannel_RedirectsWithAnError()
+    {
+        await SeedBuildingAsync();
+        await SeedDeviceAsync();
+        var controller = CreateController("admin", BuildingId);
+
+        var result = await controller.AddCamera(_dvrId.ToString("D"), "Camera", channel: 0, rtspPath: null);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(DvrsController.Details), redirect.ActionName);
+        Assert.NotNull(controller.TempData["Error"]);
+    }
+
     private DvrsController CreateController(string role, string? buildingId = null)
     {
         var controller = new DvrsController(_dvrs, mediamtx: null!,
             NullLogger<DvrsController>.Instance);
         var claims = new List<Claim> { new(ClaimTypes.Role, role) };
         if (buildingId is not null) claims.Add(new Claim("buildingId", buildingId));
-        controller.ControllerContext = new ControllerContext
+        var httpContext = new DefaultHttpContext
         {
-            HttpContext = new DefaultHttpContext
-            {
-                User = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "TestAuth"))
-            }
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "TestAuth"))
         };
+        controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
+        controller.TempData = new Microsoft.AspNetCore.Mvc.ViewFeatures.TempDataDictionary(
+            httpContext, new Moq.Mock<Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataProvider>().Object);
         return controller;
     }
 
@@ -111,12 +194,15 @@ public sealed class DvrsControllerTests
         await db.SaveChangesAsync();
     }
 
+    private Guid _dvrId;
+
     private async Task SeedDeviceAsync()
     {
         await using var db = new AppDbContext(_options);
+        _dvrId = Guid.NewGuid();
         db.MediaDevices.Add(new MediaDeviceEntity
         {
-            MediaDeviceId = Guid.NewGuid(), BuildingId = BuildingId, Name = "DVR",
+            MediaDeviceId = _dvrId, BuildingId = BuildingId, Name = "DVR",
             HostAddress = "192.168.1.50", Port = 554, IsActive = true, CreatedAtUtc = DateTime.UtcNow
         });
         await db.SaveChangesAsync();
