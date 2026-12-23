@@ -122,6 +122,76 @@ public class MobileBuildingManagementIntegrationTests
         Assert.Equal(HttpStatusCode.Forbidden, createFloor.StatusCode);
     }
 
+    [SqlServerFact]
+    public async Task Admin_resident_endpoints_for_an_unknown_id_return_not_found()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _) = await SignInAsync(factory, "01000000088");
+        var unknown = Guid.NewGuid().ToString("D");
+
+        var update = await client.PutAsJsonAsync($"/api/v1/mobile/admin/residents/{unknown}", new
+        {
+            name = "Resident", phone = "01000000001", whatsapp = "01000000001",
+            email = (string?)null, isPrimary = false, isOwner = false
+        });
+        var move = await client.PostAsJsonAsync(
+            $"/api/v1/mobile/admin/residents/{unknown}/move", new { targetApartmentId = "a1" });
+        var status = await client.PatchAsJsonAsync(
+            $"/api/v1/mobile/admin/residents/{unknown}/status", new { action = "disable", reason = "test" });
+
+        Assert.Equal(HttpStatusCode.NotFound, update.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, move.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, status.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Creating_a_resident_with_invalid_data_is_rejected()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _) = await SignInAsync(factory, "01000000088");
+
+        var response = await client.PostAsJsonAsync("/api/v1/mobile/admin/residents", new
+        {
+            apartmentId = "a1", name = "", phone = "01000000001",
+            whatsapp = (string?)null, email = (string?)null, isPrimary = false, isOwner = false
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Updating_a_resident_with_an_invalid_name_is_rejected()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _) = await SignInAsync(factory, "01000000088");
+        var residentId = await FirstResidentIdAsync(client);
+
+        var response = await client.PutAsJsonAsync($"/api/v1/mobile/admin/residents/{residentId}", new
+        {
+            name = "", phone = "01000000001", whatsapp = "01000000001",
+            email = (string?)null, isPrimary = false, isOwner = false
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Resident_status_with_an_invalid_action_is_rejected()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _) = await SignInAsync(factory, "01000000088");
+        var residentId = await FirstResidentIdAsync(client);
+
+        var response = await client.PatchAsJsonAsync(
+            $"/api/v1/mobile/admin/residents/{residentId}/status", new { action = "bogus", reason = "test" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     private static async Task<string> FirstApartmentIdAsync(HttpClient client)
     {
         var response = await client.GetAsync("/api/v1/mobile/building-management");
@@ -129,5 +199,16 @@ public class MobileBuildingManagementIntegrationTests
         Assert.True(response.StatusCode == HttpStatusCode.OK, body);
         using var document = JsonDocument.Parse(body);
         return document.RootElement.GetProperty("apartments")[0].GetProperty("id").GetString()!;
+    }
+
+    private static async Task<string> FirstResidentIdAsync(HttpClient client)
+    {
+        var response = await client.GetAsync("/api/v1/mobile/admin/residents");
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.True(response.StatusCode == HttpStatusCode.OK, body);
+        using var document = JsonDocument.Parse(body);
+        var residents = document.RootElement.GetProperty("residents");
+        Assert.True(residents.GetArrayLength() > 0);
+        return residents[0].GetProperty("id").GetString()!;
     }
 }
