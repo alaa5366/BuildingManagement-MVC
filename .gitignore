@@ -19,14 +19,8 @@ App_Data/tessdata/*.traineddata
 App_Data/tessdata/fast/*.traineddata
 
 # ============ Serilog ============
-# ✅ logs/serilog/ داخل المشروع (من التطوير المحلي)
-logs/serilog/*
-!logs/serilog/.gitkeep
-
-# Local QA traces may contain environment/session data; preserve them locally, not in Git.
-/logs/*
-!/logs/serilog/
-!/logs/serilog/.gitkeep
+# Runtime logs are never committed (the app logs under its own content root).
+logs/
 
 # ============ App_Data (لو استخدمناه لاحقاً) ============
 App_Data/logs/*
@@ -60,7 +54,8 @@ keystore-base64.txt
 *.apk
 !wwwroot/downloads/android/BuildingManagement-latest.apk
 *.aab
-/Database/Deployment
+scripts/database/Deployment/*
+!scripts/database/Deployment/ef-update-database-production.sql
 
 # Visual Studio connected-service metadata (regenerated on publish)
 Properties/serviceDependencies*.json
@@ -77,5 +72,3 @@ Tests/JavaScript/blob-report/
 TestResults/
 coverage.cobertura.xml
 
-# Runtime logs follow the web project after the layout change
-src/BuildingManagement.Web/logs/
