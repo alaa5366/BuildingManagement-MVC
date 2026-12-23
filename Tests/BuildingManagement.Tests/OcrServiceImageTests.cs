@@ -116,7 +116,7 @@ public sealed class OcrServiceImageTests
     {
         var root = FindRepositoryRoot();
         return new OcrService(
-            new TestEnvironment(Path.Combine(FindRepositoryRoot(), "src", "BuildingManagement.Web")),
+            new TestEnvironment(FindRepositoryRoot()),
             NullLogger<OcrService>.Instance);
     }
 

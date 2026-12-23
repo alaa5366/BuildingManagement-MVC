@@ -11,8 +11,7 @@ public sealed class LegacySchemaReferenceTests
     {
         var root = FindRepositoryRoot();
         Assert.NotNull(root);
-        var source = File.ReadAllText(Path.Combine(
-            root!, "src", "BuildingManagement.Web", "Data", "AppDbContext.cs"));
+        var source = File.ReadAllText(Path.Combine(root!, "Data", "AppDbContext.cs"));
 
         var retiredTables = new[]
         {

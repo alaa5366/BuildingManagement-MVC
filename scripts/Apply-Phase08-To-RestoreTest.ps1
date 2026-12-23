@@ -85,7 +85,7 @@ WHERE name = N'CK_PaymentDeposits_Resolution';
 }
 
 Set-Location $Repo
-if (-not (Test-Path -LiteralPath '.\src\BuildingManagement.Web\BuildingManagementMVC.csproj')) { throw 'Expected project file was not found.' }
+if (-not (Test-Path -LiteralPath '.\BuildingManagementMVC.csproj')) { throw 'Expected project file was not found.' }
 if ((Invoke-Git -GitArgs @('branch','--show-current')) -ne $Branch) { throw "Switch to $Branch. No database changes were made." }
 if (-not (Test-Path -LiteralPath $SqlPath -PathType Leaf)) { throw "Reviewed SQL artifact is missing: $SqlPath" }
 if (-not (Test-Path -LiteralPath $BackupPath -PathType Leaf)) { throw "Required verified backup is missing: $BackupPath" }

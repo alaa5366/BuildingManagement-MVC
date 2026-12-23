@@ -14,7 +14,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\BuildingManagement.Mobile.Contracts\BuildingManagement.Mobile.Contracts.csproj" />
-    <ProjectReference Include="..\..\src\BuildingManagement.Web\BuildingManagementMVC.csproj">
+    <ProjectReference Include="..\..\BuildingManagementMVC.csproj">
       <PrivateAssets>all</PrivateAssets>
     </ProjectReference>
   </ItemGroup>

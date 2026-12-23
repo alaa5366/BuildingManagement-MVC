@@ -32,7 +32,7 @@ function Invoke-Git([string[]]$GitArgs) {
 }
 Set-Location $Repo
 if((& git branch --show-current) -ne $Branch){throw "Wrong branch. Expected $Branch. No DB changes made."}
-if(-not(Test-Path '.\src\BuildingManagement.Web\BuildingManagementMVC.csproj')){throw 'Project file not found.'}
+if(-not(Test-Path '.\BuildingManagementMVC.csproj')){throw 'Project file not found.'}
 if(-not(Test-Path ".\Migrations\$Migration.cs")){throw 'Phase09 migration missing locally.'}
 New-Item -ItemType Directory -Path $BackupDir -Force|Out-Null
 New-Item -ItemType Directory -Path $ReportDir -Force|Out-Null

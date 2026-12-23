@@ -11,7 +11,7 @@ public class InvoicePdfServiceTests
     {
         QuestPDF.Settings.License = LicenseType.Community;
         var root = FindRepositoryRoot();
-        var fonts = Path.Combine(root!, "src", "BuildingManagement.Web", "wwwroot", "fonts");
+        var fonts = Path.Combine(root!, "wwwroot", "fonts");
         foreach (var file in Directory.GetFiles(fonts, "*.ttf"))
         {
             using var stream = File.OpenRead(file);

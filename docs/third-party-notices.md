@@ -17,4 +17,4 @@ The application references [SkiaSharp](https://github.com/mono/SkiaSharp) **4.15
 
 The application references the Tesseract .NET wrapper package. Consult the package metadata and upstream repository for the applicable license and notices before redistributing the application.
 
-Third-party package versions are declared in `src\BuildingManagement.Web\BuildingManagementMVC.csproj`. Keep this notice synchronized when adding or upgrading native image/OCR dependencies.
+Third-party package versions are declared in `BuildingManagementMVC.csproj`. Keep this notice synchronized when adding or upgrading native image/OCR dependencies.

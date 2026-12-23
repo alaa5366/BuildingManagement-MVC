@@ -47,6 +47,6 @@ jobs:
           queries: security-and-quality
       - name: Build application
         if: matrix.language == 'csharp'
-        run: dotnet build src/BuildingManagement.Web/BuildingManagementMVC.csproj --configuration Release
+        run: dotnet build BuildingManagementMVC.csproj --configuration Release
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@v4

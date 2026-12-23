@@ -35,7 +35,7 @@ public class ServiceAreaBoundaryTests
 
     private static string[] SourceFiles(string root, string area) =>
         Directory.EnumerateFiles(
-                Path.Combine(root, "src", "BuildingManagement.Web", "Services", area),
+                Path.Combine(root, "Services", area),
                 "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar) &&
                         !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))

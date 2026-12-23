@@ -1,7 +1,7 @@
 {
   "metadata": [
     {
-      "src": [ { "files": [ "src/BuildingManagement.Web/BuildingManagementMVC.csproj" ], "src": ".." } ],
+      "src": [ { "files": [ "BuildingManagementMVC.csproj" ], "src": ".." } ],
       "dest": "api",
       "properties": { "TargetFramework": "net8.0" }
     }

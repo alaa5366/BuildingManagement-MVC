@@ -57,7 +57,7 @@ public class StartupConfigurationTests
         if (dir == null) return;
 
         var program = File.ReadAllText(
-            Path.Combine(dir.FullName, "src", "BuildingManagement.Web", "Program.cs"));
+            Path.Combine(dir.FullName, "Program.cs"));
         Assert.DoesNotContain("AddUserSecrets", program);
     }
 }

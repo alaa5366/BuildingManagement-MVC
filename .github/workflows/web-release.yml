@@ -63,7 +63,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          dotnet publish src/BuildingManagement.Web/BuildingManagementMVC.csproj --configuration Release --output publish -p:DebugType=None -p:DebugSymbols=false
+          dotnet publish BuildingManagementMVC.csproj --configuration Release --output publish -p:DebugType=None -p:DebugSymbols=false
           if ($LASTEXITCODE -ne 0) { throw "Web publish failed with exit code $LASTEXITCODE" }
           if (-not (Test-Path 'publish/BuildingManagementMVC.dll')) { throw 'Published web application DLL is missing.' }
           if (-not (Test-Path 'publish/web.config')) { throw 'Published web.config is missing.' }

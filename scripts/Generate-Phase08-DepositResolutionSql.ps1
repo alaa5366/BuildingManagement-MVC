@@ -26,7 +26,7 @@ function Invoke-Phase08DepositSqlQuery([string]$DatabaseName,[string]$SqlText) {
   finally {$cn.Dispose()}
 }
 if((Invoke-Phase08DepositGit @("branch","--show-current") | Select-Object -First 1).Trim() -ne $Branch){throw "Wrong branch."}
-if(-not(Test-Path (Join-Path $RepoPath "src\BuildingManagement.Web\BuildingManagementMVC.csproj"))){throw "Project missing."}
+if(-not(Test-Path (Join-Path $RepoPath "BuildingManagementMVC.csproj"))){throw "Project missing."}
 if(-not(Test-Path $Backup -PathType Leaf)){throw "Verified Phase08 backup missing."}
 $hist=Invoke-Phase08DepositSqlQuery -DatabaseName $Database -SqlText "SELECT MigrationId FROM dbo.__EFMigrationsHistory ORDER BY MigrationId;"
 $ids=@($hist.Rows|%{[string]$_.MigrationId})
@@ -37,7 +37,7 @@ $masterCs="Server=$Server;Database=master;Integrated Security=True;TrustServerCe
 $cn=[System.Data.SqlClient.SqlConnection]::new($masterCs)
 try{$cn.Open();$cmd=$cn.CreateCommand();$b=$Backup.Replace("'","''");$cmd.CommandText="RESTORE VERIFYONLY FROM DISK=N'$b' WITH CHECKSUM;";[void]$cmd.ExecuteNonQuery()}
 finally{$cn.Dispose()}
-$ef=@(& dotnet ef migrations script $From $To --project (Join-Path $RepoPath "src\BuildingManagement.Web\BuildingManagementMVC.csproj") --startup-project (Join-Path $RepoPath "src\BuildingManagement.Web\BuildingManagementMVC.csproj") --output $SqlPath 2>&1)
+$ef=@(& dotnet ef migrations script $From $To --project (Join-Path $RepoPath "BuildingManagementMVC.csproj") --startup-project (Join-Path $RepoPath "BuildingManagementMVC.csproj") --output $SqlPath 2>&1)
 if($LASTEXITCODE -ne 0){throw "EF SQL generation failed: $($ef -join [Environment]::NewLine)"}
 $sql=[IO.File]::ReadAllText($SqlPath)
 if([string]::IsNullOrWhiteSpace($sql)){throw "Generated SQL is empty."}

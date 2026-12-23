@@ -29,7 +29,7 @@ public class DocumentationCoverageTests
 
     private static IEnumerable<string> SourceFiles(string root, params string[] folders)
     {
-        var webRoot = Path.Combine(root, "src", "BuildingManagement.Web");
+        var webRoot = root;
         foreach (var folder in folders)
         {
             var path = Path.Combine(webRoot, folder);

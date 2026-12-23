@@ -16,6 +16,11 @@
   </PropertyGroup>
 
   <!-- Mobile client projects stay separate; shared server-side mobile API code is included explicitly below. -->
+  <ItemGroup>
+    <Compile Remove="src\**\*.cs" />
+    <Content Remove="src\**\*" />
+    <EmbeddedResource Remove="src\**\*" />
+  </ItemGroup>
 
   <!-- مشروع الاختبارات جوه فولدر Tests — لازم مايتجمّعش مع الموقع -->
   <ItemGroup>
@@ -122,19 +127,19 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\BuildingManagement.Mobile.Application\**\*.cs" Exclude="..\BuildingManagement.Mobile.Contracts\obj\**\*.cs;..\BuildingManagement.Mobile.Contracts\bin\**\*.cs;..\BuildingManagement.Mobile.Application\obj\**\*.cs;..\BuildingManagement.Mobile.Application\bin\**\*.cs" />
-    <Compile Include="..\BuildingManagement.Mobile.Api\MobileMfaChallengeStore.cs" />
+    <Compile Include="src\BuildingManagement.Mobile.Application\**\*.cs" Exclude="src\BuildingManagement.Mobile.Contracts\obj\**\*.cs;src\BuildingManagement.Mobile.Contracts\bin\**\*.cs;src\BuildingManagement.Mobile.Application\obj\**\*.cs;src\BuildingManagement.Mobile.Application\bin\**\*.cs" />
+    <Compile Include="src\BuildingManagement.Mobile.Api\MobileMfaChallengeStore.cs" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
     <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
     <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
-    <ProjectReference Include="..\BuildingManagement.Mobile.Contracts\BuildingManagement.Mobile.Contracts.csproj" />
+    <ProjectReference Include="src\BuildingManagement.Mobile.Contracts\BuildingManagement.Mobile.Contracts.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
   </ItemGroup>
 
-  <Target Name="RestoreTesseractLanguageData" BeforeTargets="PrepareForBuild" Condition="Exists('$(MSBuildProjectDirectory)\..\..\scripts\tools\restore-tesseract-data.ps1')">
+  <Target Name="RestoreTesseractLanguageData" BeforeTargets="PrepareForBuild" Condition="Exists('$(MSBuildProjectDirectory)\scripts\tools\restore-tesseract-data.ps1')">
     <!-- Source ZIPs may omit helper scripts; verified OCR data is packaged separately. -->
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\scripts\tools\restore-tesseract-data.ps1&quot; -Destination &quot;$(MSBuildProjectDirectory)\App_Data\tessdata&quot;" Condition="'$(OS)' == 'Windows_NT'" />
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\scripts\tools\restore-tesseract-data.ps1&quot; -Destination &quot;$(MSBuildProjectDirectory)\App_Data\tessdata&quot;" Condition="'$(OS)' == 'Windows_NT'" />
     <Message Importance="high" Text="Skipping Windows PowerShell Tesseract restore on this platform; supply App_Data/tessdata for OCR." Condition="'$(OS)' != 'Windows_NT'" />
   </Target>
 </Project>

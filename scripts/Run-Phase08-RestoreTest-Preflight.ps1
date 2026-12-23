@@ -46,7 +46,7 @@ function Invoke-Sql([string]$ConnectionString, [string]$Sql) {
 }
 
 Set-Location $Repo
-if (-not (Test-Path '.\src\BuildingManagement.Web\BuildingManagementMVC.csproj')) { throw 'Repository path is not the BuildingManagement-MVC project.' }
+if (-not (Test-Path '.\BuildingManagementMVC.csproj')) { throw 'Repository path is not the BuildingManagement-MVC project.' }
 if ((Invoke-Git -GitArgs @('branch','--show-current')) -ne $Branch) { throw "Switch to $Branch before running." }
 # Preserve all pre-existing staged, unstaged, and untracked work.
 # The report is committed with --only so no other project changes can enter its commit.

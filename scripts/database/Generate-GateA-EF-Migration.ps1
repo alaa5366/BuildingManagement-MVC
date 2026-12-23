@@ -6,7 +6,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 $ExpectedBranch = "development/database-redesign-enterprise"
-$Project = Join-Path $RepoPath "src\BuildingManagement.Web\BuildingManagementMVC.csproj"
+$Project = Join-Path $RepoPath "BuildingManagementMVC.csproj"
 $TestProject = Join-Path $RepoPath "Tests\BuildingManagement.Tests\BuildingManagement.Tests.csproj"
 function Invoke-Git {
     param([string[]]$Arguments)

@@ -25,9 +25,9 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 # The script lives under scripts/tools, so walk up until the project file is found
 # instead of assuming a fixed depth.
 $root = $PSScriptRoot
-while ($root -and -not (Test-Path -LiteralPath (Join-Path $root 'src\BuildingManagement.Web\BuildingManagementMVC.csproj'))) {
+while ($root -and -not (Test-Path -LiteralPath (Join-Path $root 'BuildingManagementMVC.csproj'))) {
     $parent = Split-Path -Parent $root
-    if ($parent -eq $root) { throw 'Could not locate the project root (src\BuildingManagement.Web\BuildingManagementMVC.csproj) above the script.' }
+    if ($parent -eq $root) { throw 'Could not locate the project root (BuildingManagementMVC.csproj) above the script.' }
     $root = $parent
 }
 $root = [System.IO.Path]::GetFullPath($root)
