@@ -40,6 +40,7 @@ public sealed class IntegrationAppFactory : WebApplicationFactory<Program>
                 ["Cloudinary:ApiKey"] = "test",
                 ["Cloudinary:ApiSecret"] = "test",
                 ["Auth:SuperAdminEmails"] = "superadmin@example.invalid",
+                ["MobileApi:WebBaseUrl"] = "https://example.test",
                 ["DataProtection:KeysPath"] = Path.Combine(Path.GetTempPath(), "bm-integration-keys"),
                 ["Backup:Scheduler:Enabled"] = "false"
             });
