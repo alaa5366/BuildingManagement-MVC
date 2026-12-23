@@ -1,4 +1,0 @@
-<Solution>
-  <Project Path="../../BuildingManagementMVC.csproj" />
-  <Project Path="BuildingManagement.SqlServerIntegration.csproj" />
-</Solution>

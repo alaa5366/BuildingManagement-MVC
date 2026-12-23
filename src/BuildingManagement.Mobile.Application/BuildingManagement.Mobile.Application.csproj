@@ -3,6 +3,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The web project is x64 (native SQL/OCR dependencies) and is referenced for
+         server-side compilation only (PrivateAssets=all): it never ships to Android.
+         Silence the MSB3270 architecture mismatch instead of forcing x64 on the MAUI chain. -->
+    <ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\BuildingManagement.Mobile.Contracts\BuildingManagement.Mobile.Contracts.csproj" />

@@ -114,7 +114,6 @@ jobs:
           dotnet tool restore
           dotnet build BuildingManagementMVC.csproj --configuration Release
           dotnet build Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj --configuration Release
-          dotnet build Tests/BuildingManagement.Tests/BuildingManagement.SqlServerIntegration.csproj --configuration Release
       - name: Create the databases from the migrations
         run: |
           for connection in "$SQL_QA_CONNECTION" "$SQL_E2E_CONNECTION"; do

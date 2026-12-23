@@ -64,7 +64,7 @@ When the authorized local workstation is available, synchronize the local checko
 
 - `dotnet build .\\BuildingManagementMVC.csproj --configuration Release --no-restore`
 - `dotnet test .\\BuildingManagementMvc.slnx --configuration Release --no-restore`
-- `dotnet build .\\Tests\\BuildingManagement.SqlServerIntegration\\BuildingManagement.SqlServerIntegration.csproj --configuration Release --no-restore`
+- `dotnet build .\Tests\BuildingManagement.Tests\BuildingManagement.Tests.csproj --configuration Release --no-restore`
 - Run the SQL Server integration project against each of `BuildingManagement_RestoreTest`, `BuildingManagement_DeepQA_20261120` and `BM_QA_MFA_20261121` using a temporary `BM_SQLSERVER_TEST_CONNECTION` value. The suite currently has eight tests, including stable QR login/session revalidation; report only results actually executed.
 
 Continue the remaining four-language visual audit for legacy building/resident, wallet/finance, maintenance, QR, reports, backup/restore, notification and operational screens. Continue the tenant ownership inventory and action-level authorization review without introducing global query filters or broad backfills before the inventory is complete. Design a controlled legacy Cloudinary receipt migration and validation report, but do not mutate production Cloudinary assets or production data without a separate explicit authorization. Do not deploy to MonsterASP or apply production migrations as part of QA work.

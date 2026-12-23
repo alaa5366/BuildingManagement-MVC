@@ -6,11 +6,8 @@
         <Configuration>
           <Format>cobertura</Format>
           <!-- Migrations are generated schema history and Razor views are generated
-               markup; neither is hand-written behavior worth measuring. The SQL Server
-               integration test assembly compiles the same test sources into a second
-               assembly that can share this project's output folder locally; excluding it
-               keeps the aggregate identical to CI (where only this project is built). -->
-          <Exclude>[BuildingManagementMVC]BuildingManagementMvc.Migrations.*,[BuildingManagementMVC]AspNetCoreGeneratedDocument.*,[BuildingManagementMVC]BuildingManagementMvc.Resources.*,[BuildingManagement.SqlServerIntegration]*</Exclude>
+               markup; neither is hand-written behavior worth measuring. -->
+          <Exclude>[BuildingManagementMVC]BuildingManagementMvc.Migrations.*,[BuildingManagementMVC]AspNetCoreGeneratedDocument.*,[BuildingManagementMVC]BuildingManagementMvc.Resources.*</Exclude>
         </Configuration>
       </DataCollector>
     </DataCollectors>
