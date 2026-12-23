@@ -79,11 +79,7 @@ jobs:
 
           # Pick the Xcode version the iOS workload was built for, when the
           # runner has it; otherwise keep the default Xcode and skip the check.
-          pack=$(ls -d "$DOTNET_ROOT"/packs/Microsoft.iOS.Sdk.net10.0_* 2>/dev/null | tail -n 1 || true)
-          recommended=""
-          if [ -n "$pack" ]; then
-            recommended=$(sed -n 's:.*<_RecommendedXcodeVersion>\([^<]*\)</_RecommendedXcodeVersion>.*:\1:p' "$pack"/*/targets/Microsoft.iOS.Sdk.Versions.props | head -n 1)
-          fi
+          recommended=$(dotnet msbuild "$project" -p:IosOnlyBuild=true -p:RuntimeIdentifier=ios-arm64 -getProperty:_RecommendedXcodeVersion 2>/dev/null | tr -d '[:space:]' || true)
           extra=""
           if [ -n "$recommended" ]; then
             selected=$(ls -d "/Applications/Xcode_${recommended}"*.app 2>/dev/null | head -n 1 || true)
@@ -99,10 +95,13 @@ jobs:
 
           # IosOnlyBuild drops the Android target during restore: on macOS the
           # project would otherwise demand the Android workload too.
+          # MauiVersion is raised above the pinned workload's 10.0.20 because
+          # CommunityToolkit.Maui.MediaElement 11.0.0 requires MAUI >= 10.0.90.
           dotnet publish "$project" \
             -f net10.0-ios -c Release \
             -p:IosOnlyBuild=true \
             -p:RuntimeIdentifier=ios-arm64 \
+            -p:MauiVersion=10.0.90 \
             -p:ApplicationVersion=$appVersion \
             -p:EnableCodeSigning=false \
             -p:BuildIpa=true \
