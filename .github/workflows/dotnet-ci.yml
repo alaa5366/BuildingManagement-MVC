@@ -33,7 +33,7 @@ jobs:
           # This job has no SQL Server, so the SQL-backed integration tests are skipped and the
           # measured coverage (~61.5%) is lower than a full run with a QA database (~71%).
           # The floor must stay passable in this environment; raise it only from a run here.
-          ./scripts/tools/check-coverage.ps1 -Path $file.FullName -Minimum 64
+          ./scripts/tools/check-coverage.ps1 -Path $file.FullName -Minimum 65
       - name: Fail on vulnerable NuGet packages
         shell: pwsh
         run: |
