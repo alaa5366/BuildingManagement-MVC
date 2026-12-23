@@ -124,6 +124,21 @@ public class MobilePollsLifecycleIntegrationTests
     }
 
     [SqlServerFact]
+    public async Task Unknown_poll_status_and_delete_are_guarded()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (admin, _) = await SignInAsync(factory, "01000000088");
+        var unknown = Guid.NewGuid().ToString("N");
+
+        var status = await admin.PatchAsJsonAsync($"/api/v1/mobile/polls/{unknown}/status", new { closed = true });
+        var delete = await admin.DeleteAsync($"/api/v1/mobile/polls/{unknown}");
+
+        Assert.Equal(HttpStatusCode.NotFound, status.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, delete.StatusCode);
+    }
+
+    [SqlServerFact]
     public async Task Creating_a_poll_with_too_few_options_is_rejected()
     {
         await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);

@@ -80,6 +80,18 @@ public class MobileInvoiceIntegrationTests
     }
 
     [SqlServerFact]
+    public async Task Admin_cannot_download_a_resident_invoice_pdf()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _) = await SignInAsync(factory, "01000000088");
+
+        var pdf = await client.GetAsync($"/api/v1/mobile/invoices/{DateTime.UtcNow:yyyy-MM}/pdf");
+
+        Assert.Equal(HttpStatusCode.Forbidden, pdf.StatusCode);
+    }
+
+    [SqlServerFact]
     public async Task Admin_cannot_issue_a_resident_invoice()
     {
         await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);

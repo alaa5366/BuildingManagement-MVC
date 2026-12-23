@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using BuildingManagementMvc.Controllers;
 using BuildingManagementMvc.Data;
+using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -119,6 +120,106 @@ public sealed class LanguageManagementControllerTests : IDisposable
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(LanguageManagementController.Index), redirect.ActionName);
         Assert.NotNull(controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public async Task ExportCsv_ForAnImpersonatedSession_IsForbidden()
+    {
+        var result = await CreateController(impersonated: true).ExportCsv(CancellationToken.None);
+
+        Assert.IsType<ForbidResult>(result);
+    }
+
+    [Fact]
+    public async Task ExportCsv_ReturnsACsvFileWithABom()
+    {
+        var result = await CreateController().ExportCsv(CancellationToken.None);
+
+        var file = Assert.IsType<FileContentResult>(result);
+        Assert.StartsWith("text/csv", file.ContentType);
+        Assert.Equal("translations.csv", file.FileDownloadName);
+        Assert.True(file.FileContents.Length >= 3);
+        Assert.Equal([0xEF, 0xBB, 0xBF], file.FileContents[..3]);
+    }
+
+    [Fact]
+    public async Task ImportCsv_WithoutAFile_RedirectsWithAnError()
+    {
+        var controller = CreateController();
+
+        var result = await controller.ImportCsv(null, CancellationToken.None);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(LanguageManagementController.Index), redirect.ActionName);
+        Assert.NotNull(controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public async Task ImportCsv_WithAnInvalidHeader_RedirectsWithAnError()
+    {
+        var controller = CreateController();
+        var file = CreateFormFile("Wrong,Header\n1,2");
+
+        var result = await controller.ImportCsv(file, CancellationToken.None);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(LanguageManagementController.Index), redirect.ActionName);
+        Assert.NotNull(controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public async Task ImportCsv_WithAValidFile_ImportsAndRedirects()
+    {
+        await using (var db = new AppDbContext(_options))
+        {
+            db.Languages.Add(new LanguageEntity
+            {
+                CultureCode = "ar", EnglishName = "Arabic", NativeName = "العربية",
+                Direction = "rtl", IsEnabled = true, IsDefault = true
+            });
+            await db.SaveChangesAsync();
+        }
+        var controller = CreateController();
+        var file = CreateFormFile(
+            "Key,Category,SourceGroup,Description,Culture,Value\r\nHello_World,Shared,Shared,,ar,Hello\r\n");
+
+        var result = await controller.ImportCsv(file, CancellationToken.None);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(LanguageManagementController.Index), redirect.ActionName);
+        Assert.NotNull(controller.TempData["Message"]);
+    }
+
+    [Fact]
+    public async Task SaveLanguage_WithAnInvalidCulture_RedirectsWithAnError()
+    {
+        var controller = CreateController();
+
+        var result = await controller.SaveLanguage(
+            "not-a-culture", "English", "English", "LTR", null, null, true, false, 0, CancellationToken.None);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(LanguageManagementController.Index), redirect.ActionName);
+        Assert.NotNull(controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public async Task SaveTranslation_WithAnInvalidPayload_RedirectsWithAnError()
+    {
+        var controller = CreateController();
+
+        var result = await controller.SaveTranslation(
+            "", "Shared", "Shared", null, "ar", "value", CancellationToken.None);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(LanguageManagementController.Index), redirect.ActionName);
+        Assert.NotNull(controller.TempData["Error"]);
+    }
+
+    private static IFormFile CreateFormFile(string content)
+    {
+        var bytes = System.Text.Encoding.UTF8.GetBytes(content);
+        return new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "translations.csv");
     }
 
     private LanguageManagementController CreateController(
