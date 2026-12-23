@@ -10,6 +10,12 @@ on:
 permissions:
   contents: read
 
+env:
+  # Last workload set whose iOS SDK (26.5) still targets Xcode 26, which is
+  # what the GitHub macOS runners provide. Newer sets (10.113.0+) require
+  # Xcode 27 and fail with MT4162 on these runners.
+  IOS_WORKLOAD_SET: 10.112.0
+
 concurrency:
   group: ios-unsigned-release
   cancel-in-progress: false
@@ -43,15 +49,13 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Pin the build to the .NET 10 SDK band
-        # The repository global.json rolls forward to .NET 11, whose iOS
-        # workload requires an Xcode newer than the hosted runners provide.
-        # Running from a folder that pins .NET 10 keeps the iOS workload
-        # compatible with the runner's Xcode.
+        # The repository global.json rolls forward to .NET 11, so pin a
+        # .NET 10.0.1xx SDK here: the workload set below belongs to that band.
         run: |
           set -euo pipefail
-          sdk=$(dotnet --list-sdks | awk '$1 ~ /^10\./ {print $1}' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
+          sdk=$(dotnet --list-sdks | awk '$1 ~ /^10\.0\.1[0-9][0-9]$/ {print $1}' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
           if [ -z "$sdk" ]; then
-            echo "No .NET 10 SDK is installed."
+            echo "No .NET 10.0.1xx SDK is installed on this runner."
             exit 1
           fi
           mkdir -p "$RUNNER_TEMP/sdk10"
@@ -63,7 +67,7 @@ jobs:
       - name: Install MAUI iOS workload
         run: |
           cd "$DOTNET10_DIR"
-          dotnet workload install maui-ios
+          dotnet workload install maui-ios --version "$IOS_WORKLOAD_SET"
 
       - name: Publish the unsigned iOS IPA
         run: |
