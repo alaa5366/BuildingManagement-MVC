@@ -1,4 +1,5 @@
 using BuildingManagement.SqlServerIntegration;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -34,6 +35,40 @@ public class MobileSuperAdminEndpointsIntegrationTests
         Assert.False(string.IsNullOrWhiteSpace(accessToken));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         return (client, accessToken!);
+    }
+
+    /// <summary>
+    /// Documents the MFA policy rather than a bug: <c>admins.manage</c> requires fresh MFA, and the
+    /// seeded platform superadmin has no authenticator enrolled, so the permission is denied while
+    /// the context itself is valid. If the fixture ever enrolls MFA, this test must be revisited.
+    /// </summary>
+    [SqlServerFact]
+    public async Task Superadmin_without_mfa_enrollment_is_denied_mfa_required_permissions()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (_, accessToken) = await SignInAsync(factory, SuperAdminEmail);
+        var payload = accessToken.Split('.')[1].Replace('-', '+').Replace('_', '/');
+        payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
+        using var document = JsonDocument.Parse(Convert.FromBase64String(payload));
+        var claims = new List<System.Security.Claims.Claim>();
+        foreach (var property in document.RootElement.EnumerateObject())
+        {
+            if (property.Value.ValueKind == JsonValueKind.Array)
+                foreach (var item in property.Value.EnumerateArray())
+                    claims.Add(new System.Security.Claims.Claim(property.Name, item.GetString() ?? ""));
+            else if (property.Value.ValueKind == JsonValueKind.String)
+                claims.Add(new System.Security.Claims.Claim(property.Name, property.Value.GetString()!));
+        }
+        claims.RemoveAll(claim => claim.Type is "nbf" or "exp" or "iss" or "aud");
+        var principal = new System.Security.Claims.ClaimsPrincipal(
+            new System.Security.Claims.ClaimsIdentity(claims, "MobileBearer"));
+
+        using var scope = factory.Services.CreateScope();
+        var authorizer = scope.ServiceProvider.GetRequiredService<BuildingManagement.Mobile.Application.MobileRequestAuthorizer>();
+
+        Assert.True(await authorizer.IsCurrentContextValidAsync(principal));
+        Assert.False(await authorizer.CanAccessSystemAsync(principal, BuildingManagementMvc.Models.AdminPermissions.ManageAdmins));
     }
 
     [SqlServerFact]
