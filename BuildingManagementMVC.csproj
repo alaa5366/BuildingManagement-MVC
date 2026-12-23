@@ -134,7 +134,7 @@
     <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
     <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
     <ProjectReference Include="src\BuildingManagement.Mobile.Contracts\BuildingManagement.Mobile.Contracts.csproj" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
   </ItemGroup>
 
   <Target Name="RestoreTesseractLanguageData" BeforeTargets="PrepareForBuild" Condition="Exists('$(MSBuildProjectDirectory)\scripts\tools\restore-tesseract-data.ps1')">
