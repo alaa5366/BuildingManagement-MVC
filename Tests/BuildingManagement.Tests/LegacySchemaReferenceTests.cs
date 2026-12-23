@@ -11,7 +11,8 @@ public sealed class LegacySchemaReferenceTests
     {
         var root = FindRepositoryRoot();
         Assert.NotNull(root);
-        var source = File.ReadAllText(Path.Combine(root!, "Data", "AppDbContext.cs"));
+        var source = File.ReadAllText(Path.Combine(
+            root!, "src", "BuildingManagement.Web", "Data", "AppDbContext.cs"));
 
         var retiredTables = new[]
         {
@@ -70,7 +71,7 @@ public sealed class LegacySchemaReferenceTests
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null &&
-               !File.Exists(Path.Combine(directory.FullName, "BuildingManagementMVC.csproj")))
+               !File.Exists(Path.Combine(directory.FullName, "BuildingManagementMvc.slnx")))
             directory = directory.Parent;
         return directory?.FullName;
     }

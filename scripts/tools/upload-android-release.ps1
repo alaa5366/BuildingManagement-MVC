@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param([string]$ApkPath = 'D:\Projects\BuildingManagement-MVC\artifacts\mobile\local-release\BuildingManagement-latest.apk')
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12

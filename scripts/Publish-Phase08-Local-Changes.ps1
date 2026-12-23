@@ -1,4 +1,4 @@
-﻿# Publishes the approved local Phase08/identity implementation files and a compact verification report.
+# Publishes the approved local Phase08/identity implementation files and a compact verification report.
 # Safe: no database update, reset, rebase, force push, or deletion.
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -40,7 +40,7 @@ function Invoke-Native {
  }
 }
 Set-Location $Repo
-if(-not(Test-Path '.\BuildingManagementMVC.csproj')){throw 'Project file missing.'}
+if(-not(Test-Path '.\src\BuildingManagement.Web\BuildingManagementMVC.csproj')){throw 'Project file missing.'}
 $b=Invoke-Native 'git' @('branch','--show-current')
 if($b.ExitCode -ne 0 -or $b.Output.Trim() -ne $Branch){throw "Wrong branch. Expected $Branch."}
 $s=Invoke-Native 'git' @('diff','--cached','--name-only')
@@ -53,9 +53,9 @@ if($m.ExitCode -ne 0){throw "Fast-forward sync failed; no reset/rewrite performe
 $missing=@($Files|Where-Object{-not(Test-Path(Join-Path $Repo $_))})
 if($missing.Count){throw "Expected files missing; nothing staged: $($missing -join '; ')"}
 $results=[System.Collections.Generic.List[object]]::new()
-$build=Invoke-Native 'dotnet' @('build','.\BuildingManagementMVC.csproj','--no-restore');$results.Add($build)
+$build=Invoke-Native 'dotnet' @('build','.\src\BuildingManagement.Web\BuildingManagementMVC.csproj','--no-restore');$results.Add($build)
 $tests=Invoke-Native 'dotnet' @('test','.\Tests\BuildingManagement.Tests\BuildingManagement.Tests.csproj');$results.Add($tests)
-$ef=Invoke-Native 'dotnet' @('ef','migrations','has-pending-model-changes','--project','.\BuildingManagementMVC.csproj','--startup-project','.\BuildingManagementMVC.csproj','--no-build');$results.Add($ef)
+$ef=Invoke-Native 'dotnet' @('ef','migrations','has-pending-model-changes','--project','.\src\BuildingManagement.Web\BuildingManagementMVC.csproj','--startup-project','.\src\BuildingManagement.Web\BuildingManagementMVC.csproj','--no-build');$results.Add($ef)
 New-Item -ItemType Directory -Path $ReportDir -Force|Out-Null
 $lines=[System.Collections.Generic.List[string]]::new()
 $lines.Add('# Phase08 Local Implementation Publication');$lines.Add('')

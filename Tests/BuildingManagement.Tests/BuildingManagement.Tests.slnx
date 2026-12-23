@@ -1,4 +1,4 @@
 <Solution>
-  <Project Path="../../BuildingManagementMVC.csproj" />
+  <Project Path="../../src/BuildingManagement.Web/BuildingManagementMVC.csproj" />
   <Project Path="BuildingManagement.Tests.csproj" />
 </Solution>

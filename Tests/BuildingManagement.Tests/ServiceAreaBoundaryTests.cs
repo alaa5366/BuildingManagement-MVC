@@ -27,14 +27,16 @@ public class ServiceAreaBoundaryTests
     private static string FindRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "BuildingManagementMVC.csproj")))
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "BuildingManagementMvc.slnx")))
             dir = dir.Parent;
         Assert.NotNull(dir);
         return dir!.FullName;
     }
 
     private static string[] SourceFiles(string root, string area) =>
-        Directory.EnumerateFiles(Path.Combine(root, "Services", area), "*.cs", SearchOption.AllDirectories)
+        Directory.EnumerateFiles(
+                Path.Combine(root, "src", "BuildingManagement.Web", "Services", area),
+                "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar) &&
                         !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
             .ToArray();

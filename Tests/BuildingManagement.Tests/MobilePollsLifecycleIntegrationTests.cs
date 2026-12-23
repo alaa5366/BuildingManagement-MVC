@@ -1,4 +1,6 @@
 using BuildingManagement.SqlServerIntegration;
+using BuildingManagementMvc.Data;
+using Microsoft.EntityFrameworkCore;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -52,10 +54,48 @@ public class MobilePollsLifecycleIntegrationTests
             document.RootElement.GetProperty("options")[0].GetProperty("id").GetString()!);
     }
 
+    /// <summary>
+    /// Removes every poll fixture created by this test class (question prefix "IT poll ").
+    /// A voted poll cannot be deleted through the API by design, so its rows (including
+    /// ballots encrypted with an old Data Protection key) are removed directly. They are
+    /// shared-database fixtures, never real data.
+    /// </summary>
+    private static async Task CleanPollFixturesAsync()
+    {
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlServer(IntegrationAppFactory.ConnectionString).Options);
+        var pollIds = await db.PollDefinitions
+            .Where(poll => poll.Question.StartsWith("IT poll "))
+            .Select(poll => poll.Id)
+            .ToListAsync();
+        foreach (var pollId in pollIds)
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM PollBallots WHERE PollId = {pollId}");
+            await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM PollEligibility WHERE PollId = {pollId}");
+            await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM PollVotingPolicies WHERE PollId = {pollId}");
+            await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM PollLifecycleEvents WHERE PollId = {pollId}");
+            await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM PollChoiceOptions WHERE PollId = {pollId}");
+            await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM PollDefinitions WHERE Id = {pollId}");
+        }
+    }
+
     [SqlServerFact]
     public async Task A_voted_poll_is_retained_while_an_untouched_poll_can_be_deleted()
     {
         await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await CleanPollFixturesAsync();
+        try
+        {
+            await RunPollLifecycleAsync();
+        }
+        finally
+        {
+            await CleanPollFixturesAsync();
+        }
+    }
+
+    private static async Task RunPollLifecycleAsync()
+    {
         await using var factory = new IntegrationAppFactory();
         var (admin, _) = await SignInAsync(factory, "01000000088");
         var (resident, _) = await SignInAsync(factory, "01000000099");

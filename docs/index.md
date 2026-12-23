@@ -27,7 +27,7 @@ Run from the repository root:
 
 ```powershell
 dotnet tool install -g docfx
-dotnet build .\BuildingManagementMVC.csproj
+dotnet build .\src\BuildingManagement.Web\BuildingManagementMVC.csproj
 docfx docs/docfx.json --serve
 ```
 

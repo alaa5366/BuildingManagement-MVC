@@ -21,7 +21,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Build application
-        run: dotnet build BuildingManagementMVC.csproj --configuration Release
+        run: dotnet build src/BuildingManagement.Web/BuildingManagementMVC.csproj --configuration Release
       - name: Run unit tests with coverage
         run: dotnet test Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj --configuration Release --collect:"XPlat Code Coverage" --settings Tests/BuildingManagement.Tests/coverlet.runsettings
       - name: Enforce the coverage floor
@@ -112,20 +112,20 @@ jobs:
       - name: Build application and tests
         run: |
           dotnet tool restore
-          dotnet build BuildingManagementMVC.csproj --configuration Release
+          dotnet build src/BuildingManagement.Web/BuildingManagementMVC.csproj --configuration Release
           dotnet build Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj --configuration Release
       - name: Create the databases from the migrations
         run: |
           for connection in "$SQL_QA_CONNECTION" "$SQL_E2E_CONNECTION"; do
             dotnet ef database update --configuration Release --no-build \
-              --project BuildingManagementMVC.csproj --connection "$connection"
+              --project src/BuildingManagement.Web/BuildingManagementMVC.csproj --connection "$connection"
           done
       - name: Verify no pending model changes
         env:
           ConnectionStrings__Default: ${{ env.SQL_QA_CONNECTION }}
         run: |
           dotnet ef migrations has-pending-model-changes --configuration Release --no-build \
-            --project BuildingManagementMVC.csproj
+            --project src/BuildingManagement.Web/BuildingManagementMVC.csproj
       # The destructive SQL Server tests and the in-process web/browser tests run in
       # separate processes: a restore test must not change the database under a
       # WebApplicationFactory host that is signing users in.

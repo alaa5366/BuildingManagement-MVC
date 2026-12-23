@@ -66,7 +66,7 @@ The application does not create or migrate the schema at startup.
 ## Run
 
 ```
-dotnet run --project BuildingManagementMVC.csproj
+dotnet run --project src\BuildingManagement.Web\BuildingManagementMVC.csproj
 ```
 
 ## Tests

@@ -11,7 +11,7 @@ public class InvoicePdfServiceTests
     {
         QuestPDF.Settings.License = LicenseType.Community;
         var root = FindRepositoryRoot();
-        var fonts = Path.Combine(root!, "wwwroot", "fonts");
+        var fonts = Path.Combine(root!, "src", "BuildingManagement.Web", "wwwroot", "fonts");
         foreach (var file in Directory.GetFiles(fonts, "*.ttf"))
         {
             using var stream = File.OpenRead(file);
@@ -65,7 +65,7 @@ public class InvoicePdfServiceTests
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null &&
-               !File.Exists(Path.Combine(directory.FullName, "BuildingManagementMVC.csproj")))
+               !File.Exists(Path.Combine(directory.FullName, "BuildingManagementMvc.slnx")))
             directory = directory.Parent;
         return directory?.FullName;
     }

@@ -52,11 +52,12 @@ public class StartupConfigurationTests
         // WebApplication.CreateBuilder already adds user secrets in Development, below environment variables and
         // the command line. A second AddUserSecrets call in Program.cs would rank them above both.
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "BuildingManagementMVC.csproj")))
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "BuildingManagementMvc.slnx")))
             dir = dir.Parent;
         if (dir == null) return;
 
-        var program = File.ReadAllText(Path.Combine(dir.FullName, "Program.cs"));
+        var program = File.ReadAllText(
+            Path.Combine(dir.FullName, "src", "BuildingManagement.Web", "Program.cs"));
         Assert.DoesNotContain("AddUserSecrets", program);
     }
 }

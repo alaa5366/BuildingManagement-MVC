@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/Web/">
-    <Project Path="BuildingManagementMVC.csproj" />
+    <Project Path="src/BuildingManagement.Web/BuildingManagementMVC.csproj" />
   </Folder>
   <Folder Name="/Mobile/">
     <Project Path="src/BuildingManagement.Mobile.Contracts/BuildingManagement.Mobile.Contracts.csproj" />

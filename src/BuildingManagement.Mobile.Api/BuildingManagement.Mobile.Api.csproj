@@ -11,7 +11,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <!-- The host project already compiles this shared implementation; avoid a duplicate type. -->
     <Compile Remove="MobileMfaChallengeStore.cs" />
-    <ProjectReference Include="..\..\BuildingManagementMVC.csproj">
+    <ProjectReference Include="..\BuildingManagement.Web\BuildingManagementMVC.csproj">
       <PrivateAssets>all</PrivateAssets>
     </ProjectReference>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
@@ -25,6 +25,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Update="appsettings*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="..\..\wwwroot\fonts\*.ttf" Link="fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\BuildingManagement.Web\wwwroot\fonts\*.ttf" Link="fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

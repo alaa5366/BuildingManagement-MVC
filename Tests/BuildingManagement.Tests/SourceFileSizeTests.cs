@@ -18,7 +18,7 @@ public sealed class SourceFileSizeTests
 
         foreach (var folder in folders)
         {
-            var directory = Path.Combine(root!, folder);
+            var directory = Path.Combine(root!, "src", "BuildingManagement.Web", folder);
             if (!Directory.Exists(directory)) continue;
 
             foreach (var file in Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories))
@@ -42,7 +42,7 @@ public sealed class SourceFileSizeTests
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null &&
-               !File.Exists(Path.Combine(directory.FullName, "BuildingManagementMVC.csproj")))
+               !File.Exists(Path.Combine(directory.FullName, "BuildingManagementMvc.slnx")))
             directory = directory.Parent;
         return directory?.FullName;
     }

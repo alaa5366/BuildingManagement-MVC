@@ -49,7 +49,7 @@ function Invoke-Sql {
 }
 
 Set-Location $Repo
-if (-not (Test-Path '.\BuildingManagementMVC.csproj')) { throw 'Project file not found at the expected repository path.' }
+if (-not (Test-Path '.\src\BuildingManagement.Web\BuildingManagementMVC.csproj')) { throw 'Project file not found at the expected repository path.' }
 if ((Invoke-Git -GitArgs @('branch','--show-current')) -ne $Branch) { throw "Expected branch $Branch. No files or database objects were changed." }
 
 # Preserve all existing staged, unstaged, and untracked changes.
@@ -89,7 +89,7 @@ Invoke-Sql $masterCs "RESTORE VERIFYONLY FROM DISK = N'$escapedBackup' WITH CHEC
 $previous = $ErrorActionPreference
 try {
     $ErrorActionPreference = 'Continue'
-    $efOutput = & dotnet ef migrations script $FromMigration $ToMigration --project '.\BuildingManagementMVC.csproj' --startup-project '.\BuildingManagementMVC.csproj' --output $SqlPath 2>&1
+    $efOutput = & dotnet ef migrations script $FromMigration $ToMigration --project '.\src\BuildingManagement.Web\BuildingManagementMVC.csproj' --startup-project '.\src\BuildingManagement.Web\BuildingManagementMVC.csproj' --output $SqlPath 2>&1
     $efExit = $LASTEXITCODE
 } finally {
     $ErrorActionPreference = $previous

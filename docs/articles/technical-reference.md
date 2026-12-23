@@ -20,7 +20,7 @@ This document is the implementation-oriented reference for the current ASP.NET C
 Target framework: .NET 8. The web project and test project are separate. Run validation from the repository root:
 
 ```powershell
-dotnet build .\BuildingManagementMVC.csproj --configuration Release
+dotnet build .\src\BuildingManagement.Web\BuildingManagementMVC.csproj --configuration Release
 dotnet test .\Tests\BuildingManagement.Tests\BuildingManagement.Tests.csproj --configuration Release
 git diff --check
 ```

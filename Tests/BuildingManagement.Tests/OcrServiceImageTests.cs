@@ -115,7 +115,9 @@ public sealed class OcrServiceImageTests
     private static OcrService CreateService()
     {
         var root = FindRepositoryRoot();
-        return new OcrService(new TestEnvironment(root), NullLogger<OcrService>.Instance);
+        return new OcrService(
+            new TestEnvironment(Path.Combine(FindRepositoryRoot(), "src", "BuildingManagement.Web")),
+            NullLogger<OcrService>.Instance);
     }
 
     private static string GetFixturePath(string fileName) =>
@@ -131,7 +133,7 @@ public sealed class OcrServiceImageTests
     {
         var current = new DirectoryInfo(AppContext.BaseDirectory);
         while (current is not null &&
-               !File.Exists(Path.Combine(current.FullName, "BuildingManagementMVC.csproj")))
+               !File.Exists(Path.Combine(current.FullName, "BuildingManagementMvc.slnx")))
         {
             current = current.Parent;
         }

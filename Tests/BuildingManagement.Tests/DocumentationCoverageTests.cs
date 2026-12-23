@@ -22,22 +22,23 @@ public class DocumentationCoverageTests
     private static string? FindRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "BuildingManagementMVC.csproj")))
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "BuildingManagementMvc.slnx")))
             dir = dir.Parent;
         return dir?.FullName;
     }
 
     private static IEnumerable<string> SourceFiles(string root, params string[] folders)
     {
+        var webRoot = Path.Combine(root, "src", "BuildingManagement.Web");
         foreach (var folder in folders)
         {
-            var path = Path.Combine(root, folder);
+            var path = Path.Combine(webRoot, folder);
             if (!Directory.Exists(path)) continue;
             foreach (var f in Directory.EnumerateFiles(path, "*.cs", SearchOption.AllDirectories))
                 if (!f.EndsWith(".Designer.cs", StringComparison.OrdinalIgnoreCase)) yield return f;
         }
 
-        var loc = Path.Combine(root, "Loc.cs");
+        var loc = Path.Combine(webRoot, "Loc.cs");
         if (File.Exists(loc)) yield return loc;
     }
 

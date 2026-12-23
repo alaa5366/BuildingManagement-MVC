@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'
 $root = 'D:\Projects\BuildingManagement-MVC'
 $resourceDir = Join-Path $root 'Resources'
 $actor = 'localization-seed'

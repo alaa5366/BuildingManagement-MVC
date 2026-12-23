@@ -26,7 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\BuildingManagementMVC.csproj" />
+    <ProjectReference Include="..\..\src\BuildingManagement.Web\BuildingManagementMVC.csproj" />
   </ItemGroup>
 
 </Project>

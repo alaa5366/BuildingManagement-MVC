@@ -26,7 +26,7 @@ maintenance window. The script never drops or creates anything.
 1. Collect the suggestion from the missing-index report, together with the query that produced it.
 2. Check whether an existing index already covers the same columns (`sys.indexes` / `sys.index_columns`).
 3. Add it through an EF migration (so the test database and the model snapshot stay consistent), not by hand:
-   `dotnet ef migrations add <Name> --project BuildingManagementMVC.csproj`.
+   `dotnet ef migrations add <Name> --project src\BuildingManagement.Web\BuildingManagementMVC.csproj`.
 4. Run the SQL Server integration tests against a restored copy before deploying.
 
 ## Rules

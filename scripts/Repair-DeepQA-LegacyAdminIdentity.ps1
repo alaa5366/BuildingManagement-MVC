@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param([switch]$Apply)
 $ErrorActionPreference = 'Stop'
 $targetDatabase = 'BuildingManagement_DeepQA_20261120'

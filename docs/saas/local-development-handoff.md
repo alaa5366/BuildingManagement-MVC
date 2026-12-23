@@ -32,14 +32,14 @@ If the solution file is not recognized by the installed SDK/tooling, inspect the
 4. Generate the EF migration locally only after the model compiles:
    
    ```powershell
-   dotnet ef migrations add SaasPlatformFoundation --project BuildingManagementMVC.csproj --startup-project BuildingManagementMVC.csproj
+   dotnet ef migrations add SaasPlatformFoundation --project src\BuildingManagement.Web\BuildingManagementMVC.csproj --startup-project src\BuildingManagement.Web\BuildingManagementMVC.csproj
    ```
 
 5. Inspect the generated migration and model snapshot. Confirm that it creates only the new SaaS platform tables, indexes and constraints. It must not alter or drop existing business tables, keys, finance records or data.
 6. Apply the migration only to the explicitly selected local development/test database. Set the local test connection string in the process environment or user secrets; never paste credentials into Git or this document.
    
    ```powershell
-   dotnet ef database update --project BuildingManagementMVC.csproj --startup-project BuildingManagementMVC.csproj
+   dotnet ef database update --project src\BuildingManagement.Web\BuildingManagementMVC.csproj --startup-project src\BuildingManagement.Web\BuildingManagementMVC.csproj
    ```
 
 7. Repeat migration rehearsal against the dedicated local migration-test copy, then run the full test suite again.
@@ -62,7 +62,7 @@ Recent committed work includes four-language localization for the main customer 
 
 When the authorized local workstation is available, synchronize the local checkout with `origin/main` after confirming that the pending local changes are represented by the remote commits, then run:
 
-- `dotnet build .\\BuildingManagementMVC.csproj --configuration Release --no-restore`
+- `dotnet build .\\src\BuildingManagement.Web\BuildingManagementMVC.csproj --configuration Release --no-restore`
 - `dotnet test .\\BuildingManagementMvc.slnx --configuration Release --no-restore`
 - `dotnet build .\Tests\BuildingManagement.Tests\BuildingManagement.Tests.csproj --configuration Release --no-restore`
 - Run the SQL Server integration project against each of `BuildingManagement_RestoreTest`, `BuildingManagement_DeepQA_20261120` and `BM_QA_MFA_20261121` using a temporary `BM_SQLSERVER_TEST_CONNECTION` value. The suite currently has eight tests, including stable QR login/session revalidation; report only results actually executed.
