@@ -124,6 +124,43 @@ public sealed class MaintenanceControllerTests
         Assert.Empty((await _maintenance.GetPageAsync(BuildingId, 1, 50)).Items);
     }
 
+    [Fact]
+    public async Task Update_WithAnInvalidDate_ReportsAnError()
+    {
+        await SeedBuildingAsync();
+        var created = await _maintenance.AddAsync(BuildingId, "Fix door", null, "2026-12-02", 0m,
+            null, "open", "admin");
+        var controller = CreateController();
+
+        var result = await controller.Update(created.Id, "Fix door", null, "02-12-2026", 0m, null, "open");
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(MaintenanceController.Index), redirect.ActionName);
+        Assert.NotNull(controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public async Task AddToExpenses_ForAnUnknownRecord_ReturnsNotFound()
+    {
+        await SeedBuildingAsync();
+
+        var result = await CreateController().AddToExpenses(Guid.NewGuid().ToString("N"), 100m);
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task Mutations_WithoutABuildingClaim_AreForbidden()
+    {
+        var created = await _maintenance.AddAsync(BuildingId, "Fix door", null, "2026-12-02", 0m,
+            null, "open", "admin");
+        var controller = CreateController(buildingId: null);
+
+        Assert.IsType<ForbidResult>(await controller.Update(created.Id, "Fix door", null, "2026-12-02", 0m, null, "open"));
+        Assert.IsType<ForbidResult>(await controller.Delete(created.Id));
+        Assert.IsType<ForbidResult>(await controller.AddToExpenses(created.Id, 100m));
+    }
+
     private MaintenanceController CreateController(string? buildingId = BuildingId)
     {
         var controller = new MaintenanceController(
