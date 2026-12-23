@@ -6,6 +6,13 @@ name: iOS Unsigned IPA (free sideload build)
 # (Sideloadly / AltStore) right before installing it on the iPhone.
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/BuildingManagement.Mobile/**'
+      - 'src/BuildingManagement.Mobile.Contracts/**'
+      - 'src/BuildingManagement.Mobile.Application/**'
+      - '.github/workflows/ios-unsigned-release.yml'
 
 permissions:
   contents: read
