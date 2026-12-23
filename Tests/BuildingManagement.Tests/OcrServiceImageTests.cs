@@ -92,6 +92,26 @@ public sealed class OcrServiceImageTests
         Assert.Equal(string.Empty, service.ExtractText(stream));
     }
 
+    [Fact]
+    public void ExtractText_ReturnsEmptyForAnEmptyStream()
+    {
+        var service = CreateService();
+        using var stream = new MemoryStream();
+
+        Assert.Equal(string.Empty, service.ExtractText(stream));
+    }
+
+    [Fact]
+    public void ExtractText_ReturnsEmptyWhenTheLanguageModelsAreMissing()
+    {
+        var service = new OcrService(
+            new TestEnvironment(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))),
+            NullLogger<OcrService>.Instance);
+        using var stream = File.OpenRead(GetFixturePath("instapay-success-en.png"));
+
+        Assert.Equal(string.Empty, service.ExtractText(stream));
+    }
+
     private static OcrService CreateService()
     {
         var root = FindRepositoryRoot();
