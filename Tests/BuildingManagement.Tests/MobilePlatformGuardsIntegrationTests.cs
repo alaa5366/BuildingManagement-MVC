@@ -65,6 +65,8 @@ public class MobilePlatformGuardsIntegrationTests
 
         var resetPin = await client.PostAsJsonAsync(
             $"/api/v1/mobile/superadmin/accounts/{unknown:D}/reset-pin", new { identityVerified = true });
+        var accountStatus = await client.PatchAsJsonAsync(
+            $"/api/v1/mobile/superadmin/accounts/{unknown:D}/status", new { activate = true, identityVerified = true });
         var updateAdmin = await client.PutAsJsonAsync($"/api/v1/mobile/superadmin/admins/{unknown:D}", new
         {
             name = "Admin", phone = "01000000001", permissions = Array.Empty<string>(), isActive = true
@@ -76,6 +78,8 @@ public class MobilePlatformGuardsIntegrationTests
         // The reset-pin endpoint reports failure in its body instead of throwing.
         Assert.Equal(HttpStatusCode.OK, resetPin.StatusCode);
         Assert.Contains("\"success\":false", await resetPin.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, accountStatus.StatusCode);
+        Assert.Contains("\"success\":false", await accountStatus.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.NotFound, updateAdmin.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, adminStatus.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, deleteAdmin.StatusCode);
@@ -98,6 +102,48 @@ public class MobilePlatformGuardsIntegrationTests
         });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Language_page_accepts_filters()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var client = CreateClient(factory, await MobileSignIn.SuperAdminAccessTokenAsync(factory));
+
+        var response = await client.GetAsync(
+            "/api/v1/mobile/platform/languages?category=Shared&search=Login&missingOnly=true");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Platform_reads_accept_filters_and_unknown_resources_are_guarded()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var client = CreateClient(factory, await MobileSignIn.SuperAdminAccessTokenAsync(factory));
+
+        // Filters are normalized and paging is clamped instead of failing.
+        var accounts = await client.GetAsync(
+            "/api/v1/mobile/superadmin/accounts?page=0&pageSize=500&search=x&role=resident&status=active");
+        Assert.Equal(HttpStatusCode.OK, accounts.StatusCode);
+
+        var permissions = await client.GetAsync($"/api/v1/mobile/platform/permissions/{Guid.NewGuid():D}");
+        Assert.True(permissions.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest,
+            "permissions " + (int)permissions.StatusCode);
+
+        var buildingSettingsRead = await client.GetAsync(
+            $"/api/v1/mobile/settings/building?buildingId={E2EDatabaseSeeder.BuildingId}");
+        Assert.Equal(HttpStatusCode.OK, buildingSettingsRead.StatusCode);
+
+        // A superadmin must name the building explicitly when writing settings.
+        var buildingSettingsWrite = await client.PutAsJsonAsync("/api/v1/mobile/settings/building", new
+        {
+            displayName = "Tower", address = "Address", whatsappNumber = "01000000000",
+            invoiceDayOfMonth = 1, expenseDistribution = "equal", votingQuorumPercent = 50, currency = "EGP"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, buildingSettingsWrite.StatusCode);
     }
 
     [SqlServerFact]
