@@ -6,12 +6,14 @@
     var isArabic = string.Equals(uiLanguage, "ar", StringComparison.OrdinalIgnoreCase);
     var mobileApkFile = Configuration["MobileDownloads:AndroidApkFile"] ?? "BuildingManagement-latest.apk";
     var mobileApkAvailable = System.IO.File.Exists(System.IO.Path.Combine(Environment.WebRootPath, "downloads", "android", mobileApkFile));
+    var mobileIpaFile = Configuration["MobileDownloads:IosIpaFile"] ?? "BuildingManagement-latest.ipa";
+    var mobileIpaAvailable = System.IO.File.Exists(System.IO.Path.Combine(Environment.WebRootPath, "downloads", "ios", mobileIpaFile));
     var mobileCopy = uiLanguage switch
     {
-        "ar" => new { Eyebrow = "تطبيق الهاتف الرسمي", Title = "إدارة مبناك معك أينما كنت", Body = "تابع الإشعارات والصيانة والمالية والإعلانات والتصويتات من تطبيق BuildingManagement، بنفس صلاحيات حسابك ومساحة العمل.", Android = "تحميل Android مباشرة", AndroidNote = "ملف تثبيت رسمي من موقع BuildingManagement. قد يطلب Android السماح بالتثبيت من هذا المصدر.", Ios = "نسخة iPhone التجريبية", IosNote = "سجّل اهتمامك للحصول على نسخة iOS التجريبية عند إتاحة قناة التوزيع المناسبة.", Ready = "تحميل التطبيق", Soon = "سجّل للحصول على النسخة التجريبية", Secure = "تنزيل مباشر وآمن من موقعنا الرسمي" },
-        "fr" => new { Eyebrow = "APPLICATION MOBILE OFFICIELLE", Title = "Votre immeuble, partout avec vous", Body = "Consultez les notifications, la maintenance, les finances, les annonces et les votes dans BuildingManagement, avec les autorisations de votre compte.", Android = "Télécharger directement pour Android", AndroidNote = "Installateur officiel hébergé sur notre site. Android peut demander l’autorisation d’installer depuis cette source.", Ios = "Version bêta iPhone", IosNote = "Inscrivez-vous pour recevoir l’accès bêta iOS lorsqu’un canal de distribution adapté sera disponible.", Ready = "Télécharger l’application", Soon = "Demander un accès anticipé", Secure = "Téléchargement direct depuis notre site officiel" },
-        "de" => new { Eyebrow = "OFFIZIELLE MOBILE APP", Title = "Ihre Gebäude. Überall im Blick.", Body = "Verfolgen Sie Benachrichtigungen, Wartung, Finanzen, Mitteilungen und Abstimmungen in BuildingManagement – mit den Berechtigungen Ihres Kontos.", Android = "Android direkt herunterladen", AndroidNote = "Offizielle Installationsdatei von unserer Website. Android kann die Freigabe für diese Installationsquelle verlangen.", Ios = "iPhone-Betaversion", IosNote = "Registrieren Sie Ihr Interesse an der iOS-Beta, sobald ein geeigneter Verteilungsweg verfügbar ist.", Ready = "App herunterladen", Soon = "Frühzugang anfragen", Secure = "Direkter Download von unserer offiziellen Website" },
-        _ => new { Eyebrow = "OFFICIAL MOBILE APP", Title = "Your building, wherever you are", Body = "Follow notifications, maintenance, finances, announcements and polls in BuildingManagement, with the permissions of your account and workspace.", Android = "Download Android directly", AndroidNote = "Official installer hosted on our website. Android may ask you to allow installation from this source.", Ios = "iPhone beta access", IosNote = "Register your interest for the iOS beta when an eligible distribution channel is available.", Ready = "Download the app", Soon = "Request early access", Secure = "Direct download from our official website" }
+        "ar" => new { Eyebrow = "تطبيق الهاتف الرسمي", Title = "إدارة مبناك معك أينما كنت", Body = "تابع الإشعارات والصيانة والمالية والإعلانات والتصويتات من تطبيق BuildingManagement، بنفس صلاحيات حسابك ومساحة العمل.", Android = "تحميل Android مباشرة", AndroidNote = "ملف تثبيت رسمي من موقع BuildingManagement. قد يطلب Android السماح بالتثبيت من هذا المصدر.", Ios = "تحميل iOS مباشرة", IosNote = "ملف IPA رسمي من موقع BuildingManagement. يتطلب iPhone بنظام iOS 15 أو أحدث، ويتم توقيعه وتثبيته من كمبيوتر باستخدام Sideloadly أو AltStore بحساب Apple ID مجاني.", Ready = "تحميل التطبيق", Soon = "سجّل للحصول على النسخة التجريبية", Secure = "تنزيل مباشر وآمن من موقعنا الرسمي" },
+        "fr" => new { Eyebrow = "APPLICATION MOBILE OFFICIELLE", Title = "Votre immeuble, partout avec vous", Body = "Consultez les notifications, la maintenance, les finances, les annonces et les votes dans BuildingManagement, avec les autorisations de votre compte.", Android = "Télécharger directement pour Android", AndroidNote = "Installateur officiel hébergé sur notre site. Android peut demander l’autorisation d’installer depuis cette source.", Ios = "Télécharger directement pour iPhone", IosNote = "IPA officiel hébergé sur notre site. Nécessite un iPhone sous iOS 15 ou plus récent ; à signer et installer depuis un ordinateur avec Sideloadly ou AltStore via un identifiant Apple gratuit.", Ready = "Télécharger l’application", Soon = "Demander un accès anticipé", Secure = "Téléchargement direct depuis notre site officiel" },
+        "de" => new { Eyebrow = "OFFIZIELLE MOBILE APP", Title = "Ihre Gebäude. Überall im Blick.", Body = "Verfolgen Sie Benachrichtigungen, Wartung, Finanzen, Mitteilungen und Abstimmungen in BuildingManagement – mit den Berechtigungen Ihres Kontos.", Android = "Android direkt herunterladen", AndroidNote = "Offizielle Installationsdatei von unserer Website. Android kann die Freigabe für diese Installationsquelle verlangen.", Ios = "iPhone direkt herunterladen", IosNote = "Offizielle IPA-Datei von unserer Website. Erfordert ein iPhone mit iOS 15 oder neuer; Installation vom Computer mit Sideloadly oder AltStore und einer kostenlosen Apple-ID.", Ready = "App herunterladen", Soon = "Frühzugang anfragen", Secure = "Direkter Download von unserer offiziellen Website" },
+        _ => new { Eyebrow = "OFFICIAL MOBILE APP", Title = "Your building, wherever you are", Body = "Follow notifications, maintenance, finances, announcements and polls in BuildingManagement, with the permissions of your account and workspace.", Android = "Download Android directly", AndroidNote = "Official installer hosted on our website. Android may ask you to allow installation from this source.", Ios = "Download iOS directly", IosNote = "Official IPA hosted on our website. Requires an iPhone on iOS 15 or later; sign and install it from a computer with Sideloadly or AltStore using a free Apple ID.", Ready = "Download the app", Soon = "Request early access", Secure = "Direct download from our official website" }
     };
     ViewData["Title"] = isArabic ? "إدارة المباني باحترافية | BuildingManagement" : "Building Management Software | BuildingManagement";
     ViewData["CanonicalPath"] = "/";
@@ -191,12 +193,19 @@
                             }
                         </div>
                     </article>
-                    <article class="mobile-platform-card mobile-platform-muted">
+                    <article class="mobile-platform-card @(mobileIpaAvailable ? "" : "mobile-platform-muted")">
                         <div class="mobile-platform-icon"><i class="bi bi-apple"></i></div>
                         <div class="mobile-platform-content">
                             <h3>@mobileCopy.Ios</h3>
                             <p>@mobileCopy.IosNote</p>
-                            <a class="btn btn-outline-primary" asp-controller="DemoRequest" asp-action="Index" asp-route-intent="ios-beta-access">@mobileCopy.Soon <i class="bi bi-arrow-up-right"></i></a>
+                            @if (mobileIpaAvailable)
+                            {
+                                <a class="btn btn-primary" href="/downloads/ios/@Uri.EscapeDataString(mobileIpaFile)" download>@mobileCopy.Ready <i class="bi bi-download"></i></a>
+                            }
+                            else
+                            {
+                                <a class="btn btn-outline-primary" asp-controller="DemoRequest" asp-action="Index" asp-route-intent="ios-beta-access">@mobileCopy.Soon <i class="bi bi-arrow-up-right"></i></a>
+                            }
                         </div>
                     </article>
                 </div>
