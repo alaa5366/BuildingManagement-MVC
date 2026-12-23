@@ -111,6 +111,29 @@ public class MobileSettingsIntegrationTests
     }
 
     [SqlServerFact]
+    public async Task Admin_can_round_trip_the_building_settings()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _) = await SignInAsync(factory, "01000000088");
+
+        var current = await client.GetFromJsonAsync<JsonElement>("/api/v1/mobile/settings/building");
+        var update = await client.PutAsJsonAsync("/api/v1/mobile/settings/building", new
+        {
+            displayName = current.GetProperty("displayName").GetString(),
+            address = current.GetProperty("address").GetString(),
+            whatsappNumber = current.GetProperty("whatsappNumber").GetString(),
+            invoiceDayOfMonth = current.GetProperty("invoiceDayOfMonth").GetInt32(),
+            expenseDistribution = current.GetProperty("expenseDistribution").GetString(),
+            votingQuorumPercent = current.GetProperty("votingQuorumPercent").GetInt32(),
+            currency = current.GetProperty("currency").GetString()
+        });
+
+        var body = await update.Content.ReadAsStringAsync();
+        Assert.True(update.StatusCode == HttpStatusCode.NoContent, body);
+    }
+
+    [SqlServerFact]
     public async Task Building_settings_update_with_invalid_values_returns_a_validation_problem()
     {
         await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);

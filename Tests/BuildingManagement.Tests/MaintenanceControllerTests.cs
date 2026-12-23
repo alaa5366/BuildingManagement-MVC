@@ -161,13 +161,25 @@ public sealed class MaintenanceControllerTests
         Assert.IsType<ForbidResult>(await controller.AddToExpenses(created.Id, 100m));
     }
 
+    [Fact]
+    public async Task AddToExpenses_WithAnUnknownActorAccount_Forbids()
+    {
+        await SeedBuildingAsync();
+        var created = await _maintenance.AddAsync(BuildingId, "Fix door", null, "2026-12-02", 0m,
+            null, "open", "admin");
+
+        var result = await CreateController().AddToExpenses(created.Id, 100m);
+
+        Assert.IsType<ForbidResult>(result);
+    }
+
     private MaintenanceController CreateController(string? buildingId = BuildingId)
     {
         var controller = new MaintenanceController(
             _maintenance,
             targetFinance: null!,
             financeWorkflow: null!,
-            identityResolver: null!,
+            identityResolver: new TargetAccountIdentityResolver(new TestDbContextFactory(_options)),
             notifications: null!,
             audit: _audit.Object,
             logger: NullLogger<MaintenanceController>.Instance);
