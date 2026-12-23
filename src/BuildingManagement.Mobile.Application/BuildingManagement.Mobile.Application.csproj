@@ -10,7 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\BuildingManagement.Mobile.Contracts\BuildingManagement.Mobile.Contracts.csproj" />
-    <ProjectReference Include="..\BuildingManagement.Web\BuildingManagementMVC.csproj">
+    <ProjectReference Include="..\..\BuildingManagementMVC.csproj">
       <PrivateAssets>all</PrivateAssets>
     </ProjectReference>
   </ItemGroup>
