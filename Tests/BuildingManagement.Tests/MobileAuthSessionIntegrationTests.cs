@@ -114,6 +114,73 @@ public class MobileAuthSessionIntegrationTests
     }
 
     [SqlServerFact]
+    public async Task Login_WithAnExplicitResidentRole_ReturnsAToken()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var client = factory.CreateClient();
+
+        var login = await client.PostAsJsonAsync("/api/v1/mobile/auth/login", new
+        {
+            identifier = "01000000099",
+            credential = E2EDatabaseSeeder.Pin,
+            role = "resident",
+            deviceId = DeviceId
+        });
+
+        var body = await login.Content.ReadAsStringAsync();
+        Assert.True(login.StatusCode == HttpStatusCode.OK, body);
+        using var document = JsonDocument.Parse(body);
+        Assert.False(string.IsNullOrWhiteSpace(document.RootElement.GetProperty("accessToken").GetString()));
+    }
+
+    [SqlServerFact]
+    public async Task Refresh_FromAnotherDevice_IsRejected()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _, refreshToken) = await SignInAsync(factory);
+
+        var refresh = await client.PostAsJsonAsync("/api/v1/mobile/auth/refresh", new
+        {
+            refreshToken,
+            deviceId = "another-device"
+        });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, refresh.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Mfa_verify_with_a_valid_challenge_and_a_wrong_code_is_rejected()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var client = factory.CreateClient();
+
+        var login = await client.PostAsJsonAsync("/api/v1/mobile/auth/login", new
+        {
+            identifier = MobileSignIn.SuperAdminEmail,
+            credential = E2EDatabaseSeeder.Pin,
+            deviceId = DeviceId
+        });
+        var body = await login.Content.ReadAsStringAsync();
+        Assert.True(login.StatusCode == HttpStatusCode.OK, body);
+        using var document = JsonDocument.Parse(body);
+        Assert.True(document.RootElement.GetProperty("requiresMfa").GetBoolean());
+        var challenge = document.RootElement.GetProperty("mfaChallengeToken").GetString();
+
+        var verify = await client.PostAsJsonAsync("/api/v1/mobile/auth/mfa/verify", new
+        {
+            challengeToken = challenge,
+            code = "000000",
+            deviceId = DeviceId
+        });
+
+        Assert.True(verify.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized,
+            "actual " + (int)verify.StatusCode);
+    }
+
+    [SqlServerFact]
     public async Task Me_WithAGarbageBearerToken_ReturnsUnauthorized()
     {
         await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
