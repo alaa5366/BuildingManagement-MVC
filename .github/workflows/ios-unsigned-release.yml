@@ -1,0 +1,158 @@
+name: iOS Unsigned IPA (free sideload build)
+
+# Builds an unsigned iOS .ipa on a GitHub-hosted macOS runner (no Mac and no
+# paid Apple Developer account needed) and publishes it to the site's download
+# folder. The IPA is re-signed on a Windows PC with a free Apple ID
+# (Sideloadly / AltStore) right before installing it on the iPhone.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-unsigned-release
+  cancel-in-progress: false
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Validate deployment secrets
+        env:
+          MONSTER_FTP_SERVER: ${{ secrets.MONSTER_FTP_SERVER }}
+          MONSTER_FTP_USERNAME: ${{ secrets.MONSTER_FTP_USERNAME }}
+          MONSTER_FTP_PASSWORD: ${{ secrets.MONSTER_FTP_PASSWORD }}
+        run: |
+          missing=""
+          [ -z "$MONSTER_FTP_SERVER" ] && missing="$missing MONSTER_FTP_SERVER"
+          [ -z "$MONSTER_FTP_USERNAME" ] && missing="$missing MONSTER_FTP_USERNAME"
+          [ -z "$MONSTER_FTP_PASSWORD" ] && missing="$missing MONSTER_FTP_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "Missing GitHub Actions secrets:$missing. Add them in Settings > Secrets and variables > Actions. No file was uploaded."
+            exit 1
+          fi
+
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install MAUI iOS workload
+        run: dotnet workload install maui-ios
+
+      - name: Publish the unsigned iOS IPA
+        run: |
+          set -euo pipefail
+          appVersion=$((125 + GITHUB_RUN_NUMBER))
+          dotnet publish src/BuildingManagement.Mobile/BuildingManagement.Mobile.csproj \
+            -f net10.0-ios -c Release \
+            -p:RuntimeIdentifier=ios-arm64 \
+            -p:ApplicationVersion=$appVersion \
+            -p:EnableCodeSigning=false \
+            -p:BuildIpa=true
+
+      - name: Stage and verify the unsigned IPA
+        run: |
+          set -euo pipefail
+          ipa=$(find src/BuildingManagement.Mobile/bin/Release/net10.0-ios/ios-arm64 -name '*.ipa' -type f | head -n 1)
+          if [ -z "$ipa" ]; then
+            echo "No IPA was produced."
+            exit 1
+          fi
+          mkdir -p artifacts/mobile/ios-upload
+          out=artifacts/mobile/ios-upload/BuildingManagement-latest.ipa
+          cp "$ipa" "$out"
+
+          work=$(mktemp -d)
+          unzip -q "$out" -d "$work"
+          app=$(find "$work/Payload" -maxdepth 1 -name '*.app' -type d | head -n 1)
+          if [ -z "$app" ]; then
+            echo "The IPA does not contain a Payload/*.app bundle."
+            exit 1
+          fi
+          bundleId=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          minOs=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$app/Info.plist")
+          execName=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
+          arch=$(lipo -info "$app/$execName" | tr -s ' ')
+          echo "BundleId=$bundleId MinimumOS=$minOs Arch=$arch"
+          if [ "$bundleId" != "com.buildingmanagement.mobile" ]; then
+            echo "Unexpected bundle id: $bundleId"
+            exit 1
+          fi
+          case "$arch" in
+            *arm64*) ;;
+            *) echo "Unexpected architecture: $arch"; exit 1 ;;
+          esac
+          if [ -d "$app/_CodeSignature" ] || [ -f "$app/embedded.mobileprovision" ]; then
+            echo "The IPA is unexpectedly signed; this workflow must produce an unsigned IPA."
+            exit 1
+          fi
+          rm -rf "$work"
+
+          hash=$(shasum -a 256 "$out" | awk '{print $1}')
+          size=$(stat -f%z "$out")
+          echo "$hash  BuildingManagement-latest.ipa" > artifacts/mobile/ios-upload/BuildingManagement-latest.ipa.sha256
+          {
+            echo "### iOS unsigned IPA"
+            echo ""
+            echo "- Bundle id: \`$bundleId\`"
+            echo "- Minimum iOS: \`$minOs\`"
+            echo "- Binary: \`$arch\`"
+            echo "- Size: $size bytes"
+            echo "- SHA-256: \`$hash\`"
+            echo ""
+            echo "Install on the iPhone: Sideloadly or AltStore on Windows with a free Apple ID."
+            echo "The free signature expires after 7 days, then the app must be re-signed."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the unsigned IPA as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BuildingManagement-iOS-Unsigned-${{ github.run_number }}
+          path: artifacts/mobile/ios-upload/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish the IPA to the production download folder
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.MONSTER_FTP_SERVER }}
+          username: ${{ secrets.MONSTER_FTP_USERNAME }}
+          password: ${{ secrets.MONSTER_FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: artifacts/mobile/ios-upload/
+          server-dir: ./wwwroot/wwwroot/downloads/ios/
+          dangerous-clean-slate: false
+
+      - name: Verify the public download
+        run: |
+          set -euo pipefail
+          source=artifacts/mobile/ios-upload/BuildingManagement-latest.ipa
+          expected=$(shasum -a 256 "$source" | awk '{print $1}')
+          expectedSize=$(stat -f%z "$source")
+          baseUrl='https://building-management.runasp.net/downloads/ios/BuildingManagement-latest.ipa'
+          for attempt in 1 2 3 4 5; do
+            url="$baseUrl?build=$GITHUB_RUN_NUMBER&verify=$(uuidgen | tr -d '-')"
+            if curl --silent --show-error --fail --location --max-time 120 \
+                 --header 'Cache-Control: no-cache, no-store, max-age=0' \
+                 --header 'Pragma: no-cache' --output /tmp/ios-check.ipa "$url"; then
+              actual=$(shasum -a 256 /tmp/ios-check.ipa | awk '{print $1}')
+              actualSize=$(stat -f%z /tmp/ios-check.ipa)
+              echo "Attempt $attempt: expected=$expectedSize/$expected actual=$actualSize/$actual"
+              if [ "$actual" = "$expected" ] && [ "$actualSize" = "$expectedSize" ]; then
+                echo "Public IPA verified on attempt $attempt: $baseUrl"
+                exit 0
+              fi
+            else
+              echo "Attempt $attempt: download failed."
+            fi
+            sleep 8
+          done
+          echo "Public IPA verification failed after 5 cache-busted attempts. The release remains unverified."
+          exit 1

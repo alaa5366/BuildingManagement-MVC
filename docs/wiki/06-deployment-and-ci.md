@@ -20,6 +20,12 @@
 - الرفع إلى App Store Connect ثم TestFlight/المراجعة يتم بحسابك عبر Transporter أو Xcode.
 - للمعاينة دون Mac: أجهزة سحابية (BrowserStack / LambdaTest / Appetize) أو جهاز iPhone حقيقي مع TestFlight.
 
+## إصدار iOS المجاني (بدون Mac وبدون حساب مدفوع)
+- `ios-unsigned-release.yml`: يبني IPA **غير موقّع** على `macos-latest` بدون أي شهادات Apple، ثم يرفعه إلى `wwwroot/downloads/ios/` عبر FTP ويتحقق من التحميل العام بـ SHA-256.
+- الرابط العام: `https://building-management.runasp.net/downloads/ios/BuildingManagement-latest.ipa`
+- التثبيت على iPhone حديث (iOS 15+): من ويندوز باستخدام **Sideloadly** أو **AltStore** بحساب **Apple ID مجاني**؛ التوقيع المجاني يصلح 7 أيام ثم يُعاد توقيعه.
+- يستخدم نفس أسرار FTP الخاصة بالأندرويد: `MONSTER_FTP_SERVER`، `MONSTER_FTP_USERNAME`، `MONSTER_FTP_PASSWORD` — لا يحتاج أسرار `APPLE_*`.
+
 ## الاختبارات
 - `dotnet-ci.yml`: يبني الحل ويشغّل اختبارات الويب والموبايل وتكامل SQL Server، ويبني تطبيق الأندرويد.
 
