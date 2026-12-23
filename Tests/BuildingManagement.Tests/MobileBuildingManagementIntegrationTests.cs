@@ -192,6 +192,64 @@ public class MobileBuildingManagementIntegrationTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [SqlServerFact]
+    public async Task Admin_apartment_update_with_the_current_values_round_trips()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _) = await SignInAsync(factory, "01000000088");
+        var (apartmentId, owner, label, monthlyFee, notes, email) = await FirstApartmentAsync(client);
+
+        var response = await client.PutAsJsonAsync(
+            $"/api/v1/mobile/building-management/apartments/{apartmentId}",
+            new { owner, label, monthlyFee, notes, email });
+
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.True(response.StatusCode == HttpStatusCode.OK, body);
+    }
+
+    [SqlServerFact]
+    public async Task Admin_apartment_status_with_the_current_state_returns_conflict()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _) = await SignInAsync(factory, "01000000088");
+        var (apartmentId, isClosed) = await FirstApartmentStateAsync(client);
+
+        // The action that matches the current state must be a conflict, never a write.
+        var response = await client.PatchAsJsonAsync(
+            $"/api/v1/mobile/building-management/apartments/{apartmentId}/status",
+            new { action = isClosed ? "close" : "open", reason = "test" });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    private static async Task<(string Id, bool IsClosed)> FirstApartmentStateAsync(HttpClient client)
+    {
+        var response = await client.GetAsync("/api/v1/mobile/building-management");
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.True(response.StatusCode == HttpStatusCode.OK, body);
+        using var document = JsonDocument.Parse(body);
+        var apartment = document.RootElement.GetProperty("apartments")[0];
+        return (apartment.GetProperty("id").GetString()!, apartment.GetProperty("isClosed").GetBoolean());
+    }
+
+    private static async Task<(string Id, string Owner, string Label, decimal MonthlyFee, string Notes, string Email)>
+        FirstApartmentAsync(HttpClient client)
+    {
+        var response = await client.GetAsync("/api/v1/mobile/building-management");
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.True(response.StatusCode == HttpStatusCode.OK, body);
+        using var document = JsonDocument.Parse(body);
+        var apartment = document.RootElement.GetProperty("apartments")[0];
+        return (apartment.GetProperty("id").GetString()!,
+            apartment.GetProperty("owner").GetString() ?? "",
+            apartment.GetProperty("label").GetString() ?? "",
+            apartment.GetProperty("monthlyFee").GetDecimal(),
+            apartment.GetProperty("notes").GetString() ?? "",
+            apartment.GetProperty("email").GetString() ?? "");
+    }
+
     private static async Task<string> FirstApartmentIdAsync(HttpClient client)
     {
         var response = await client.GetAsync("/api/v1/mobile/building-management");
