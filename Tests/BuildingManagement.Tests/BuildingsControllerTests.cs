@@ -15,6 +15,7 @@ public sealed class BuildingsControllerTests
 {
     private readonly DbContextOptions<AppDbContext> _options;
     private readonly BuildingsService _buildings;
+    private readonly BuildingStructureService _structure;
 
     public BuildingsControllerTests()
     {
@@ -25,6 +26,10 @@ public sealed class BuildingsControllerTests
         _buildings = new BuildingsService(
             new BuildingSqlStore(new TestDbContextFactory(_options), NullLogger<BuildingSqlStore>.Instance),
             NullLogger<BuildingsService>.Instance);
+        var residents = new ResidentsService(
+            new TestDbContextFactory(_options), new Moq.Mock<IAuditLogger>().Object,
+            new BcryptPasswordHasher(), new TenantMembershipProvisioner(), NullLogger<ResidentsService>.Instance);
+        _structure = new BuildingStructureService(_buildings, residents, NullLogger<BuildingStructureService>.Instance);
     }
 
     [Fact]
@@ -188,9 +193,72 @@ public sealed class BuildingsControllerTests
         Assert.NotNull(controller.TempData["Message"]);
     }
 
+    [Fact]
+    public async Task AddFloor_WithMismatchedResidentData_RedirectsWithAnError()
+    {
+        var id = await SeedBuildingAsync("Tower");
+        var controller = CreateController("superadmin");
+
+        var result = await controller.AddFloor(id, "Second", aptOwners: "A", aptPhones: "", aptPins: "");
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.NotNull(controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public async Task AddFloor_WithValidResidentData_CreatesTheFloor()
+    {
+        var id = await SeedBuildingAsync("Tower");
+        // The in-memory provider does not generate rowversion values; seed an 8-byte
+        // token so the aggregate concurrency guard accepts the write.
+        await using (var db = new AppDbContext(_options))
+        {
+            var entity = await db.Buildings.SingleAsync(x => x.Id == id);
+            entity.RowVersion = [1, 2, 3, 4, 5, 6, 7, 8];
+            await db.SaveChangesAsync();
+        }
+        var controller = CreateController("superadmin");
+
+        var result = await controller.AddFloor(
+            id, "Second", aptOwners: "Resident One", aptPhones: "01000000001", aptPins: "123456");
+
+        Assert.IsType<RedirectToActionResult>(result);
+        var building = await _buildings.GetByIdAsync(id);
+        Assert.Contains(building!.Floors, floor => floor.Label == "Second");
+    }
+
+    [Fact]
+    public async Task QrCodes_ForAnUnknownBuilding_ReturnsNotFound()
+    {
+        var result = await CreateController("superadmin").QrCodes("missing");
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task QrCodes_ForABuilding_ReturnsTheView()
+    {
+        var id = await SeedBuildingAsync("Tower");
+
+        var result = await CreateController("superadmin").QrCodes(id);
+
+        var view = Assert.IsType<ViewResult>(result);
+        Assert.IsType<Building>(view.Model);
+    }
+
+    [Fact]
+    public async Task Delete_AsAdminForAnotherBuilding_Forbids()
+    {
+        var id = await SeedBuildingAsync("Tower");
+
+        var result = await CreateController("admin", buildingId: "other-building").Delete(id);
+
+        Assert.IsType<ForbidResult>(result);
+    }
+
     private BuildingsController CreateController(string role, string? buildingId = null)
     {
-        var controller = new BuildingsController(_buildings, qrPdf: null!, structure: null!,
+        var controller = new BuildingsController(_buildings, qrPdf: null!, structure: _structure,
             commands: new BuildingCommandService(_buildings));
         var claims = new List<Claim>
         {
