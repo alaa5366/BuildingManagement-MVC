@@ -81,9 +81,13 @@ public class MobileSuperAdminEndpointsIntegrationTests
         var accounts = await client.GetAsync("/api/v1/mobile/superadmin/accounts?page=1&pageSize=20");
         var admins = await client.GetAsync("/api/v1/mobile/superadmin/admins");
         var delete = await client.DeleteAsync($"/api/v1/mobile/superadmin/admins/{Guid.NewGuid():D}");
+        var languages = await client.GetAsync("/api/v1/mobile/platform/languages?missingOnly=false");
+        var backups = await client.GetAsync("/api/v1/mobile/platform/backups");
 
         Assert.Equal(HttpStatusCode.Forbidden, accounts.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, admins.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, delete.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, languages.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, backups.StatusCode);
     }
 }
