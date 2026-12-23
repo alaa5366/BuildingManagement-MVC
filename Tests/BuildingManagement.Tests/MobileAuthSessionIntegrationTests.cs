@@ -125,4 +125,57 @@ public class MobileAuthSessionIntegrationTests
 
         Assert.Equal(HttpStatusCode.Unauthorized, me.StatusCode);
     }
+
+    [SqlServerFact]
+    public async Task MfaVerify_WithAGarbageChallengeToken_IsRejected()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var client = factory.CreateClient();
+
+        var verify = await client.PostAsJsonAsync("/api/v1/mobile/auth/mfa/verify", new
+        {
+            challengeToken = "garbage",
+            code = "000000",
+            deviceId = DeviceId
+        });
+
+        Assert.True(verify.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized,
+            "actual " + (int)verify.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Login_WithAnUnknownRole_ReturnsUnauthorized()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var client = factory.CreateClient();
+
+        var login = await client.PostAsJsonAsync("/api/v1/mobile/auth/login", new
+        {
+            identifier = "01000000099",
+            credential = E2EDatabaseSeeder.Pin,
+            role = "bogus-role",
+            deviceId = DeviceId
+        });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Refresh_WithoutAToken_IsRejected()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var client = factory.CreateClient();
+
+        var refresh = await client.PostAsJsonAsync("/api/v1/mobile/auth/refresh", new
+        {
+            refreshToken = "",
+            deviceId = DeviceId
+        });
+
+        Assert.True(refresh.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized,
+            "actual " + (int)refresh.StatusCode);
+    }
 }
