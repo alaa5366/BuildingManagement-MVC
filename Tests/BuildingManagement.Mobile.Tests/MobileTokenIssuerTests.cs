@@ -39,6 +39,23 @@ public sealed class MobileTokenIssuerTests
     }
 
     [Fact]
+    public void Create_keeps_the_context_role_separate_from_the_authentication_role()
+    {
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("test-only-signing-key-at-least-32-bytes-long"));
+        var issuer = new MobileTokenIssuer(key, "issuer-test", "audience-test", 10);
+        var auth = AuthResult.Ok("account-789", "resident", "", "Resident", ["BLD-001"], "APT-12");
+        auth.SecurityStamp = "stamp";
+        auth.UsesTargetIdentity = true;
+        var context = new MobileContextDto("admin", "Resident", "BLD-001", "APT-12", null, []);
+
+        var result = issuer.Create(auth, context);
+        var jwt = new JwtSecurityTokenHandler().ReadJwtToken(result.AccessToken);
+
+        Assert.Equal("resident", jwt.Claims.Single(x => x.Type == ClaimTypes.Role).Value);
+        Assert.Equal("admin", jwt.Claims.Single(x => x.Type == "context_role").Value);
+    }
+
+    [Fact]
     public void Refresh_session_restores_server_validated_role_scope()
     {
         var tenantId = Guid.Parse("22222222-2222-2222-2222-222222222222");

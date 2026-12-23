@@ -21,6 +21,10 @@ function setup() {
         </form>
         <input type="checkbox" id="tenantToggle" data-action="setTenantCheck" />
         <button type="button" id="allButton" data-action="selectAll" data-args='[true]'>All</button>
+        <button type="button" id="badArgs" data-action="selectAll" data-args='{not json}'>Bad</button>
+        <button type="button" id="unknownAction" data-action="doesNotExist">Unknown</button>
+        <input type="text" id="textInput" data-action="submitForm" />
+        <button type="button" id="multiArgs" data-action="multi" data-args='[1,"two"]'>Multi</button>
     </body></html>`, { runScripts: "outside-only", url: "http://localhost/" });
 
     dom.window.eval(siteJs);
@@ -32,6 +36,7 @@ function setup() {
     actions.confirm = (el) => calls.push("confirm:" + el.getAttribute("data-confirm"));
     actions.setTenantCheck = (el) => calls.push("setTenantCheck:" + el.checked);
     actions.selectAll = (checked, el) => calls.push("selectAll:" + checked + ":" + el.id);
+    actions.multi = (first, second, el) => calls.push("multi:" + first + ":" + second + ":" + el.id);
 
     return { dom, calls };
 }
@@ -102,4 +107,40 @@ test("checkbox actions run on change", () => {
     checkbox.checked = true;
     change(w, checkbox);
     assert.deepEqual(calls, ["setTenantCheck:true"]);
+});
+
+test("malformed data-args never calls the action", () => {
+    const { dom, calls } = setup();
+    const w = dom.window;
+
+    click(w, w.document.getElementById("badArgs"));
+    assert.deepEqual(calls, []);
+});
+
+test("an unknown data-action is ignored without throwing", () => {
+    const { dom, calls } = setup();
+    const w = dom.window;
+
+    click(w, w.document.getElementById("unknownAction"));
+    assert.deepEqual(calls, []);
+});
+
+test("text inputs act on change but not on click", () => {
+    const { dom, calls } = setup();
+    const w = dom.window;
+    const input = w.document.getElementById("textInput");
+
+    click(w, input);
+    assert.deepEqual(calls, [], "a click only focuses the field");
+
+    change(w, input);
+    assert.deepEqual(calls, ["submitForm"]);
+});
+
+test("several data-args are passed in order before the element", () => {
+    const { dom, calls } = setup();
+    const w = dom.window;
+
+    click(w, w.document.getElementById("multiArgs"));
+    assert.deepEqual(calls, ["multi:1:two:multiArgs"]);
 });
