@@ -138,6 +138,8 @@ public static class E2EDatabaseSeeder
             var apartment = await db.Apartments.FirstAsync(x => x.BuildingId == buildingId && x.Id == aptId);
             apartment.IsClosed = false;
             apartment.IsDisabled = false;
+            // Invoice/WhatsApp flows need a contact phone; older fixture rows may predate it.
+            if (string.IsNullOrWhiteSpace(apartment.Phone)) apartment.Phone = Phone;
             var occupancy = await db.ApartmentOccupancies.FirstOrDefaultAsync(x =>
                 x.PersonId == personId && x.BuildingId == buildingId && x.ApartmentId == aptId && x.ValidToUtc == null);
             if (occupancy == null)
