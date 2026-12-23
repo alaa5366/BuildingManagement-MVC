@@ -27,6 +27,8 @@ public sealed class ResidentWalletControllerTests
 
     private readonly DbContextOptions<AppDbContext> _options;
     private readonly TargetWalletReadService _wallet;
+    private readonly TargetDepositWorkflowService _depositWorkflow;
+    private readonly TargetAccountIdentityResolver _identityResolver;
 
     public ResidentWalletControllerTests()
     {
@@ -34,16 +36,19 @@ public sealed class ResidentWalletControllerTests
             .UseInMemoryDatabase("resident-wallet-" + Guid.NewGuid().ToString("N"))
             .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning))
             .Options;
-        _wallet = new TargetWalletReadService(new TestDbContextFactory(_options));
+        var factory = new TestDbContextFactory(_options);
+        _wallet = new TargetWalletReadService(factory);
+        _depositWorkflow = new TargetDepositWorkflowService(factory, TimeProvider.System);
+        _identityResolver = new TargetAccountIdentityResolver(factory);
     }
 
-    private ResidentWalletController CreateController()
+    private ResidentWalletController CreateController(Guid? accountId = null)
     {
         var controller = new ResidentWalletController(
-            _wallet, depositWorkflow: null!, identityResolver: null!);
+            _wallet, _depositWorkflow, _identityResolver);
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString("D")),
+            new(ClaimTypes.NameIdentifier, (accountId ?? Guid.NewGuid()).ToString("D")),
             new(ClaimTypes.Role, "resident"),
             new("buildingId", BuildingId),
             new("apartmentId", ApartmentId)
@@ -162,6 +167,45 @@ public sealed class ResidentWalletControllerTests
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal("Index", redirect.ActionName);
         Assert.NotNull(controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public async Task CreateDeposit_WithValidData_SubmitsAPendingDeposit()
+    {
+        await SeedBuildingAsync();
+        var accountId = Guid.NewGuid();
+        await using (var db = new AppDbContext(_options))
+        {
+            var person = new PersonEntity
+            {
+                PersonId = Guid.NewGuid(), DisplayName = "Resident", CreatedAtUtc = DateTime.UtcNow
+            };
+            db.Persons.Add(person);
+            db.UserAccounts.Add(new UserAccountEntity
+            {
+                AccountId = accountId, PersonId = person.PersonId, AccountStatus = 1,
+                SecurityStamp = Guid.NewGuid().ToString("N"), CreatedAtUtc = DateTime.UtcNow
+            });
+            db.RoleDefinitions.Add(new RoleDefinitionEntity
+            {
+                RoleKey = "resident", DisplayName = "Resident", IsSystemRole = true, IsActive = true
+            });
+            db.UserRoleAssignments.Add(new UserRoleAssignmentEntity
+            {
+                RoleAssignmentId = Guid.NewGuid(), AccountId = accountId, RoleKey = "resident",
+                ScopeType = 2, ScopeBuildingId = BuildingId, ScopeApartmentId = ApartmentId,
+                ValidFromUtc = DateTime.UtcNow.AddMinutes(-5), GrantedAtUtc = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+        var controller = CreateController(accountId);
+
+        var result = await controller.CreateDeposit(
+            DateTime.UtcNow.ToString("yyyy-MM"), 100m, "note", Guid.NewGuid(), null, cloudinary: null!);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal("Index", redirect.ActionName);
+        Assert.True(controller.TempData["Message"] != null, "error=" + controller.TempData["Error"]);
     }
 
     [Fact]
