@@ -11,10 +11,11 @@ permissions:
   contents: read
 
 env:
-  # Last workload set whose iOS SDK (26.5) still targets Xcode 26, which is
-  # what the GitHub macOS runners provide. Newer sets (10.113.0+) require
-  # Xcode 27 and fail with MT4162 on these runners.
-  IOS_WORKLOAD_SET: 10.112.0
+  # SDK-style workload set version (10.0.112 = NuGet 10.112.0): the last set
+  # whose iOS SDK (26.5) still targets Xcode 26, which is what the GitHub
+  # macOS runners provide. Newer sets (10.0.113+) require Xcode 27 and fail
+  # with MT4162 on these runners.
+  IOS_WORKLOAD_SET: 10.0.112
 
 concurrency:
   group: ios-unsigned-release
@@ -59,7 +60,7 @@ jobs:
             exit 1
           fi
           mkdir -p "$RUNNER_TEMP/sdk10"
-          printf '{ "sdk": { "version": "%s", "rollForward": "latestPatch" } }\n' "$sdk" > "$RUNNER_TEMP/sdk10/global.json"
+          printf '{ "sdk": { "version": "%s", "rollForward": "latestPatch", "workloadVersion": "%s" } }\n' "$sdk" "$IOS_WORKLOAD_SET" > "$RUNNER_TEMP/sdk10/global.json"
           echo "DOTNET10_DIR=$RUNNER_TEMP/sdk10" >> "$GITHUB_ENV"
           cd "$RUNNER_TEMP/sdk10"
           echo "Pinned to .NET SDK $(dotnet --version)"
@@ -67,7 +68,7 @@ jobs:
       - name: Install MAUI iOS workload
         run: |
           cd "$DOTNET10_DIR"
-          dotnet workload install maui-ios --version "$IOS_WORKLOAD_SET"
+          dotnet workload install maui-ios
 
       - name: Publish the unsigned iOS IPA
         run: |
