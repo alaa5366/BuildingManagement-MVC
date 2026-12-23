@@ -8,7 +8,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using Xunit;
 
 namespace BuildingManagement.Tests;
@@ -313,6 +315,129 @@ public sealed class ImpersonationControllerTests
         var result = await controller.EnterResidentWallet("missing-apt");
 
         Assert.IsType<NotFoundResult>(result);
+    }
+
+    private static ImpersonationController CreateControllerWithSignIn(
+        BuildingsService buildings, ImpersonationService service, string role,
+        string? buildingId = null, bool impersonated = false)
+    {
+        var authentication = new Mock<Microsoft.AspNetCore.Authentication.IAuthenticationService>();
+        authentication.Setup(a => a.SignInAsync(It.IsAny<HttpContext>(), It.IsAny<string>(),
+                It.IsAny<ClaimsPrincipal>(), It.IsAny<Microsoft.AspNetCore.Authentication.AuthenticationProperties>()))
+            .Returns(Task.CompletedTask);
+        authentication.Setup(a => a.SignOutAsync(It.IsAny<HttpContext>(), It.IsAny<string>(),
+                It.IsAny<Microsoft.AspNetCore.Authentication.AuthenticationProperties>()))
+            .Returns(Task.CompletedTask);
+        var services = new ServiceCollection()
+            .AddSingleton(authentication.Object)
+            .BuildServiceProvider();
+
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString("D")),
+            new(ClaimTypes.Name, "Operator"),
+            new(ClaimTypes.Role, role)
+        };
+        if (buildingId is not null) claims.Add(new Claim("buildingId", buildingId));
+        if (impersonated) claims.Add(new Claim("impersonated", "true"));
+        var httpContext = new DefaultHttpContext
+        {
+            RequestServices = services,
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims, "TestAuth"))
+        };
+        var controller = new ImpersonationController(
+            buildings, service, NullLogger<ImpersonationController>.Instance)
+        {
+            ControllerContext = new ControllerContext { HttpContext = httpContext }
+        };
+        controller.TempData = new Microsoft.AspNetCore.Mvc.ViewFeatures.TempDataDictionary(
+            httpContext, new Mock<Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataProvider>().Object);
+        controller.Url = new Mock<Microsoft.AspNetCore.Mvc.IUrlHelper>().Object;
+        return controller;
+    }
+
+    private static ImpersonationService CreateImpersonationService()
+    {
+        var audit = new Mock<IAuditLogger>();
+        audit.Setup(logger => logger.LogAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(),
+                It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<object?>(), It.IsAny<string>()))
+            .Returns(Task.CompletedTask);
+        return new ImpersonationService(audit.Object, NullLogger<ImpersonationService>.Instance,
+            DataProtectionProvider.Create("ImpersonationControllerTests"));
+    }
+
+    [Fact]
+    public async Task Exit_WhenNotImpersonating_SignsOutAndRedirectsToTheLoginChoice()
+    {
+        var service = CreateImpersonationService();
+        var controller = CreateControllerWithSignIn(CreateBuildingsService(), service, "admin", "b1");
+
+        var result = await controller.Exit();
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal("LoginChoice", redirect.ActionName);
+        Assert.Equal("Account", redirect.ControllerName);
+    }
+
+    [Fact]
+    public async Task Exit_AfterImpersonation_ReturnsToThePreviousSuperAdmin()
+    {
+        var service = CreateImpersonationService();
+        var controller = CreateControllerWithSignIn(CreateBuildingsService(), service, "resident", "b1", impersonated: true);
+        Assert.True(service.PushBackup(controller.HttpContext, new AdminBackupData
+        {
+            Uid = Guid.NewGuid().ToString("D"), Name = "Root", Role = "superadmin", BuildingId = "b1"
+        }));
+
+        var result = await controller.Exit();
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal("Index", redirect.ActionName);
+        Assert.Equal("SuperAdminHome", redirect.ControllerName);
+    }
+
+    [Fact]
+    public async Task EnterBuildingAdmin_ForAnUnknownBuilding_ReturnsNotFound()
+    {
+        var controller = CreateControllerWithSignIn(
+            CreateBuildingsService(), CreateImpersonationService(), "superadmin");
+
+        var result = await controller.EnterBuildingAdmin("missing-building");
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task EnterBuildingAdmin_ForABuilding_RedirectsToTheAdminHome()
+    {
+        var buildings = CreateBuildingsService();
+        await buildings.SaveFullAsync(new BuildingManagementMvc.Models.Building { Id = "b1", Name = "Tower" });
+        var controller = CreateControllerWithSignIn(buildings, CreateImpersonationService(), "superadmin");
+
+        var result = await controller.EnterBuildingAdmin("b1");
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal("Index", redirect.ActionName);
+        Assert.Equal("AdminHome", redirect.ControllerName);
+    }
+
+    [Fact]
+    public async Task EnterResidentWallet_ForASeededApartment_RedirectsToTheWallet()
+    {
+        var buildings = CreateBuildingsService();
+        await buildings.SaveFullAsync(new BuildingManagementMvc.Models.Building
+        {
+            Id = "b1", Name = "Tower",
+            Floors = [new BuildingManagementMvc.Models.Floor { Id = "f1", Label = "Ground", Order = 0 }],
+            Apartments = [new BuildingManagementMvc.Models.Apartment { Id = "a1", FloorId = "f1", Number = 1 }]
+        });
+        var controller = CreateControllerWithSignIn(buildings, CreateImpersonationService(), "admin", "b1");
+
+        var result = await controller.EnterResidentWallet("a1");
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal("Index", redirect.ActionName);
+        Assert.Equal("ResidentWallet", redirect.ControllerName);
     }
 
     private sealed class TestDbContextFactory(DbContextOptions<AppDbContext> options)
