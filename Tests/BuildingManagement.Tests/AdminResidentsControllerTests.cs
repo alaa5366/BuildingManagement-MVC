@@ -116,6 +116,107 @@ public sealed class AdminResidentsControllerTests
         Assert.IsType<Guid>(controller.ViewBag.RegistrationPersonId);
     }
 
+    [Fact]
+    public async Task Edit_Get_ForAnUnknownResident_ReturnsNotFound()
+    {
+        await using var context = new ResidentsServiceTestContext();
+
+        var result = await CreateController(context, "admin", BuildingId)
+            .Edit(Guid.NewGuid().ToString("D"));
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task Edit_Post_ForAnUnknownResident_ReturnsNotFound()
+    {
+        await using var context = new ResidentsServiceTestContext();
+
+        var result = await CreateController(context, "admin", BuildingId)
+            .Edit(Guid.NewGuid().ToString("D"), "Name", "01000000001", "01000000001", null, false, false);
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task Move_ForAnUnknownResident_ReturnsNotFound()
+    {
+        await using var context = new ResidentsServiceTestContext();
+
+        var result = await CreateController(context, "admin", BuildingId)
+            .Move(Guid.NewGuid().ToString("D"), "a1");
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task ChangePin_ForAnUnknownResident_ReturnsNotFound()
+    {
+        await using var context = new ResidentsServiceTestContext();
+
+        var result = await CreateController(context, "admin", BuildingId)
+            .ChangePin(Guid.NewGuid().ToString("D"));
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task Disable_ForAnUnknownResident_ReturnsNotFound()
+    {
+        await using var context = new ResidentsServiceTestContext();
+
+        var result = await CreateController(context, "admin", BuildingId)
+            .Disable(Guid.NewGuid().ToString("D"), "reason");
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task Enable_ForAnUnknownResident_ReturnsNotFound()
+    {
+        await using var context = new ResidentsServiceTestContext();
+
+        var result = await CreateController(context, "admin", BuildingId)
+            .Enable(Guid.NewGuid().ToString("D"), "reason");
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task Delete_ForAnUnknownResident_ReturnsNotFound()
+    {
+        await using var context = new ResidentsServiceTestContext();
+
+        var result = await CreateController(context, "admin", BuildingId)
+            .Delete(Guid.NewGuid().ToString("D"));
+
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task Create_Post_ForAnotherBuilding_Forbids()
+    {
+        await using var context = new ResidentsServiceTestContext();
+        await context.SeedApartmentAsync(buildingId: BuildingId);
+
+        var result = await CreateController(context, "admin", BuildingId)
+            .Create("other-building", "a1", "Resident", "01000000001", "01000000001", null);
+
+        Assert.IsType<ForbidResult>(result);
+    }
+
+    [Fact]
+    public async Task Migrate_AsSuperAdmin_ReturnsTheView()
+    {
+        await using var context = new ResidentsServiceTestContext();
+        await context.SeedApartmentAsync(buildingId: BuildingId);
+        var controller = CreateController(context, "superadmin", buildingId: null);
+
+        var result = await controller.Migrate();
+
+        Assert.IsType<ViewResult>(result);
+    }
+
     private static AdminResidentsController CreateController(
         ResidentsServiceTestContext context, string role, string? buildingId)
     {
