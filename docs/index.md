@@ -17,6 +17,7 @@ The user interface supports Arabic, English, French and German.
 - [Legacy paths inventory](articles/legacy-paths.md) — every legacy bridge that still exists, its exit criteria and proposed removal target.
 - [Financial audit](articles/financial-audit.md) — reviewed money paths, findings and verified invariants.
 - [Identity audit](articles/identity-audit.md) — the session and authorization boundary for multi-role accounts.
+- [Production audit](articles/production-audit.md) — delivery pipeline, secrets, backups and observability readiness.
 - [Documentation guide](articles/documentation-guide.md) — XML comments, Razor headers and DocFX.
 - [Third-party notices](third-party-notices.md) — OCR models and image dependencies.
 - [Generated API reference](api/index.md) — generated from XML documentation comments.

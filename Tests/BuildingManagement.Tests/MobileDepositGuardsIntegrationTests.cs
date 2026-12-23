@@ -89,6 +89,19 @@ public class MobileDepositGuardsIntegrationTests
     }
 
     [SqlServerFact]
+    public async Task Attaching_a_receipt_as_an_admin_is_forbidden()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _) = await SignInAsync(factory, "01000000088");
+
+        var response = await client.PostAsJsonAsync(
+            $"/api/v1/mobile/deposits/{Guid.NewGuid():D}/receipt", new { receipt = "not-a-file" });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [SqlServerFact]
     public async Task Downloading_the_receipt_of_an_unknown_deposit_returns_not_found()
     {
         await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
