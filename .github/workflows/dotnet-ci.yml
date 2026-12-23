@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
@@ -86,7 +86,7 @@ jobs:
       ConnectionStrings__Default: "Server=localhost,1433;Database=BM_Playwright_E2E;User Id=sa;Password=Ci-Only-Passw0rd-123;TrustServerCertificate=True;MultipleActiveResultSets=True"
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
