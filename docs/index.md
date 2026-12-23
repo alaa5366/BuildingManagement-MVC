@@ -15,6 +15,7 @@ The user interface supports Arabic, English, French and German.
 - [Operations runbook](articles/runbook.md) — health checks, deploy/rollback, restore, tenant suspension, key rotation and incident playbook.
 - [Testing](articles/testing.md) — test commands, coverage areas and validation boundaries.
 - [Legacy paths inventory](articles/legacy-paths.md) — every legacy bridge that still exists, its exit criteria and proposed removal target.
+- [Financial audit](articles/financial-audit.md) — reviewed money paths, findings and verified invariants.
 - [Documentation guide](articles/documentation-guide.md) — XML comments, Razor headers and DocFX.
 - [Third-party notices](third-party-notices.md) — OCR models and image dependencies.
 - [Generated API reference](api/index.md) — generated from XML documentation comments.
