@@ -95,10 +95,13 @@ try
         app.UseHttpsRedirection();
     }
 
-    // Android APK files use a non-default extension; register the official MIME type
-    // so StaticFileMiddleware serves them instead of treating them as unknown files.
+    // Android APK and iOS IPA files use non-default extensions; register their
+    // MIME types so StaticFileMiddleware serves them instead of treating them
+    // as unknown files. The .sha256 checksum files are served as plain text.
     var staticFileContentTypes = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
     staticFileContentTypes.Mappings[".apk"] = "application/vnd.android.package-archive";
+    staticFileContentTypes.Mappings[".ipa"] = "application/octet-stream";
+    staticFileContentTypes.Mappings[".sha256"] = "text/plain";
     app.UseStaticFiles(new StaticFileOptions
     {
         ContentTypeProvider = staticFileContentTypes
