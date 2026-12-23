@@ -206,18 +206,9 @@ public class MobileApiIntegrationTests
         await using var factory = new IntegrationAppFactory();
         var client = factory.CreateClient();
 
-        var login = await client.PostAsJsonAsync("/api/v1/mobile/auth/login", new
-        {
-            identifier = "superadmin@example.invalid",
-            credential = E2EDatabaseSeeder.Pin,
-            deviceId = DeviceId
-        });
-        var body = await login.Content.ReadAsStringAsync();
-        Assert.True(login.StatusCode == HttpStatusCode.OK,
-            body + " Diagnostics: " + await IntegrationDiagnostics.DescribeAsync(factory));
-
-        using var document = JsonDocument.Parse(body);
-        Authorize(client, document.RootElement.GetProperty("accessToken").GetString()!);
+        // The seeded SuperAdmin has a deterministic authenticator enrollment, so the
+        // helper completes the second factor and the MFA-required endpoints are reachable.
+        Authorize(client, await MobileSignIn.SuperAdminAccessTokenAsync(factory));
 
         await AssertAllOkAsync(client,
             "/api/v1/mobile/superadmin/overview",
@@ -228,22 +219,13 @@ public class MobileApiIntegrationTests
             "/api/v1/mobile/superadmin/buildings/" + E2EDatabaseSeeder.BuildingId,
             "/api/v1/mobile/superadmin/demo-requests?page=1&pageSize=20",
             "/api/v1/mobile/superadmin/payments",
-            "/api/v1/mobile/superadmin/audit?page=1&pageSize=25");
-
-        // These require a fresh MFA step-up, which the seeded SuperAdmin does not have.
-        foreach (var path in new[]
-        {
+            "/api/v1/mobile/superadmin/audit?page=1&pageSize=25",
             "/api/v1/mobile/superadmin/accounts?page=1&pageSize=20",
             "/api/v1/mobile/superadmin/admins",
             "/api/v1/mobile/platform/permissions",
             "/api/v1/mobile/platform/languages?missingOnly=false",
             "/api/v1/mobile/settings/global",
-            "/api/v1/mobile/platform/backups"
-        })
-        {
-            var response = await client.GetAsync(path);
-            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        }
+            "/api/v1/mobile/platform/backups");
     }
 
     [SqlServerFact]

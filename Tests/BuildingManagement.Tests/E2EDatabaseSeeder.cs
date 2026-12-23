@@ -2,6 +2,7 @@ using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Data.Entities;
 using BuildingManagementMvc.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using System.Reflection;
@@ -23,6 +24,12 @@ public static class E2EDatabaseSeeder
 
     /// <summary>The seeded building identifier.</summary>
     public const string BuildingId = "e2e00000000000000000000000000001";
+
+    /// <summary>The fixed TOTP secret of the seeded platform SuperAdmin (test-only).</summary>
+    public const string SuperAdminTotpSecret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
+
+    // Must match IntegrationAppFactory's test-only Encryption:SecretKey.
+    private const string TestEncryptionKey = "0123456789abcdef0123456789abcdef";
 
     private sealed class CtxFactory(DbContextOptions<AppDbContext> options) : IDbContextFactory<AppDbContext>
     {
@@ -472,6 +479,26 @@ public static class E2EDatabaseSeeder
                     GrantedAtUtc = DateTime.UtcNow
                 });
             }
+            // Deterministic authenticator enrollment so MFA-required platform permissions
+            // stay testable (a superadmin without MFA is denied by policy). The secret is a
+            // fixed test value and the ciphertext uses the test-only encryption key.
+            var mfaSetting = await db.UserTwoFactorSettings
+                .FirstOrDefaultAsync(x => x.AccountId == superAdminAccount.AccountId);
+            if (mfaSetting == null)
+            {
+                mfaSetting = new UserTwoFactorSettingEntity { AccountId = superAdminAccount.AccountId };
+                db.UserTwoFactorSettings.Add(mfaSetting);
+            }
+            var encryption = new AesEncryptionService(new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Encryption:SecretKey"] = TestEncryptionKey
+                }).Build());
+            mfaSetting.IsEnabled = true;
+            mfaSetting.SecretCiphertext = System.Text.Encoding.UTF8.GetBytes(encryption.Encrypt(SuperAdminTotpSecret));
+            mfaSetting.KeyVersion = "aes-gcm-v1";
+            mfaSetting.EnrolledAtUtc ??= DateTime.UtcNow;
+            mfaSetting.UpdatedAtUtc = DateTime.UtcNow;
             await db.SaveChangesAsync();
         }
 

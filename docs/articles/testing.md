@@ -94,6 +94,9 @@ Locally, both `BM_SQLSERVER_TEST_CONNECTION` (integration tests) and `E2E_SEED_C
 the existing `BuildingManagement_RestoreTest` database, with the application started against it, so no extra database
 is needed; CI uses throwaway SQL Server container databases instead.
 
+The seeded platform SuperAdmin has a deterministic authenticator enrollment (a fixed test-only TOTP secret), so
+MFA-required platform permissions are exercised end to end instead of being asserted as forbidden.
+
 #### Point the application at the E2E database
 
 Configuration precedence is the standard .NET one: `appsettings` files, then user-secrets (Development only), then
@@ -103,8 +106,7 @@ from SQL Server's `sys.dm_exec_sessions`, program name `EFCore%`). `Program.cs` 
 `StartupConfigurationTests` guards that.
 
 The scheduled backup job (it takes a backup and applies the retention policy, which can delete the oldest backup files)
-is **off by default in Development** and on everywhere else. Set `Backup:Scheduler:Enabled` to `true` or `false` to
-override it. Even so, treat starting the application as a write to whichever database it connects to.
+is **off by default in Development** and on everywhere else. Set `Backup:Scheduler:Enabled` to `true` or `false` to override it. Even so, treat starting the application as a write to whichever database it connects to.
 
 #### Continuous integration
 
