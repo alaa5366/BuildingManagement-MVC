@@ -42,22 +42,66 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Pin the build to the .NET 10 SDK band
+        # The repository global.json rolls forward to .NET 11, whose iOS
+        # workload requires an Xcode newer than the hosted runners provide.
+        # Running from a folder that pins .NET 10 keeps the iOS workload
+        # compatible with the runner's Xcode.
+        run: |
+          set -euo pipefail
+          sdk=$(dotnet --list-sdks | awk '$1 ~ /^10\./ {print $1}' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
+          if [ -z "$sdk" ]; then
+            echo "No .NET 10 SDK is installed."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/sdk10"
+          printf '{ "sdk": { "version": "%s", "rollForward": "latestPatch" } }\n' "$sdk" > "$RUNNER_TEMP/sdk10/global.json"
+          echo "DOTNET10_DIR=$RUNNER_TEMP/sdk10" >> "$GITHUB_ENV"
+          cd "$RUNNER_TEMP/sdk10"
+          echo "Pinned to .NET SDK $(dotnet --version)"
+
       - name: Install MAUI iOS workload
-        run: dotnet workload install maui-ios
+        run: |
+          cd "$DOTNET10_DIR"
+          dotnet workload install maui-ios
 
       - name: Publish the unsigned iOS IPA
         run: |
           set -euo pipefail
+          cd "$DOTNET10_DIR"
           appVersion=$((125 + GITHUB_RUN_NUMBER))
+          project="$GITHUB_WORKSPACE/src/BuildingManagement.Mobile/BuildingManagement.Mobile.csproj"
+
+          # Pick the Xcode version the iOS workload was built for, when the
+          # runner has it; otherwise keep the default Xcode and skip the check.
+          pack=$(ls -d "$DOTNET_ROOT"/packs/Microsoft.iOS.Sdk.net10.0_* 2>/dev/null | tail -n 1 || true)
+          recommended=""
+          if [ -n "$pack" ]; then
+            recommended=$(sed -n 's:.*<_RecommendedXcodeVersion>\([^<]*\)</_RecommendedXcodeVersion>.*:\1:p' "$pack"/*/targets/Microsoft.iOS.Sdk.Versions.props | head -n 1)
+          fi
+          extra=""
+          if [ -n "$recommended" ]; then
+            selected=$(ls -d "/Applications/Xcode_${recommended}"*.app 2>/dev/null | head -n 1 || true)
+            if [ -n "$selected" ]; then
+              echo "Selecting $selected (workload recommends Xcode $recommended)"
+              sudo xcode-select -s "$selected"
+            else
+              echo "Xcode $recommended is not installed; keeping $(xcode-select -p) and skipping the version check."
+              extra="-p:ValidateXcodeVersion=false"
+            fi
+          fi
+          xcodebuild -version
+
           # IosOnlyBuild drops the Android target during restore: on macOS the
           # project would otherwise demand the Android workload too.
-          dotnet publish src/BuildingManagement.Mobile/BuildingManagement.Mobile.csproj \
+          dotnet publish "$project" \
             -f net10.0-ios -c Release \
             -p:IosOnlyBuild=true \
             -p:RuntimeIdentifier=ios-arm64 \
             -p:ApplicationVersion=$appVersion \
             -p:EnableCodeSigning=false \
-            -p:BuildIpa=true
+            -p:BuildIpa=true \
+            $extra
 
       - name: Stage and verify the unsigned IPA
         run: |
