@@ -112,6 +112,23 @@ public sealed class FinancialPeriodCloseServiceTests
             service.CloseAsync(BuildingId, periodId, actorId));
     }
 
+    [Fact]
+    public async Task CloseAsync_AcceptsBuildingScopedAdminRole()
+    {
+        var (factory, periodId, actorId) = await SeedAsync();
+        await using (var db = factory.CreateDbContext())
+        {
+            db.UserRoleAssignments.Single().RoleKey = "admin";
+            await db.SaveChangesAsync();
+        }
+        var service = new FinancialPeriodCloseService(factory, new FixedTimeProvider(Now));
+
+        await service.CloseAsync(BuildingId, periodId, actorId);
+
+        await using var verify = factory.CreateDbContext();
+        Assert.Equal(FinancialPeriodStatus.Closed, (await verify.FinancialPeriods.SingleAsync()).Status);
+    }
+
     private static async Task<(TestContextFactory Factory, Guid PeriodId, Guid ActorId)> SeedAsync()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()

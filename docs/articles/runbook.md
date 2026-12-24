@@ -23,11 +23,13 @@ first. This assumption is recorded as `Hosting:SingleInstance` in `appsettings.j
 
 ## Deploy the web application
 
-1. Set the `production` environment variable `MONSTER_DB_BACKUP_REFERENCE` to the verified pre-deploy
-   database backup reference, take that backup, and confirm all required migrations are applied before
-   approving the environment gate.
-2. Merge to `main`. The `Web Production Release` workflow runs after `.NET build and test` succeeds
-   (`workflow_run`) and requires `MONSTER_FTP_SERVER`, `MONSTER_FTP_USERNAME` and the dedicated
+1. Take a verified database backup and record its reference in the `production` environment variable
+   `MONSTER_DB_BACKUP_REFERENCE`. The workflow requires this value, but it is a human-approval gate
+   (it does not prove the backup exists). Confirm all required migrations are applied before approving
+   the environment gate.
+2. Merge to `main`. The `Web Production Release` workflow runs only after `.NET build and test`
+   succeeds for the same repository's `push` to `main` (`workflow_run`) and checks out that exact
+   `head_sha`. It requires `MONSTER_FTP_SERVER`, `MONSTER_FTP_USERNAME` and the dedicated
    `MONSTER_WEB_DEPLOY_PASSWORD`; production approval gates the actual deploy.
 2. Watch the run: `gh run list --workflow web-release.yml --limit 3`.
 3. After it succeeds, open the site and check:
@@ -53,6 +55,14 @@ first. This assumption is recorded as `Hosting:SingleInstance` in `appsettings.j
 5. Legacy plain-text PINs are not re-hashed automatically; reconcile credentials through the controlled
    enrollment process.
 
+## Close a financial period
+
+- Building admins close a period from the Wallet page (financial period close form). The action is
+  POST-only with antiforgery, requires `wallet.manage`, and refuses to close when pending deposits or
+  unfinished ledger transactions remain in the period.
+- Closing stamps the actor/time and writes a `FinancialPeriodClosed` audit event. Closed periods are
+  not reopened by the application.
+
 ## Suspend / reactivate a tenant
 
 - Suspend or reactivate from the SaaS platform tenant page (SuperAdmin). A reason of 10-500 characters is
@@ -62,18 +72,24 @@ first. This assumption is recorded as `Hosting:SingleInstance` in `appsettings.j
 ## Secrets and keys
 
 - **Never rotate `Encryption:SecretKey` in place without escrowing the old value.** It protects stored
-  DVR passwords, backups and the data-protection key ring. Backup archives now carry a key version:
+  DVR passwords, backup archives and the data-protection key ring. Only backup archives use the
+  versioned key ring below; DVR credentials and the data-protection key ring still require the
+  original secret (or a controlled re-encryption/migration) to remain readable. Backup archives now
+  carry a key version:
   - Set `Encryption:BackupKeyVersion` to a new identifier (for example `backup-key-2027-01`) and keep
     the previous secret under `Encryption:RetiredBackupKeys:<old-version>` so existing archives remain
     readable. For archives written before versioning, use key `backup-file-protector-v1`.
   - Every new `BackupArtifacts` row records `BackupFileProtector.ActiveKeyVersion`; escrow retired
     secrets in the secret store and run a restore drill after rotation.
 - Configure `Backups:OffHostDirectory` to an absolute path or UNC share outside the web server so
-  encrypted scheduled backups are replicated off-host and verified by SHA-256. Monitor the newest
-  off-host backup age and alert if it is older than the backup frequency.
+  encrypted scheduled backups are replicated off-host and verified by SHA-256. Replication failure is
+  logged and audited (`backup.offhost_replication_failed`) but the local encrypted backup is still kept;
+  monitor the newest off-host backup age and alert if it is older than the backup frequency.
 - `Qr:SecretKey` / `Excel:SecretKey` rotation invalidates existing QR/set-PIN tokens; they expire quickly.
 - `Jwt:SigningKey` rotation ends mobile sessions (they must sign in again).
 - Data-protection keys live in `DataProtection:KeysPath`; back them up with the database.
+- HSTS preload is opt-in (`Security:Hsts:Preload`, default `false`); enable it only after confirming
+  every subdomain serves HTTPS, because preload is difficult to undo.
 - After any secret change, redeploy with the new value and verify sign-in.
 
 ## Certificate and domain

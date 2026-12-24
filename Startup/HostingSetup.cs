@@ -92,29 +92,43 @@ public static class HostingSetup
         });
     }
 
-    /// <summary>Configures trusted proxies for forwarded headers.</summary>
+    /// <summary>
+    /// Configures trusted proxies for forwarded headers. Production runs IIS in-process
+    /// (<c>web.config hostingModel="inprocess"</c>): ANCM supplies the real HTTPS scheme directly
+    /// and strips client-supplied <c>X-Forwarded-*</c> headers, so <c>ForwardedHeaders.None</c> does
+    /// not cause <c>UseHttpsRedirection</c> loops. Configure <c>Proxy:KnownProxies</c> only when an
+    /// external reverse proxy/load balancer (or out-of-process Kestrel) forwards the original scheme.
+    /// </summary>
     public static void ConfigureForwardedHeaders(WebApplicationBuilder builder)
     {
         var knownProxies = (builder.Configuration["Proxy:KnownProxies"] ?? "")
             .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var parsedProxies = new List<System.Net.IPAddress>(knownProxies.Length);
+        foreach (var proxy in knownProxies)
+        {
+            if (!System.Net.IPAddress.TryParse(proxy, out var ip))
+                throw new InvalidOperationException(
+                    $"Proxy:KnownProxies contains an invalid IP address '{proxy}' (PR11 fail-closed configuration).");
+            parsedProxies.Add(ip);
+        }
 
         builder.Services.Configure<ForwardedHeadersOptions>(options =>
         {
             options.KnownIPNetworks.Clear();
             options.KnownProxies.Clear();
 
-            if (knownProxies.Length > 0)
+            if (parsedProxies.Count > 0)
             {
                 options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
                                          | ForwardedHeaders.XForwardedProto
                                          | ForwardedHeaders.XForwardedHost;
-                foreach (var p in knownProxies)
-                    if (System.Net.IPAddress.TryParse(p, out var ip)) options.KnownProxies.Add(ip);
+                foreach (var ip in parsedProxies) options.KnownProxies.Add(ip);
             }
             else
             {
                 // Fail closed (PR11): trusting X-Forwarded-Proto from an unconfigured caller lets
-                // any client spoof the request scheme. Set Proxy:KnownProxies in production.
+                // any client spoof the request scheme. Under in-process IIS the scheme comes from
+                // ANCM, so leaving this unset is the correct production configuration.
                 options.ForwardedHeaders = ForwardedHeaders.None;
             }
         });

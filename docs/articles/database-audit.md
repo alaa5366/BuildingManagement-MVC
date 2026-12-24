@@ -62,8 +62,8 @@ The original findings above are kept as the audit record. Resolved items:
 | DB8 | Resolved | `KeyedLock` is ref-counted and removes/disposes the semaphore when the last waiter releases (including cancelled waits). |
 | DB9 | Resolved | `ResidentsService.RepointSqlReferencesAsync` passes table/column identifiers as `SqlParameter` values instead of interpolating them. |
 | DB10 | Resolved | Added `!IsDeleted` guards to financial eligibility checks and ledger apartment validation, plus `SoftDeletedApartmentFinancialGuardTests`. |
-| DB11 | Resolved | Added `FinancialPeriodCloseService.CloseAsync` (serializable, active building-admin actor check, no pending deposits/unfinished transactions, close stamp + audit event) and `FinancialPeriodCloseServiceTests`. |
-| DB12 | Resolved | `MobileSessionStore.RotateAtomicAsync` issues and inserts the replacement session inside the same transaction that revokes the old one; `/mobile/auth/refresh` uses it. |
+| DB11 | Resolved | Added `FinancialPeriodCloseService.CloseAsync` (serializable, active building-scoped admin actor check, no pending deposits/unfinished transactions, close stamp + audit event), exposed it via `FinancialPeriodsController.Close` (POST + antiforgery + `wallet.manage`) on the Wallet page, and covered by unit/web integration tests. |
+| DB12 | Resolved | `MobileSessionStore.RotateAtomicAsync` issues and inserts the replacement session inside the same transaction that revokes the old one; `/mobile/auth/refresh` uses it. Covered by SQL Server integration tests that prove failure rolls back revocation and success replaces the session. |
 
 DB3/DB4 are accepted historical migration notes; DB13/DB14 remain tracked improvements.
 

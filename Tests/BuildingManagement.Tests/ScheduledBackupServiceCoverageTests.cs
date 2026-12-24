@@ -5,6 +5,7 @@ using BuildingManagementMvc.Models;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
@@ -359,6 +360,43 @@ public sealed class ScheduledBackupServiceCoverageTests : IDisposable
     {
         await Assert.ThrowsAsync<ArgumentException>(() => _service.SaveSettingsAsync(
             new ScheduledBackupSettings { Enabled = true, Collections = new List<string>() }, "admin"));
+    }
+
+    [Fact]
+    public async Task RunScheduledBackupAsync_KeepsLocalBackupWhenOffHostReplicationFails()
+    {
+        // A regular file where the off-host directory should be makes Directory.CreateDirectory fail.
+        var blocker = Path.Combine(_root, "offhost-file-not-a-directory");
+        await File.WriteAllTextAsync(blocker, "blocker");
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            [OffHostBackupPublisher.ConfigKey] = blocker
+        }).Build();
+        var factory = new Mock<IDbContextFactory<AppDbContext>>();
+        factory.Setup(item => item.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new AppDbContext(_options));
+        var service = new ScheduledBackupService(
+            factory.Object,
+            new BackupService(factory.Object, _audit.Object, NullLogger<BackupService>.Instance),
+            _audit.Object, NullLogger<ScheduledBackupService>.Instance, configuration);
+        await SeedConfigurationAsync(enabled: true, collections: new[] { "buildings" });
+        await using (var db = new AppDbContext(_options))
+        {
+            db.Buildings.Add(new BuildingEntity { Id = "b1", Name = "Tower", BuildingNumber = "1" });
+            await db.SaveChangesAsync();
+        }
+
+        await service.RunScheduledBackupAsync(CreateEnvironment());
+
+        var files = Directory.GetFiles(Path.Combine(_root, "Backups"), "scheduled-*.zip");
+        Assert.Single(files);
+        await using var verify = new AppDbContext(_options);
+        var job = await verify.BackupJobs.SingleAsync();
+        Assert.Equal((byte)1, job.Status);
+        Assert.Contains("\"OffHostReplication\":\"failed\"", job.MetadataJson);
+        Assert.Equal("success", (await verify.BackupScheduleConfigurations.SingleAsync()).LastRunStatus);
+        _audit.Verify(item => item.LogAsync("backup.offhost_replication_failed", It.IsAny<string?>(),
+            It.IsAny<string?>(), "system-scheduler", "system", It.IsAny<object?>(), "critical"), Times.Once);
     }
 
     private IWebHostEnvironment CreateEnvironment()

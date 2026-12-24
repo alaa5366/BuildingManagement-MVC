@@ -81,17 +81,17 @@ Findings below were remediated in code and CI; the original table is kept as the
 
 | ID | Status | Resolution |
 |---|---|---|
-| PR1 | Resolved | `web-release.yml` triggers via `workflow_run` on a successful `.NET build and test` (plus `workflow_dispatch`) and uses `environment: production` for required reviewers. |
+| PR1 | Resolved | `web-release.yml` triggers via `workflow_run` on a successful `.NET build and test` (plus `workflow_dispatch`) and uses `environment: production` for required reviewers. The deploy job additionally requires the CI run to be a same-repo `push` on `main` and checks out/deploys `workflow_run.head_sha`. |
 | PR2 | Resolved | `cancel-in-progress: false`, `publish/` uploaded as a rollback artifact, and an `always()` step removes any stale `app_offline.htm`. |
 | PR3 | Partially resolved | `publish/` is uploaded as an artifact for quick redeploy; automatic rollback-on-failed-probe is still an operational step. |
 | PR4 | Resolved | `DoNotDeleteRule` removed; only data/upload/log directories and `appsettings.Production.json` are skipped. |
 | PR5 | Resolved | `-allowUntrusted` removed, dedicated `MONSTER_WEB_DEPLOY_PASSWORD` required (no FTP password fallback), deploy password masked in msdeploy output. |
-| PR6 | Resolved | Release requires a `MONSTER_DB_BACKUP_REFERENCE` production environment variable and reports migration file count in the job summary; CI runs `scripts/tools/check-migrations.ps1`. |
+| PR6 | Resolved (human-approval gate) | Release requires a `MONSTER_DB_BACKUP_REFERENCE` production environment variable and reports migration file count in the job summary, but the workflow only verifies the reference is non-empty; operators must confirm the backup exists and required migrations are applied before approving the `production` environment. CI runs `scripts/tools/check-migrations.ps1`. |
 | PR7 | Resolved | `Startup/ApplicationServices.cs` validates `ConnectionStrings:Default` with `ConfigSecrets.Require`. |
-| PR8 | Resolved | `Services/Backup/OffHostBackupPublisher.cs` copies each encrypted scheduled backup to `Backups:OffHostDirectory` (UNC/absolute path) and verifies its SHA-256; configure it in production. |
+| PR8 | Resolved (opt-in target) | `Services/Backup/OffHostBackupPublisher.cs` copies each encrypted scheduled backup to `Backups:OffHostDirectory` (UNC/absolute path) and verifies its SHA-256; configure it in production. Off-host replication failure is logged/audited as critical but does not discard the local encrypted backup. |
 | PR9 | Resolved | `BackupFileProtector` now supports a versioned key ring (`Encryption:BackupKeyVersion`, `Encryption:RetiredBackupKeys`) with v1 backwards compatibility; `BackupArtifacts.EncryptionKeyVersion` records the active version. |
-| PR10 | Resolved | `Program.cs` configures HSTS for 365 days with `IncludeSubDomains` and `Preload`. |
-| PR11 | Resolved | `Startup/HostingSetup.cs` fails closed (`ForwardedHeaders.None`) unless `Proxy:KnownProxies` is configured. |
+| PR10 | Resolved (preload opt-in) | `Program.cs` configures HSTS for 365 days with `IncludeSubDomains`; `Security:Hsts:Preload` defaults to `false` and should only be enabled after confirming every subdomain serves HTTPS. |
+| PR11 | Resolved | `Startup/HostingSetup.cs` fails closed (`ForwardedHeaders.None`) unless `Proxy:KnownProxies` is configured, and rejects invalid proxy IPs at startup. This is safe for Monster/IIS in-process hosting (`web.config` `hostingModel="inprocess"`), where ANCM supplies the real HTTPS scheme; set `Proxy:KnownProxies` only behind a trusted external reverse proxy. |
 | PR18 | Documented | Single-instance assumption is declared in `appsettings.json` (`Hosting:SingleInstance`) and `docs/articles/runbook.md`. |
 
 Remaining lower-severity operational items (PR12–PR17) require host/monitoring configuration outside this repository; see `docs/articles/runbook.md`.

@@ -53,12 +53,15 @@ public sealed class FinancialPeriodCloseService(
         if (!actorIsActive)
             throw new InvalidOperationException("An active target account is required to close a period.");
 
+        // Both building-scoped admin role keys are used across the target schema; verify a live
+        // non-revoked assignment scoped to this building before allowing a period close.
         var hasAdminRole = await db.UserRoleAssignments.AsNoTracking().AnyAsync(
-            x => x.AccountId == actorAccountId && x.RoleKey == "building-admin" &&
+            x => x.AccountId == actorAccountId &&
+                 (x.RoleKey == "building-admin" || x.RoleKey == "admin") &&
                  x.RevokedAtUtc == null && x.ScopeType == 1 && x.ScopeBuildingId == buildingId,
             cancellationToken);
         if (!hasAdminRole)
-            throw new InvalidOperationException("An active building-admin assignment is required to close a period.");
+            throw new InvalidOperationException("An active building-scoped admin assignment is required to close a period.");
 
         if (await db.PaymentDeposits.AsNoTracking().AnyAsync(
                 x => x.PeriodId == periodId && x.BuildingId == buildingId &&

@@ -34,12 +34,14 @@ try
     AuthenticationSetup.AddSessionTempDataAndAntiforgery(builder, cookieSecurePolicy);
     HostingSetup.ConfigureForwardedHeaders(builder);
 
-    // HSTS for production (PR10): one year, subdomains and preload-ready.
+    // HSTS for production (PR10): one year and subdomains by default. Preload is opt-in:
+    // enable Security:Hsts:Preload only after confirming every subdomain serves HTTPS.
+    var hstsSection = builder.Configuration.GetSection("Security:Hsts");
     builder.Services.AddHsts(options =>
     {
-        options.MaxAge = TimeSpan.FromDays(365);
-        options.IncludeSubDomains = true;
-        options.Preload = true;
+        options.MaxAge = TimeSpan.FromDays(hstsSection.GetValue("MaxAgeDays", 365));
+        options.IncludeSubDomains = hstsSection.GetValue("IncludeSubDomains", true);
+        options.Preload = hstsSection.GetValue("Preload", false);
     });
 
     var encryptionSecret = DataProtectionSetup.Configure(builder, isSuperAdminBootstrapCommand);

@@ -50,7 +50,7 @@ if (Test-Path $globalTools) { $env:PATH = "$globalTools;$env:PATH" }
 # Design-time values are placeholders: no database connection is made by has-pending-model-changes.
 $env:ConnectionStrings__Default = if ($env:ConnectionStrings__Default) { $env:ConnectionStrings__Default } else { 'Server=localhost;Database=EFDesignTime;Trusted_Connection=True;TrustServerCertificate=True' }
 $env:Encryption__SecretKey = if ($env:Encryption__SecretKey) { $env:Encryption__SecretKey } else { 'design-time-only-secret-key-0123456789' }
-$env:DataProtection__KeyPath = if ($env:DataProtection__KeyPath) { $env:DataProtection__KeyPath } else { Join-Path $env:TEMP 'ef-design-time-keys' }
+$env:DataProtection__KeysPath = if ($env:DataProtection__KeysPath) { $env:DataProtection__KeysPath } else { Join-Path $env:TEMP 'ef-design-time-keys' }
 $env:Qr__SecretKey = if ($env:Qr__SecretKey) { $env:Qr__SecretKey } else { 'design-time-qr-secret-0123456789' }
 
 dotnet ef migrations has-pending-model-changes --project BuildingManagementMVC.csproj --startup-project BuildingManagementMVC.csproj

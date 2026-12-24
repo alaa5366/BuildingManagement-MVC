@@ -110,7 +110,10 @@ public class WalletController : Controller
             .ToList();
 
         var totals = snapshot.Totals;
+        var openPeriod = await _targetWallet.GetSubmissionContextAsync(
+            BuildingId, mk, HttpContext.RequestAborted);
 
+        ViewBag.OpenPeriodId = openPeriod?.PeriodId;
         ViewBag.Building = building;
         ViewBag.Month = mk;
         ViewBag.Balances = pagedBalances;

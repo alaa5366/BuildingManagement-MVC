@@ -18,7 +18,14 @@ concurrency:
 
 jobs:
   publish-web:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # Only deploy a commit that was pushed to this repository's main branch and passed our own CI;
+    # this blocks fork PRs named main from triggering a production deploy even with environment approval.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'refs/heads/main')
     runs-on: windows-latest
     timeout-minutes: 45
     environment: production
@@ -37,17 +44,17 @@ jobs:
             throw "Missing production deployment secrets: $($missing -join ', '). No production files were changed."
           }
 
-      - name: Check out main
+      - name: Check out the exact CI-validated commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Install .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
 
-      - name: Verify pre-deploy database backup and migration gate
+      - name: Human approval gate — confirm pre-deploy backup and applied migrations
         shell: pwsh
         env:
           MONSTER_DB_BACKUP_REFERENCE: ${{ vars.MONSTER_DB_BACKUP_REFERENCE }}
@@ -60,7 +67,7 @@ jobs:
           if ($migrations.Count -eq 0) { throw 'No migration files found in the checkout.' }
           "Pre-deploy backup reference: $($env:MONSTER_DB_BACKUP_REFERENCE)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           "Migration files in this release: $($migrations.Count)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          'Confirm all required migrations are applied to production before approving the environment gate.' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          'This is a human approval gate, not an automated existence check: verify the backup exists and all required migrations are applied to production before approving the environment gate.' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - name: Publish web application
         shell: pwsh
@@ -74,7 +81,7 @@ jobs:
       - name: Upload publish artifact for quick rollback
         uses: actions/upload-artifact@v4
         with:
-          name: web-release-${{ github.sha }}
+          name: web-release-${{ github.event.workflow_run.head_sha || github.sha }}
           path: publish/
           retention-days: 30
           if-no-files-found: error

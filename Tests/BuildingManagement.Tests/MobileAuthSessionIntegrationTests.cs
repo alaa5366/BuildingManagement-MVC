@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BuildingManagement.Tests;
 
@@ -60,6 +61,59 @@ public class MobileAuthSessionIntegrationTests
             deviceId = DeviceId
         });
         Assert.Equal(HttpStatusCode.Unauthorized, replay.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task RotateAtomicAsync_FailedIssuer_LeavesTheOldSessionActive()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _, refreshToken) = await SignInAsync(factory);
+        var store = factory.Services.GetRequiredService<MobileSessionStore>();
+
+        // DB12: a failure while issuing the replacement must roll back the entire transaction
+        // so the old refresh token is not revoked (the device stays signed in).
+        await Assert.ThrowsAsync<InvalidOperationException>(() => store.RotateAtomicAsync<string>(
+            refreshToken, DeviceId, DateTimeOffset.UtcNow,
+            (_, _) => throw new InvalidOperationException("issuer failed"),
+            CancellationToken.None));
+
+        var refresh = await client.PostAsJsonAsync("/api/v1/mobile/auth/refresh", new
+        {
+            refreshToken,
+            deviceId = DeviceId
+        });
+        Assert.Equal(HttpStatusCode.OK, refresh.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task RotateAtomicAsync_Success_CommitsTheReplacementSession()
+    {
+        await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
+        await using var factory = new IntegrationAppFactory();
+        var (client, _, refreshToken) = await SignInAsync(factory);
+        var store = factory.Services.GetRequiredService<MobileSessionStore>();
+        var replacementToken = "rotated-" + Guid.NewGuid().ToString("N");
+
+        var rotated = await store.RotateAtomicAsync(
+            refreshToken, DeviceId, DateTimeOffset.UtcNow,
+            (_, _) => Task.FromResult(("issued", replacementToken, DateTimeOffset.UtcNow.AddDays(7))),
+            CancellationToken.None);
+
+        Assert.NotNull(rotated);
+        Assert.Equal("issued", rotated.Value.Issued);
+        var replay = await client.PostAsJsonAsync("/api/v1/mobile/auth/refresh", new
+        {
+            refreshToken,
+            deviceId = DeviceId
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, replay.StatusCode);
+        var fresh = await client.PostAsJsonAsync("/api/v1/mobile/auth/refresh", new
+        {
+            refreshToken = replacementToken,
+            deviceId = DeviceId
+        });
+        Assert.Equal(HttpStatusCode.OK, fresh.StatusCode);
     }
 
     [SqlServerFact]

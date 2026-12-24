@@ -193,10 +193,24 @@ public sealed class ScheduledBackupService
             var fileName = $"scheduled-{DateTime.UtcNow:yyyy-MM-dd-HHmmss}.zip";
             var fullPath = Path.Combine(folder, fileName);
             await File.WriteAllBytesAsync(fullPath, protectedBytes);
-            var offHostPath = await OffHostBackupPublisher.PublishAsync(
-                _configuration, fullPath, fileName, protectedBytes);
-            if (offHostPath is not null)
-                _logger.LogInformation("[ScheduledBackup] Replicated off-host to {Destination}", offHostPath);
+            string? offHostPath = null;
+            string? offHostError = null;
+            try
+            {
+                offHostPath = await OffHostBackupPublisher.PublishAsync(
+                    _configuration, fullPath, fileName, protectedBytes);
+                if (offHostPath is not null)
+                    _logger.LogInformation("[ScheduledBackup] Replicated off-host to {Destination}", offHostPath);
+            }
+            catch (Exception ex)
+            {
+                // PR8: the local encrypted backup is already durable; a temporarily unavailable
+                // off-host share must not discard the local artifact or fail the whole job.
+                offHostError = ex.GetType().Name;
+                _logger.LogError(ex, "[ScheduledBackup] Off-host replication failed for {FileName}; local backup retained", fileName);
+                await _audit.LogAsync(action: "backup.offhost_replication_failed", userId: "system-scheduler",
+                    userRole: "system", metadata: new { fileName, error = offHostError }, severity: "critical");
+            }
 
             var completedAt = DateTime.UtcNow;
             var artifactId = Guid.NewGuid();
@@ -207,7 +221,8 @@ public sealed class ScheduledBackupService
                 TotalDocuments = result.TotalDocuments,
                 DurationSeconds = result.Duration.TotalSeconds,
                 Status = "success",
-                Source = "scheduled"
+                Source = "scheduled",
+                OffHostReplication = offHostPath is not null ? "success" : offHostError is not null ? "failed" : "not_configured"
             });
             await using (var db = await _sqlFactory.CreateDbContextAsync())
             {
@@ -466,5 +481,6 @@ public sealed class ScheduledBackupService
         public string? Status { get; set; }
         public string? Source { get; set; }
         public string? ErrorMessage { get; set; }
+        public string? OffHostReplication { get; set; }
     }
 }

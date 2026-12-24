@@ -35,6 +35,22 @@
     <div class="col"><div class="ui-stat-tile p-3"><div class="text-muted small">@Loc.T("Wallet_Total")</div><div class="fw-bold">@totals.TotalWallet.ToString("0.##")</div></div></div>
 </div>
 
+@* ===== إغلاق الفترة المالية (DB11) ===== *@
+@if (ViewBag.OpenPeriodId is Guid openPeriodId)
+{
+    <div class="ui-panel p-3 mb-3">
+        <h5>إغلاق الفترة المالية (@month)</h5>
+        <form method="post" asp-controller="FinancialPeriods" asp-action="Close"
+              class="d-flex flex-wrap gap-2 align-items-center"
+              data-action="confirm" data-confirm="هل تريد إغلاق هذه الفترة المالية؟ لا يمكن التراجع عن الإغلاق.">
+            <input type="hidden" name="periodId" value="@openPeriodId" />
+            <input type="hidden" name="month" value="@month" />
+            <input name="reason" maxlength="500" class="form-control" style="width:260px" placeholder="سبب الإغلاق (اختياري)" />
+            <button type="submit" class="btn btn-outline-danger">إغلاق الفترة</button>
+        </form>
+    </div>
+}
+
 @* ============================================================ *@
 @* ✅ دفعات في انتظار التأكيد (من كل الشهور)                    *@
 @* ============================================================ *@

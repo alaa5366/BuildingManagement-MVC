@@ -35,7 +35,7 @@ public class MobileDepositGuardsIntegrationTests
         return (client, accessToken!);
     }
 
-    [Theory]
+    [SqlServerTheory]
     [InlineData(0, "{CMD}", "{MONTH}")]
     [InlineData(10, "not-a-guid", "{MONTH}")]
     [InlineData(10, "{CMD}", "2026-13")]
