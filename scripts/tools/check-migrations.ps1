@@ -80,6 +80,12 @@ $env:Encryption__SecretKey = if ($env:Encryption__SecretKey) { $env:Encryption__
 $env:DataProtection__KeysPath = if ($env:DataProtection__KeysPath) { $env:DataProtection__KeysPath } else { Join-Path $env:TEMP 'ef-design-time-keys' }
 $env:Qr__SecretKey = if ($env:Qr__SecretKey) { $env:Qr__SecretKey } else { 'design-time-qr-secret-0123456789' }
 
+# Restore project dependencies before EF design-time commands. The migration
+# check runs before the build step on Windows, so project.assets.json does not
+# exist yet on a clean runner.
+dotnet restore BuildingManagementMVC.csproj
+if ($LASTEXITCODE -ne 0) { throw "dotnet restore failed with exit code $LASTEXITCODE" }
+
 # The repository uses a local dotnet-ef tool manifest. Restore it before
 # invoking "dotnet ef"; a global installation alone does not satisfy the
 # local tool resolver on clean Windows runners.
