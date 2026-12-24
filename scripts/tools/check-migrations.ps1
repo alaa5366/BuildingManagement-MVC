@@ -27,6 +27,27 @@ $migrationFiles = Get-ChildItem -Path $MigrationsPath -Filter '*.cs' |
     Where-Object { $_.Name -notlike '*.Designer.cs' -and $_.Name -ne 'AppDbContextModelSnapshot.cs' }
 $timestamps = @{}
 $offenders = @()
+
+# These timestamp collisions are legacy migration IDs already referenced by
+# production migration-history/preflight scripts. Renaming them would change
+# EF migration IDs and can cause already-applied migrations to run again.
+# Keep this allowlist exact: new migrations must use unique timestamps.
+$legacyDuplicateTimestamps = @{
+    '20261119190000' = @(
+        '20261119190000_Phase19_UserPermissionEvidence.cs',
+        '20261119190000_Phase19_RuntimeCutoverIndexes.cs'
+    )
+    '20261120010000' = @(
+        '20261120010000_Phase21_DepositSubmissionEvidence.cs',
+        '20261120010000_Phase22_AuditCorrelationIndex.cs',
+        '20261120010000_Phase22_TargetPollDefinitions.cs',
+        '20261120010000_Phase56_ResidentPhoneCorrectionRequests.cs'
+    )
+    '20261120140000' = @(
+        '20261120140000_Phase25_LegacyPermissionCatalogCompatibility.cs',
+        '20261120140000_Phase25_PollEligibilityUniqueness.cs'
+    )
+}
 foreach ($file in $migrationFiles) {
     if ($file.Name -notmatch '^(\d{14})_') {
         $offenders += "$($file.Name): missing 14-digit timestamp prefix"
@@ -34,9 +55,15 @@ foreach ($file in $migrationFiles) {
     }
     $stamp = $Matches[1]
     if ($timestamps.ContainsKey($stamp)) {
-        $offenders += "$($file.Name): duplicate timestamp prefix with $($timestamps[$stamp])"
+        $allowedFiles = $legacyDuplicateTimestamps[$stamp]
+        if (-not $allowedFiles -or $file.Name -notin $allowedFiles -or $timestamps[$stamp] -notin $allowedFiles) {
+            $offenders += "$($file.Name): duplicate timestamp prefix with $($timestamps[$stamp])"
+        }
     } else {
         $timestamps[$stamp] = $file.Name
+        if ($legacyDuplicateTimestamps.ContainsKey($stamp) -and $file.Name -notin $legacyDuplicateTimestamps[$stamp]) {
+            $offenders += "$($file.Name): timestamp $stamp is reserved for existing legacy migrations"
+        }
     }
 }
 if ($offenders.Count -gt 0) {
