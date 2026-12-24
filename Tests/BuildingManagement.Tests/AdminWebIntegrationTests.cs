@@ -53,7 +53,7 @@ public class AdminWebIntegrationTests
     [SqlServerFact]
     public async Task Admin_can_close_a_financial_period_from_the_wallet_page()
     {
-        const string periodKey = "2098-01";
+        const string periodKey = "2099-01";
         await E2EDatabaseSeeder.SeedAsync(IntegrationAppFactory.ConnectionString!);
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlServer(IntegrationAppFactory.ConnectionString!,
@@ -110,7 +110,8 @@ public class AdminWebIntegrationTests
                     ["month"] = periodKey,
                     ["reason"] = "E2E month-end close"
                 }));
-            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            // The test client follows the action's redirect back to Wallet by default.
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
             await using var verify = new AppDbContext(options);
             var period = await verify.FinancialPeriods.SingleAsync(x => x.PeriodId == periodId);
@@ -124,8 +125,8 @@ public class AdminWebIntegrationTests
         finally
         {
             await using var cleanup = new AppDbContext(options);
-            cleanup.AuditEvents.RemoveRange(cleanup.AuditEvents.Where(
-                x => x.ResourceReference == periodId.ToString("D")));
+            // Business audit events are append-only; retain the event and remove only
+            // the isolated future period created by this test.
             var period = await cleanup.FinancialPeriods.SingleOrDefaultAsync(x => x.PeriodId == periodId);
             if (period is not null) cleanup.FinancialPeriods.Remove(period);
             await cleanup.SaveChangesAsync();

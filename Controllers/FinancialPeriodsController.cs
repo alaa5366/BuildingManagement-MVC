@@ -14,7 +14,7 @@ namespace BuildingManagementMvc.Controllers;
 /// </summary>
 [Authorize(Roles = "admin")]
 [PlanFeature("wallet")]
-[AdminPermission(AdminPermissions.ManageWallet)]
+[AdminPermission("finance.period.close")]
 public sealed class FinancialPeriodsController(
     FinancialPeriodCloseService periodClose,
     TargetAccountIdentityResolver identityResolver) : Controller
@@ -27,7 +27,7 @@ public sealed class FinancialPeriodsController(
     /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [AdminPermission(AdminPermissions.ManageWallet)]
+    [AdminPermission("finance.period.close")]
     public async Task<IActionResult> Close(string periodId, string? month, string? reason)
     {
         var buildingId = BuildingId;

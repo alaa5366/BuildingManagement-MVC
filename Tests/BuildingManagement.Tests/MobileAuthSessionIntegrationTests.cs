@@ -102,18 +102,31 @@ public class MobileAuthSessionIntegrationTests
 
         Assert.NotNull(rotated);
         Assert.Equal("issued", rotated.Value.Issued);
-        var replay = await client.PostAsJsonAsync("/api/v1/mobile/auth/refresh", new
-        {
-            refreshToken,
-            deviceId = DeviceId
-        });
-        Assert.Equal(HttpStatusCode.Unauthorized, replay.StatusCode);
+
+        // The committed replacement must work before any replay attempt.
         var fresh = await client.PostAsJsonAsync("/api/v1/mobile/auth/refresh", new
         {
             refreshToken = replacementToken,
             deviceId = DeviceId
         });
         Assert.Equal(HttpStatusCode.OK, fresh.StatusCode);
+        using var freshDocument = JsonDocument.Parse(await fresh.Content.ReadAsStringAsync());
+        var rotatedReplacementToken = freshDocument.RootElement.GetProperty("refreshToken").GetString()!;
+
+        // Replaying the consumed token revokes the account's active refresh-session chain.
+        var replay = await client.PostAsJsonAsync("/api/v1/mobile/auth/refresh", new
+        {
+            refreshToken,
+            deviceId = DeviceId
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, replay.StatusCode);
+
+        var revokedReplacement = await client.PostAsJsonAsync("/api/v1/mobile/auth/refresh", new
+        {
+            refreshToken = rotatedReplacementToken,
+            deviceId = DeviceId
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, revokedReplacement.StatusCode);
     }
 
     [SqlServerFact]
