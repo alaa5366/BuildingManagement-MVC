@@ -79,6 +79,7 @@ $env:ConnectionStrings__Default = if ($env:ConnectionStrings__Default) { $env:Co
 $env:Encryption__SecretKey = if ($env:Encryption__SecretKey) { $env:Encryption__SecretKey } else { 'design-time-only-secret-key-0123456789' }
 $env:DataProtection__KeysPath = if ($env:DataProtection__KeysPath) { $env:DataProtection__KeysPath } else { Join-Path $env:TEMP 'ef-design-time-keys' }
 $env:Qr__SecretKey = if ($env:Qr__SecretKey) { $env:Qr__SecretKey } else { 'design-time-qr-secret-0123456789' }
+$env:Jwt__SigningKey = if ($env:Jwt__SigningKey) { $env:Jwt__SigningKey } else { 'design-time-jwt-signing-key-only-0123456789' }
 
 # Restore project dependencies before EF design-time commands. The migration
 # check runs before the build step on Windows, so project.assets.json does not
