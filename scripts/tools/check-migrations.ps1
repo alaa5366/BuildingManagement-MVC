@@ -80,6 +80,12 @@ $env:Encryption__SecretKey = if ($env:Encryption__SecretKey) { $env:Encryption__
 $env:DataProtection__KeysPath = if ($env:DataProtection__KeysPath) { $env:DataProtection__KeysPath } else { Join-Path $env:TEMP 'ef-design-time-keys' }
 $env:Qr__SecretKey = if ($env:Qr__SecretKey) { $env:Qr__SecretKey } else { 'design-time-qr-secret-0123456789' }
 
+# The repository uses a local dotnet-ef tool manifest. Restore it before
+# invoking "dotnet ef"; a global installation alone does not satisfy the
+# local tool resolver on clean Windows runners.
+dotnet tool restore
+if ($LASTEXITCODE -ne 0) { throw "dotnet tool restore failed with exit code $LASTEXITCODE" }
+
 dotnet ef migrations has-pending-model-changes --project BuildingManagementMVC.csproj --startup-project BuildingManagementMVC.csproj
 if ($LASTEXITCODE -ne 0) { throw "dotnet ef migrations has-pending-model-changes failed with exit code $LASTEXITCODE" }
 
