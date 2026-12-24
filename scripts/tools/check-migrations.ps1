@@ -93,7 +93,12 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet restore failed with exit code $LASTEXIT
 dotnet tool restore
 if ($LASTEXITCODE -ne 0) { throw "dotnet tool restore failed with exit code $LASTEXITCODE" }
 
-dotnet ef migrations has-pending-model-changes --project BuildingManagementMVC.csproj --startup-project BuildingManagementMVC.csproj
+# Build explicitly so Windows CI prints the underlying compiler diagnostics instead of EF's generic 'Build failed' message.
+dotnet build BuildingManagementMVC.csproj --no-restore
+if ($LASTEXITCODE -ne 0) { throw "dotnet build failed before EF migration check with exit code $LASTEXITCODE" }
+
+# Reuse the successful build; avoid hiding compiler output behind EF's design-time build wrapper.
+dotnet ef migrations has-pending-model-changes --no-build --project BuildingManagementMVC.csproj --startup-project BuildingManagementMVC.csproj
 if ($LASTEXITCODE -ne 0) { throw "dotnet ef migrations has-pending-model-changes failed with exit code $LASTEXITCODE" }
 
 "Migration checks passed: $($migrationFiles.Count) migrations, ProductVersion $actualVersion."
