@@ -51,7 +51,7 @@ public class WhatsAppController : Controller
                 HttpContext.RequestAborted);
             TempData["Success"] = "تم حفظ قالب الرسالة.";
         }
-        catch (ArgumentException ex) { TempData["Error"] = ex.Message; }
+        catch (ArgumentException ex) { TempData["Error"] = ex.Message.Split(" (Parameter '")[0]; }
         catch (InvalidOperationException ex) { TempData["Error"] = ex.Message; }
         return RedirectToAction(nameof(Index));
     }
@@ -123,7 +123,7 @@ public class WhatsAppController : Controller
         }
         catch (ArgumentException ex)
         {
-            TempData["Error"] = ex.Message;
+            TempData["Error"] = ex.Message.Split(" (Parameter '")[0];
         }
         catch (InvalidOperationException ex)
         {

@@ -1,4 +1,4 @@
-﻿﻿using System.Data;
+﻿using System.Data;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -155,11 +155,11 @@ public class QrSecurityService
         if (string.IsNullOrEmpty(token) || !token.StartsWith("v2.", StringComparison.Ordinal))
             return QuickTokenValidation.Fail(Loc.T("Invalid_Token"));
 
-        QuickTokenPayload payload;
+        QuickTokenPayload? payload;
         try
         {
             var json = OpenQuick(token.Substring(3));
-            payload = JsonSerializer.Deserialize<QuickTokenPayload>(json)!;
+            payload = JsonSerializer.Deserialize<QuickTokenPayload>(json);
         }
         catch (CryptographicException)
         {
@@ -169,6 +169,9 @@ public class QrSecurityService
         {
             return QuickTokenValidation.Fail(Loc.T("Corrupted_Token"));
         }
+
+        if (payload is null)
+            return QuickTokenValidation.Fail(Loc.T("Corrupted_Token"));
 
         if (!DateTime.TryParse(payload.ExpiresAt, CultureInfo.InvariantCulture,
                 DateTimeStyles.RoundtripKind, out var expiresAt))

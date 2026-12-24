@@ -2,6 +2,7 @@ using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
+using System.Text.Json;
 
 namespace BuildingManagementMvc.Startup;
 
@@ -33,13 +34,13 @@ public static class AuthenticationSetup
                         {
                             ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
                             ctx.Response.ContentType = "application/problem+json";
-                            await ctx.Response.WriteAsJsonAsync(new
+                            await ctx.Response.WriteAsync(JsonSerializer.Serialize(new
                             {
                                 type = "about:blank",
                                 title = "Authentication required",
                                 status = StatusCodes.Status401Unauthorized,
                                 traceId = ctx.HttpContext.TraceIdentifier
-                            });
+                            }));
                             return;
                         }
 
@@ -51,13 +52,13 @@ public static class AuthenticationSetup
                         {
                             ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
                             ctx.Response.ContentType = "application/problem+json";
-                            await ctx.Response.WriteAsJsonAsync(new
+                            await ctx.Response.WriteAsync(JsonSerializer.Serialize(new
                             {
                                 type = "about:blank",
                                 title = "Access denied",
                                 status = StatusCodes.Status403Forbidden,
                                 traceId = ctx.HttpContext.TraceIdentifier
-                            });
+                            }));
                             return;
                         }
 

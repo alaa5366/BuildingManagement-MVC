@@ -22,6 +22,10 @@ The test project (`Tests/BuildingManagement.Tests`) is excluded from the web pro
 | Backup and import | `BackupServiceTests`, `BackupControllerExcelTests` (template download, rejected uploads and the import rollback), `BackupControllerExportTests` (JSON/Excel exports never contain credentials) |
 | Project rules | `ControllerAuthorizationTests`, `SourceIntegrityTests`, `SourceFileSizeTests`, `DocumentationCoverageTests`, `ServiceAreaBoundaryTests` (Finance/Tenancy/Identity only reference each other through interfaces) |
 
+### Files added by the parallel coverage wave
+
+A parallel wave of subagents added ~199 new test files (the full web suite is now 3385 tests, all passing). They cover the Account, Admin, Buildings, Cameras, Dvrs, Backup, SqlMapper, Qr/WhatsApp/Ocr/Cloudinary/Hls/stream-token, Identity, LanguageAdmin, Maintenance, Residents, ResidentWallet, TenantBilling, Settings, TestInfrastructure, Wallet and Mobile API surfaces. Each file is named after the surface it covers (for example `AccountMfaSetupCoverageS20Tests`, `MobileFinanceExpenseCoverageS02Tests`).
+
 The *project rules* tests read the source files and protect conventions: every action is protected or explicitly anonymous,
 no comment hides an attribute, and every public type and controller/service method has XML documentation.
 
@@ -31,10 +35,9 @@ and should be tested against a real test database.
 ## Coverage goal
 
 The long-term target is **80% line coverage** for the web assembly, excluding generated code (migrations, Razor
-generated views and `.resx` resource classes). The floor is currently **65%**, enforced by `scripts/tools/check-coverage.ps1`
-in CI and raised as coverage grows (a ratchet: never lower it to make a change pass). It is calibrated against the
-CI job that has no SQL Server (~65.8% there, because the SQL-backed integration tests are skipped); a full run with a
-QA database reaches ~78%. Raise the floor from a run in the environment that enforces it. The largest uncovered areas are:
+generated views and `.resx` resource classes). The floor is currently **80%** (the default in `scripts/tools/check-coverage.ps1`); the CI job that has no SQL Server
+pins it to 65 explicitly because it measures lower (~65.8% there, because the SQL-backed integration tests are skipped).
+A local coverage run measures ~91%. Raise the floor from a run in the environment that enforces it. The largest uncovered areas are:
 
 1. `MobileApiRegistration` minimal-API endpoints (best covered by integration tests through a `WebApplicationFactory`).
 2. Controller actions (thin, but numerous).

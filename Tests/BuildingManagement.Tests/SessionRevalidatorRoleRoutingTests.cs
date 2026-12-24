@@ -10,6 +10,9 @@ using Xunit;
 
 namespace BuildingManagement.Tests;
 
+// Mutates the process-wide SuperAdminIdentityPolicy allow-list, so it must not
+// run in parallel with the other tests that depend on that configuration.
+[Collection("SuperAdmin configuration")]
 public sealed class SessionRevalidatorRoleRoutingTests
 {
     [Fact]

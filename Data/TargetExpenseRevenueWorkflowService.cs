@@ -356,10 +356,14 @@ public sealed class TargetExpenseRevenueWorkflowService
         var sourceKey = sourceGuid.ToString("D");
         var original = await db.LedgerTransactions.SingleOrDefaultAsync(x =>
             x.BuildingId == buildingId && x.SourceSystem == "application" &&
-            x.SourceType == sourceType && x.SourceKey == sourceKey &&
+            x.SourceType == sourceType &&
+            (x.SourceKey == sourceKey || x.LedgerTransactionId == sourceGuid) &&
             x.Kind == (isRevenue ? LedgerTransactionKind.Revenue : LedgerTransactionKind.Expense) &&
             x.Status == LedgerTransactionStatus.Posted, cancellationToken);
         if (original is null) throw new InvalidOperationException("The posted finance source was not found.");
+        // Canonicalize: the reversal idempotency key and the reversal rows use the original
+        // source key, whichever identifier (source key or ledger transaction id) the caller sent.
+        sourceKey = original.SourceKey;
 
         var reversalKey = $"finance:reverse:{sourceType.ToLowerInvariant()}:{sourceKey}";
         var existing = await db.LedgerTransactions.AsNoTracking()

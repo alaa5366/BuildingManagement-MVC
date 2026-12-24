@@ -39,13 +39,16 @@ public sealed class MobileStreamTokenService
             var decoded = Encoding.UTF8.GetString(Base64UrlDecode(token));
             var parts = decoded.Split('|');
             if (parts.Length != 3) return false;
-            cameraId = parts[0];
-            if (cameraId.Length is 0 or > 64) return false;
+            var candidate = parts[0];
+            if (candidate.Length is 0 or > 64) return false;
             if (!long.TryParse(parts[1], out var expires) ||
                 DateTimeOffset.UtcNow.ToUnixTimeSeconds() > expires) return false;
-            var expected = Sign(parts[0] + "|" + parts[1]);
-            return CryptographicOperations.FixedTimeEquals(
-                Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(parts[2]));
+            var expected = Sign(candidate + "|" + parts[1]);
+            if (!CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(parts[2])))
+                return false;
+            cameraId = candidate;
+            return true;
         }
         catch
         {

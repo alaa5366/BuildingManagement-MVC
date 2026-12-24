@@ -218,7 +218,7 @@ public class OcrService
 
         var hasAmount = System.Text.RegularExpressions.Regex.IsMatch(
             result.Text,
-            @"amount|total|المبلغ|قيمة التحويل|إجمالي|الاجمالي|جنيه|EGP|LE",
+            @"amount|total|المبلغ|قيمة التحويل|إجمالي|الاجمالي|جنيه|EGP|(?<![A-Za-z])LE(?![A-Za-z])",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase |
             System.Text.RegularExpressions.RegexOptions.CultureInvariant);
         var hasReferenceOrStatus = System.Text.RegularExpressions.Regex.IsMatch(
@@ -294,7 +294,7 @@ public class OcrService
 
         if (System.Text.RegularExpressions.Regex.IsMatch(
             text,
-            @"amount|total|المبلغ|قيمة التحويل|إجمالي|الاجمالي|جنيه|EGP|LE",
+            @"amount|total|المبلغ|قيمة التحويل|إجمالي|الاجمالي|جنيه|EGP|(?<![A-Za-z])LE(?![A-Za-z])",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase |
             System.Text.RegularExpressions.RegexOptions.CultureInvariant))
             score += 0.10d;

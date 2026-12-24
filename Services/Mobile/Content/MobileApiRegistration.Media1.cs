@@ -154,6 +154,7 @@ endpoints.MapPost("/api/v1/mobile/media/dvrs/{id}/cameras", async (
     if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
     var device = await dvrs.GetByIdAsync(id);
     if (device is null || !string.Equals(device.BuildingId, buildingId, StringComparison.Ordinal)) return Results.NotFound();
+    if (!device.IsActive) return Results.Conflict(new { error = "dvr_inactive" });
     if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 120 ||
         request.Channel is < 1 or > 256 || (request.RtspPath?.Length ?? 0) > 256 ||
         !DvrNetworkPolicy.IsSafeRelativeRtspPath(request.RtspPath))
@@ -186,6 +187,7 @@ endpoints.MapPost("/api/v1/mobile/media/dvrs/{id}/cameras", async (
             mediaSynced ? "camera_added" : "camera_added_media_sync_pending", dto));
     }
     catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
+    catch (KeyNotFoundException) { return Results.Conflict(new { error = "dvr_inactive" }); }
     catch (InvalidOperationException ex) { return Results.Conflict(new { error = ex.Message }); }
 }).RequireAuthorization("MobileBearer");
 
