@@ -114,6 +114,7 @@ jobs:
             '-enableRule:AppOffline',
             '-retryAttempts:3',
             '-skip:Directory=wwwroot\\downloads\\android',
+            '-skip:Directory=wwwroot\\downloads\\ios',
             '-skip:Directory=wwwroot\\uploads',
             '-skip:Directory=App_Data',
             '-skip:Directory=logs',
