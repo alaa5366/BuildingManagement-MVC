@@ -144,6 +144,9 @@ public class ImpersonationController : Controller
             new(ClaimTypes.Email, CurrentEmail),
             new(ClaimTypes.Role, "admin"),
             new("buildingId", building.Id),
+            // The impersonated admin must carry the target building tenant, not the platform actor tenant.
+            // Unassigned buildings intentionally remain blocked by tenant enforcement middleware.
+            ...(building.TenantId.HasValue ? new[] { new Claim("tenant_id", building.TenantId.Value.ToString("D")) } : Array.Empty<Claim>()),
             new("impersonated", "true"),
             new("impersonatedBy", CurrentUid),
             new("originalRole", "superadmin")
