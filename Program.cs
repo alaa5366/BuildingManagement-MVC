@@ -46,9 +46,12 @@ try
 
     var encryptionSecret = DataProtectionSetup.Configure(builder, isSuperAdminBootstrapCommand);
 
-    var app = builder.Build();
+    // Refresh the dynamic localization cache as part of host startup, not before
+    // app.Run(). WebApplicationFactory must be able to intercept the built host first.
     if (!isSuperAdminBootstrapCommand)
-        await app.Services.GetRequiredService<LanguageAdministrationService>().RefreshRuntimeAsync();
+        builder.Services.AddHostedService<LanguageRuntimeRefreshHostedService>();
+
+    var app = builder.Build();
 
     if (app.Environment.IsDevelopment())
         DevelopmentDiagnostics.PrintConfigurationSources(app);
