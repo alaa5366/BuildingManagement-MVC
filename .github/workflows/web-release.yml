@@ -105,16 +105,16 @@ jobs:
           $publishPath = (Resolve-Path 'publish').Path
           $computerName = 'https://site106727.siteasp.net:8172/msdeploy.axd?site=site106727'
 
-          # DoNotDeleteRule is intentionally omitted: stale DLLs/views must be removed from the
-          # server, while data directories are protected by the explicit -skip rules below.
+          # Keep delete synchronization for stale application binaries, but explicitly protect
+          # persistent server-managed data directories (including their contents) from all sync actions.
           $deployArgs = @(
             '-verb:sync',
             "-source:contentPath=$publishPath",
             "-dest:contentPath=site106727,computerName=$computerName,userName=$($env:MONSTER_FTP_USERNAME),password=$deployPassword,authType=Basic",
             '-enableRule:AppOffline',
             '-retryAttempts:3',
-            '-skip:Directory=wwwroot\\downloads\\android',
-            '-skip:Directory=wwwroot\\downloads\\ios',
+            '-skip:objectName=dirPath,absolutePath=.*\\Backups(\\.*)?$',
+            '-skip:objectName=dirPath,absolutePath=.*\\wwwroot\\downloads(\\.*)?$',
             '-skip:Directory=wwwroot\\uploads',
             '-skip:Directory=App_Data',
             '-skip:Directory=logs',
