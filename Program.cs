@@ -204,8 +204,10 @@ try
 }
 catch (Microsoft.Extensions.Hosting.HostAbortedException)
 {
-    // EF Core design-time tooling intentionally aborts the host after resolving
-    // the application service provider. This is not an application startup failure.
+    // WebApplicationFactory and EF Core design-time tooling use this exception
+    // to intercept the built host. It must propagate; swallowing it prevents
+    // the test host and EF tooling from observing the application host.
+    throw;
 }
 catch (Exception ex)
 {
