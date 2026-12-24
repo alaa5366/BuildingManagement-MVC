@@ -23,7 +23,7 @@ public sealed class GrantResidentNotificationRead : Migration
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.Sql(
-            "DELETE FROM dbo.RolePermissions WHERE RoleKey = N'resident' AND PermissionKey = N'notification.self.read';");
+        // Intentionally retain this additive grant. Up() is idempotent and may find
+        // the row already present; deleting it here could revoke a pre-existing grant.
     }
 }
