@@ -17,6 +17,8 @@ public sealed class LanguageRuntimeRefreshHostedService : IHostedService
         _scopeFactory = scopeFactory;
     }
 
+    /// <summary>Loads the runtime localization cache when the host starts.</summary>
+    /// <param name="cancellationToken">Token used to cancel host startup.</param>
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -26,5 +28,7 @@ public sealed class LanguageRuntimeRefreshHostedService : IHostedService
         await languageAdministration.RefreshRuntimeAsync(cancellationToken);
     }
 
+    /// <summary>Completes shutdown; this service holds no resources after startup.</summary>
+    /// <param name="cancellationToken">Token used to cancel host shutdown.</param>
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
