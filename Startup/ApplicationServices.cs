@@ -28,9 +28,7 @@ public static class ApplicationServices
     /// <summary>Registers the database context, health checks and every application service.</summary>
     public static void AddApplicationServices(WebApplicationBuilder builder)
     {
-        var sqlConn = builder.Configuration.GetConnectionString("Default");
-        if (string.IsNullOrWhiteSpace(sqlConn))
-            throw new InvalidOperationException("ConnectionStrings:Default مطلوب.");
+        var sqlConn = ConfigSecrets.Require(builder.Configuration, "ConnectionStrings:Default");
 
         builder.Services.AddDbContextFactory<AppDbContext>(o =>
             o.UseSqlServer(sqlConn, sqlOptions =>
@@ -47,6 +45,7 @@ public static class ApplicationServices
         builder.Services.AddScoped<TargetWalletAdjustmentWorkflowService>();
         builder.Services.AddScoped<TargetDepositWorkflowService>();
         builder.Services.AddScoped<TargetExpenseRevenueWorkflowService>();
+        builder.Services.AddScoped<FinancialPeriodCloseService>();
         builder.Services.AddScoped<TargetFinanceReadService>();
         builder.Services.AddScoped<TargetAccountIdentityResolver>();
         builder.Services.AddScoped<TargetPollsService>();

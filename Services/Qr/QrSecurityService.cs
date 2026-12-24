@@ -50,7 +50,7 @@ public class QrSecurityService
         ILogger<QrSecurityService> logger)
     {
         _sqlFactory = sqlFactory;
-        _secretKey = ConfigSecrets.Require(config, "Qr:SecretKey", "Excel:SecretKey");
+        _secretKey = ConfigSecrets.Require(config, "Qr:SecretKey");
         _quickKey = HMACSHA256.HashData(
             Encoding.UTF8.GetBytes(_secretKey),
             Encoding.UTF8.GetBytes("qr-quick-token-v2"));

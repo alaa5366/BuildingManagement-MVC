@@ -27,14 +27,14 @@ public class QrSecurityServiceSignatureCoverageS15Tests
     }
 
     [Fact]
-    public void Constructor_AcceptsExcelSecretFallback()
+    public void Constructor_RejectsTheExcelSecretFallback()
     {
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Excel:SecretKey"] = "fallback-secret-key" })
             .Build();
-        var service = new QrSecurityService(null!, config, NullLogger<QrSecurityService>.Instance);
 
-        Assert.StartsWith("v2.", service.GenerateQuickToken(new QuickQrOptions()));
+        Assert.Throws<InvalidOperationException>(() =>
+            new QrSecurityService(null!, config, NullLogger<QrSecurityService>.Instance));
     }
 
     [Fact]

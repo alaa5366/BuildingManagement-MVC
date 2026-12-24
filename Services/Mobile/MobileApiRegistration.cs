@@ -240,6 +240,29 @@ public sealed class MobileSessionStore(IDbContextFactory<AppDbContext> dbFactory
     /// <summary>Validates and rotates a refresh token while preventing token reuse.</summary>
     public async Task<RefreshSession?> RotateAsync(string token, string device, DateTimeOffset now, CancellationToken ct)
     {
+        var result = await RotateCoreAsync<object?>(token, device, now, null, ct);
+        return result?.Session;
+    }
+
+    /// <summary>
+    /// Rotates a refresh token atomically: <paramref name="issue"/> runs inside the same transaction
+    /// that revokes the old session, and its new token is inserted before the single commit, so a
+    /// failure while issuing/revalidating never logs the device out (finding DB12).
+    /// </summary>
+    public Task<(RefreshSession Session, TResult Issued)?> RotateAtomicAsync<TResult>(
+        string token,
+        string device,
+        DateTimeOffset now,
+        Func<RefreshSession, CancellationToken, Task<(TResult Issued, string RefreshToken, DateTimeOffset Expires)>> issue,
+        CancellationToken ct) => RotateCoreAsync(token, device, now, issue, ct);
+
+    private async Task<(RefreshSession Session, TResult Issued)?> RotateCoreAsync<TResult>(
+        string token,
+        string device,
+        DateTimeOffset now,
+        Func<RefreshSession, CancellationToken, Task<(TResult Issued, string RefreshToken, DateTimeOffset Expires)>>? issue,
+        CancellationToken ct)
+    {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var hash = Hash(token);
@@ -272,23 +295,41 @@ public sealed class MobileSessionStore(IDbContextFactory<AppDbContext> dbFactory
             return null;
         }
 
+        var normalized = row with
+        {
+            MfaVerifiedAtUtc = row.MfaVerifiedAtUtc is null
+                ? null
+                : new DateTimeOffset(DateTime.SpecifyKind(row.MfaVerifiedAtUtc.Value.UtcDateTime, DateTimeKind.Utc), TimeSpan.Zero)
+        };
+        TResult issued = default!;
+        if (issue is not null)
+        {
+            var (result, newToken, expires) = await issue(normalized, ct);
+            issued = result;
+            await InsertSessionAsync(db, normalized, newToken, expires, ct);
+        }
+
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.MobileRefreshSessions SET RevokedAtUtc=SYSUTCDATETIME() WHERE SessionId={row.SessionId}", ct);
         await tx.CommitAsync(ct);
-        return row with { MfaVerifiedAtUtc = row.MfaVerifiedAtUtc is null ? null : new DateTimeOffset(DateTime.SpecifyKind(row.MfaVerifiedAtUtc.Value.UtcDateTime, DateTimeKind.Utc), TimeSpan.Zero) };
+        return (normalized, issued);
     }
 
-    /// <summary>Completes an atomic refresh-token rotation.</summary>
-    public async Task CompleteRotationAsync(RefreshSession old, string newToken, DateTimeOffset expires, CancellationToken ct)
-    {
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
+    private static async Task InsertSessionAsync(
+        AppDbContext db, RefreshSession session, string refreshToken, DateTimeOffset expires, CancellationToken ct) =>
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT dbo.MobileRefreshSessions
               (SessionId,AccountId,DeviceId,TokenHash,CreatedAtUtc,ExpiresAtUtc,BuildingId,ApartmentId,
                Role,SecurityStamp,Email,DisplayName,TenantId,PermissionsJson,MfaVerifiedAtUtc)
-            VALUES ({Guid.NewGuid()},{old.AccountId},{old.DeviceId},{Hash(newToken)},SYSUTCDATETIME(),{expires.UtcDateTime},
-                    {old.BuildingId ?? string.Empty},{old.ApartmentId},{old.Role},{old.SecurityStamp},{old.Email},
-                    {old.DisplayName},{old.TenantId},{old.PermissionsJson},{old.MfaVerifiedAtUtc?.UtcDateTime})
+            VALUES ({Guid.NewGuid()},{session.AccountId},{session.DeviceId},{Hash(refreshToken)},SYSUTCDATETIME(),{expires.UtcDateTime},
+                    {session.BuildingId ?? string.Empty},{session.ApartmentId},{session.Role},{session.SecurityStamp},{session.Email},
+                    {session.DisplayName},{session.TenantId},{session.PermissionsJson},{session.MfaVerifiedAtUtc?.UtcDateTime})
             """, ct);
+
+    /// <summary>Completes a refresh-token rotation by inserting the replacement session.</summary>
+    public async Task CompleteRotationAsync(RefreshSession old, string newToken, DateTimeOffset expires, CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        await InsertSessionAsync(db, old, newToken, expires, ct);
     }
 
     /// <summary>Revokes a single refresh token.</summary>

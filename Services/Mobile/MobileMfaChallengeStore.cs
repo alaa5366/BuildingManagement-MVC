@@ -6,8 +6,10 @@ using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Services;
 using Microsoft.EntityFrameworkCore;
 
+/// <summary>Persists short-lived mobile MFA challenges in SQL Server.</summary>
 public sealed class MobileMfaChallengeStore(IDbContextFactory<AppDbContext> dbFactory)
 {
+    /// <summary>Stores a hashed MFA challenge for the authenticated login attempt.</summary>
     public async Task CreateAsync(
         AuthResult auth, MobileContextDto context, string deviceId,
         string challengeToken, DateTimeOffset expiresAt, CancellationToken ct)
@@ -24,6 +26,7 @@ public sealed class MobileMfaChallengeStore(IDbContextFactory<AppDbContext> dbFa
             """, ct);
     }
 
+    /// <summary>Atomically reads a valid challenge under an update lock and increments its attempt counter.</summary>
     public async Task<MobileMfaChallenge?> GetAndIncrementAttemptAsync(
         string challengeToken, string deviceId, DateTimeOffset now, CancellationToken ct)
     {
@@ -48,6 +51,7 @@ public sealed class MobileMfaChallengeStore(IDbContextFactory<AppDbContext> dbFa
         return challenge;
     }
 
+    /// <summary>Marks an unconsumed, unexpired challenge as used; returns <c>true</c> when this call consumed it.</summary>
     public async Task<bool> ConsumeAsync(Guid challengeId, CancellationToken ct)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -58,11 +62,13 @@ public sealed class MobileMfaChallengeStore(IDbContextFactory<AppDbContext> dbFa
     private static byte[] Hash(string value) => SHA256.HashData(Encoding.UTF8.GetBytes(value));
 }
 
+/// <summary>Identity snapshot stored with a pending mobile MFA challenge.</summary>
 public sealed record MobileMfaChallenge(
     Guid ChallengeId, string AccountId, string DeviceId, string Role, string SecurityStamp,
     string Email, string DisplayName, string BuildingId, string? ApartmentId,
     Guid? TenantId, string PermissionsJson)
 {
+    /// <summary>Rehydrates the authenticated identity associated with this challenge.</summary>
     public AuthResult ToAuthResult()
     {
         var permissions = JsonSerializer.Deserialize<List<string>>(PermissionsJson) ?? [];
@@ -75,6 +81,7 @@ public sealed record MobileMfaChallenge(
         return result;
     }
 
+    /// <summary>Rehydrates the mobile building/tenant context associated with this challenge.</summary>
     public MobileContextDto ToContext() =>
         new(Role, DisplayName, string.IsNullOrWhiteSpace(BuildingId) ? null : BuildingId, ApartmentId, TenantId,
             JsonSerializer.Deserialize<List<string>>(PermissionsJson) ?? []);

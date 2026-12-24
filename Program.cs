@@ -34,6 +34,14 @@ try
     AuthenticationSetup.AddSessionTempDataAndAntiforgery(builder, cookieSecurePolicy);
     HostingSetup.ConfigureForwardedHeaders(builder);
 
+    // HSTS for production (PR10): one year, subdomains and preload-ready.
+    builder.Services.AddHsts(options =>
+    {
+        options.MaxAge = TimeSpan.FromDays(365);
+        options.IncludeSubDomains = true;
+        options.Preload = true;
+    });
+
     var encryptionSecret = DataProtectionSetup.Configure(builder, isSuperAdminBootstrapCommand);
 
     var app = builder.Build();
@@ -67,7 +75,18 @@ try
 
     SecretVerifier.AllowLegacyPlain = app.Configuration.GetValue<bool>("Auth:AllowLegacyPlainPins");
 
-    BackupFileProtector.Initialize(encryptionSecret!);
+    // Versioned backup key ring (PR9): the active version is recorded on every new artifact
+    // and retired secrets are kept only in the secret store so older archives stay readable.
+    var backupKeyVersion = app.Configuration["Encryption:BackupKeyVersion"];
+    var retiredBackupKeys = new Dictionary<string, string>(StringComparer.Ordinal);
+    var retiredKeysSection = app.Configuration.GetSection("Encryption:RetiredBackupKeys");
+    foreach (var child in retiredKeysSection.GetChildren())
+    {
+        if (!string.IsNullOrWhiteSpace(child.Value)) retiredBackupKeys[child.Key] = child.Value;
+    }
+    BackupFileProtector.Initialize(encryptionSecret!,
+        string.IsNullOrWhiteSpace(backupKeyVersion) ? BackupFileProtector.DefaultKeyVersion : backupKeyVersion,
+        retiredBackupKeys.Count > 0 ? retiredBackupKeys : null);
 
     // Startup must never rewrite credentials or create/clean operational tables.
     // Legacy PIN reconciliation is handled only by an explicit, checkpointed migration.

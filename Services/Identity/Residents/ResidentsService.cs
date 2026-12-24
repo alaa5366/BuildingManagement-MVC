@@ -360,12 +360,15 @@ INNER JOIN sys.columns dependentColumn
 INNER JOIN sys.columns principalColumn
     ON principalColumn.object_id = fkc.referenced_object_id
     AND principalColumn.column_id = fkc.referenced_column_id
-WHERE fkc.referenced_object_id = OBJECT_ID(N'{principalTable}')
-    AND principalColumn.name = N'{principalKeyColumn}';
+WHERE fkc.referenced_object_id = OBJECT_ID(@principalTable)
+    AND principalColumn.name = @principalKeyColumn;
 EXEC sys.sp_executesql @statement,
     N'@target uniqueidentifier, @source uniqueidentifier',
     @target = @target, @source = @source;";
-        return db.Database.ExecuteSqlRawAsync(sql, targetId, sourceId);
+        return db.Database.ExecuteSqlRawAsync(sql,
+            targetId, sourceId,
+            new Microsoft.Data.SqlClient.SqlParameter("@principalTable", principalTable),
+            new Microsoft.Data.SqlClient.SqlParameter("@principalKeyColumn", principalKeyColumn));
     }
 
     private static string NormalizePersonName(string? value) =>

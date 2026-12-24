@@ -139,7 +139,8 @@ public partial class BackupService
             preview.Errors.Add("The backup file could not be validated.");
             if (tempFilePath is not null)
             {
-                try { File.Delete(tempFilePath); } catch { }
+                // Best-effort cleanup of the temporary upload; never mask the original preview error.
+                try { File.Delete(tempFilePath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
             return preview;
         }
@@ -150,7 +151,8 @@ public partial class BackupService
         foreach (var pair in RestoreSessions.Where(pair => pair.Value.ExpiresAtUtc <= nowUtc).ToList())
         {
             if (!RestoreSessions.TryRemove(pair.Key, out var expired)) continue;
-            try { if (File.Exists(expired.Path)) File.Delete(expired.Path); } catch { }
+            // Best-effort cleanup of an expired preview archive; failure is logged by the next restore.
+            try { if (File.Exists(expired.Path)) File.Delete(expired.Path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 
@@ -254,7 +256,8 @@ public partial class BackupService
         if (orderedTables.Count == 0 || selectedTables.Any(t => !restoreOrder.Contains(t, StringComparer.Ordinal)))
         {
             result.Errors.Add("Invalid restore collection selection.");
-            try { File.Delete(tempFilePath); } catch { }
+            // Best-effort cleanup of the temporary archive during restore.
+            try { File.Delete(tempFilePath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             return result;
         }
 
@@ -399,7 +402,8 @@ public partial class BackupService
         finally
         {
             // امسح الملف المؤقت في كل الأحوال
-            try { File.Delete(tempFilePath); } catch { }
+            // Best-effort cleanup of the temporary archive during restore.
+            try { File.Delete(tempFilePath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
 
         sw.Stop();

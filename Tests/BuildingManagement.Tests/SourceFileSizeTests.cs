@@ -13,7 +13,8 @@ public sealed class SourceFileSizeTests
         var root = FindRepositoryRoot();
         Assert.NotNull(root);
 
-        var folders = new[] { "Controllers", "Services", "Startup", "TagHelpers", "Models" };
+        // Data/Entities.cs is a bulk entity file; it gets its own, higher limit.
+        var folders = new[] { "Controllers", "Services", "Startup", "TagHelpers", "Models", "Data" };
         var offenders = new List<string>();
 
         foreach (var folder in folders)
@@ -28,8 +29,11 @@ public sealed class SourceFileSizeTests
                     continue;
 
                 var lines = File.ReadAllLines(file).Length;
-                if (lines > MaximumLines)
-                    offenders.Add($"{Path.GetRelativePath(root!, file)}: {lines} lines (limit {MaximumLines})");
+                var limit = MaximumLines;
+                if (Path.GetRelativePath(root!, file).Replace('\\', '/').Equals("Data/Entities.cs", StringComparison.Ordinal))
+                    limit = 1600;
+                if (lines > limit)
+                    offenders.Add($"{Path.GetRelativePath(root!, file)}: {lines} lines (limit {limit})");
             }
         }
 

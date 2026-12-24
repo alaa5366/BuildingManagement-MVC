@@ -7,7 +7,7 @@ using BuildingManagementMvc.Data;
 namespace BuildingManagementMvc.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261119190000_Phase19_RuntimeCutoverIndexes")]
+[Migration("20261119190100_Phase19_RuntimeCutoverIndexes")]
 public sealed class Phase19_RuntimeCutoverIndexes : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

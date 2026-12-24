@@ -50,7 +50,7 @@ public sealed partial class LanguageAdministrationService
                         var parent = CultureInfo.GetCultureInfo(fallback).Parent.Name;
                         if (!string.IsNullOrWhiteSpace(parent) && !visited.Contains(parent)) { fallback = parent; continue; }
                     }
-                    catch (CultureNotFoundException) { }
+                    catch (CultureNotFoundException) { /* unknown fallback culture: try the next link */ }
                     fallback = _fallbacks.GetValueOrDefault(fallback);
                 }
                 try { cultureToCheck = CultureInfo.GetCultureInfo(cultureToCheck).Parent.Name; }
@@ -77,7 +77,7 @@ public sealed partial class LanguageAdministrationService
     }
 
     /// <summary>Gets the text direction for the active culture.</summary>
-    public static string GetDirection(string culture) { lock (CacheLock) { if (_directions.TryGetValue(culture,out var direction)) return direction; try { var parent=CultureInfo.GetCultureInfo(culture).Parent.Name; if (_directions.TryGetValue(parent,out direction)) return direction; } catch (CultureNotFoundException) { } return culture.StartsWith("ar", StringComparison.OrdinalIgnoreCase) ? "RTL" : "LTR"; } }
+    public static string GetDirection(string culture) { lock (CacheLock) { if (_directions.TryGetValue(culture,out var direction)) return direction; try { var parent=CultureInfo.GetCultureInfo(culture).Parent.Name; if (_directions.TryGetValue(parent,out direction)) return direction; } catch (CultureNotFoundException) { /* unknown culture: derive direction from the prefix */ } return culture.StartsWith("ar", StringComparison.OrdinalIgnoreCase) ? "RTL" : "LTR"; } }
 
     /// <summary>Retrieves a paginated view of localization languages or translations.</summary>
     public async Task<LanguageAdminPage> GetPageAsync(string? culture, string? category, string? search, bool missingOnly, CancellationToken ct)

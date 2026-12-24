@@ -144,49 +144,22 @@ public sealed class TargetExpenseRevenueWorkflowService
             throw new InvalidOperationException("The financial category is missing, inactive, or has the wrong type.");
 
         var apartments = await db.Apartments.AsNoTracking()
-            .Where(x => x.BuildingId == buildingId && !x.IsClosed)
+            .Where(x => x.BuildingId == buildingId && !x.IsClosed && !x.IsDeleted)
             .Select(x => x.Id).OrderBy(x => x).ToListAsync(cancellationToken);
         var allocation = FinancialAllocationCalculator.AllocateEqually(amount, apartments);
-        var transactionId = Guid.NewGuid();
         var description = note.Trim();
         var entryKind = isRevenue ? LedgerEntryKind.RevenueAllocation : LedgerEntryKind.ExpenseAllocation;
         var signedFactor = isRevenue ? 1m : -1m;
-
-        db.LedgerTransactions.Add(new LedgerTransactionEntity
-        {
-            LedgerTransactionId = transactionId,
-            PeriodId = period.PeriodId,
-            BuildingId = buildingId,
-            Kind = isRevenue ? LedgerTransactionKind.Revenue : LedgerTransactionKind.Expense,
-            Status = LedgerTransactionStatus.Posted,
-            IdempotencyKey = idempotencyKey,
-            SourceSystem = "application",
-            SourceType = sourceType,
-            SourceKey = sourceKey,
-            ActorAccountId = actorAccountId,
-            ActorReference = actorAccountId.ToString("D"),
-            Reason = description,
-            CreatedAtUtc = now,
-            PostedAtUtc = now
-        });
-
-        foreach (var share in allocation)
-        {
-            db.LedgerEntries.Add(new LedgerEntryEntity
-            {
-                LedgerEntryId = Guid.NewGuid(),
-                LedgerTransactionId = transactionId,
-                PeriodId = period.PeriodId,
-                BuildingId = buildingId,
-                ApartmentId = share.ApartmentId,
-                EntryKind = entryKind,
-                SignedAmount = share.AllocatedAmount * signedFactor,
-                CurrencyCode = currencyCode,
-                Description = description,
-                EffectiveAtUtc = effectiveAtUtc,
-                CreatedAtUtc = now
-            });
-        }
+        var lines = allocation
+            .Select(share => new LedgerPostingLine(share.ApartmentId, entryKind,
+                share.AllocatedAmount * signedFactor, currencyCode, description, effectiveAtUtc))
+            .ToArray();
+        var transactionId = await LedgerPostingService.AddPostedTransactionAsync(
+            db, buildingId, period.PeriodId,
+            isRevenue ? LedgerTransactionKind.Revenue : LedgerTransactionKind.Expense,
+            idempotencyKey, actorAccountId, actorAccountId.ToString("D"), description,
+            lines, "application", sourceType, sourceKey, now,
+            cancellationToken: cancellationToken);
 
         var fingerprintPayload = string.Join("|", allocation.Select(x =>
             $"{x.ApartmentId}:{x.AllocatedAmount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}"));
@@ -411,27 +384,16 @@ public sealed class TargetExpenseRevenueWorkflowService
         if (originalEntries.Count == 0 || originalEntries.Any(x => x.SignedAmount == 0m))
             throw new InvalidOperationException("The original ledger entries are incomplete.");
 
-        var reversalId = Guid.NewGuid();
-        db.LedgerTransactions.Add(new LedgerTransactionEntity
-        {
-            LedgerTransactionId = reversalId, PeriodId = period.PeriodId, BuildingId = buildingId,
-            Kind = LedgerTransactionKind.Reversal, Status = LedgerTransactionStatus.Posted,
-            IdempotencyKey = reversalKey, SourceSystem = "application",
-            SourceType = sourceType + "Reversal", SourceKey = sourceKey,
-            ReversesTransactionId = original.LedgerTransactionId, ActorAccountId = actorAccountId,
-            ActorReference = actorAccountId.ToString("D"), Reason = reason.Trim(),
-            CreatedAtUtc = now, PostedAtUtc = now
-        });
-
-        foreach (var entry in originalEntries)
-            db.LedgerEntries.Add(new LedgerEntryEntity
-            {
-                LedgerEntryId = Guid.NewGuid(), LedgerTransactionId = reversalId,
-                PeriodId = period.PeriodId, BuildingId = buildingId, ApartmentId = entry.ApartmentId,
-                EntryKind = LedgerEntryKind.Reversal, SignedAmount = -entry.SignedAmount,
-                CurrencyCode = entry.CurrencyCode, Description = reason.Trim(),
-                EffectiveAtUtc = now, CreatedAtUtc = now
-            });
+        var reversalLines = originalEntries
+            .Select(entry => new LedgerPostingLine(entry.ApartmentId, LedgerEntryKind.Reversal,
+                -entry.SignedAmount, entry.CurrencyCode, reason.Trim()))
+            .ToArray();
+        var reversalId = await LedgerPostingService.AddPostedTransactionAsync(
+            db, buildingId, period.PeriodId, LedgerTransactionKind.Reversal,
+            reversalKey, actorAccountId, actorAccountId.ToString("D"), reason.Trim(),
+            reversalLines, "application", sourceType + "Reversal", sourceKey,
+            now, reversesTransactionId: original.LedgerTransactionId,
+            validateApartments: false, cancellationToken: cancellationToken);
 
         db.FinancialSourceLinks.Add(new FinancialSourceLinkEntity
         {

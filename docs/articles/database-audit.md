@@ -48,6 +48,25 @@ Method: static review only. Every migration, model configuration and workflow se
 | DB13 | Info | The web host registers a plain `AddDbContextFactory` without a retry strategy, while the mobile API enables `EnableRetryOnFailure(3)`. Transient SQL failures in the web app surface directly to the request; with explicit serializable transactions a retry would also have to be at the whole-operation level. | `Startup/ApplicationServices.cs:35-37`; `src/BuildingManagement.Mobile.Api/Program.cs:26-27` | Add `EnableRetryOnFailure` for transient reads, and wrap the money workflows in EF execution strategies if retries are wanted there. |
 | DB14 | Info | Money precision is mixed: the global convention maps every `decimal` to `decimal(18,2)` (`AppDbContext.cs:171-172`), while the target ledger/deposit tables override to `decimal(19,4)` (`FinanceModelConfiguration.cs:72,143,185-186,208-210`). Anything financial outside those explicit mappings still rounds to 2 decimals. | `Data/AppDbContext.cs:171-172`; `Data/FinanceModelConfiguration.cs:72,143` | Keep 4-decimal precision for every monetary property (a global convention of `decimal(19,4)` or an explicit list), so the legacy aggregates and the ledger cannot disagree by rounding. |
 
+## Remediation status (Dec 2026)
+
+The original findings above are kept as the audit record. Resolved items:
+
+| ID | Status | Resolution |
+|---|---|---|
+| DB1 | Resolved | Regenerated `AppDbContextModelSnapshot.cs` with EF Core 10.0.0 and added a no-op `20261224113816_SyncModelSnapshotEf10` migration + Designer. |
+| DB2 | Resolved | Added `scripts/tools/check-migrations.ps1` to CI (`dotnet-ci.yml`): verifies snapshot ProductVersion 10.0.0, unique timestamps and `dotnet ef migrations has-pending-model-changes`. |
+| DB5 | Resolved | Renumbered the six duplicate migration timestamp prefixes so ordering is unique and intentional. |
+| DB6 | Resolved | Extracted `LedgerPostingService.AddPostedTransactionAsync` and routed deposit confirm/reversal, wallet adjustment and expense/revenue posting + reversal through it, sharing period/apartment/timestamp invariants. |
+| DB7 / F2 | Resolved | `LedgerPostingService.PostAsync` catches SQL unique-key violations (2601/2627), re-reads the winner and validates idempotent replay. |
+| DB8 | Resolved | `KeyedLock` is ref-counted and removes/disposes the semaphore when the last waiter releases (including cancelled waits). |
+| DB9 | Resolved | `ResidentsService.RepointSqlReferencesAsync` passes table/column identifiers as `SqlParameter` values instead of interpolating them. |
+| DB10 | Resolved | Added `!IsDeleted` guards to financial eligibility checks and ledger apartment validation, plus `SoftDeletedApartmentFinancialGuardTests`. |
+| DB11 | Resolved | Added `FinancialPeriodCloseService.CloseAsync` (serializable, active building-admin actor check, no pending deposits/unfinished transactions, close stamp + audit event) and `FinancialPeriodCloseServiceTests`. |
+| DB12 | Resolved | `MobileSessionStore.RotateAtomicAsync` issues and inserts the replacement session inside the same transaction that revokes the old one; `/mobile/auth/refresh` uses it. |
+
+DB3/DB4 are accepted historical migration notes; DB13/DB14 remain tracked improvements.
+
 ## Verified positives
 
 - Connection strings are placeholders in source (`appsettings.json:3` - `"CHANGE_ME"`), and startup fails closed when they are missing (`Startup/ApplicationServices.cs:31-33`); no credentials are committed.

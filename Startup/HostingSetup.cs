@@ -113,7 +113,9 @@ public static class HostingSetup
             }
             else
             {
-                options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+                // Fail closed (PR11): trusting X-Forwarded-Proto from an unconfigured caller lets
+                // any client spoof the request scheme. Set Proxy:KnownProxies in production.
+                options.ForwardedHeaders = ForwardedHeaders.None;
             }
         });
     }

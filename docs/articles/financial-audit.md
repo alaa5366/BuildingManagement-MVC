@@ -28,6 +28,15 @@ and invoices. This is a static review backed by the test suite, not a forensic r
 | F3 | Medium | Two calculation engines still coexist: the ledger (target) and the legacy monthly aggregates (`WalletService`, rounded to 2 decimals). Some mobile and lifecycle flows still read the legacy aggregates, so their numbers can differ from the ledger by rounding. | `Services/Finance/WalletService.Calculations.cs:107,149,160`; `Services/Finance/TargetWalletReadService.cs:11`; `Services/Mobile/Core/MobileApiRegistration.BuildingManagement1.cs:78-80` | Finish the migration tracked as entry #9 in `legacy-paths.md`; until then, keep every balance the UI shows on one engine per screen. |
 | F4 | Info | Reversals are compensating posted entries rather than status flips, so the balance query stays correct without special cases. | `Data/TargetDepositWorkflowService.cs:445`; `GetApartmentBalanceAsync` filters posted transactions only | None. |
 
+## Remediation status (Dec 2026)
+
+| ID | Status | Resolution |
+|---|---|---|
+| F1 | Resolved | Clarified the `LedgerPostingService.PostAsync` contract: each line is an independent apartment-wallet movement, so per-transaction signed amounts are intentionally not required to sum to zero. `SoftDeletedApartmentFinancialGuardTests` documents the single-sided model. |
+| F2 | Resolved | Unique-key violations during concurrent idempotent posts re-read the winner and return it when the payload matches; mismatched payloads are rejected. |
+| F3 | Open (tracked) | Legacy monthly aggregates (`WalletService`, 2-decimal rounding) still coexist with the 4-decimal ledger; entry #9 in `docs/articles/legacy-paths.md` tracks the full cutover. New financial paths use `LedgerPostingService` and the `Target*` services only. |
+| F4 | Info | No change needed: reversals remain compensating posted entries. |
+
 ## Verified positives
 
 - A closed financial period rejects postings (`LedgerPostingService.cs:141-142`).

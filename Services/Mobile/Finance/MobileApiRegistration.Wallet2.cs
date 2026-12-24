@@ -99,7 +99,7 @@ endpoints.MapGet("/api/v1/mobile/invoices/{month}/pdf", async (
         if (!string.IsNullOrWhiteSpace(requestedCulture))
         {
             try { requestedCultureInfo = CultureInfo.GetCultureInfo(requestedCulture); }
-            catch (CultureNotFoundException) { }
+            catch (CultureNotFoundException) { /* ignore unsupported Accept-Language and use the default culture */ }
         }
         var originalCulture = CultureInfo.CurrentCulture;
         var originalUiCulture = CultureInfo.CurrentUICulture;

@@ -14,9 +14,21 @@ Tracing and metrics use OpenTelemetry (ASP.NET Core + HttpClient). They are expo
 `OpenTelemetry:Endpoint` is set (for example `http://collector:4317`); without it the instrumentation stays local.
 Serilog keeps writing to `logs/serilog` (and to any configured sink).
 
+## Deployment model and single-instance assumption
+
+The production web application is deployed as a **single instance** (one IIS app pool/worker).
+Restore preview sessions, rate-limit counters, session/temp data, `KeyedLock` and in-memory localization
+caches are process-local; scaling out to multiple workers requires moving those to a distributed store
+first. This assumption is recorded as `Hosting:SingleInstance` in `appsettings.json`.
+
 ## Deploy the web application
 
-1. Merge to `main`. The `Web Production Release` workflow publishes the web app.
+1. Set the `production` environment variable `MONSTER_DB_BACKUP_REFERENCE` to the verified pre-deploy
+   database backup reference, take that backup, and confirm all required migrations are applied before
+   approving the environment gate.
+2. Merge to `main`. The `Web Production Release` workflow runs after `.NET build and test` succeeds
+   (`workflow_run`) and requires `MONSTER_FTP_SERVER`, `MONSTER_FTP_USERNAME` and the dedicated
+   `MONSTER_WEB_DEPLOY_PASSWORD`; production approval gates the actual deploy.
 2. Watch the run: `gh run list --workflow web-release.yml --limit 3`.
 3. After it succeeds, open the site and check:
    - sign-in page loads,
@@ -49,8 +61,16 @@ Serilog keeps writing to `logs/serilog` (and to any configured sink).
 
 ## Secrets and keys
 
-- **Never rotate `Encryption:SecretKey` in place.** It protects stored DVR passwords, backups and the
-  data-protection key ring; changing it makes them unreadable. There is no built-in re-encryption command.
+- **Never rotate `Encryption:SecretKey` in place without escrowing the old value.** It protects stored
+  DVR passwords, backups and the data-protection key ring. Backup archives now carry a key version:
+  - Set `Encryption:BackupKeyVersion` to a new identifier (for example `backup-key-2027-01`) and keep
+    the previous secret under `Encryption:RetiredBackupKeys:<old-version>` so existing archives remain
+    readable. For archives written before versioning, use key `backup-file-protector-v1`.
+  - Every new `BackupArtifacts` row records `BackupFileProtector.ActiveKeyVersion`; escrow retired
+    secrets in the secret store and run a restore drill after rotation.
+- Configure `Backups:OffHostDirectory` to an absolute path or UNC share outside the web server so
+  encrypted scheduled backups are replicated off-host and verified by SHA-256. Monitor the newest
+  off-host backup age and alert if it is older than the backup frequency.
 - `Qr:SecretKey` / `Excel:SecretKey` rotation invalidates existing QR/set-PIN tokens; they expire quickly.
 - `Jwt:SigningKey` rotation ends mobile sessions (they must sign in again).
 - Data-protection keys live in `DataProtection:KeysPath`; back them up with the database.

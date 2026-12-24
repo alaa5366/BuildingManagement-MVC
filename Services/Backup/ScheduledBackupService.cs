@@ -15,7 +15,6 @@ public sealed class ScheduledBackupService
     private const byte ScheduledBackupJobType = 1;
     private const byte BackupSucceeded = 1;
     private const byte BackupFailed = 2;
-    private const string BackupEncryptionKeyVersion = "backup-file-protector-v1";
 
     // Collection identifiers persisted by the legacy backup configuration before
     // the target-schema redesign. A legacy collection can now span multiple tables.
@@ -50,17 +49,20 @@ public sealed class ScheduledBackupService
     private readonly BackupService _backup;
     private readonly IAuditLogger _audit;
     private readonly ILogger<ScheduledBackupService> _logger;
+    private readonly IConfiguration? _configuration;
 
     public ScheduledBackupService(
         IDbContextFactory<AppDbContext> sqlFactory,
         BackupService backup,
         IAuditLogger audit,
-        ILogger<ScheduledBackupService> logger)
+        ILogger<ScheduledBackupService> logger,
+        IConfiguration? configuration = null)
     {
         _sqlFactory = sqlFactory;
         _backup = backup;
         _audit = audit;
         _logger = logger;
+        _configuration = configuration;
     }
 
     /// <summary> Gets or previews data through GetBackupsFolder. </summary>
@@ -191,6 +193,10 @@ public sealed class ScheduledBackupService
             var fileName = $"scheduled-{DateTime.UtcNow:yyyy-MM-dd-HHmmss}.zip";
             var fullPath = Path.Combine(folder, fileName);
             await File.WriteAllBytesAsync(fullPath, protectedBytes);
+            var offHostPath = await OffHostBackupPublisher.PublishAsync(
+                _configuration, fullPath, fileName, protectedBytes);
+            if (offHostPath is not null)
+                _logger.LogInformation("[ScheduledBackup] Replicated off-host to {Destination}", offHostPath);
 
             var completedAt = DateTime.UtcNow;
             var artifactId = Guid.NewGuid();
@@ -212,7 +218,7 @@ public sealed class ScheduledBackupService
                     Sha256 = SHA256.HashData(protectedBytes),
                     SizeBytes = protectedBytes.LongLength,
                     CreatedAtUtc = completedAt,
-                    EncryptionKeyVersion = BackupEncryptionKeyVersion
+                    EncryptionKeyVersion = BackupFileProtector.ActiveKeyVersion
                 });
                 db.BackupJobs.Add(new BackupJobEntity
                 {

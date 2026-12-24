@@ -80,7 +80,7 @@ public sealed class TargetWalletAdjustmentWorkflowService
             throw new InvalidOperationException("The selected financial period is closed or unavailable.");
 
         var apartmentExists = await db.Apartments.AsNoTracking().AnyAsync(
-            item => item.BuildingId == buildingId && item.Id == apartmentId && !item.IsClosed, cancellationToken);
+            item => item.BuildingId == buildingId && item.Id == apartmentId && !item.IsClosed && !item.IsDeleted, cancellationToken);
         if (!apartmentExists) throw new InvalidOperationException("The apartment is unavailable.");
 
         var actorIsActive = await (
@@ -112,24 +112,17 @@ public sealed class TargetWalletAdjustmentWorkflowService
         if (currencyCode.Length != 3 || currencyCode.Any(c => !char.IsAsciiLetter(c)))
             throw new InvalidOperationException("Building currency configuration is invalid.");
 
-        var transactionId = Guid.NewGuid();
-        db.LedgerTransactions.Add(new LedgerTransactionEntity
-        {
-            LedgerTransactionId = transactionId,
-            PeriodId = period.PeriodId,
-            BuildingId = buildingId,
-            Kind = LedgerTransactionKind.WalletAdjustment,
-            Status = LedgerTransactionStatus.Posted,
-            IdempotencyKey = $"wallet-adjustment:{commandGuid:D}",
-            SourceSystem = "application",
-            SourceType = "WalletAdjustment",
-            SourceKey = commandGuid.ToString("D"),
-            ActorAccountId = actorAccountId,
-            ActorReference = actorAccountId.ToString("D"),
-            Reason = reason.Trim(),
-            CreatedAtUtc = now,
-            PostedAtUtc = now
-        });
+        var transactionId = await LedgerPostingService.AddPostedTransactionAsync(
+            db, buildingId, period.PeriodId, LedgerTransactionKind.WalletAdjustment,
+            $"wallet-adjustment:{commandGuid:D}",
+            actorAccountId, actorAccountId.ToString("D"), reason.Trim(),
+            new[]
+            {
+                new LedgerPostingLine(apartmentId, LedgerEntryKind.WalletAdjustment, amount,
+                    currencyCode, reason.Trim())
+            },
+            "application", "WalletAdjustment", commandGuid.ToString("D"), now,
+            cancellationToken: cancellationToken);
         db.FinancialSourceLinks.Add(new FinancialSourceLinkEntity
         {
             FinancialSourceLinkId = Guid.NewGuid(),
@@ -138,20 +131,6 @@ public sealed class TargetWalletAdjustmentWorkflowService
             SourceKey = commandGuid.ToString("D"),
             LedgerTransactionId = transactionId,
             LinkedAtUtc = now
-        });
-        db.LedgerEntries.Add(new LedgerEntryEntity
-        {
-            LedgerEntryId = Guid.NewGuid(),
-            LedgerTransactionId = transactionId,
-            PeriodId = period.PeriodId,
-            BuildingId = buildingId,
-            ApartmentId = apartmentId,
-            EntryKind = LedgerEntryKind.WalletAdjustment,
-            SignedAmount = amount,
-            CurrencyCode = currencyCode.ToUpperInvariant(),
-            Description = reason.Trim(),
-            EffectiveAtUtc = now,
-            CreatedAtUtc = now
         });
         db.AuditEvents.Add(new AuditEventEntity
         {

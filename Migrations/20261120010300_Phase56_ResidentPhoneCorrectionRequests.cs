@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace BuildingManagementMvc.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261120010000_Phase56_ResidentPhoneCorrectionRequests")]
+[Migration("20261120010300_Phase56_ResidentPhoneCorrectionRequests")]
 public sealed class Phase56_ResidentPhoneCorrectionRequests : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

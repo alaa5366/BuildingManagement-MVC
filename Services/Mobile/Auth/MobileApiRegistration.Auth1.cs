@@ -24,6 +24,13 @@ using QuestPDF.Drawing;
 using QuestPDF.Infrastructure;
 
 
+/// <summary>Signals that a refresh session's identity/tenant is no longer authorized; carries the account to revoke.</summary>
+internal sealed class SessionReauthorizationFailedException(string accountId)
+    : Exception($"The mobile session for account '{accountId}' is no longer authorized.")
+{
+    internal string AccountId { get; } = accountId;
+}
+
 /// <summary>Mobile API endpoints for the Auth area.</summary>
 public static partial class MobileApiRegistration
 {
@@ -202,25 +209,30 @@ endpoints.MapPost("/api/v1/mobile/auth/refresh", async (
         string.IsNullOrWhiteSpace(request.DeviceId) || request.DeviceId.Length is < 16 or > 200)
         return Results.Unauthorized();
 
-    var stored = await sessions.RotateAsync(request.RefreshToken, request.DeviceId, DateTimeOffset.UtcNow, ct);
-    if (stored is null) return Results.Unauthorized();
-    var principalData = stored.ToAuthResult();
-    if (!await auth.IsContextStillAuthorizedAsync(principalData, ct))
+    try
     {
-        await sessions.RevokeAccountAsync(stored.AccountId, ct);
-        return Results.Unauthorized();
-    }
-    var tenant = await auth.ResolveTenantAsync(principalData, ct);
-    if (!tenant.Valid || tenant.TenantId != stored.TenantId)
-    {
-        await sessions.RevokeAccountAsync(stored.AccountId, ct);
-        return Results.Unauthorized();
-    }
+        var rotated = await sessions.RotateAtomicAsync(request.RefreshToken, request.DeviceId, DateTimeOffset.UtcNow,
+            async (session, rotationCt) =>
+            {
+                var principalData = session.ToAuthResult();
+                if (!await auth.IsContextStillAuthorizedAsync(principalData, rotationCt) ||
+                    await auth.ResolveTenantAsync(principalData, rotationCt) is not { Valid: true } tenant ||
+                    tenant.TenantId != session.TenantId)
+                    throw new SessionReauthorizationFailedException(session.AccountId);
 
-    var context = ToContext(principalData, stored.BuildingId, stored.ApartmentId);
-    var pair = tokens.Create(principalData, context, stored.MfaVerifiedAtUtc);
-    await sessions.CompleteRotationAsync(stored, pair.RefreshToken, DateTimeOffset.UtcNow.AddDays(refreshDays), ct);
-    return Results.Ok(new MobileRefreshResponse(pair.AccessToken, pair.RefreshToken, pair.ExpiresAtUtc));
+                var context = ToContext(principalData, session.BuildingId, session.ApartmentId);
+                var pair = tokens.Create(principalData, context, session.MfaVerifiedAtUtc);
+                return (pair, pair.RefreshToken, DateTimeOffset.UtcNow.AddDays(refreshDays));
+            }, ct);
+        if (rotated is null) return Results.Unauthorized();
+        var pair = rotated.Value.Issued;
+        return Results.Ok(new MobileRefreshResponse(pair.AccessToken, pair.RefreshToken, pair.ExpiresAtUtc));
+    }
+    catch (SessionReauthorizationFailedException ex)
+    {
+        await sessions.RevokeAccountAsync(ex.AccountId, ct);
+        return Results.Unauthorized();
+    }
 }).RequireRateLimiting("mobile-refresh");
 
 endpoints.MapPost("/api/v1/mobile/auth/logout", async (MobileLogoutRequest request, MobileSessionStore sessions, CancellationToken ct) =>

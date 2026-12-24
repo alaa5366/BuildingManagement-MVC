@@ -75,6 +75,27 @@ to confirm what is and is not committed.
 | PR17 | Low | The Android APK is uploaded to production before it is verified; if the public download check fails, the unverified APK stays live with no removal step. The iOS workflow is artifact-only (manual App Store submission) and has no versioning or rollback. | `.github/workflows/android-release.yml:145-155` then `:166-217`; `.github/workflows/ios-release.yml:6-8,75-81` | Upload to a staging path, verify, then promote; document the iOS release and rollback process. |
 | PR18 | Info | The deployment assumes a single instance: restore sessions, rate-limit counters, session/temp-data and the distributed cache are all in-memory, so an app-pool recycle loses pending restore previews and resets throttles. | `Services/Backup/BackupService.cs:28-34`; `Startup/HostingSetup.cs:43-92`; `Startup/ApplicationServices.cs:126` | Document the single-instance assumption; move to a distributed cache/DB-backed restore session before scaling out. |
 
+## Remediation status (Dec 2026)
+
+Findings below were remediated in code and CI; the original table is kept as the audit record.
+
+| ID | Status | Resolution |
+|---|---|---|
+| PR1 | Resolved | `web-release.yml` triggers via `workflow_run` on a successful `.NET build and test` (plus `workflow_dispatch`) and uses `environment: production` for required reviewers. |
+| PR2 | Resolved | `cancel-in-progress: false`, `publish/` uploaded as a rollback artifact, and an `always()` step removes any stale `app_offline.htm`. |
+| PR3 | Partially resolved | `publish/` is uploaded as an artifact for quick redeploy; automatic rollback-on-failed-probe is still an operational step. |
+| PR4 | Resolved | `DoNotDeleteRule` removed; only data/upload/log directories and `appsettings.Production.json` are skipped. |
+| PR5 | Resolved | `-allowUntrusted` removed, dedicated `MONSTER_WEB_DEPLOY_PASSWORD` required (no FTP password fallback), deploy password masked in msdeploy output. |
+| PR6 | Resolved | Release requires a `MONSTER_DB_BACKUP_REFERENCE` production environment variable and reports migration file count in the job summary; CI runs `scripts/tools/check-migrations.ps1`. |
+| PR7 | Resolved | `Startup/ApplicationServices.cs` validates `ConnectionStrings:Default` with `ConfigSecrets.Require`. |
+| PR8 | Resolved | `Services/Backup/OffHostBackupPublisher.cs` copies each encrypted scheduled backup to `Backups:OffHostDirectory` (UNC/absolute path) and verifies its SHA-256; configure it in production. |
+| PR9 | Resolved | `BackupFileProtector` now supports a versioned key ring (`Encryption:BackupKeyVersion`, `Encryption:RetiredBackupKeys`) with v1 backwards compatibility; `BackupArtifacts.EncryptionKeyVersion` records the active version. |
+| PR10 | Resolved | `Program.cs` configures HSTS for 365 days with `IncludeSubDomains` and `Preload`. |
+| PR11 | Resolved | `Startup/HostingSetup.cs` fails closed (`ForwardedHeaders.None`) unless `Proxy:KnownProxies` is configured. |
+| PR18 | Documented | Single-instance assumption is declared in `appsettings.json` (`Hosting:SingleInstance`) and `docs/articles/runbook.md`. |
+
+Remaining lower-severity operational items (PR12–PR17) require host/monitoring configuration outside this repository; see `docs/articles/runbook.md`.
+
 ## Verified positives
 
 - Restores never overwrite append-only evidence (audit events, poll ballots and lifecycle events, retention events)

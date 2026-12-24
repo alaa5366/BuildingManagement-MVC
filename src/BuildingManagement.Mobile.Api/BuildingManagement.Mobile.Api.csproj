@@ -9,8 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <!-- The host project already compiles this shared implementation; avoid a duplicate type. -->
-    <Compile Remove="MobileMfaChallengeStore.cs" />
+    <!-- MobileMfaChallengeStore now lives in the web host project (Services/Mobile). -->
     <ProjectReference Include="..\..\BuildingManagementMVC.csproj">
       <PrivateAssets>all</PrivateAssets>
     </ProjectReference>

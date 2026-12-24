@@ -1,0 +1,59 @@
+<#
+.SYNOPSIS
+Checks EF Core migration hygiene: unique timestamp prefixes, a current-version model snapshot
+and no pending model changes.
+#>
+param(
+    [string]$MigrationsPath = 'Migrations',
+    [string]$SnapshotPath = 'Migrations\AppDbContextModelSnapshot.cs',
+    [string]$ExpectedProductVersion = '10.0.0'
+)
+
+$ErrorActionPreference = 'Stop'
+
+if (-not (Test-Path $MigrationsPath)) { throw "Migrations folder not found: $MigrationsPath" }
+if (-not (Test-Path $SnapshotPath)) { throw "Model snapshot not found: $SnapshotPath" }
+
+$snapshot = Get-Content $SnapshotPath -Raw
+if ($snapshot -notmatch 'HasAnnotation\("ProductVersion", "([^"]+)"\)') {
+    throw 'Model snapshot does not declare a ProductVersion.'
+}
+$actualVersion = $Matches[1]
+if ($actualVersion -ne $ExpectedProductVersion) {
+    throw "Model snapshot ProductVersion is $actualVersion, expected $ExpectedProductVersion. Regenerate it with the current dotnet-ef toolchain."
+}
+
+$migrationFiles = Get-ChildItem -Path $MigrationsPath -Filter '*.cs' |
+    Where-Object { $_.Name -notlike '*.Designer.cs' -and $_.Name -ne 'AppDbContextModelSnapshot.cs' }
+$timestamps = @{}
+$offenders = @()
+foreach ($file in $migrationFiles) {
+    if ($file.Name -notmatch '^(\d{14})_') {
+        $offenders += "$($file.Name): missing 14-digit timestamp prefix"
+        continue
+    }
+    $stamp = $Matches[1]
+    if ($timestamps.ContainsKey($stamp)) {
+        $offenders += "$($file.Name): duplicate timestamp prefix with $($timestamps[$stamp])"
+    } else {
+        $timestamps[$stamp] = $file.Name
+    }
+}
+if ($offenders.Count -gt 0) {
+    throw "Migration timestamp problems:`n$($offenders -join "`n")"
+}
+
+# dotnet-ef is installed as a global tool in CI; ensure its folder is on PATH.
+$globalTools = Join-Path $env:USERPROFILE '.dotnet\tools'
+if (Test-Path $globalTools) { $env:PATH = "$globalTools;$env:PATH" }
+
+# Design-time values are placeholders: no database connection is made by has-pending-model-changes.
+$env:ConnectionStrings__Default = if ($env:ConnectionStrings__Default) { $env:ConnectionStrings__Default } else { 'Server=localhost;Database=EFDesignTime;Trusted_Connection=True;TrustServerCertificate=True' }
+$env:Encryption__SecretKey = if ($env:Encryption__SecretKey) { $env:Encryption__SecretKey } else { 'design-time-only-secret-key-0123456789' }
+$env:DataProtection__KeyPath = if ($env:DataProtection__KeyPath) { $env:DataProtection__KeyPath } else { Join-Path $env:TEMP 'ef-design-time-keys' }
+$env:Qr__SecretKey = if ($env:Qr__SecretKey) { $env:Qr__SecretKey } else { 'design-time-qr-secret-0123456789' }
+
+dotnet ef migrations has-pending-model-changes --project BuildingManagementMVC.csproj --startup-project BuildingManagementMVC.csproj
+if ($LASTEXITCODE -ne 0) { throw "dotnet ef migrations has-pending-model-changes failed with exit code $LASTEXITCODE" }
+
+"Migration checks passed: $($migrationFiles.Count) migrations, ProductVersion $actualVersion."

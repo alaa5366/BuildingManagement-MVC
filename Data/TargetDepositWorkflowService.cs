@@ -79,7 +79,7 @@ public sealed class TargetDepositWorkflowService
             throw new InvalidOperationException("The actor has no active resident assignment for this apartment.");
 
         var apartmentExists = await db.Apartments.AsNoTracking()
-            .AnyAsync(a => a.BuildingId == buildingId && a.Id == apartmentId, cancellationToken);
+            .AnyAsync(a => a.BuildingId == buildingId && a.Id == apartmentId && !a.IsDeleted, cancellationToken);
         if (!apartmentExists)
             throw new InvalidOperationException("The apartment does not belong to this building.");
 
@@ -260,40 +260,20 @@ public sealed class TargetDepositWorkflowService
         // original PeriodId and records the actual posting timestamp separately.
         var now = _timeProvider.GetUtcNow().UtcDateTime;
 
-        var transactionId = Guid.NewGuid();
         var sourceKey = deposit.SourceKey ?? deposit.PaymentDepositId.ToString("D");
-        var ledger = new LedgerTransactionEntity
-        {
-            LedgerTransactionId = transactionId,
-            PeriodId = deposit.PeriodId,
-            BuildingId = deposit.BuildingId,
-            Kind = LedgerTransactionKind.Deposit,
-            Status = LedgerTransactionStatus.Posted,
-            IdempotencyKey = $"payment-deposit:{deposit.PaymentDepositId:D}:confirm",
-            SourceSystem = deposit.SourceSystem,
-            SourceType = "PaymentDeposit",
-            SourceKey = sourceKey,
-            ActorAccountId = actorAccountId,
-            ActorReference = string.IsNullOrWhiteSpace(actorReference) ? actorAccountId.ToString("D") : actorReference.Trim(),
-            Reason = "Deposit confirmed",
-            CreatedAtUtc = now,
-            PostedAtUtc = now
-        };
-        db.LedgerTransactions.Add(ledger);
-        db.LedgerEntries.Add(new LedgerEntryEntity
-        {
-            LedgerEntryId = Guid.NewGuid(),
-            LedgerTransactionId = transactionId,
-            PeriodId = deposit.PeriodId,
-            BuildingId = deposit.BuildingId,
-            ApartmentId = deposit.ApartmentId,
-            EntryKind = LedgerEntryKind.Deposit,
-            SignedAmount = deposit.Amount,
-            CurrencyCode = deposit.CurrencyCode,
-            Description = "Payment deposit",
-            EffectiveAtUtc = now,
-            CreatedAtUtc = now
-        });
+        var transactionId = await LedgerPostingService.AddPostedTransactionAsync(
+            db, deposit.BuildingId, deposit.PeriodId, LedgerTransactionKind.Deposit,
+            $"payment-deposit:{deposit.PaymentDepositId:D}:confirm",
+            actorAccountId,
+            string.IsNullOrWhiteSpace(actorReference) ? actorAccountId.ToString("D") : actorReference.Trim(),
+            "Deposit confirmed",
+            new[]
+            {
+                new LedgerPostingLine(deposit.ApartmentId, LedgerEntryKind.Deposit, deposit.Amount,
+                    deposit.CurrencyCode, "Payment deposit")
+            },
+            deposit.SourceSystem, "PaymentDeposit", sourceKey, now,
+            allowEffectiveAtOutsidePeriod: true, cancellationToken: cancellationToken);
 
         deposit.Status = PaymentDepositStatus.Confirmed;
         deposit.PostedTransactionId = transactionId;
@@ -434,39 +414,18 @@ public sealed class TargetDepositWorkflowService
         if (originalEntries.Count != 1 || originalEntries[0].SignedAmount != deposit.Amount)
             throw new InvalidOperationException("The original deposit ledger amount does not match its source record.");
 
-        var reversalId = Guid.NewGuid();
-        db.LedgerTransactions.Add(new LedgerTransactionEntity
-        {
-            LedgerTransactionId = reversalId,
-            PeriodId = deposit.PeriodId,
-            BuildingId = deposit.BuildingId,
-            Kind = LedgerTransactionKind.Reversal,
-            Status = LedgerTransactionStatus.Posted,
-            IdempotencyKey = $"payment-deposit:{deposit.PaymentDepositId:D}:reverse",
-            SourceSystem = deposit.SourceSystem,
-            SourceType = "PaymentDepositReversal",
-            SourceKey = deposit.PaymentDepositId.ToString("D"),
-            ReversesTransactionId = original.LedgerTransactionId,
-            ActorAccountId = actorAccountId,
-            ActorReference = actorAccountId.ToString("D"),
-            Reason = reason.Trim(),
-            CreatedAtUtc = now,
-            PostedAtUtc = now
-        });
-        db.LedgerEntries.Add(new LedgerEntryEntity
-        {
-            LedgerEntryId = Guid.NewGuid(),
-            LedgerTransactionId = reversalId,
-            PeriodId = deposit.PeriodId,
-            BuildingId = deposit.BuildingId,
-            ApartmentId = deposit.ApartmentId,
-            EntryKind = LedgerEntryKind.Reversal,
-            SignedAmount = -originalEntries[0].SignedAmount,
-            CurrencyCode = deposit.CurrencyCode,
-            Description = reason.Trim(),
-            EffectiveAtUtc = now,
-            CreatedAtUtc = now
-        });
+        var reversalId = await LedgerPostingService.AddPostedTransactionAsync(
+            db, deposit.BuildingId, deposit.PeriodId, LedgerTransactionKind.Reversal,
+            $"payment-deposit:{deposit.PaymentDepositId:D}:reverse",
+            actorAccountId, actorAccountId.ToString("D"), reason.Trim(),
+            new[]
+            {
+                new LedgerPostingLine(deposit.ApartmentId, LedgerEntryKind.Reversal,
+                    -originalEntries[0].SignedAmount, deposit.CurrencyCode, reason.Trim())
+            },
+            deposit.SourceSystem, "PaymentDepositReversal", deposit.PaymentDepositId.ToString("D"),
+            now, reversesTransactionId: original.LedgerTransactionId,
+            validateApartments: false, cancellationToken: cancellationToken);
 
         deposit.Status = PaymentDepositStatus.Reversed;
         deposit.ReversedAtUtc = now;

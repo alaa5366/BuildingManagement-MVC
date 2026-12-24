@@ -1,4 +1,4 @@
-﻿﻿using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 
 namespace BuildingManagementMvc.Services;
@@ -78,7 +78,8 @@ public static class SecretVerifier
     /// </remarks>
     public static void BurnTime()
     {
-        try { BCrypt.Net.BCrypt.Verify("timing-equalizer-input", DummyHash.Value); } catch { }
+        // The dummy hash is constant and valid; swallow any failure so auth timing is uniform.
+        try { BCrypt.Net.BCrypt.Verify("timing-equalizer-input", DummyHash.Value); } catch (Exception) { /* keep timing uniform */ }
     }
 
     /// <summary>

@@ -136,6 +136,7 @@ public sealed class MobileOfflineCache
         }
         finally
         {
+            // Best-effort key removal on shutdown; platform secure storage may be unavailable.
             try { SecureStorage.Default.Remove(KeyName); }
             catch (Exception) { }
         }
@@ -154,7 +155,7 @@ public sealed class MobileOfflineCache
                 if (existing.Length == 32) return existing;
                 Zero(existing);
             }
-            catch (FormatException) { }
+            catch (FormatException) { /* corrupt or legacy key material: regenerate below */ }
             SecureStorage.Default.Remove(KeyName);
         }
 
@@ -194,6 +195,7 @@ public sealed class MobileOfflineCache
 
     private static void TryDelete(string path)
     {
+        // Best-effort cleanup of a temporary or stale cache file.
         try { if (File.Exists(path)) File.Delete(path); }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }

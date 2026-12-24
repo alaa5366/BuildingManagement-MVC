@@ -1,23 +1,12 @@
 name: Web Production Release
 
 on:
-  push:
+  # Deploy only after the CI workflow (build, full test suites, coverage floor and NuGet audit)
+  # has succeeded on the same commit; production environment approval is an additional gate.
+  workflow_run:
+    workflows: ['.NET build and test']
+    types: [completed]
     branches: [main]
-    paths:
-      - '.github/workflows/web-release.yml'
-      - '**.cs'
-      - '**.cshtml'
-      - '**.razor'
-      - '**.csproj'
-      - '**.props'
-      - '**.targets'
-      - '**.json'
-      - 'wwwroot/**'
-      - 'Views/**'
-      - 'Controllers/**'
-      - 'Data/**'
-      - 'Services/**'
-      - 'Models/**'
   workflow_dispatch:
 
 permissions:
@@ -25,39 +14,53 @@ permissions:
 
 concurrency:
   group: web-release-production
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   publish-web:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-latest
     timeout-minutes: 45
+    environment: production
     steps:
       - name: Validate production deployment secrets
         shell: pwsh
         env:
           MONSTER_FTP_SERVER: ${{ secrets.MONSTER_FTP_SERVER }}
           MONSTER_FTP_USERNAME: ${{ secrets.MONSTER_FTP_USERNAME }}
-          MONSTER_FTP_PASSWORD: ${{ secrets.MONSTER_FTP_PASSWORD }}
           MONSTER_WEB_DEPLOY_PASSWORD: ${{ secrets.MONSTER_WEB_DEPLOY_PASSWORD }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $required = @('MONSTER_FTP_SERVER', 'MONSTER_FTP_USERNAME')
+          $required = @('MONSTER_FTP_SERVER', 'MONSTER_FTP_USERNAME', 'MONSTER_WEB_DEPLOY_PASSWORD')
           $missing = @($required | Where-Object { [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_)) })
           if ($missing.Count -gt 0) {
             throw "Missing production deployment secrets: $($missing -join ', '). No production files were changed."
           }
-          if ([string]::IsNullOrWhiteSpace($env:MONSTER_WEB_DEPLOY_PASSWORD) -and
-              [string]::IsNullOrWhiteSpace($env:MONSTER_FTP_PASSWORD)) {
-            throw 'Missing Web Deploy password. Add MONSTER_WEB_DEPLOY_PASSWORD (or MONSTER_FTP_PASSWORD) in Settings > Secrets and variables > Actions.'
-          }
 
       - name: Check out main
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
 
       - name: Install .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+
+      - name: Verify pre-deploy database backup and migration gate
+        shell: pwsh
+        env:
+          MONSTER_DB_BACKUP_REFERENCE: ${{ vars.MONSTER_DB_BACKUP_REFERENCE }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:MONSTER_DB_BACKUP_REFERENCE)) {
+            throw 'Set the production environment variable MONSTER_DB_BACKUP_REFERENCE to the verified pre-deploy database backup reference before approving this deployment.'
+          }
+          $migrations = @(Get-ChildItem -Path 'Migrations' -Filter '*.cs' | Sort-Object Name)
+          if ($migrations.Count -eq 0) { throw 'No migration files found in the checkout.' }
+          "Pre-deploy backup reference: $($env:MONSTER_DB_BACKUP_REFERENCE)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "Migration files in this release: $($migrations.Count)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          'Confirm all required migrations are applied to production before approving the environment gate.' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - name: Publish web application
         shell: pwsh
@@ -68,12 +71,19 @@ jobs:
           if (-not (Test-Path 'publish/BuildingManagementMVC.dll')) { throw 'Published web application DLL is missing.' }
           if (-not (Test-Path 'publish/web.config')) { throw 'Published web.config is missing.' }
 
+      - name: Upload publish artifact for quick rollback
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-release-${{ github.sha }}
+          path: publish/
+          retention-days: 30
+          if-no-files-found: error
+
       - name: Deploy with Web Deploy (AppOffline)
         shell: pwsh
         env:
           MONSTER_FTP_SERVER: ${{ secrets.MONSTER_FTP_SERVER }}
           MONSTER_FTP_USERNAME: ${{ secrets.MONSTER_FTP_USERNAME }}
-          MONSTER_FTP_PASSWORD: ${{ secrets.MONSTER_FTP_PASSWORD }}
           MONSTER_WEB_DEPLOY_PASSWORD: ${{ secrets.MONSTER_WEB_DEPLOY_PASSWORD }}
         run: |
           $ErrorActionPreference = 'Stop'
@@ -84,21 +94,17 @@ jobs:
           $msdeploy = $msdeployCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $msdeploy) { throw 'msdeploy.exe (Web Deploy) is not available on this runner.' }
 
-          $deployPassword = if (-not [string]::IsNullOrWhiteSpace($env:MONSTER_WEB_DEPLOY_PASSWORD)) {
-            $env:MONSTER_WEB_DEPLOY_PASSWORD
-          } else {
-            $env:MONSTER_FTP_PASSWORD
-          }
+          $deployPassword = $env:MONSTER_WEB_DEPLOY_PASSWORD
           $publishPath = (Resolve-Path 'publish').Path
           $computerName = 'https://site106727.siteasp.net:8172/msdeploy.axd?site=site106727'
 
+          # DoNotDeleteRule is intentionally omitted: stale DLLs/views must be removed from the
+          # server, while data directories are protected by the explicit -skip rules below.
           $deployArgs = @(
             '-verb:sync',
             "-source:contentPath=$publishPath",
             "-dest:contentPath=site106727,computerName=$computerName,userName=$($env:MONSTER_FTP_USERNAME),password=$deployPassword,authType=Basic",
             '-enableRule:AppOffline',
-            '-enableRule:DoNotDeleteRule',
-            '-allowUntrusted',
             '-retryAttempts:3',
             '-skip:Directory=wwwroot\\downloads\\android',
             '-skip:Directory=wwwroot\\uploads',
@@ -134,3 +140,24 @@ jobs:
             if ($attempt -lt 10) { Start-Sleep -Seconds 10 }
           }
           throw "Production website health verification failed after deployment: $lastError"
+
+      # AppOffline creates app_offline.htm during sync; if the runner is interrupted or the deploy
+      # fails, remove any leftover sentinel so the site never stays offline.
+      - name: Clean up stale app_offline.htm
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        env:
+          MONSTER_FTP_USERNAME: ${{ secrets.MONSTER_FTP_USERNAME }}
+          MONSTER_WEB_DEPLOY_PASSWORD: ${{ secrets.MONSTER_WEB_DEPLOY_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $msdeploy = @(
+            'C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe',
+            'C:\Program Files (x86)\IIS\Microsoft Web Deploy V3\msdeploy.exe'
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $msdeploy) { return }
+          $password = $env:MONSTER_WEB_DEPLOY_PASSWORD
+          $computerName = 'https://site106727.siteasp.net:8172/msdeploy.axd?site=site106727'
+          & $msdeploy -verb:delete "-dest:contentPath=site106727/app_offline.htm,computerName=$computerName,userName=$($env:MONSTER_FTP_USERNAME),password=$password,authType=Basic" 2>&1 |
+            ForEach-Object { ($_ -replace [regex]::Escape($password), '***') }

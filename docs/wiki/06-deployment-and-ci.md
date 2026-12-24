@@ -3,10 +3,15 @@
 ## الموقع (الإنتاج)
 - الاستضافة: **Monster ASP.NET** — `building-management.runasp.net` (IIS).
 - النشر: عبر **GitHub Actions** (`web-release.yml`) باستخدام **Web Deploy (msdeploy)** إلى `site106727.siteasp.net:8172`.
-  - يتطلب الـ Secrets: `MONSTER_FTP_SERVER`، `MONSTER_FTP_USERNAME`، `MONSTER_WEB_DEPLOY_PASSWORD`.
-  - يُفعّل `AppOffline` أثناء النشر ويحافظ على الملفات غير المنشورة (`DoNotDeleteRule`).
+  - يتطلب الـ Secrets: `MONSTER_FTP_SERVER`، `MONSTER_FTP_USERNAME`، `MONSTER_WEB_DEPLOY_PASSWORD`،
+    ومتغير بيئة `MONSTER_DB_BACKUP_REFERENCE` في بيئة `production` كبوابة لنسخة احتياطية قبل النشر.
+  - يعمل بعد نجاح `.NET build and test` عبر `workflow_run` (أو تشغيل يدوي) وبموافقة بيئة `production`.
+  - يُفعّل `AppOffline` أثناء النشر، يُرفع `publish/` كـ Artifact للرجوع السريع، وتُنظَّف
+    `app_offline.htm` بعد الانتهاء، مع استثناء مجلدات البيانات/الرفع/السجلات فقط.
+  - التطبيق يعمل كنسخة واحدة (Single Instance): جلسات معاينة الاستعادة ومعدّلات الطلبات محلية في الذاكرة.
   - بديل يدوي: بروفايل `site106727-WebDeploy` من Visual Studio.
-- قاعدة البيانات: SQL Server واحدة على Monster؛ الترحيل (migrations) مسؤولية يدوية قبل نشر الكود الذي يحتاجها.
+- قاعدة البيانات: SQL Server واحدة على Monster؛ الترحيل (migrations) مسؤولية يدوية قبل نشر الكود الذي يحتاجها،
+  ويتحقق CI من سلامة الترحيلات عبر `scripts/tools/check-migrations.ps1`.
 
 ## تطبيق الأندرويد
 - `android-release.yml`: يبني APK موقّعاً (arm64)، يتحقق من شهادة الإنتاج، يرفعه إلى `wwwroot/downloads/android/` عبر FTP، ثم يتحقق من التحميل العام بـ SHA-256.

@@ -28,6 +28,17 @@ public class WhatsAppController : Controller
 
     private string BuildingId => User.FindFirstValue("buildingId")!;
 
+    /// <summary>
+    /// Strips the trailing " (Parameter 'name')" suffix that .NET argument validation appends,
+    /// so the user sees only the message text.
+    /// </summary>
+    private static string UserFacingArgumentMessage(ArgumentException ex)
+    {
+        const string parameterSuffix = " (Parameter '";
+        var index = ex.Message.IndexOf(parameterSuffix, StringComparison.Ordinal);
+        return index < 0 ? ex.Message : ex.Message[..index];
+    }
+
     /// <summary>Displays the current records and associated management actions.</summary>
     [HttpGet]
     public async Task<IActionResult> Index()
@@ -51,7 +62,7 @@ public class WhatsAppController : Controller
                 HttpContext.RequestAborted);
             TempData["Success"] = "تم حفظ قالب الرسالة.";
         }
-        catch (ArgumentException ex) { TempData["Error"] = ex.Message.Split(" (Parameter '")[0]; }
+        catch (ArgumentException ex) { TempData["Error"] = UserFacingArgumentMessage(ex); }
         catch (InvalidOperationException ex) { TempData["Error"] = ex.Message; }
         return RedirectToAction(nameof(Index));
     }
@@ -123,7 +134,7 @@ public class WhatsAppController : Controller
         }
         catch (ArgumentException ex)
         {
-            TempData["Error"] = ex.Message.Split(" (Parameter '")[0];
+            TempData["Error"] = UserFacingArgumentMessage(ex);
         }
         catch (InvalidOperationException ex)
         {

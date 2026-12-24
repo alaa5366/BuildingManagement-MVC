@@ -64,6 +64,7 @@ public static class Loc
                 }
             }
         }
+        // Resource probe: an unknown or unloadable satellite assembly simply falls back to null.
         catch (CultureNotFoundException) { }
         catch (System.IO.FileNotFoundException) { }
         catch (FileLoadException) { }
@@ -92,6 +93,7 @@ public static class Loc
                 current = current.Parent;
             }
         }
+        // Resource probe: missing cultures or manifest resources fall back to the neutral set.
         catch (CultureNotFoundException) { }
         catch (MissingManifestResourceException) { }
 
@@ -108,7 +110,7 @@ public static class Loc
                 var neutralValue = neutralSet?.GetString(key, ignoreCase: false);
                 if (!string.IsNullOrWhiteSpace(neutralValue)) return neutralValue;
             }
-            catch (MissingManifestResourceException) { }
+            catch (MissingManifestResourceException) { /* no neutral manifest available */ }
         }
         return null;
     }
