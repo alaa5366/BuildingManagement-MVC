@@ -7,7 +7,7 @@ using BuildingManagementMvc.Data;
 namespace BuildingManagementMvc.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261120010100_Phase22_AuditCorrelationIndex")]
+[Migration("20261120010000_Phase22_AuditCorrelationIndex")]
 public sealed class Phase22_AuditCorrelationIndex : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

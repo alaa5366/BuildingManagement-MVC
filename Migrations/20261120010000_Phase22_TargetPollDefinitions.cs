@@ -8,7 +8,7 @@ namespace BuildingManagementMvc.Migrations;
 
 /// <summary>Additive replacement for legacy poll-definition and option tables.</summary>
 [DbContext(typeof(AppDbContext))]
-[Migration("20261120010200_Phase22_TargetPollDefinitions")]
+[Migration("20261120010000_Phase22_TargetPollDefinitions")]
 public sealed class Phase22TargetPollDefinitions : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
