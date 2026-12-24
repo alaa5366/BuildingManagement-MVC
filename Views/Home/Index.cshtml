@@ -8,6 +8,18 @@
     var mobileApkAvailable = System.IO.File.Exists(System.IO.Path.Combine(Environment.WebRootPath, "downloads", "android", mobileApkFile));
     var mobileIpaFile = Configuration["MobileDownloads:IosIpaFile"] ?? "BuildingManagement-latest.ipa";
     var mobileIpaAvailable = System.IO.File.Exists(System.IO.Path.Combine(Environment.WebRootPath, "downloads", "ios", mobileIpaFile));
+    var showLocalMobileBuilds = Environment.IsDevelopment()
+        && Context.Connection.RemoteIpAddress is { } remoteIp
+        && System.Net.IPAddress.IsLoopback(remoteIp);
+    var localMobileDirectory = System.IO.Path.Combine(Environment.ContentRootPath, "artifacts", "mobile");
+    var localMobileBuilds = new[]
+    {
+        new { FileName = "BuildingManagement-latest.apk", RelativePath = System.IO.Path.Combine("local-release", "BuildingManagement-latest.apk"), Label = isArabic ? "أحدث نسخة Android محلية (Release)" : "Latest local Android build (Release)" },
+        new { FileName = "BuildingManagement-latest.ipa", RelativePath = System.IO.Path.Combine("local-release", "BuildingManagement-latest.ipa"), Label = isArabic ? "أحدث نسخة iOS محلية (IPA)" : "Latest local iOS build (IPA)" },
+        new { FileName = "BuildingManagement-Android-arm64-Release.apk", RelativePath = System.IO.Path.Combine("release-4a9f359", "BuildingManagement-Android-arm64-Release.apk"), Label = isArabic ? "نسخة Release لمعمارية ARM64" : "ARM64 Release build" },
+        new { FileName = "BuildingManagement.Mobile.Debug.apk", RelativePath = "BuildingManagement.Mobile.Debug.apk", Label = isArabic ? "نسخة Debug للاختبار" : "Debug build for testing" }
+    }.Where(build => System.IO.File.Exists(System.IO.Path.Combine(localMobileDirectory, build.RelativePath)))
+     .ToArray();
     var mobileCopy = uiLanguage switch
     {
         "ar" => new { Eyebrow = "تطبيق الهاتف الرسمي", Title = "إدارة مبناك معك أينما كنت", Body = "تابع الإشعارات والصيانة والمالية والإعلانات والتصويتات من تطبيق BuildingManagement، بنفس صلاحيات حسابك ومساحة العمل.", Android = "تحميل Android مباشرة", AndroidNote = "ملف تثبيت رسمي من موقع BuildingManagement. قد يطلب Android السماح بالتثبيت من هذا المصدر.", Ios = "تحميل iOS مباشرة", IosNote = "ملف IPA رسمي من موقع BuildingManagement. يتطلب iPhone بنظام iOS 15 أو أحدث، ويتم توقيعه وتثبيته من كمبيوتر باستخدام Sideloadly أو AltStore بحساب Apple ID مجاني.", Ready = "تحميل التطبيق", Soon = "سجّل للحصول على النسخة التجريبية", Secure = "تنزيل مباشر وآمن من موقعنا الرسمي" },
@@ -183,9 +195,9 @@
                         <div class="mobile-platform-content">
                             <h3>@mobileCopy.Android</h3>
                             <p>@mobileCopy.AndroidNote</p>
-                            @if (mobileApkAvailable)
+                            @if (mobileApkAvailable || (showLocalMobileBuilds && localMobileBuilds.Any(build => build.FileName == "BuildingManagement-latest.apk")))
                             {
-                                <a class="btn btn-primary" href="/downloads/android/@Uri.EscapeDataString(mobileApkFile)" download>@mobileCopy.Ready <i class="bi bi-download"></i></a>
+                                <a class="btn btn-primary" href="@(mobileApkAvailable ? "/downloads/android/" + Uri.EscapeDataString(mobileApkFile) : "/__local/mobile/BuildingManagement-latest.apk")" download>@mobileCopy.Ready <i class="bi bi-download"></i></a>
                             }
                             else
                             {
@@ -193,14 +205,14 @@
                             }
                         </div>
                     </article>
-                    <article class="mobile-platform-card @(mobileIpaAvailable ? "" : "mobile-platform-muted")">
+                    <article class="mobile-platform-card @(mobileIpaAvailable || (showLocalMobileBuilds && localMobileBuilds.Any(build => build.FileName == "BuildingManagement-latest.ipa")) ? "" : "mobile-platform-muted")">
                         <div class="mobile-platform-icon"><i class="bi bi-apple"></i></div>
                         <div class="mobile-platform-content">
                             <h3>@mobileCopy.Ios</h3>
                             <p>@mobileCopy.IosNote</p>
-                            @if (mobileIpaAvailable)
+                            @if (mobileIpaAvailable || (showLocalMobileBuilds && localMobileBuilds.Any(build => build.FileName == "BuildingManagement-latest.ipa")))
                             {
-                                <a class="btn btn-primary" href="/downloads/ios/@Uri.EscapeDataString(mobileIpaFile)" download>@mobileCopy.Ready <i class="bi bi-download"></i></a>
+                                <a class="btn btn-primary" href="@(mobileIpaAvailable ? "/downloads/ios/" + Uri.EscapeDataString(mobileIpaFile) : "/__local/mobile/BuildingManagement-latest.ipa")" download>@mobileCopy.Ready <i class="bi bi-download"></i></a>
                             }
                             else
                             {
@@ -210,6 +222,32 @@
                     </article>
                 </div>
                 <div class="mobile-app-trust"><i class="bi bi-shield-check"></i> @mobileCopy.Secure</div>
+                @if (showLocalMobileBuilds)
+                {
+                    <div class="mt-4 p-3 border rounded-3" aria-label="Local development builds">
+                        <h3 class="h5 mb-2">@(isArabic ? "النسخ المحلية للتجربة" : "Local builds for testing")</h3>
+                        <p class="small text-muted mb-3">@(isArabic ? "تظهر على جهاز التطوير فقط، ولا تُرفع إلى تنزيلات الإنتاج." : "Visible only on this development computer; separate from production downloads.")</p>
+                        @if (localMobileBuilds.Length > 0)
+                        {
+                            <ul class="list-unstyled mb-2">
+                                @foreach (var build in localMobileBuilds)
+                                {
+                                    <li class="mb-2">
+                                        <a href="/__local/mobile/@Uri.EscapeDataString(build.FileName)" download>@build.Label <i class="bi bi-download"></i></a>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        else
+                        {
+                            <p class="small mb-2">@(isArabic ? "لم يتم العثور على ملفات APK محلية." : "No local APK files were found.")</p>
+                        }
+                        @if (!localMobileBuilds.Any(build => build.FileName == "BuildingManagement-latest.ipa"))
+                        {
+                            <p class="small mb-0">@(isArabic ? "نسخة iOS المحلية غير متاحة حاليًا." : "No local iOS IPA build is currently available.")</p>
+                        }
+                    </div>
+                }
             </div>
             <div class="mobile-app-visual" aria-hidden="true">
                 <div class="mobile-device-frame">

@@ -167,6 +167,39 @@ try
         name: "default",
         pattern: "{controller=Home}/{action=Index}/{id?}");
 
+    // Local development APKs are intentionally not placed under wwwroot.
+    // This endpoint is available only in Development and to loopback clients.
+    app.MapGet("/__local/mobile/{fileName}", (HttpContext context, IWebHostEnvironment environment, string fileName) =>
+    {
+        if (!environment.IsDevelopment()
+            || context.Connection.RemoteIpAddress is not { } remoteAddress
+            || !System.Net.IPAddress.IsLoopback(remoteAddress))
+        {
+            return Results.NotFound();
+        }
+
+        var allowedBuilds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["BuildingManagement-latest.apk"] = Path.Combine("local-release", "BuildingManagement-latest.apk"),
+            ["BuildingManagement-latest.ipa"] = Path.Combine("local-release", "BuildingManagement-latest.ipa"),
+            ["BuildingManagement-Android-arm64-Release.apk"] = Path.Combine("release-4a9f359", "BuildingManagement-Android-arm64-Release.apk"),
+            ["BuildingManagement.Mobile.Debug.apk"] = "BuildingManagement.Mobile.Debug.apk"
+        };
+
+        if (!allowedBuilds.TryGetValue(fileName, out var relativePath))
+            return Results.NotFound();
+
+        var buildPath = Path.GetFullPath(Path.Combine(environment.ContentRootPath, "artifacts", "mobile", relativePath));
+        var mobileRoot = Path.GetFullPath(Path.Combine(environment.ContentRootPath, "artifacts", "mobile")) + Path.DirectorySeparatorChar;
+        if (!buildPath.StartsWith(mobileRoot, StringComparison.OrdinalIgnoreCase) || !System.IO.File.Exists(buildPath))
+            return Results.NotFound();
+
+        var contentType = Path.GetExtension(fileName).Equals(".ipa", StringComparison.OrdinalIgnoreCase)
+            ? "application/octet-stream"
+            : "application/vnd.android.package-archive";
+        return Results.File(buildPath, contentType, fileName);
+    });
+
     app.Run();
 }
 catch (Microsoft.Extensions.Hosting.HostAbortedException)
