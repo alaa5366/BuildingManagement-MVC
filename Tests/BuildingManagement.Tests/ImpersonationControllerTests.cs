@@ -260,7 +260,8 @@ public sealed class ImpersonationControllerTests
 
         static string GetRequestCookie(DefaultHttpContext responseContext)
         {
-            var setCookie = Assert.Single(responseContext.Response.Headers.SetCookie.ToArray());
+            var setCookie = Assert.Single(responseContext.Response.Headers.SetCookie.ToArray())
+                ?? throw new InvalidOperationException("Expected a Set-Cookie response header.");
             Assert.Contains("Path=/", setCookie, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("Secure", setCookie, StringComparison.OrdinalIgnoreCase);
             var pair = setCookie.Split(';', 2)[0];
