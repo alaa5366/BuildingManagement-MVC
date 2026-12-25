@@ -251,6 +251,9 @@ public class ImpersonationController : Controller
             ImpersonationActorPermissions = User.FindFirst("impersonationActorPermissions")?.Value ?? "",
             ImpersonationActorTwoFactorVerified = User.FindFirst("impersonationActorTwoFactorVerified")?.Value
                 ?? (User.HasClaim("twoFactorVerified", "true") ? "true" : "false"),
+            // Keep the current account stamp separate from the initiating actor stamp.
+            // The restored identity must be validated against its own account record.
+            SecurityStamp = User.FindFirst("securityStamp")?.Value ?? "",
             ImpersonationActorSecurityStamp = User.FindFirst("impersonationActorSecurityStamp")?.Value
                 ?? User.FindFirst("legacySuperAdminSecurityStamp")?.Value
                 ?? User.FindFirst("securityStamp")?.Value ?? "",
@@ -374,8 +377,8 @@ public class ImpersonationController : Controller
             new("targetIdentityAccount", "true")
         };
 
-        if (!string.IsNullOrWhiteSpace(backup.ImpersonationActorSecurityStamp))
-            claims.Add(new Claim("securityStamp", backup.ImpersonationActorSecurityStamp));
+        if (!string.IsNullOrWhiteSpace(backup.SecurityStamp))
+            claims.Add(new Claim("securityStamp", backup.SecurityStamp));
         if (!isSuperAdmin && Guid.TryParse(backup.TenantId, out _))
             claims.Add(new Claim("tenant_id", backup.TenantId));
 
