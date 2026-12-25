@@ -212,3 +212,73 @@ jobs:
             seed.log
             Tests/JavaScript/test-results
           if-no-files-found: ignore
+
+  ios-build:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    env:
+      IOS_WORKLOAD_SET: 10.0.112
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Pin the build to the .NET 10 SDK band
+        run: |
+          set -euo pipefail
+          sdk=$(dotnet --list-sdks | awk '$1 ~ /^10\.0\.1[0-9][0-9]$/ {print $1}' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
+          if [ -z "$sdk" ]; then echo "No .NET 10.0.1xx SDK is installed."; exit 1; fi
+          mkdir -p "$RUNNER_TEMP/sdk10"
+          printf '{ "sdk": { "version": "%s", "rollForward": "latestPatch", "workloadVersion": "%s" } }\n' "$sdk" "$IOS_WORKLOAD_SET" > "$RUNNER_TEMP/sdk10/global.json"
+          echo "DOTNET10_DIR=$RUNNER_TEMP/sdk10" >> "$GITHUB_ENV"
+          cd "$RUNNER_TEMP/sdk10"
+          dotnet --version
+      - name: Install MAUI iOS workload
+        run: |
+          cd "$DOTNET10_DIR"
+          dotnet workload install maui-ios
+      - name: Build unsigned iOS IPA
+        run: |
+          set -euo pipefail
+          cd "$DOTNET10_DIR"
+          project="$GITHUB_WORKSPACE/src/BuildingManagement.Mobile/BuildingManagement.Mobile.csproj"
+          recommended=$(dotnet msbuild "$project" -p:IosOnlyBuild=true -p:RuntimeIdentifier=ios-arm64 -getProperty:_RecommendedXcodeVersion 2>/dev/null | tr -d '[:space:]' || true)
+          extra=""
+          if [ -n "$recommended" ]; then
+            selected=$(ls -d "/Applications/Xcode_${recommended}"*.app 2>/dev/null | head -n 1 || true)
+            if [ -n "$selected" ]; then sudo xcode-select -s "$selected"; else extra="-p:ValidateXcodeVersion=false"; fi
+          fi
+          xcodebuild -version
+          dotnet publish "$project" -f net10.0-ios -c Release \
+            -p:IosOnlyBuild=true -p:RuntimeIdentifier=ios-arm64 \
+            -p:MauiVersion=10.0.90 -p:EnableCodeSigning=false -p:BuildIpa=true $extra
+      - name: Verify unsigned iOS IPA
+        run: |
+          set -euo pipefail
+          ipa=$(find src/BuildingManagement.Mobile/bin/Release/net10.0-ios/ios-arm64 -name '*.ipa' -type f | head -n 1)
+          test -n "$ipa" || { echo "No IPA was produced."; exit 1; }
+          mkdir -p artifacts/mobile/ios
+          cp "$ipa" artifacts/mobile/ios/BuildingManagement-ci.ipa
+          work=$(mktemp -d)
+          unzip -q "$ipa" -d "$work"
+          app=$(find "$work/Payload" -maxdepth 1 -name '*.app' -type d | head -n 1)
+          test -n "$app" || { echo "Missing Payload app bundle."; exit 1; }
+          bundleId=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          execName=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
+          arch=$(lipo -info "$app/$execName")
+          echo "BundleId=$bundleId Arch=$arch"
+          test "$bundleId" = "com.buildingmanagement.mobile"
+          echo "$arch" | grep -q arm64
+          test ! -d "$app/_CodeSignature"
+          test ! -f "$app/embedded.mobileprovision"
+          shasum -a 256 artifacts/mobile/ios/BuildingManagement-ci.ipa
+          rm -rf "$work"
+      - name: Upload CI iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BuildingManagement-iOS-Unsigned-CI
+          path: artifacts/mobile/ios/BuildingManagement-ci.ipa
+          if-no-files-found: error
+          retention-days: 7
