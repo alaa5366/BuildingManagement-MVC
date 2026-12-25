@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 using System.Security.Claims;
 using BuildingManagementMvc.Controllers;
+using BuildingManagementMvc.Models;
 using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.DataProtection;
@@ -615,15 +616,16 @@ public sealed class ImpersonationControllerTests
             return string.Join("; ", pairs);
         }
 
-        var root = new ClaimsPrincipal(new ClaimsIdentity(new[]
-        {
+        var rootIdentity = new ClaimsIdentity(new[] {
             new Claim(ClaimTypes.NameIdentifier, "root-id"),
             new Claim(ClaimTypes.Name, "Root"),
             new Claim(ClaimTypes.Email, "root@example.test"),
             new Claim(ClaimTypes.Role, "superadmin"),
             new Claim("securityStamp", "root-stamp"),
             new Claim("twoFactorVerified", "true")
-        }, "TestAuth"));
+        }, "TestAuth");
+        rootIdentity.AddClaims(AdminPermissions.SuperAdminAll.Select(permission => new Claim("perm", permission)));
+        var root = new ClaimsPrincipal(rootIdentity);
 
         // The first response must carry both the backup stack and the authenticated Admin session.
         var request1 = NewRequest(user: root);
@@ -646,6 +648,11 @@ public sealed class ImpersonationControllerTests
                 && !header.Split(';', 2)[0].EndsWith("=", StringComparison.Ordinal));
         Assert.True(backupCookie2!.Split(';', 2)[0].Length < 3800,
             "The nested backup cookie must stay below common browser cookie-size limits.");
+        var backupChunks = request2.Response.Headers.SetCookie.ToArray()
+            .Where(header => header != null && header.StartsWith("bm_admin_backup_stackC", StringComparison.Ordinal))
+            .ToArray();
+        Assert.NotEmpty(backupChunks);
+        Assert.All(backupChunks, header => Assert.True(header!.Split(';', 2)[0].Length < 3800));
 
         // Resident -> Admin must survive the real cookie handler's Set-Cookie response.
         var request3 = NewRequest(cookieHeader2);

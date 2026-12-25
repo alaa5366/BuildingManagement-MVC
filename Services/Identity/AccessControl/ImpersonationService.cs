@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using BuildingManagementMvc.Models;
 
@@ -13,6 +14,7 @@ public class ImpersonationService
     private const string LegacyBackupCookiePath = "/Impersonation";
     private const string ItemsKey = "impersonation_stack";
     private const int MaxStackDepth = 5;
+    private readonly ChunkingCookieManager _backupCookieManager = new() { ChunkSize = 3800 };
 
     private readonly IAuditLogger _audit;
     private readonly ILogger<ImpersonationService> _logger;
@@ -47,12 +49,14 @@ public class ImpersonationService
             return new List<AdminBackupData>(cachedStack);
         }
 
-        // ✅ الثاني: من Request Cookie
-        if (!ctx.Request.Cookies.TryGetValue(BackupCookieName, out var json))
-            return new List<AdminBackupData>();
-
+        // Read the protected backup cookie through ASP.NET Core's chunk-aware manager.
+        // Real SuperAdmin permission snapshots can exceed a browser's per-cookie limit.
         try
         {
+            var json = _backupCookieManager.GetRequestCookie(ctx, BackupCookieName);
+            if (string.IsNullOrWhiteSpace(json))
+                return new List<AdminBackupData>();
+
             var decrypted = _protector.Unprotect(json);
             var stack = JsonSerializer.Deserialize<List<AdminBackupData>>(decrypted)
                 ?? new List<AdminBackupData>();
@@ -165,7 +169,7 @@ public class ImpersonationService
         var json = JsonSerializer.Serialize(stack);
         var encrypted = _protector.Protect(json, TimeSpan.FromHours(2));
 
-        ctx.Response.Cookies.Append(BackupCookieName, encrypted, new CookieOptions
+        _backupCookieManager.AppendResponseCookie(ctx, BackupCookieName, encrypted, new CookieOptions
         {
             HttpOnly = true,
             Secure = ctx.Request.IsHttps,
@@ -176,11 +180,9 @@ public class ImpersonationService
         });
     }
 
-    private static void DeleteBackupCookie(HttpContext ctx, string path)
+    private void DeleteBackupCookie(HttpContext ctx, string path)
     {
-        // Append an expired cookie explicitly so deleting both legacy and root paths
-        // preserves both Set-Cookie headers in the same response.
-        ctx.Response.Cookies.Append(BackupCookieName, string.Empty, new CookieOptions
+        var options = new CookieOptions
         {
             Path = path,
             Expires = DateTimeOffset.UnixEpoch,
@@ -189,9 +191,21 @@ public class ImpersonationService
             SameSite = SameSiteMode.Lax,
             HttpOnly = true,
             IsEssential = true
-        });
-    }
+        };
 
+        // Root-scoped chunk cookies must be expired individually when the stack is cleared.
+        if (string.Equals(path, "/", StringComparison.Ordinal) &&
+            ctx.Request.Cookies.TryGetValue(BackupCookieName, out var marker) &&
+            marker.StartsWith("chunks-", StringComparison.Ordinal) &&
+            int.TryParse(marker.AsSpan("chunks-".Length), out var chunkCount))
+        {
+            for (var i = 1; i <= chunkCount; i++)
+                ctx.Response.Cookies.Append(BackupCookieName + "C" + i, string.Empty, options);
+        }
+
+        // Preserve explicit Path and both deletion headers for legacy and root cookies.
+        ctx.Response.Cookies.Append(BackupCookieName, string.Empty, options);
+    }
     // ============================================================
     // 7. ClearStack
     // ============================================================
