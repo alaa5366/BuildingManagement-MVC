@@ -104,7 +104,8 @@ public sealed class ImpersonationControllerTests
             BuildingId = "building-a",
             BuildingIds = new List<string> { "building-a" },
             Permissions = new List<string> { "residents.manage" },
-            ImpersonationActorSecurityStamp = "admin-security-stamp",
+            SecurityStamp = "admin-security-stamp",
+            ImpersonationActorSecurityStamp = "superadmin-security-stamp",
             TwoFactorVerified = true
         }, stillImpersonating: false);
 
@@ -113,6 +114,7 @@ public sealed class ImpersonationControllerTests
         Assert.Equal("admin", principal.FindFirst(ClaimTypes.Role)?.Value);
         Assert.Equal("true", principal.FindFirst("targetIdentityAccount")?.Value);
         Assert.Equal("admin-security-stamp", principal.FindFirst("securityStamp")?.Value);
+        Assert.NotEqual("superadmin-security-stamp", principal.FindFirst("securityStamp")?.Value);
         Assert.Null(principal.FindFirst("impersonated"));
         Assert.Contains(principal.FindAll("buildingId"), claim => claim.Value == "building-a");
         Assert.Contains(principal.FindAll("perm"), claim => claim.Value == "residents.manage");
