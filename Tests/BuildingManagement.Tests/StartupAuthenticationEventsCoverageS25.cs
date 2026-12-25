@@ -65,9 +65,9 @@ public sealed class StartupAuthenticationEventsCoverageS25
             .Get(CookieAuthenticationDefaults.AuthenticationScheme);
 
     private static CookieValidatePrincipalContext ValidateContext(
-        WebApplication app, CookieAuthenticationOptions options, ClaimsPrincipal principal)
+        IServiceProvider requestServices, CookieAuthenticationOptions options, ClaimsPrincipal principal)
     {
-        var httpContext = new DefaultHttpContext { RequestServices = app.Services };
+        var httpContext = new DefaultHttpContext { RequestServices = requestServices };
         httpContext.Response.Body = new MemoryStream();
         var scheme = new AuthenticationScheme(
             CookieAuthenticationDefaults.AuthenticationScheme, null, typeof(CookieAuthenticationHandler));
@@ -139,7 +139,8 @@ public sealed class StartupAuthenticationEventsCoverageS25
         var accountId = Guid.NewGuid();
         await SeedResidentAsync(options, accountId);
         using var app = CreateApp(options);
-        var ctx = ValidateContext(app, CookieOptions(app), Principal(
+        using var requestScope = app.Services.CreateScope();
+        var ctx = ValidateContext(requestScope.ServiceProvider, CookieOptions(app), Principal(
             new Claim("targetIdentityAccount", "true"),
             new Claim(ClaimTypes.Role, "resident"),
             new Claim(ClaimTypes.NameIdentifier, accountId.ToString("D")),
@@ -158,7 +159,8 @@ public sealed class StartupAuthenticationEventsCoverageS25
     {
         var options = CreateOptions();
         using var app = CreateApp(options);
-        var ctx = ValidateContext(app, CookieOptions(app), Principal(
+        using var requestScope = app.Services.CreateScope();
+        var ctx = ValidateContext(requestScope.ServiceProvider, CookieOptions(app), Principal(
             new Claim(ClaimTypes.Role, "resident"),
             new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString("D"))));
 
@@ -177,7 +179,8 @@ public sealed class StartupAuthenticationEventsCoverageS25
         var accountId = Guid.NewGuid();
         await SeedAdminAsync(options, accountId);
         using var app = CreateApp(options);
-        var ctx = ValidateContext(app, CookieOptions(app), Principal(
+        using var requestScope = app.Services.CreateScope();
+        var ctx = ValidateContext(requestScope.ServiceProvider, CookieOptions(app), Principal(
             new Claim("targetIdentityAccount", "true"),
             new Claim(ClaimTypes.Role, "admin"),
             new Claim(ClaimTypes.NameIdentifier, accountId.ToString("D")),
@@ -198,9 +201,9 @@ public sealed class StartupAuthenticationEventsCoverageS25
     {
         var options = CreateOptions();
         var accountId = Guid.NewGuid();
-        using var app = CreateApp(options,
-            services => services.AddSingleton<IMemoryCache>(new ThrowingMemoryCache()));
-        var ctx = ValidateContext(app, CookieOptions(app), Principal(
+        using var app = CreateApp(options, services => services.AddSingleton<IMemoryCache>(new ThrowingMemoryCache()));
+        using var requestScope = app.Services.CreateScope();
+        var ctx = ValidateContext(requestScope.ServiceProvider, CookieOptions(app), Principal(
             new Claim("impersonated", "true"),
             new Claim("impersonationActorUid", accountId.ToString("D")),
             new Claim("impersonatedBy", accountId.ToString("D")),

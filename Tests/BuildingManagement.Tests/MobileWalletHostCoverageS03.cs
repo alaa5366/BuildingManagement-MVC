@@ -101,9 +101,11 @@ internal sealed class MobileWalletHostCoverageS03 : IAsyncDisposable
     public async Task<HttpContext> InvokeAsync(
         string routeKey, ClaimsPrincipal user, Action<HttpContext>? configure = null)
     {
+        // Each directly-invoked endpoint gets the same scoped service lifetime as a real request.
+        await using var requestScope = _app.Services.CreateAsyncScope();
         var context = new DefaultHttpContext
         {
-            RequestServices = _app.Services,
+            RequestServices = requestScope.ServiceProvider,
             User = user
         };
         context.Request.Method = routeKey[..routeKey.IndexOf(' ')];

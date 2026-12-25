@@ -24,6 +24,7 @@ public sealed class StartupAuthenticationSetupCoverageS25
         Action<IServiceCollection>? configure = null)
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddDistributedMemoryCache();
         configure?.Invoke(builder.Services);
         AuthenticationSetup.AddCookieAuthentication(builder, securePolicy);
         AuthenticationSetup.AddSessionTempDataAndAntiforgery(builder, securePolicy);
@@ -35,9 +36,9 @@ public sealed class StartupAuthenticationSetupCoverageS25
             .Get(CookieAuthenticationDefaults.AuthenticationScheme);
 
     private static DefaultHttpContext CreateHttpContext(
-        WebApplication app, string path, string? accept = null, bool xmlHttpRequest = false)
+        IServiceProvider requestServices, string path, string? accept = null, bool xmlHttpRequest = false)
     {
-        var context = new DefaultHttpContext { RequestServices = app.Services };
+        var context = new DefaultHttpContext { RequestServices = requestServices };
         context.Request.Path = path;
         if (accept != null) context.Request.Headers.Accept = accept;
         if (xmlHttpRequest) context.Request.Headers["X-Requested-With"] = "XMLHttpRequest";
@@ -85,6 +86,7 @@ public sealed class StartupAuthenticationSetupCoverageS25
     public void AddCookieAuthentication_RegistersAuthorizationServices()
     {
         using var app = CreateApp();
+        using var requestScope = app.Services.CreateScope();
 
         Assert.NotNull(app.Services.GetService<IAuthorizationService>());
     }
@@ -124,8 +126,9 @@ public sealed class StartupAuthenticationSetupCoverageS25
         string path, string? accept, bool expectRedirect)
     {
         using var app = CreateApp();
+        using var requestScope = app.Services.CreateScope();
         var options = CookieOptions(app);
-        var context = CreateHttpContext(app, path, accept);
+        var context = CreateHttpContext(requestScope.ServiceProvider, path, accept);
         var redirect = RedirectContext(context, options, "/Account/LoginChoice?returnUrl=%2Fdashboard");
 
         await options.Events.OnRedirectToLogin(redirect);
@@ -150,8 +153,9 @@ public sealed class StartupAuthenticationSetupCoverageS25
     public async Task OnRedirectToAccessDenied_ReturnsProblemJsonForApiRequest()
     {
         using var app = CreateApp();
+        using var requestScope = app.Services.CreateScope();
         var options = CookieOptions(app);
-        var context = CreateHttpContext(app, "/api/wallet", xmlHttpRequest: true);
+        var context = CreateHttpContext(requestScope.ServiceProvider, "/api/wallet", xmlHttpRequest: true);
         var redirect = RedirectContext(context, options, "/Home/AccessDenied");
 
         await options.Events.OnRedirectToAccessDenied(redirect);
@@ -172,8 +176,9 @@ public sealed class StartupAuthenticationSetupCoverageS25
         string? reason, string expectedLocation)
     {
         using var app = CreateApp();
+        using var requestScope = app.Services.CreateScope();
         var options = CookieOptions(app);
-        var context = CreateHttpContext(app, "/dashboard", accept: "text/html");
+        var context = CreateHttpContext(requestScope.ServiceProvider, "/dashboard", accept: "text/html");
         if (reason != null) context.Items["AccessDeniedReason"] = reason;
 
         await options.Events.OnRedirectToAccessDenied(RedirectContext(context, options, "/Home/AccessDenied"));
