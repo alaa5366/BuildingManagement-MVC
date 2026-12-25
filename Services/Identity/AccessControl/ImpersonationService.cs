@@ -270,6 +270,8 @@ public class AdminBackupData
     /// Gets or sets the identifier of the building.
     /// </summary>
     public string BuildingId { get; set; } = "";
+    /// <summary>Security stamp belonging to the identity represented by this backup entry.</summary>
+    public string SecurityStamp { get; set; } = "";
     /// <summary>
     /// Gets or sets the original initiating identity UID for nested impersonation restoration.
     /// </summary>
