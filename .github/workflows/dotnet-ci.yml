@@ -28,6 +28,23 @@ jobs:
       - name: Build application
         run: dotnet build BuildingManagementMVC.csproj --configuration Release
       - name: Run unit tests with coverage
+        # Supply throwaway test-only settings before the minimal host is created;
+        # CI must not depend on developer user-secrets or machine-level environment values.
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          DOTNET_ENVIRONMENT: Development
+          ConnectionStrings__Default: "Server=(local);Database=CoverageS08;Trusted_Connection=True;TrustServerCertificate=True"
+          Encryption__SecretKey: "0123456789abcdef0123456789abcdef"
+          Qr__SecretKey: "0123456789abcdef0123456789abcdef"
+          Excel__SecretKey: "0123456789abcdef0123456789abcdef"
+          Jwt__SigningKey: "0123456789abcdef0123456789abcdef"
+          Cloudinary__CloudName: test
+          Cloudinary__ApiKey: test
+          Cloudinary__ApiSecret: test
+          Auth__SuperAdminEmails: superadmin@example.invalid
+          MobileApi__WebBaseUrl: https://example.test
+          DataProtection__KeysPath: ${{ runner.temp }}/bm-coverage-s08-keys
+          Backup__Scheduler__Enabled: "false"
         run: dotnet test Tests/BuildingManagement.Tests/BuildingManagement.Tests.csproj --configuration Release --collect:"XPlat Code Coverage" --settings Tests/BuildingManagement.Tests/coverlet.runsettings
       - name: Enforce the coverage floor
         shell: pwsh
