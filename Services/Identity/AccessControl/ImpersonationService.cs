@@ -152,7 +152,7 @@ public class ImpersonationService
 
         if (stack.Count == 0)
         {
-            ctx.Response.Cookies.Delete(BackupCookieName);
+            ctx.Response.Cookies.Delete(BackupCookieName, new CookieOptions { Path = "/" });
             return;
         }
 
@@ -164,6 +164,7 @@ public class ImpersonationService
             HttpOnly = true,
             Secure = ctx.Request.IsHttps,
             SameSite = SameSiteMode.Lax,
+            Path = "/",
             Expires = DateTimeOffset.UtcNow.AddHours(2),
             IsEssential = true
         });
@@ -178,7 +179,7 @@ public class ImpersonationService
     public void ClearStack(HttpContext ctx)
     {
         ctx.Items.Remove(ItemsKey);
-        ctx.Response.Cookies.Delete(BackupCookieName);
+        ctx.Response.Cookies.Delete(BackupCookieName, new CookieOptions { Path = "/" });
     }
 
     // ============================================================
