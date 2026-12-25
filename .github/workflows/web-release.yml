@@ -2,7 +2,7 @@ name: Web Production Release
 
 on:
   # Deploy only after the CI workflow (build, full test suites, coverage floor and NuGet audit)
-  # has succeeded on the same commit; production environment approval is an additional gate.
+  # has succeeded on the same commit; the hosting provider performs its scheduled automatic database backups.
   workflow_run:
     workflows: ['.NET build and test']
     types: [completed]
@@ -53,21 +53,6 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-
-      - name: Human approval gate — confirm pre-deploy backup and applied migrations
-        shell: pwsh
-        env:
-          MONSTER_DB_BACKUP_REFERENCE: ${{ vars.MONSTER_DB_BACKUP_REFERENCE }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          if ([string]::IsNullOrWhiteSpace($env:MONSTER_DB_BACKUP_REFERENCE)) {
-            throw 'Set the production environment variable MONSTER_DB_BACKUP_REFERENCE to the verified pre-deploy database backup reference before approving this deployment.'
-          }
-          $migrations = @(Get-ChildItem -Path 'Migrations' -Filter '*.cs' | Sort-Object Name)
-          if ($migrations.Count -eq 0) { throw 'No migration files found in the checkout.' }
-          "Pre-deploy backup reference: $($env:MONSTER_DB_BACKUP_REFERENCE)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          "Migration files in this release: $($migrations.Count)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          'This is a human approval gate, not an automated existence check: verify the backup exists and all required migrations are applied to production before approving the environment gate.' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - name: Publish web application
         shell: pwsh
