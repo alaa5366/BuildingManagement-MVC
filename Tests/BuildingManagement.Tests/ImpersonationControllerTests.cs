@@ -1,10 +1,12 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Security.Claims;
 using BuildingManagementMvc.Controllers;
 using BuildingManagementMvc.Data;
 using BuildingManagementMvc.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -251,6 +253,7 @@ public sealed class ImpersonationControllerTests
         static DefaultHttpContext NewRequest(string? cookie = null)
         {
             var context = new DefaultHttpContext();
+
             context.Request.Scheme = "https";
             context.Request.Host = new HostString("example.test");
             if (!string.IsNullOrWhiteSpace(cookie))
@@ -260,9 +263,16 @@ public sealed class ImpersonationControllerTests
 
         static string GetRequestCookie(DefaultHttpContext responseContext)
         {
-            var setCookie = Assert.Single(responseContext.Response.Headers.SetCookie.ToArray())
-                ?? throw new InvalidOperationException("Expected a Set-Cookie response header.");
-            Assert.Contains("Path=/", setCookie, StringComparison.OrdinalIgnoreCase);
+            var setCookies = responseContext.Response.Headers.SetCookie.ToArray()
+                .Where(header => !string.IsNullOrWhiteSpace(header))
+                .Select(header => header!)
+                .ToArray();
+            var legacyDeletion = Assert.Single(setCookies.Where(header =>
+                header.Contains("; path=/Impersonation;", StringComparison.OrdinalIgnoreCase)));
+            Assert.Contains("expires=", legacyDeletion, StringComparison.OrdinalIgnoreCase);
+
+            var setCookie = Assert.Single(setCookies.Where(header =>
+                header.Contains("; path=/;", StringComparison.OrdinalIgnoreCase)));
             Assert.Contains("Secure", setCookie, StringComparison.OrdinalIgnoreCase);
             var pair = setCookie.Split(';', 2)[0];
             Assert.StartsWith("bm_admin_backup_stack=", pair, StringComparison.Ordinal);
@@ -280,6 +290,9 @@ public sealed class ImpersonationControllerTests
         Assert.Equal(1, service.StackDepth(request2));
         Assert.True(service.PushBackup(request2, new AdminBackupData { Role = "admin", Uid = "root" }));
         var cookie2 = GetRequestCookie(request2);
+        var duplicateCookieRequest = NewRequest(cookie1 + "; " + cookie2);
+        Assert.Equal(2, service.StackDepth(duplicateCookieRequest));
+        Assert.Equal("admin", service.PeekBackup(duplicateCookieRequest)?.Role);
         Assert.Equal(2, service.StackDepth(request2));
 
         // Request 3: Resident exits and must return to Admin.
@@ -296,10 +309,15 @@ public sealed class ImpersonationControllerTests
         var restoredSuperAdmin = service.PopBackup(request4);
         Assert.Equal("superadmin", restoredSuperAdmin?.Role);
         Assert.Equal(0, service.StackDepth(request4));
-        var deleteCookie = Assert.Single(request4.Response.Headers.SetCookie.ToArray());
-        Assert.StartsWith("bm_admin_backup_stack=", deleteCookie, StringComparison.Ordinal);
-        Assert.Contains("expires=", deleteCookie, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Path=/", deleteCookie, StringComparison.OrdinalIgnoreCase);
+        var deleteCookies = request4.Response.Headers.SetCookie.ToArray();
+
+        var legacyDelete = Assert.Single(deleteCookies.Where(header => header != null
+            && header.Contains("; path=/Impersonation;", StringComparison.OrdinalIgnoreCase)));
+        var rootDelete = Assert.Single(deleteCookies.Where(header => header != null
+            && header.Contains("; path=/;", StringComparison.OrdinalIgnoreCase)));
+        Assert.Contains("expires=", legacyDelete, StringComparison.OrdinalIgnoreCase);
+        Assert.StartsWith("bm_admin_backup_stack=", rootDelete, StringComparison.Ordinal);
+        Assert.Contains("expires=", rootDelete, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -515,4 +533,162 @@ public sealed class ImpersonationControllerTests
         public Task<AppDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default)
             => Task.FromResult(CreateDbContext());
     }
+
+    [Fact]
+    public async Task Nested_impersonation_preserves_backup_cookie_with_real_authentication_cookie()
+    {
+        var buildings = CreateBuildingsService();
+        await buildings.SaveFullAsync(new BuildingManagementMvc.Models.Building
+        {
+            Id = "b1",
+            Name = "Tower",
+            Floors = [new BuildingManagementMvc.Models.Floor { Id = "f1", Label = "Ground", Order = 0 }],
+            Apartments = [new BuildingManagementMvc.Models.Apartment { Id = "a1", FloorId = "f1", Number = 1 }]
+        });
+
+        var dataProtection = DataProtectionProvider.Create("ImpersonationControllerTests.RealCookieFlow");
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IDataProtectionProvider>(dataProtection);
+        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme);
+        var requestServices = services.BuildServiceProvider();
+        var service = CreateImpersonationService();
+
+        DefaultHttpContext NewRequest(string? cookieHeader = null, ClaimsPrincipal? user = null)
+        {
+            var requestScope = requestServices.CreateScope();
+            var context = new DefaultHttpContext
+            {
+                RequestServices = requestScope.ServiceProvider,
+                User = user ?? new ClaimsPrincipal(new ClaimsIdentity())
+            };
+            context.Items["test-request-scope"] = requestScope;
+            context.Request.Scheme = "https";
+            context.Request.Host = new HostString("example.test");
+            if (!string.IsNullOrWhiteSpace(cookieHeader))
+                context.Request.Headers.Cookie = cookieHeader;
+            return context;
+        }
+
+        ImpersonationController NewController(DefaultHttpContext context)
+        {
+            var controller = new ImpersonationController(
+                buildings, service, NullLogger<ImpersonationController>.Instance)
+            {
+                ControllerContext = new ControllerContext { HttpContext = context }
+            };
+            controller.Url = new Mock<Microsoft.AspNetCore.Mvc.IUrlHelper>().Object;
+            return controller;
+        }
+
+        static string GetBrowserCookieHeader(DefaultHttpContext responseContext)
+        {
+            var pairs = responseContext.Response.Headers.SetCookie
+                .ToArray()
+                .Where(header => !string.IsNullOrWhiteSpace(header))
+                .Select(header => header!.Split(';', 2)[0])
+                .Where(pair => !pair.EndsWith("=", StringComparison.Ordinal))
+                .ToArray();
+            Assert.Contains(pairs, pair => pair.StartsWith("bm_admin_backup_stack=", StringComparison.Ordinal));
+            Assert.Contains(pairs, pair => pair.StartsWith(".AspNetCore.Cookies", StringComparison.Ordinal));
+            return string.Join("; ", pairs);
+        }
+
+        static async Task<ClaimsPrincipal> Authenticate(DefaultHttpContext context)
+        {
+            var result = await context.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            Assert.True(result.Succeeded, result.Failure?.ToString() ?? "No authentication ticket was found in the request cookies.");
+            return result.Principal!;
+        }
+
+        static string GetAuthenticationCookieHeader(DefaultHttpContext responseContext)
+        {
+            var pairs = responseContext.Response.Headers.SetCookie
+                .ToArray()
+                .Where(header => !string.IsNullOrWhiteSpace(header))
+                .Select(header => header!.Split(';', 2)[0])
+                .Where(pair => pair.StartsWith(".AspNetCore.Cookies", StringComparison.Ordinal)
+                    && !pair.EndsWith("=", StringComparison.Ordinal))
+                .ToArray();
+            Assert.NotEmpty(pairs);
+            return string.Join("; ", pairs);
+        }
+
+        var root = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, "root-id"),
+            new Claim(ClaimTypes.Name, "Root"),
+            new Claim(ClaimTypes.Email, "root@example.test"),
+            new Claim(ClaimTypes.Role, "superadmin"),
+            new Claim("securityStamp", "root-stamp"),
+            new Claim("twoFactorVerified", "true")
+        }, "TestAuth"));
+
+        // The first response must carry both the backup stack and the authenticated Admin session.
+        var request1 = NewRequest(user: root);
+        var enterAdmin = await NewController(request1).EnterBuildingAdmin("b1");
+        Assert.Equal("AdminHome", Assert.IsType<RedirectToActionResult>(enterAdmin).ControllerName);
+        var cookieHeader1 = GetBrowserCookieHeader(request1);
+
+        // A new request authenticates from the real cookie and pushes the Admin backup.
+        var request2 = NewRequest(cookieHeader1);
+        var admin = await Authenticate(request2);
+        request2.User = admin;
+        Assert.Equal("admin", admin.FindFirst(ClaimTypes.Role)?.Value);
+        Assert.Equal("b1", admin.FindFirst("buildingId")?.Value);
+        var enterResident = await NewController(request2).EnterResidentHome("a1");
+        Assert.Equal("ResidentHome", Assert.IsType<RedirectToActionResult>(enterResident).ControllerName);
+        var cookieHeader2 = GetBrowserCookieHeader(request2);
+        var backupCookie2 = request2.Response.Headers.SetCookie.ToArray()
+            .Single(header => header != null
+                && header.StartsWith("bm_admin_backup_stack=", StringComparison.Ordinal)
+                && !header.Split(';', 2)[0].EndsWith("=", StringComparison.Ordinal));
+        Assert.True(backupCookie2!.Split(';', 2)[0].Length < 3800,
+            "The nested backup cookie must stay below common browser cookie-size limits.");
+
+        // Resident -> Admin must survive the real cookie handler's Set-Cookie response.
+        var request3 = NewRequest(cookieHeader2);
+        var resident = await Authenticate(request3);
+        request3.User = resident;
+        Assert.Equal("resident", resident.FindFirst(ClaimTypes.Role)?.Value);
+        var residentExit = await NewController(request3).Exit();
+        Assert.Equal("AdminHome", Assert.IsType<RedirectToActionResult>(residentExit).ControllerName);
+        var cookieHeader3 = GetBrowserCookieHeader(request3);
+
+        // Admin -> SuperAdmin is the second, separate browser request.
+        var request4 = NewRequest(cookieHeader3);
+        var restoredAdmin = await Authenticate(request4);
+        request4.User = restoredAdmin;
+        Assert.Equal("admin", restoredAdmin.FindFirst(ClaimTypes.Role)?.Value);
+        var adminExit = await NewController(request4).Exit();
+        Assert.Equal("SuperAdminHome", Assert.IsType<RedirectToActionResult>(adminExit).ControllerName);
+        var request5 = NewRequest(GetAuthenticationCookieHeader(request4));
+        var restoredSuperAdmin = await Authenticate(request5);
+        Assert.Equal("superadmin", restoredSuperAdmin.FindFirst(ClaimTypes.Role)?.Value);
+        Assert.Equal(0, service.StackDepth(request4));
+    }
+
+
+    [Fact]
+    public void ClearStack_expires_legacy_and_root_path_cookies()
+    {
+        var service = CreateImpersonationService();
+        var context = new DefaultHttpContext();
+        context.Request.Scheme = "https";
+
+        service.ClearStack(context);
+
+        var setCookies = context.Response.Headers.SetCookie.ToArray()
+            .Where(header => !string.IsNullOrWhiteSpace(header))
+            .Select(header => header!)
+            .ToArray();
+        Assert.Contains(setCookies, header =>
+            header.Contains("; path=/Impersonation;", StringComparison.OrdinalIgnoreCase)
+            && header.Contains("expires=", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(setCookies, header =>
+            header.Contains("; path=/;", StringComparison.OrdinalIgnoreCase)
+            && header.Contains("expires=", StringComparison.OrdinalIgnoreCase));
+    }
+
 }

@@ -10,6 +10,7 @@ namespace BuildingManagementMvc.Services;
 public class ImpersonationService
 {
     private const string BackupCookieName = "bm_admin_backup_stack";
+    private const string LegacyBackupCookiePath = "/Impersonation";
     private const string ItemsKey = "impersonation_stack";
     private const int MaxStackDepth = 5;
 
@@ -150,9 +151,14 @@ public class ImpersonationService
         // ✅ احفظ في Items للطلبات الجاية في نفس الطلب
         ctx.Items[ItemsKey] = new List<AdminBackupData>(stack);
 
+        // Remove the cookie written by older releases without an explicit Path.
+        // Browsers derive /Impersonation from the old POST endpoints; if it remains,
+        // duplicate cookies with the same name can make the stale one win on Exit.
+        DeleteBackupCookie(ctx, LegacyBackupCookiePath);
+
         if (stack.Count == 0)
         {
-            ctx.Response.Cookies.Delete(BackupCookieName, new CookieOptions { Path = "/" });
+            DeleteBackupCookie(ctx, "/");
             return;
         }
 
@@ -170,6 +176,22 @@ public class ImpersonationService
         });
     }
 
+    private static void DeleteBackupCookie(HttpContext ctx, string path)
+    {
+        // Append an expired cookie explicitly so deleting both legacy and root paths
+        // preserves both Set-Cookie headers in the same response.
+        ctx.Response.Cookies.Append(BackupCookieName, string.Empty, new CookieOptions
+        {
+            Path = path,
+            Expires = DateTimeOffset.UnixEpoch,
+            MaxAge = TimeSpan.Zero,
+            Secure = ctx.Request.IsHttps,
+            SameSite = SameSiteMode.Lax,
+            HttpOnly = true,
+            IsEssential = true
+        });
+    }
+
     // ============================================================
     // 7. ClearStack
     // ============================================================
@@ -179,7 +201,8 @@ public class ImpersonationService
     public void ClearStack(HttpContext ctx)
     {
         ctx.Items.Remove(ItemsKey);
-        ctx.Response.Cookies.Delete(BackupCookieName, new CookieOptions { Path = "/" });
+        DeleteBackupCookie(ctx, LegacyBackupCookiePath);
+        DeleteBackupCookie(ctx, "/");
     }
 
     // ============================================================
