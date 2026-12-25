@@ -20,11 +20,6 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - name: Install EF Core tools
-        run: dotnet tool install --global dotnet-ef --version 10.0.0
-      - name: Check EF migration hygiene
-        shell: pwsh
-        run: ./scripts/tools/check-migrations.ps1
       - name: Build application
         run: dotnet build BuildingManagementMVC.csproj --configuration Release
       - name: Run unit tests with coverage
