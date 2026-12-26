@@ -163,6 +163,48 @@ public sealed class ImpersonationControllerTests
     }
 
     [Fact]
+    public void Pushing_nested_impersonation_does_not_copy_target_tenant_to_original_superadmin_actor()
+    {
+        const string rootId = "33333333-3333-3333-3333-333333333333";
+        const string targetTenantId = "44444444-4444-4444-4444-444444444444";
+        var claims = new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, rootId),
+            new Claim(ClaimTypes.Name, "Root"),
+            new Claim(ClaimTypes.Email, "root@example.test"),
+            new Claim(ClaimTypes.Role, "admin"),
+            new Claim("buildingId", "building-a"),
+            new Claim("tenant_id", targetTenantId),
+            new Claim("impersonated", "true"),
+            new Claim("impersonationActorUid", rootId),
+            new Claim("impersonationActorRole", "superadmin"),
+            new Claim("impersonationActorEmail", "root@example.test"),
+            new Claim("impersonationActorSecurityStamp", "root-security-stamp"),
+            new Claim("impersonationActorTwoFactorVerified", "true")
+        };
+        var httpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"))
+        };
+        var service = CreateImpersonationService();
+        var controller = new ImpersonationController(null!, service, NullLogger<ImpersonationController>.Instance)
+        {
+            ControllerContext = new ControllerContext { HttpContext = httpContext }
+        };
+        var method = typeof(ImpersonationController).GetMethod(
+            "PushCurrentContext",
+            BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+        var pushed = (bool)method.Invoke(controller, new object[] { "building-a", false })!;
+
+        Assert.True(pushed);
+        var backup = Assert.IsType<AdminBackupData>(service.PeekBackup(httpContext));
+        Assert.Equal(targetTenantId, backup.TenantId);
+        Assert.Equal("", backup.ImpersonationActorTenantId);
+        Assert.Equal("root-security-stamp", backup.ImpersonationActorSecurityStamp);
+    }
+
+    [Fact]
     public void Restoring_an_impersonation_context_restores_selected_tenant_and_nested_actor_tenant()
     {
         var controller = new ImpersonationController(null!, null!, NullLogger<ImpersonationController>.Instance);

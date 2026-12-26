@@ -235,6 +235,7 @@ public class ImpersonationController : Controller
     private bool PushCurrentContext(string buildingId, bool isSuperAdmin = false)
     {
         var stackBefore = _impersonation.ReadBackupStack(HttpContext);
+        var isAlreadyImpersonating = User.HasClaim("impersonated", "true");
 
         var backup = new AdminBackupData
         {
@@ -249,17 +250,23 @@ public class ImpersonationController : Controller
             ImpersonationActorRole = User.FindFirst("impersonationActorRole")?.Value ?? "",
             ImpersonationActorEmail = User.FindFirst("impersonationActorEmail")?.Value ?? "",
             ImpersonationActorPermissions = User.FindFirst("impersonationActorPermissions")?.Value ?? "",
-            ImpersonationActorTwoFactorVerified = User.FindFirst("impersonationActorTwoFactorVerified")?.Value
-                ?? (User.HasClaim("twoFactorVerified", "true") ? "true" : "false"),
+            ImpersonationActorTwoFactorVerified = isAlreadyImpersonating
+                ? User.FindFirst("impersonationActorTwoFactorVerified")?.Value ?? "false"
+                : (User.HasClaim("twoFactorVerified", "true") ? "true" : "false"),
             // Keep the current account stamp separate from the initiating actor stamp.
             // The restored identity must be validated against its own account record.
             SecurityStamp = User.FindFirst("securityStamp")?.Value ?? "",
-            ImpersonationActorSecurityStamp = User.FindFirst("impersonationActorSecurityStamp")?.Value
-                ?? User.FindFirst("legacySuperAdminSecurityStamp")?.Value
-                ?? User.FindFirst("securityStamp")?.Value ?? "",
+            ImpersonationActorSecurityStamp = isAlreadyImpersonating
+                ? User.FindFirst("impersonationActorSecurityStamp")?.Value
+                    ?? User.FindFirst("legacySuperAdminSecurityStamp")?.Value ?? ""
+                : User.FindFirst("legacySuperAdminSecurityStamp")?.Value
+                    ?? User.FindFirst("securityStamp")?.Value ?? "",
             TenantId = User.FindFirst("tenant_id")?.Value ?? "",
-            ImpersonationActorTenantId = User.FindFirst("impersonationActorTenantId")?.Value
-                ?? User.FindFirst("tenant_id")?.Value ?? "",
+            // Never infer the initiating actor's tenant from the impersonated target.
+            // A SuperAdmin can impersonate an Admin in a tenant without belonging to that tenant.
+            ImpersonationActorTenantId = isAlreadyImpersonating
+                ? User.FindFirst("impersonationActorTenantId")?.Value ?? ""
+                : User.FindFirst("tenant_id")?.Value ?? "",
             TwoFactorVerified = User.HasClaim("twoFactorVerified", "true")
                 || User.HasClaim("impersonationActorTwoFactorVerified", "true"),
             StartedAt = DateTime.UtcNow.ToString("o")
