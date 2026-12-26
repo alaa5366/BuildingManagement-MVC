@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Building Management Release Manager - Web GUI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <style>
+        :root {
+            --bm-primary: #12433C;
+            --bm-accent: #D9B34A;
+            --bm-bg: #F7F5F1;
+            --bm-card-bg: #FFFFFF;
+            --bm-border: #E8E2D6;
+            --bm-text: #212529;
+            --bm-muted: #6C757D;
+        }
+        body.dark {
+            --bm-bg: #1E1E1E;
+            --bm-card-bg: #2B2B2B;
+            --bm-border: #3A3A3A;
+            --bm-text: #E9E9E9;
+            --bm-muted: #A0A0A0;
+        }
+        body {
+            background: var(--bm-bg);
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+            color: var(--bm-text);
+        }
+        .header {
+            background: linear-gradient(135deg, #12433C 0%, #1a5a50 100%);
+            color: #fff;
+            padding: 2rem 0;
+        }
+        .card {
+            background: var(--bm-card-bg);
+            border: 1px solid var(--bm-border);
+            border-radius: 14px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.05);
+            transition: transform .15s ease, box-shadow .15s ease;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0,0,0,.12);
+        }
+        .action-icon {
+            font-size: 1.8rem;
+            color: var(--bm-primary);
+            margin-bottom: 8px;
+        }
+        .table > :not(caption) > * > * {
+            vertical-align: middle;
+        }
+        .table-striped > tbody > tr:nth-of-type(odd) > * {
+            background-color: rgba(0,0,0,.03);
+        }
+        .btn-brand {
+            background-color: var(--bm-primary);
+            color: #fff;
+            border: 2px solid var(--bm-primary);
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        .btn-brand:hover {
+            background-color: #0D3129;
+            color: var(--bm-accent);
+            border-color: #0D3129;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(18,67,60,.25);
+        }
+        .btn-outline-brand {
+            color: var(--bm-primary);
+            border: 2px solid var(--bm-primary);
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        .btn-outline-brand:hover {
+            background-color: var(--bm-primary);
+            color: #fff;
+            border-color: var(--bm-primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(18,67,60,.25);
+        }
+    </style>
+</head>
+<body>
+    <div class="header text-center">
+        <div class="container">
+            <h1 class="display-5 mb-1">
+                <i class="bi bi-speedometer2-circle"></i> Building Management Release Manager
+            </h1>
+            <p class="lead">Web GUI</p>
+            <button id="themeToggle" class="btn btn-outline-light btn-sm mt-2" type="button">
+                <i class="bi bi-moon-stars"></i> Toggle dark mode
+            </button>
+        </div>
+    </div>
+
+    <div class="container py-4">
+        <div class="row g-3">
+            <div class="col-sm-6 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="action-icon"><i class="bi bi-lightning"></i></div>
+                        <h5 class="card-title">Full release</h5>
+                        <p class="card-text">Web + API + Android + iOS (with CI/CodeQL gates).</p>
+                        <button class="btn btn-brand" data-bs-toggle="modal" data-bs-target="#confirmModal">Activate</button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="action-icon"><i class="bi bi-android"></i></div>
+                        <h5 class="card-title">Android</h5>
+                        <p class="card-text">Signed APK + production upload.</p>
+                        <button class="btn btn-brand" data-bs-toggle="modal" data-bs-target="#confirmModal">Activate</button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="action-icon"><i class="bi bi-apple"></i></div>
+                        <h5 class="card-title">iOS</h5>
+                        <p class="card-text">Unsigned IPA + production upload.</p>
+                        <button class="btn btn-brand" data-bs-toggle="modal" data-bs-target="#confirmModal">Activate</button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="action-icon"><i class="bi bi-globe2"></i></div>
+                        <h5 class="card-title">Web</h5>
+                        <p class="card-text">Website deployment.</p>
+                        <button class="btn btn-brand" data-bs-toggle="modal" data-bs-target="#confirmModal">Activate</button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="action-icon"><i class="bi bi-box"></i></div>
+                        <h5 class="card-title">API</h5>
+                        <p class="card-text">Mobile API (deployed with Web host).</p>
+                        <button class="btn btn-brand" data-bs-toggle="modal" data-bs-target="#confirmModal">Activate</button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="action-icon"><i class="bi bi-clipboard-check"></i></div>
+                        <h5 class="card-title">Tests / CI</h5>
+                        <p class="card-text">Tests, coverage, audit, build checks (no deployment).</p>
+                        <a class="btn btn-outline-brand" href="https://github.com/alaa5366/BuildingManagement-MVC/tree/main/Tools" target="_blank">View tools</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="action-icon"><i class="bi bi-list-check"></i></div>
+                        <h5 class="card-title">Pipeline Status</h5>
+                        <p class="card-text">Recent GitHub Actions runs.</p>
+                        <button class="btn btn-outline-brand" id="refreshStatus" type="button">Refresh</button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="action-icon"><i class="bi bi-file-earmark-arrow-down"></i></div>
+                        <h5 class="card-title">Download IPA</h5>
+                        <p class="card-text">Latest successful iOS IPA.</p>
+                        <a class="btn btn-outline-brand" href="https://building-management.runasp.net/downloads/ios/BuildingManagement-latest.ipa" download>Download</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="action-icon"><i class="bi bi-kanban"></i></div>
+                        <h5 class="card-title">Download APK</h5>
+                        <p class="card-text">Latest successful Android APK.</p>
+                        <a class="btn btn-outline-brand" href="https://building-management.runasp.net/downloads/android/BuildingManagement-latest.apk" download>Download</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="action-icon"><i class="bi bi-globe2"></i></div>
+                        <h5 class="card-title">Open website</h5>
+                        <p class="card-text">Open the site.</p>
+                        <a class="btn btn-outline-brand" href="/" target="_blank">Open</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="action-icon"><i class="bi bi-link-45deg"></i></div>
+                        <h5 class="card-title">Open APK URL</h5>
+                        <p class="card-text">Open APK URL.</p>
+                        <a class="btn btn-outline-brand" href="https://building-management.runasp.net/downloads/android/BuildingManagement-latest.apk" target="_blank">Open</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-body">
+                <h5 class="card-title">Recent GitHub Actions runs</h5>
+                <button class="btn btn-outline-brand mb-3" id="refreshStatus2" type="button">Refresh</button>
+                <div id="statusTableContainer">
+                    <p>Not loaded yet.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for confirming release actions -->
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmModalLabel">Confirm production action</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>These release actions require typing YES to continue via the console tool at Tools\BuildingManagement-Release.ps1.</p>
+                    <p class="mb-0">The actual actions will be executed there, not from this page.</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <a class="btn btn-dark" href="https://github.com/alaa5366/BuildingManagement-MVC/tree/main/Tools" target="_blank">View console tools</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.js"></script>
+    <script>
+        (function () {
+            var REPO = 'alaa5366/BuildingManagement-MVC';
+            var API_URL = 'https://api.github.com/repos/' + REPO + '/actions/runs?per_page=15';
+
+            function escapeHtml(text) {
+                if (text === null || text === undefined) { return ''; }
+                return String(text).replace(/[&<>"]/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+                });
+            }
+
+            async function loadStatus() {
+                var container = document.getElementById('statusTableContainer');
+                container.innerHTML = '<p>Loading...</p>';
+                try {
+                    var response = await fetch(API_URL);
+                    if (!response.ok) {
+                        throw new Error('Failed to load: ' + response.status);
+                    }
+                    var data = await response.json();
+                    var runs = data.workflow_runs || [];
+                    if (runs.length === 0) {
+                        container.innerHTML = '<p>No runs found.</p>';
+                        return;
+                    }
+                    var html = '<div class="table-responsive"><table class="table table-striped table-sm"><thead><tr><th>Workflow</th><th>Status</th><th>Conclusion</th><th>Title</th><th>Created</th></tr></thead><tbody>';
+                    runs.forEach(function (r) {
+                        var workflow = r.name || '-';
+                        var status = r.status || '-';
+                        var conclusion = r.conclusion ? r.conclusion : '-';
+                        var title = r.title || '-';
+                        var created = (r.created_at || '-').replace('T', ' ').split('Z')[0];
+                        html += '<tr><td>' + escapeHtml(workflow) + '</td><td>' + escapeHtml(status) + '</td><td>' + escapeHtml(conclusion) + '</td><td>' + escapeHtml(title) + '</td><td>' + escapeHtml(created) + '</td></tr>';
+                    });
+                    html += '</tbody></table></div>';
+                    container.innerHTML = html;
+                } catch (err) {
+                    container.innerHTML = '<p class="text-danger">Error: ' + escapeHtml(err.message) + '</p>';
+                }
+            }
+
+            document.getElementById('refreshStatus').addEventListener('click', loadStatus);
+            document.getElementById('refreshStatus2').addEventListener('click', loadStatus);
+
+            // Dark mode toggle
+            var themeToggle = document.getElementById('themeToggle');
+            themeToggle.addEventListener('click', function () {
+                document.body.classList.toggle('dark');
+            });
+
+            // Load status automatically on page load
+            loadStatus();
+        })();
+    </script>
+</body>
+</html>

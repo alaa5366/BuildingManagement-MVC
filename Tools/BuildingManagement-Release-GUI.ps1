@@ -1,57 +1,72 @@
 [CmdletBinding()]
 param([string]$RepoPath)
 
-# Console menu launcher. No Windows Forms or graphical dependencies.
 $ErrorActionPreference = 'Stop'
+
 $tools = Split-Path -Parent $MyInvocation.MyCommand.Path
 $engine = Join-Path $tools 'BuildingManagement-Release.ps1'
-$repo = if ($RepoPath) { $RepoPath } else { (Resolve-Path (Join-Path $tools '..')).Path }
 
-$actions = @{
-    '1' = 'Full'
-    '2' = 'Android'
-    '3' = 'iOS'
-    '4' = 'Web'
-    '5' = 'API'
-    '6' = 'Tests'
-    '7' = 'Status'
-    '8' = 'DownloadIPA'
-    '9' = 'DownloadAPK'
-    '10' = 'OpenSite'
-    '11' = 'OpenAPK'
-    '12' = 'OpenDownloads'
+if ($RepoPath) {
+    $repo = $RepoPath
+} else {
+    $repo = (Resolve-Path -LiteralPath (Join-Path $tools '..')).Path
 }
 
-while ($true) {
-    Clear-Host
+$menuItems = @(
+    @{ Key = '1'; Action = 'Full';       Label = 'Full release       - Web + API + Android + iOS (with CI/CodeQL gates)' },
+    @{ Key = '2'; Action = 'Android';     Label = 'Android            - Signed APK + production upload' },
+    @{ Key = '3'; Action = 'iOS';         Label = 'iOS                - Unsigned IPA + production upload' },
+    @{ Key = '4'; Action = 'Web';         Label = 'Web                - Website deployment' },
+    @{ Key = '5'; Action = 'API';         Label = 'API                - Mobile API (deployed with Web host)' },
+    @{ Key = '6'; Action = 'Tests';       Label = 'Tests / CI         - Tests, coverage, audit, build checks' },
+    @{ Key = '7'; Action = 'Status';      Label = 'Pipeline status    - Recent GitHub Actions runs' },
+    @{ Key = '8'; Action = 'DownloadIPA'; Label = 'Download IPA       - Latest successful iOS artifact' },
+    @{ Key = '9'; Action = 'DownloadAPK'; Label = 'Download APK       - Latest successful Android artifact' },
+    @{ Key = '10'; Action = 'OpenSite';   Label = 'Open live website' },
+    @{ Key = '11'; Action = 'OpenAPK';   Label = 'Open latest APK URL' },
+    @{ Key = '12'; Action = 'OpenDownloads'; Label = 'Open downloads folder' },
+    @{ Key = '0'; Action = 'Exit';       Label = 'Exit' }
+)
+
+function Show-Menu {
     Write-Host '==============================================' -ForegroundColor Cyan
     Write-Host '       BUILDING MANAGEMENT RELEASE MENU       ' -ForegroundColor Cyan
     Write-Host '==============================================' -ForegroundColor Cyan
-    Write-Host ' 1. Full release       - Web + API + Android + iOS'
-    Write-Host ' 2. Android APK        - Build, sign and upload'
-    Write-Host ' 3. iOS IPA            - Build unsigned IPA'
-    Write-Host ' 4. Web + API          - Publish website and hosted API'
-    Write-Host ' 5. Mobile API         - Published with the Web host'
-    Write-Host ' 6. Tests & Security   - CI, tests, coverage and audit'
-    Write-Host ' 7. Pipeline status    - Recent GitHub Actions runs'
-    Write-Host ' 8. Download IPA       - Latest successful artifact'
-    Write-Host ' 9. Download APK       - Latest successful artifact'
-    Write-Host '10. Open live website'
-    Write-Host '11. Open latest APK URL'
-    Write-Host '12. Open downloads folder'
-    Write-Host ' 0. Exit'
+    foreach ($item in $menuItems) {
+        Write-Host ("{0}. {1}" -f $item.Key, $item.Label)
+    }
     Write-Host '----------------------------------------------'
+}
+
+function Get-PowerShellCommand {
+    $cmd = Get-Command pwsh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($cmd) { return $cmd.Source }
+    $cmd = Get-Command powershell -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($cmd) { return $cmd.Source }
+    throw 'Neither pwsh nor powershell was found.'
+}
+
+while ($true) {
+    Show-Menu
     $choice = Read-Host 'Choose an option'
 
-    if ($choice -eq '0') { break }
-    if (-not $actions.ContainsKey($choice)) {
+    $item = $menuItems | Where-Object { $_.Key -eq $choice }
+    if (-not $item) {
         Write-Host 'Invalid choice. Try again.' -ForegroundColor Yellow
         Start-Sleep -Seconds 1
         continue
     }
 
-    Write-Host ''
-    & $engine -RepoPath $repo -Action $actions[$choice] -NoPause
+    if ($item.Action -eq 'Exit') {
+        break
+    }
+
+    $psExe = Get-PowerShellCommand
+    & $psExe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $engine -Action $item.Action -RepoPath $repo -NoPause
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host 'The selected action failed.' -ForegroundColor Red
+    }
     Write-Host ''
     [void](Read-Host 'Press Enter to return to the main menu')
 }
+
