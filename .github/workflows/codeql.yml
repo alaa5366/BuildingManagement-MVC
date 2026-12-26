@@ -13,6 +13,9 @@ on:
 permissions:
   contents: read
 
+env:
+  BM_SkipTesseractModelRestore: 'true'
+
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})

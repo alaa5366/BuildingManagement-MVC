@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  BM_SkipTesseractModelRestore: 'true'
+
 jobs:
   build-and-test:
     runs-on: windows-latest

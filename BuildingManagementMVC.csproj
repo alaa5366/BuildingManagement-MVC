@@ -139,7 +139,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
   </ItemGroup>
 
-  <Target Name="RestoreTesseractLanguageData" BeforeTargets="PrepareForBuild" Condition="Exists('$(MSBuildProjectDirectory)\scripts\tools\restore-tesseract-data.ps1')">
+  <Target Name="RestoreTesseractLanguageData" BeforeTargets="PrepareForBuild" Condition="'$(BM_SkipTesseractModelRestore)' != 'true' and Exists('$(MSBuildProjectDirectory)\scripts\tools\restore-tesseract-data.ps1')">
     <!-- Source ZIPs may omit helper scripts; verified OCR data is packaged separately. -->
     <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\scripts\tools\restore-tesseract-data.ps1&quot; -Destination &quot;$(MSBuildProjectDirectory)\App_Data\tessdata&quot;" Condition="'$(OS)' == 'Windows_NT'" />
     <Message Importance="high" Text="Skipping Windows PowerShell Tesseract restore on this platform; supply App_Data/tessdata for OCR." Condition="'$(OS)' != 'Windows_NT'" />

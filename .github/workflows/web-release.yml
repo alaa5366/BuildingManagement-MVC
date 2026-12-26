@@ -12,6 +12,9 @@ on:
 permissions:
   contents: read
 
+env:
+  BM_SkipTesseractModelRestore: 'true'
+
 concurrency:
   group: web-release-production
   cancel-in-progress: false
