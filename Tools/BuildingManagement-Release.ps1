@@ -1,6 +1,6 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
- [ValidateSet('Menu','Full','Android','iOS','Web','API','Tests','Status','DownloadIPA','DownloadAPK','OpenSite')][string]$Action='Menu',
+ [ValidateSet('Menu','Full','Android','iOS','Web','API','Tests','Status','DownloadIPA','DownloadAPK','OpenSite','OpenAPK','OpenDownloads')][string]$Action='Menu',
  [string]$RepoPath,[switch]$NoPause
 )
 $ErrorActionPreference='Stop'
@@ -59,6 +59,8 @@ try{
   'DownloadIPA'{Download $IOS}
   'DownloadAPK'{Download $Android}
   'OpenSite'{Start-Process 'https://building-management.runasp.net/'}
+  'OpenAPK'{Start-Process 'https://building-management.runasp.net/downloads/android/BuildingManagement-latest.apk'}
+  'OpenDownloads'{New-Item -ItemType Directory -Force (Join-Path $Repo 'ReleaseDownloads')|Out-Null;Start-Process (Join-Path $Repo 'ReleaseDownloads')}
  }
 }catch{Write-Host "`nERROR: $($_.Exception.Message)" -ForegroundColor Red;exit 1}
 finally{if((Get-Location).Path -eq $Repo){Pop-Location};if(!$NoPause -and $Host.Name -eq 'ConsoleHost'){Read-Host 'Press Enter to close'|Out-Null}}
