@@ -77,6 +77,17 @@ public class TransactionParserTests
     }
 
     [Fact]
+    public void Parse_ReferenceFallback_DoesNotUseRecipientAccount()
+    {
+        var text = "8020220000001299\n370484137114\n04 Jan 2026 06:18 PM";
+        var result = _parser.Parse(text);
+
+        Assert.NotNull(result);
+        Assert.Equal("8020220000001299", result!.RecipientAccount);
+        Assert.Equal("370484137114", result.Reference);
+    }
+
+    [Fact]
     public void Parse_ShortNumber_NotExtractedAsReference()
     {
         var text = "Amount: 12345";

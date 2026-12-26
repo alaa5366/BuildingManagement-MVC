@@ -124,6 +124,15 @@ public sealed class OcrServiceInternalsCoverageS14Tests
     }
 
     [Fact]
+    public void ScoreCandidate_PrefersTextWithAParseableAmountWhenConfidenceIsComparable()
+    {
+        const string withoutAmount = "Transaction Successful\nReference 602478885511" + " xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+        const string withAmount = "Transaction Successful\n1,702 EcP\nReference 602478885511" + " xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+
+        Assert.True(ScoreCandidate(withAmount, 0.76f) > ScoreCandidate(withoutAmount, 0.76f));
+    }
+
+    [Fact]
     public void IsGoodEnough_RejectsLowConfidence()
     {
         Assert.False(IsGoodEnough(CompleteReceiptText, 0.9d, 0.5f));

@@ -138,7 +138,7 @@ public class OcrService
                         {
                             scaled = scaleSource.Scale(scaleFactor, scaleFactor);
                             ownedVariants.Add(scaled);
-                            candidates.Add((scaled, "upscaled", new[] { PageSegMode.SingleBlock }));
+                            candidates.Add((scaled, "upscaled", new[] { PageSegMode.Auto, PageSegMode.SingleBlock }));
                         }
                     }
                     catch (Exception ex)
@@ -312,6 +312,12 @@ public class OcrService
             System.Text.RegularExpressions.RegexOptions.IgnoreCase |
             System.Text.RegularExpressions.RegexOptions.CultureInvariant))
             score += 0.10d;
+
+        // A binarized pass can produce longer, noisier text that outscores a cleaner
+        // pass whose amount was legible. When both passes are plausible, prefer the
+        // one from which the receipt parser can actually extract a usable amount.
+        if (score >= 0.65d && new TransactionParser().Parse(text)?.Amount > 0m)
+            score += 0.15d;
 
         return score;
     }

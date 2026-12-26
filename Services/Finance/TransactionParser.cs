@@ -11,16 +11,34 @@ namespace BuildingManagementMvc.Services;
 public class TransactionParser
 {
     private static readonly Regex AmountLabelRegex = new(
-        @"(?:amount|transfer\s+amount|payment\s+amount|total\s+amount|paid\s+amount|المبلغ(?:\s+المحول)?|قيمة\s+التحويل|مبلغ\s+التحويل|إجمالي\s+المبلغ|اجمالي\s+المبلغ)\s*[:：\-]?\s*(?<amount>[0-9٠-٩۰-۹][0-9٠-٩۰-۹\s,٬.٫]*)",
+        @"(?:amount|transfer\s+amount|payment\s+amount|total\s+amount|paid\s+amount|المبلغ(?:\s+المحول)?|قيمة\s+التحويل|مبلغ\s+التحويل|إجمالي\s+المبلغ|اجمالي\s+المبلغ)\s*[:：\-]?\s*(?<amount>[0-9٠-٩۰-۹][0-9٠-٩۰-۹,٬.٫]*)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex CurrencyAmountRegex = new(
-        @"(?<amount>[0-9٠-٩۰-۹](?:[0-9٠-٩۰-۹\s,٬.٫]*[0-9٠-٩۰-۹])?)(?:\s*)(?<![\p{L}])(?:EGP|LE\b|L\.E\b|ج\.?م\.?|جنيه(?:\s+مصري)?|Egyptian\s+Pounds?)",
+        @"(?<amount>[0-9٠-٩۰-۹](?:[0-9٠-٩۰-۹,٬.٫]*[0-9٠-٩۰-۹])?)(?:\s*)(?<![\p{L}])(?:E[GC]P|LE\b|L\.E\b|ج\.?م\.?|جنيه(?:\s+مصري)?|Egyptian\s+Pounds?)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex AmountCurrencyPrefixRegex = new(
-        @"(?<![\p{L}])(?:EGP|LE\b|L\.E\b|ج\.?م\.?|جنيه(?:\s+مصري)?|Egyptian\s+Pounds?)\s*[:：\-]?\s*(?<amount>[0-9٠-٩۰-۹][0-9٠-٩۰-۹\s,٬.٫]*)",
+        @"(?<![\p{L}])(?:EGP|LE\b|L\.E\b|ج\.?م\.?|جنيه(?:\s+مصري)?|Egyptian\s+Pounds?)(?:\s|[\u200E\u200F\u061C])*[:：\-]?\s*(?<amount>[0-9٠-٩۰-۹][0-9٠-٩۰-۹,٬.٫]*)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    // Bilingual instant-transfer receipts often render the amount line before its
+    // "Transfer Amount" label because of right-to-left layout ordering.
+    private static readonly Regex AmountBeforeLabelRegex = new(
+        @"(?<![\d.,/٫٬-])(?<amount>[0-9]{1,3}(?:[,٬][0-9]{3})+(?:[.٫][0-9]{1,2})?|[0-9]{2,7}(?:[.,٫٬][0-9]{1,2})?)(?![\d.,/٫٬-])[^\d]{0,20}(?:transfer\s+amount|payment\s+amount|total\s+amount|amount|المبلغ(?:\s+المحول)?|قيمة\s+التحويل|مبلغ\s+التحويل|إجمالي\s+المبلغ|اجمالي\s+المبلغ)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    // Arabic wallet screens often show a comma-grouped amount next to a garbled
+    // currency glyph (e.g. "60,000 5", "معع5,000"). Comma grouping is strong
+    // enough to distinguish amounts from plain account or reference numbers.
+    private static readonly Regex CommaGroupedAmountRegex = new(
+        @"(?<![\d.,/٫٬-])(?<amount>[0-9]{1,3}(?:[,٬][0-9]{3})+(?:[.٫][0-9]{1,2})?)(?![\d.,/٫٬-])",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    // Two-to-three-glyph OCR renderings of "ج.م" glued to a plain integer (e.g. "مجع500").
+    private static readonly Regex GarbledCurrencyPrefixAmountRegex = new(
+        @"(?<![\p{L}\d])(?:مجع|معع|مج|مع)\s*(?<amount>[0-9]{2,7})(?![\d.,٫٬])",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex ReferenceLabelRegex = new(
         @"(?:reference(?:\s*(?:no\.?|number|id))?|ref\.?\s*(?:no\.?|number)?|transaction\s*(?:id|no\.?|number)|txn\s*(?:id|no\.?)|payment\s*id|رقم\s*(?:العملية|المرجع|التحويل|الإيصال)|رقم\s*العمليه|مرجع\s*العملية)\s*[:：#\-]?\s*(?<reference>[A-Z0-9][A-Z0-9\-/]{5,})",
@@ -31,15 +49,15 @@ public class TransactionParser
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex SuccessRegex = new(
-        @"transaction\s+successful|payment\s+successful|transfer\s+successful|successfully\s+(?:sent|transferred|paid)|\bsuccess\b|\bcompleted\b|\bpaid\b|\bapproved\b|تم\s+(?:التحويل|الدفع|تنفيذ\s+العملية)\s+بنجاح|تمت\s+(?:العملية|عملية\s+التحويل)\s+بنجاح|ناجح(?:ة)?|مكتمل(?:ة)?",
+        @"transaction\s+successful|payment\s+successful|transfer\s+successful|successfully\s+(?:sent|transferred|paid)|\bsuccess\b|\bcompleted\b|\bpaid\b|\bapproved\b|تم\s+(?:التحويل|الدفع|تنفيذ\s+العملية)\s+بنجاح|تمت\s+(?:العملية|عملية\s+التحويل)(?:\s+بنجاح)?|ناجح(?:ة)?|مكتمل(?:ة)?",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex FailureRegex = new(
-        @"transaction\s+failed|payment\s+failed|transfer\s+failed|\bfailed\b|\bdeclined\b|\brejected\b|\bunsuccessful\b|\bnot\s+completed\b|\bnot\s+successful\b|فشل(?:ت)?|غير\s+ناجح(?:ة)?|مرفوض(?:ة)?|تعذر\s+(?:التحويل|الدفع|إتمام)|لم\s+تتم\s+(?:العملية|عملية\s+التحويل)|لم\s+يكتمل",
+        @"transaction\s+failed|payment\s+failed|transfer\s+failed|\bfailed\b|\bdeclined\b|\brejected\b|\bunsuccessful\b|\bnot\s+completed\b|\bnot\s+successful\b|فشل(?:ت)?|غير\s+ناجح(?:ة)?|مرفوض(?:ة)?|تعذر\s+(?:التحويل|الدفع|إتمام)|لم\s+تتم\s+(?:العملية|عملية\s+التحويل)|لم\s+يكتمل|لم\s+ي[تن]م\s+تنفيذ|يرجى\s+المحاولة",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex PendingRegex = new(
-        @"\bpending\b|\bprocessing\b|\bin\s+progress\b|\binitiated\b|under\s+review|قيد\s+التنفيذ|جار(?:ي|ية)\s+التنفيذ|تحت\s+المعالجة|معلقة|قيد\s+المراجعة",
+        @"\bpending\b|\bprocessing\b|\bin\s+progress\b|\binitiated\b|under\s+review|قيد\s*التنفيذ|قيد\s*الإنتظار|جار(?:ي|ية)\s+التنفيذ|تحت\s+المعالجة|معلقة|قيد\s+المراجعة",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     /// <summary>Parses OCR text without treating an uncertain status as a successful payment.</summary>
@@ -57,6 +75,12 @@ public class TransactionParser
         if (!amountMatch.Success)
             amountMatch = AmountCurrencyPrefixRegex.Match(normalized);
         if (!amountMatch.Success)
+            amountMatch = AmountBeforeLabelRegex.Match(normalized);
+        if (!amountMatch.Success)
+            amountMatch = CommaGroupedAmountRegex.Match(normalized);
+        if (!amountMatch.Success)
+            amountMatch = GarbledCurrencyPrefixAmountRegex.Match(normalized);
+        if (!amountMatch.Success)
         {
             // Decimal-only fallback is intentionally restricted. Unlabelled integers
             // are too easily confused with dates, references and account numbers.
@@ -68,14 +92,33 @@ public class TransactionParser
         if (amountMatch.Success && TryParseAmount(amountMatch.Groups["amount"].Value, out var amount))
             data.Amount = amount;
 
+        var accountMatch = Regex.Match(normalized, @"(?<![A-Z0-9])(80202\d{10,14})(?!\d)", RegexOptions.IgnoreCase);
+        if (accountMatch.Success)
+            data.RecipientAccount = accountMatch.Groups[1].Value;
+        else
+        {
+            var ibanMatch = Regex.Match(normalized, @"\bEG\d{2}([0-9]{14,30})\b", RegexOptions.IgnoreCase);
+            if (ibanMatch.Success)
+                data.RecipientAccount = ibanMatch.Groups[1].Value;
+        }
+
         var referenceMatch = ReferenceLabelRegex.Match(normalized);
         if (referenceMatch.Success)
             data.Reference = referenceMatch.Groups["reference"].Value.Trim();
         else
         {
-            var fallback = Regex.Match(normalized, @"(?<!\d)(\d{10,18})(?!\d)");
-            if (fallback.Success && fallback.Groups[1].Value != data.Amount.ToString(CultureInfo.InvariantCulture))
-                data.Reference = fallback.Groups[1].Value;
+            // When OCR garbles the "Reference" label, skip the recipient account so
+            // it is never reported as the transaction reference.
+            foreach (Match fallback in Regex.Matches(normalized, @"(?<!\d)(\d{10,18})(?!\d)"))
+            {
+                var candidate = fallback.Groups[1].Value;
+                if (candidate == data.RecipientAccount ||
+                    candidate == data.Amount.ToString(CultureInfo.InvariantCulture))
+                    continue;
+
+                data.Reference = candidate;
+                break;
+            }
         }
 
         var dateMatch = DateRegex.Match(normalized);
@@ -91,16 +134,6 @@ public class TransactionParser
             : data.IsPending ? "PENDING"
             : data.IsSuccessful ? "SUCCESS"
             : "UNKNOWN";
-
-        var accountMatch = Regex.Match(normalized, @"(?<![A-Z0-9])(80202\d{10,14})(?!\d)", RegexOptions.IgnoreCase);
-        if (accountMatch.Success)
-            data.RecipientAccount = accountMatch.Groups[1].Value;
-        else
-        {
-            var ibanMatch = Regex.Match(normalized, @"\bEG\d{2}([0-9]{14,30})\b", RegexOptions.IgnoreCase);
-            if (ibanMatch.Success)
-                data.RecipientAccount = ibanMatch.Groups[1].Value;
-        }
 
         var fromMatch = Regex.Match(normalized, @"From\s*:?\s*([^\n]+)", RegexOptions.IgnoreCase);
         if (fromMatch.Success)
