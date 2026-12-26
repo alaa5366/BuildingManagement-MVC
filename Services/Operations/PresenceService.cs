@@ -39,8 +39,8 @@ public class PresenceService
         if (string.IsNullOrWhiteSpace(uid)) return;
 
         var docId = BuildDocId(uid, aptId, buildingId);
-        // Concurrent heartbeats for the same uid serialize on the session row; SQL Server
-        // can pick any of them as a deadlock victim, so allow a generous retry budget.
+        // Same-identity heartbeats are serialized by the transaction-owned application lock above.
+        // Retain deadlock retries for conflicts with other database operations.
         const int maxDeadlockRetries = 10;
         var totalTimer = Stopwatch.StartNew();
 
@@ -53,6 +53,24 @@ public class PresenceService
                 await using var db = await _sqlFactory.CreateDbContextAsync(cancellationToken);
                 await using var tx = await db.Database.BeginTransactionAsync(
                     System.Data.IsolationLevel.ReadCommitted, cancellationToken);
+
+                if (db.Database.IsSqlServer())
+                {
+                    // Serialize heartbeats for the same legacy identity across all app instances.
+                    // Transaction-owned application locks avoid hot-key range-lock deadlocks while
+                    // preserving concurrency between different residents/buildings.
+                    var lockResource = $"PresenceHeartbeat:{docId}";
+                    await db.Database.ExecuteSqlInterpolatedAsync(
+                        $@"DECLARE @lockResult int;
+                          EXEC @lockResult = sys.sp_getapplock
+                              @Resource = {lockResource},
+                              @LockMode = 'Exclusive',
+                              @LockOwner = 'Transaction',
+                              @LockTimeout = 30000;
+                          IF @lockResult < 0
+                              THROW 51016, 'Could not acquire the presence heartbeat lock.', 1;",
+                        cancellationToken);
+                }
 
                 stage = "FindSession";
                 IQueryable<PresenceSessionEntity> sessionQuery;

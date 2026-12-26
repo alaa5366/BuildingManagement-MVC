@@ -10,7 +10,7 @@ namespace BuildingManagement.Tests;
 
 public sealed class OcrServiceImageTests
 {
-    [Theory]
+    [RequiresTesseractModelsTheory]
     [InlineData("instapay-success-en.png", @"successful|success|completed", @"EGP|1,250\.75", "IP-20261121-0001")]
     [InlineData("wallet-failed-ar.png", @"failed|rejected|\u0645\u0631\u0641\u0648\u0636|\u0641\u0634\u0644", @"EGP|LE|\u062c\u0646\u064a\u0647|\u0627\u0644\u0645\u0628\u0644\u063a", "WLT-20261121-0003")]
     [InlineData("wallet-pending-en.png", @"pending", @"EGP|875\.00", "WLT-20261121-0004")]
@@ -33,7 +33,7 @@ public sealed class OcrServiceImageTests
         Assert.Contains(reference, text, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Fact]
+    [RequiresTesseractModelsFact]
     public void ExtractText_NormalizesWebpBeforeTesseractProcessing()
     {
         var png = File.ReadAllBytes(GetFixturePath("instapay-success-en.png"));
@@ -53,7 +53,7 @@ public sealed class OcrServiceImageTests
         Assert.Matches(new Regex(@"EGP|1,250\.75", RegexOptions.IgnoreCase), text);
     }
 
-    [Fact]
+    [RequiresTesseractModelsFact]
     public void ExtractText_RecognizesQuarterTurnedReceiptImage()
     {
         var png = File.ReadAllBytes(GetFixturePath("instapay-success-en.png"));
