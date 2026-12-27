@@ -62,7 +62,7 @@ public partial class IdentityPage : ContentPage
 
     private async void OnRefreshing(object? sender, EventArgs e) => await LoadAsync();
 
-    private void OnSearchTextChanged(object? sender, TextChangedEventArgs e) => LoadAsync();
+    private void OnSearchTextChanged(object? sender, TextChangedEventArgs e) => _ = LoadAsync();
 
     private async void OnArchiveToggled(object? sender, ToggledEventArgs e)
     {
