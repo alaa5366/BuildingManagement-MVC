@@ -9,3 +9,86 @@ public sealed record MobileFinanceItemDto(string Id, string CategoryId, string N
 public sealed record MobileFinanceCategoryDto(string Id, string Name, string Color, bool Active, int Order);
 public sealed record MobileFinancePageResponse(string Month, IReadOnlyList<MobileFinanceItemDto> Items,
     IReadOnlyList<MobileFinanceCategoryDto> Categories, decimal Total);
+
+// ---------- Invoice contracts ----------
+
+public sealed record MobileInvoiceDto(string InvoiceNo, string BuildingName, string BuildingNumber,
+    string ApartmentNumber, string MonthLabel, string IssueDate, decimal Amount, string Status, string PdfUrl);
+
+public sealed record MobileInvoicesPageResponse(IReadOnlyList<MobileInvoiceDto> Invoices, decimal Total);
+
+// ---------- Financial period contracts ----------
+
+public sealed record MobileFinancialPeriodDto(string PeriodId, string Month, string Status, DateTime OpenedAt,
+    DateTime? ClosedAt, decimal TotalDeposits, decimal TotalLedger);
+
+public sealed record MobileFinancialPeriodsPageResponse(IReadOnlyList<MobileFinancialPeriodDto> Periods);
+
+// ---------- Admin management contracts ----------
+
+public sealed record MobileAdminDto(string AdminId, string Name, string Phone, string BuildingId, string BuildingName,
+    string PinStatus, bool IsActive, int PermissionCount, string Role);
+
+public sealed record MobileAdminsPageResponse(IReadOnlyList<MobileAdminDto> Admins);
+
+// ---------- Permission contracts ----------
+
+public sealed record MobilePermissionDto(string Permission, string Group, string Description, bool Granted);
+
+public sealed record MobilePermissionsPageResponse(string AdminId, string AdminName,
+    IReadOnlyList<MobilePermissionDto> Permissions);
+
+// ---------- Identity governance contracts ----------
+
+public sealed record MobileIdentityPersonDto(string PersonId, string DisplayName, string? LegalName, string? Phone,
+    string? Email, bool IsArchived, DateTime? CreatedAt);
+
+public sealed record MobileIdentityPageResponse(IReadOnlyList<MobileIdentityPersonDto> People);
+
+// ---------- Resident provisioning contracts ----------
+
+public sealed record MobileProvisioningReportDto(int Created, int Skipped, int RemainingProvisionable, string Message);
+
+public sealed record MobileProvisioningResultDto(bool Success, int Created, int Skipped, int Remaining, string Message);
+
+// ---------- System health contracts ----------
+
+public sealed record MobileHealthDto(string Status, string Version, string Uptime, string Database, string LastCheck);
+
+public sealed record MobileHealthPageResponse(MobileHealthDto Health);
+
+// ---------- Application logs contracts ----------
+
+public sealed record MobileLogEntryDto(string Id, string Level, string Message, string Source, DateTime Timestamp);
+
+public sealed record MobileLogsPageResponse(IReadOnlyList<MobileLogEntryDto> Logs);
+
+// ---------- Presence contracts ----------
+
+public sealed record MobilePresenceDto(string ApartmentId, string ApartmentNumber, string ResidentName, bool IsPresent, DateTime? LastSeen);
+
+public sealed record MobilePresencePageResponse(IReadOnlyList<MobilePresenceDto> Presences);
+
+// ---------- DVR contracts ----------
+
+public sealed record MobileDvrDto(string DvrId, string Name, string IpAddress, string Status, bool IsOnline);
+
+public sealed record MobileDvrsPageResponse(IReadOnlyList<MobileDvrDto> Dvrs);
+
+// ---------- Help contracts ----------
+
+public sealed record MobileHelpTopicDto(string Id, string Title, string Category, string Content, string? Url);
+
+public sealed record MobileHelpPageResponse(IReadOnlyList<MobileHelpTopicDto> Topics);
+
+// ---------- WhatsApp contracts ----------
+
+public sealed record MobileWhatsAppTemplateDto(string Id, string Name, string Message, bool Active);
+
+public sealed record MobileWhatsAppPageResponse(IReadOnlyList<MobileWhatsAppTemplateDto> Templates);
+
+// ---------- QR Access contracts ----------
+
+public sealed record MobileQrAccessDto(string LinkId, string ApartmentNumber, string ResidentName, string ExpiresAt, bool IsActive);
+
+public sealed record MobileQrAccessPageResponse(IReadOnlyList<MobileQrAccessDto> Links);

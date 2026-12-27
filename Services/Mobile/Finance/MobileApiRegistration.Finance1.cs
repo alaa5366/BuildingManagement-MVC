@@ -263,6 +263,116 @@ endpoints.MapPut("/api/v1/mobile/finance/categories/order", async (
 }).RequireAuthorization("MobileBearer");
 
 
+// ---------- Invoices (mobile list + download) ----------
+
+endpoints.MapGet("/api/v1/mobile/invoices", async (
+    string? aptId, string? month, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    InvoiceService invoices, CancellationToken ct) =>
+{
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "invoices", ct))
+        return Results.Forbid();
+
+    var targetAptId = string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase)
+        ? user.FindFirstValue("apartment_id")
+        : aptId;
+    if (string.IsNullOrWhiteSpace(targetAptId)) return Results.BadRequest(new { error = "apartment_required" });
+
+    var invoiceData = await invoices.GetBuildingInvoicesAsync(buildingId, targetAptId, month, ct);
+    if (invoiceData is null) return Results.Ok(new MobileInvoicesPageResponse(Array.Empty<MobileInvoiceDto>(), 0m));
+
+    return Results.Ok(new MobileInvoicesPageResponse(
+        invoiceData.Select(i => new MobileInvoiceDto(
+            i.InvoiceNo, i.Building?.Name ?? "", i.Building?.BuildingNumber ?? "",
+            i.Apt.Number.ToString(), i.MonthLabelText, i.IssueDate,
+            i.Balance, "issued", "")).ToArray(),
+        invoiceData.Sum(i => i.Balance)));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapGet("/api/v1/mobile/invoices/{invoiceNo}/download", async (
+    string invoiceNo, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    InvoiceService invoices, InvoicePdfService pdf, QrSecurityService qrSecurity,
+    IConfiguration config, IWebHostEnvironment environment, CancellationToken ct) =>
+{
+    var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "invoices", ct))
+        return Results.Forbid();
+
+    var invoice = await invoices.GetIssuedInvoiceSnapshotAsync(invoiceNo, ct);
+    if (invoice is null) return Results.NotFound();
+
+    // Residents can only download their own apartment's invoices
+    if (string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase))
+    {
+        var apartmentId = user.FindFirstValue("apartment_id");
+        if (!string.Equals(apartmentId, invoice.Apt?.Id, StringComparison.OrdinalIgnoreCase))
+            return Results.Forbid();
+    }
+
+    var webBaseUrl = config["MobileApi:WebBaseUrl"];
+    if (string.IsNullOrWhiteSpace(webBaseUrl) ||
+        !Uri.TryCreate(webBaseUrl, UriKind.Absolute, out var webBaseUri) ||
+        (webBaseUri.Scheme != Uri.UriSchemeHttps && !(environment.IsDevelopment() && webBaseUri.Scheme == Uri.UriSchemeHttp)))
+        return Results.Problem("A valid HTTPS public web base URL is required outside Development.", statusCode: 503);
+
+    var signature = qrSecurity.SignInvoiceVerification(invoice.InvoiceNo);
+    var qrPayload = $"{webBaseUri.ToString().TrimEnd('/')}/Invoice/Verify?invoiceNo={Uri.EscapeDataString(invoice.InvoiceNo)}&signature={Uri.EscapeDataString(signature)}";
+
+    var bytes = pdf.Generate(invoice);
+    return Results.File(bytes, "application/pdf", $"invoice-{invoice.InvoiceNo}.pdf");
+}).RequireAuthorization("MobileBearer");
+
+// ---------- Financial periods ----------
+
+endpoints.MapGet("/api/v1/mobile/financial-periods", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, TargetWalletReadService wallet,
+    CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "wallet", ct))
+        return Results.Forbid();
+
+    var months = await wallet.GetFinancialPeriodKeysAsync(buildingId, ct);
+    var periods = new List<MobileFinancialPeriodDto>();
+    foreach (var month in months)
+    {
+        var snapshot = await wallet.GetAdminSnapshotAsync(buildingId, month, ct);
+        var totals = snapshot.Totals;
+        periods.Add(new MobileFinancialPeriodDto(
+            month, month, "open", DateTime.UtcNow, null,
+            totals.TotalWallet, totals.Balance));
+    }
+    return Results.Ok(new MobileFinancialPeriodsPageResponse(periods.ToArray()));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/financial-periods/close", async (
+    string periodId, string? month, string? reason, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, FinancialPeriodCloseService periodClose,
+    TargetAccountIdentityResolver identityResolver, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) || !Guid.TryParse(periodId, out var parsedPeriodId))
+        return Results.BadRequest(new { error = "invalid_period_id" });
+
+    var actorId = await identityResolver.ResolveAsync(user, ct);
+    if (actorId is null) return Results.Forbid();
+
+    try
+    {
+        await periodClose.CloseAsync(buildingId, parsedPeriodId, actorId.Value, reason, ct);
+        return Results.Ok(new { success = true });
+    }
+    catch (ArgumentException ex) { return Results.ValidationProblem(new Dictionary<string, string[]> { ["period"] = [ex.Message] }); }
+    catch (InvalidOperationException ex) { return Results.Conflict(new { error = ex.Message }); }
+}).RequireAuthorization("MobileBearer");
+
 endpoints.MapGet("/api/v1/mobile/reports/financial", async (
     string? range, ClaimsPrincipal user, MobileRequestAuthorizer access,
     [FromServices] ReportsService reports, CancellationToken ct) =>
@@ -352,5 +462,6 @@ endpoints.MapGet("/api/v1/mobile/reports/financial/export.csv", async (
     return Results.File(bytes, "text/csv; charset=utf-8",
         $"report-{report.Building.BuildingNumber}-{DateTime.UtcNow:yyyy-MM-dd}.csv");
 }).RequireAuthorization("MobileBearer");
+
     }
 }

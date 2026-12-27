@@ -1,0 +1,80 @@
+using System.Collections.ObjectModel;
+using BuildingManagement.Mobile.Contracts;
+using BuildingManagement.Mobile.Services;
+
+namespace BuildingManagement.Mobile.Pages;
+
+public partial class ApplicationLogsPage : ContentPage
+{
+    private readonly MobileApiClient _api;
+    private string _token = "";
+
+    public ApplicationLogsPage(MobileApiClient api)
+    {
+        InitializeComponent();
+        _api = api;
+        ItemsView.ItemsSource = Rows;
+    }
+
+    public ObservableCollection<LogEntryRow> Rows { get; } = new();
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        MobileTextLocalizer.Apply(this);
+        await LoadLogsAsync();
+    }
+
+    private async Task LoadLogsAsync()
+    {
+        try
+        {
+            _token = await MobileSessionStorage.GetAccessTokenAsync() ?? "";
+            if (string.IsNullOrWhiteSpace(_token)) throw new UnauthorizedAccessException();
+
+            var page = await Task.Run(() => _api.GetApplicationLogsAsync(_token));
+            Rows.Clear();
+
+            if (page is null)
+            {
+                SummaryLabel.Text = "تعذر تحميل السجلات.";
+                return;
+            }
+
+            SummaryLabel.Text = $"السجلات • العدد: {page.Logs.Count}";
+
+            foreach (var log in page.Logs)
+                Rows.Add(new LogEntryRow(log));
+
+            EmptyLabel.Text = "لا توجد سجلات متاحة.";
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Logs load failed: {ex}");
+            SummaryLabel.Text = "تعذر تحميل السجلات.";
+        }
+        finally
+        {
+            Refresh.IsRefreshing = false;
+        }
+    }
+
+    private async void OnRefreshing(object? sender, EventArgs e) => await LoadLogsAsync();
+
+    private Task DisplayAlertAsync(string title, string message, string cancel) =>
+        DisplayAlert(title, message, cancel);
+}
+
+/// <summary>One log entry row.</summary>
+public sealed class LogEntryRow(MobileLogEntryDto log)
+{
+    public string Level => log.Level;
+    public string LevelColor => log.Level.Equals("Error", System.StringComparison.OrdinalIgnoreCase)
+        ? "#B42318"
+        : log.Level.Equals("Warning", System.StringComparison.OrdinalIgnoreCase)
+            ? "#D97706"
+            : "#176B5B";
+    public string Message => log.Message;
+    public string Source => log.Source;
+    public string Timestamp => log.Timestamp.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+}

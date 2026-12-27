@@ -378,6 +378,41 @@ public sealed class InvoiceService
         return data;
     }
 
+    /// <summary>Lists issued invoices for a building, optionally filtered by apartment and month.</summary>
+    public async Task<IReadOnlyList<InvoiceData>> GetBuildingInvoicesAsync(
+        string buildingId, string? apartmentId = null, string? monthKey = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(buildingId)) return Array.Empty<InvoiceData>();
+
+        await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+        var query = db.InvoiceIssues.AsNoTracking()
+            .Where(item => item.BuildingId == buildingId);
+
+        if (!string.IsNullOrWhiteSpace(apartmentId))
+            query = query.Where(item => item.ApartmentId == apartmentId);
+        if (!string.IsNullOrWhiteSpace(monthKey))
+            query = query.Where(item => item.MonthKey == monthKey);
+
+        var issues = await query
+            .OrderByDescending(item => item.IssuedAtUtc)
+            .Select(item => item.SnapshotJson)
+            .ToListAsync(cancellationToken);
+
+        var result = new List<InvoiceData>();
+        foreach (var json in issues)
+        {
+            if (string.IsNullOrWhiteSpace(json)) continue;
+            try
+            {
+                var data = JsonSerializer.Deserialize<InvoiceData>(json);
+                if (data is not null) result.Add(data);
+            }
+            catch (JsonException) { /* skip corrupt snapshots */ }
+        }
+        return result;
+    }
+
     /// <summary>Reads the immutable snapshot of an issued invoice for public authenticity verification.</summary>
     public async Task<InvoiceData?> GetIssuedInvoiceSnapshotAsync(
         string invoiceNo, CancellationToken cancellationToken = default)

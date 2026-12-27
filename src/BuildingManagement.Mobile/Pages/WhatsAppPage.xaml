@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:pages="clr-namespace:BuildingManagement.Mobile.Pages"
+             x:Class="BuildingManagement.Mobile.Pages.WhatsAppPage"
+             FlowDirection="RightToLeft"
+             Title="واتساب الأعمال"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{StaticResource Gray100}">
+    <Grid RowDefinitions="Auto,*,Auto" Padding="16,14,16,16" RowSpacing="12">
+        <Border BackgroundColor="{StaticResource MidnightBlue}" StrokeThickness="0"
+                StrokeShape="RoundRectangle 20" Padding="18">
+            <VerticalStackLayout Spacing="8">
+                <Label Text="قوالب واتساب" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource White}" />
+                <Label x:Name="SummaryLabel" Text="جارٍ التحميل..." FontSize="12" TextColor="{StaticResource MistText}" />
+            </VerticalStackLayout>
+        </Border>
+
+        <RefreshView x:Name="Refresh" Grid.Row="1" Refreshing="OnRefreshing">
+            <CollectionView x:Name="ItemsView" SelectionMode="None">
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="30" Spacing="10" HorizontalOptions="Center" VerticalOptions="Center">
+                        <Label Text="💬" FontSize="44" HorizontalTextAlignment="Center" />
+                        <Label x:Name="EmptyLabel" Text="لا توجد قوالب واتساب متاحة." FontSize="14"
+                               HorizontalTextAlignment="Center" TextColor="{StaticResource Gray500}" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="pages:WhatsAppTemplateRow">
+                        <Border BackgroundColor="{StaticResource Surface}" Stroke="#E3EBE7" StrokeThickness="1"
+                                StrokeShape="RoundRectangle 16" Padding="14" Margin="0,0,0,8">
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Label Text="{Binding Name}" FontAttributes="Bold" FontSize="15"
+                                           TextColor="{StaticResource MidnightBlue}" />
+                                    <Label Grid.Column="1" Text="{Binding ActiveStatus}" FontSize="12"
+                                           TextColor="{Binding ActiveColor}" VerticalOptions="Center" />
+                                </Grid>
+                                <Label Text="{Binding Message}" FontSize="13"
+                                       TextColor="{StaticResource MidnightBlue}" LineBreakMode="WordWrap"
+                                       MaxLines="3" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+</ContentPage>
