@@ -280,5 +280,49 @@ endpoints.MapDelete("/api/v1/mobile/media/dvrs/{id}/cameras/{cameraId}", async (
     var mediaRemoved = await media.DeletePathAsync($"cam_{cameraId}");
     return Results.Ok(new { success = true, mediaRemoved });
 }).RequireAuthorization("MobileBearer");
+
+// ---------- Media stream ----------
+
+endpoints.MapGet("/api/v1/mobile/media/stream", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, DvrService dvrs,
+    CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+
+    var items = await dvrs.GetByBuildingAsync(buildingId);
+    return Results.Ok(new { streams = items.Select(device => new {
+        dvrId = device.Id,
+        name = device.Name,
+        cameras = device.Cameras.Select(c => new {
+            cameraId = c.Id,
+            channel = c.Channel,
+            name = c.Name,
+            isActive = c.IsActive
+        })
+    }).ToArray() });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapGet("/api/v1/mobile/media/dvrs/{cameraId}/hls", async (
+    string cameraId, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    DvrService dvrs, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+
+    var camera = await dvrs.GetCameraAsync(cameraId);
+    if (camera is null ||
+        !string.Equals(camera.Value.Device.BuildingId, buildingId, StringComparison.Ordinal))
+        return Results.NotFound();
+
+    var hlsUrl = $"/media/hls/cam_{cameraId}/playlist.m3u8";
+    return Results.Ok(new { cameraId, hlsUrl, deviceId = camera.Value.Device.Id });
+}).RequireAuthorization("MobileBearer");
     }
 }
