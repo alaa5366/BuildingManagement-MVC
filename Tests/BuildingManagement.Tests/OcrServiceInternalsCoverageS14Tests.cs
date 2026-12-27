@@ -133,6 +133,17 @@ public sealed class OcrServiceInternalsCoverageS14Tests
     }
 
     [Fact]
+    public void ScoreCandidate_PrefersParseableAmountEvenWhenBaseScoreIsLower()
+    {
+        // A noisier, longer text without a parseable amount can outscore a shorter
+        // text whose amount the parser can extract (e.g. "200 Ecp" vs text without it).
+        const string withoutAmount = "Transaction Successful\nReference 497199410017\n24 Dec 2026 04:58 PM" + " xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+        const string withAmount = "Transaction Successful\n200 Ecp\nReference 497199410017\n24 Dec 2026 04:58 PM" + " xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+
+        Assert.True(ScoreCandidate(withAmount, 0.70f) > ScoreCandidate(withoutAmount, 0.90f));
+    }
+
+    [Fact]
     public void IsGoodEnough_RejectsLowConfidence()
     {
         Assert.False(IsGoodEnough(CompleteReceiptText, 0.9d, 0.5f));

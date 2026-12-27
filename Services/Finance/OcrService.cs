@@ -316,8 +316,8 @@ public class OcrService
         // A binarized pass can produce longer, noisier text that outscores a cleaner
         // pass whose amount was legible. When both passes are plausible, prefer the
         // one from which the receipt parser can actually extract a usable amount.
-        if (score >= 0.65d && new TransactionParser().Parse(text)?.Amount > 0m)
-            score += 0.15d;
+        if (score >= 0.55d && new TransactionParser().Parse(text)?.Amount > 0m)
+            score += 0.20d;
 
         return score;
     }

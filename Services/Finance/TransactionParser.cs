@@ -112,7 +112,9 @@ public class TransactionParser
             foreach (Match fallback in Regex.Matches(normalized, @"(?<!\d)(\d{10,18})(?!\d)"))
             {
                 var candidate = fallback.Groups[1].Value;
-                if (candidate == data.RecipientAccount ||
+                // Egyptian mobile numbers identify the recipient, not the transaction.
+                if (Regex.IsMatch(candidate, @"^01[0125][0-9]{8}$") ||
+                    candidate == data.RecipientAccount ||
                     candidate == data.Amount.ToString(CultureInfo.InvariantCulture))
                     continue;
 
