@@ -110,7 +110,7 @@ public partial class InvoicePage : ContentPage
 
     // Helper wrappers to keep async event handlers clean.
     private new Task DisplayAlertAsync(string title, string message, string cancel) =>
-        DisplayAlert(title, message, cancel);
+        base.DisplayAlert(title, message, cancel);
 }
 
 /// <summary>One invoice row.</summary>

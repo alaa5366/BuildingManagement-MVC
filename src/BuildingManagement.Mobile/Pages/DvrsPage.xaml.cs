@@ -62,7 +62,7 @@ public partial class DvrsPage : ContentPage
     private async void OnRefreshing(object? sender, EventArgs e) => await LoadDvrsAsync();
 
     private new Task DisplayAlertAsync(string title, string message, string cancel) =>
-        DisplayAlert(title, message, cancel);
+        base.DisplayAlert(title, message, cancel);
 }
 
 /// <summary>One DVR row.</summary>

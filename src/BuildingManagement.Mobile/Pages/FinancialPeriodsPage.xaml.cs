@@ -92,7 +92,7 @@ public partial class FinancialPeriodsPage : ContentPage
     }
 
     private new Task DisplayAlertAsync(string title, string message, string cancel) =>
-        DisplayAlert(title, message, cancel);
+        base.DisplayAlert(title, message, cancel);
 }
 
 /// <summary>One financial period row.</summary>
