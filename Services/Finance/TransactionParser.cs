@@ -69,28 +69,12 @@ public class TransactionParser
         var normalized = NormalizeDigits(ocrText).Replace("\r", "");
         var data = new TransactionData { RawText = ocrText };
 
-        var amountMatch = AmountLabelRegex.Match(normalized);
-        if (!amountMatch.Success)
-            amountMatch = CurrencyAmountRegex.Match(normalized);
-        if (!amountMatch.Success)
-            amountMatch = AmountCurrencyPrefixRegex.Match(normalized);
-        if (!amountMatch.Success)
-            amountMatch = AmountBeforeLabelRegex.Match(normalized);
-        if (!amountMatch.Success)
-            amountMatch = CommaGroupedAmountRegex.Match(normalized);
-        if (!amountMatch.Success)
-            amountMatch = GarbledCurrencyPrefixAmountRegex.Match(normalized);
-        if (!amountMatch.Success)
-        {
-            // Decimal-only fallback is intentionally restricted. Unlabelled integers
-            // are too easily confused with dates, references and account numbers.
-            amountMatch = Regex.Match(normalized,
-                @"(?<![\d])(?<amount>\d{1,7}[.,٫]\d{1,2})(?![\d])",
-                RegexOptions.CultureInvariant);
-        }
-
-        if (amountMatch.Success && TryParseAmount(amountMatch.Groups["amount"].Value, out var amount))
-            data.Amount = amount;
+        // Try amount extractors in descending reliability order. A comma-grouped
+        // number (e.g. "7,250") is a strong currency-formatting signal, so it is
+        // preferred over a bare integer that merely happens to sit before an
+        // "Amount" label in an RTL receipt layout.
+        var amount = TryExtractAmount(normalized);
+        data.Amount = amount;
 
         var accountMatch = Regex.Match(normalized, @"(?<![A-Z0-9])(80202\d{10,14})(?!\d)", RegexOptions.IgnoreCase);
         if (accountMatch.Success)
@@ -160,6 +144,37 @@ public class TransactionParser
             });
         }
         return builder.ToString();
+    }
+
+    private static decimal TryExtractAmount(string normalized)
+    {
+        // 1. Explicit label:value (e.g. "Amount: 1678", "المبلغ: 200").
+        if (TryMatch(AmountLabelRegex, normalized, out var a)) return a;
+        // 2. Value immediately followed by a currency (e.g. "200 Ecp", "500 EGP").
+        if (TryMatch(CurrencyAmountRegex, normalized, out a)) return a;
+        // 3. Currency immediately followed by value (e.g. "EGP 1000").
+        if (TryMatch(AmountCurrencyPrefixRegex, normalized, out a)) return a;
+        // 4. Comma-grouped number — strong currency-formatting signal (e.g. "7,250").
+        if (TryMatch(CommaGroupedAmountRegex, normalized, out a)) return a;
+        // 5. Value sitting right before an "Amount" label (RTL layout ordering).
+        if (TryMatch(AmountBeforeLabelRegex, normalized, out a)) return a;
+        // 6. Garbled Arabic currency prefix glued to an integer (e.g. "مجع500").
+        if (TryMatch(GarbledCurrencyPrefixAmountRegex, normalized, out a)) return a;
+        // 7. Decimal-only fallback — restricted to avoid dates/references.
+        if (Regex.Match(normalized,
+                @"(?<![\d])(?<amount>\d{1,7}[.,٫]\d{1,2})(?![\d])",
+                RegexOptions.CultureInvariant) is { Success: true } m &&
+            TryParseAmount(m.Groups["amount"].Value, out a))
+            return a;
+
+        return 0m;
+    }
+
+    private static bool TryMatch(Regex regex, string text, out decimal amount)
+    {
+        amount = 0m;
+        var match = regex.Match(text);
+        return match.Success && TryParseAmount(match.Groups["amount"].Value, out amount);
     }
 
     private static bool TryParseAmount(string value, out decimal amount)
