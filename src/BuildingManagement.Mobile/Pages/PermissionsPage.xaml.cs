@@ -119,8 +119,6 @@ public partial class PermissionsPage : ContentPage
         }
     }
 
-    private new Task DisplayAlertAsync(string title, string message, string cancel) =>
-        base.DisplayAlert(title, message, cancel);
 }
 
 /// <summary>One permission row.</summary>

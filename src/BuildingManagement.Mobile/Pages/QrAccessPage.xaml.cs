@@ -61,8 +61,6 @@ public partial class QrAccessPage : ContentPage
 
     private async void OnRefreshing(object? sender, EventArgs e) => await LoadLinksAsync();
 
-    private new Task DisplayAlertAsync(string title, string message, string cancel) =>
-        base.DisplayAlert(title, message, cancel);
 }
 
 /// <summary>One QR access row.</summary>

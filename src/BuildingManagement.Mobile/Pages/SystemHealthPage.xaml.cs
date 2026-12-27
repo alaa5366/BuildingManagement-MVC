@@ -51,6 +51,4 @@ public partial class SystemHealthPage : ContentPage
 
     private async void OnRefreshClicked(object? sender, EventArgs e) => await LoadHealthAsync();
 
-    private new Task DisplayAlertAsync(string title, string message, string cancel) =>
-        base.DisplayAlert(title, message, cancel);
 }

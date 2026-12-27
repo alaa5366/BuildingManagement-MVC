@@ -93,8 +93,6 @@ public partial class AdminsPage : ContentPage
         }
     }
 
-    private new Task DisplayAlertAsync(string title, string message, string cancel) =>
-        base.DisplayAlert(title, message, cancel);
 }
 
 /// <summary>One admin row.</summary>

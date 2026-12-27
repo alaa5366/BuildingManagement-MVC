@@ -61,8 +61,6 @@ public partial class ApplicationLogsPage : ContentPage
 
     private async void OnRefreshing(object? sender, EventArgs e) => await LoadLogsAsync();
 
-    private new Task DisplayAlertAsync(string title, string message, string cancel) =>
-        base.DisplayAlert(title, message, cancel);
 }
 
 /// <summary>One log entry row.</summary>

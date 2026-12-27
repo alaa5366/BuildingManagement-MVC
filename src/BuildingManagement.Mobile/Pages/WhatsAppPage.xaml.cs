@@ -61,8 +61,6 @@ public partial class WhatsAppPage : ContentPage
 
     private async void OnRefreshing(object? sender, EventArgs e) => await LoadTemplatesAsync();
 
-    private new Task DisplayAlertAsync(string title, string message, string cancel) =>
-        base.DisplayAlert(title, message, cancel);
 }
 
 /// <summary>One WhatsApp template row.</summary>
