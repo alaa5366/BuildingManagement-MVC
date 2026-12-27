@@ -44,7 +44,7 @@ public partial class HelpPage : ContentPage
             SummaryLabel.Text = $"المساعدة • العدد: {page.Topics.Count}";
 
             foreach (var topic in page.Topics)
-                Rows.Add(new HelpTopicRow(topic, OnUrlTapped));
+                Rows.Add(new HelpTopicRow(topic));
 
             EmptyLabel.Text = "لا توجد موضوعات مساعدة متاحة.";
         }
@@ -61,8 +61,9 @@ public partial class HelpPage : ContentPage
 
     private async void OnRefreshing(object? sender, EventArgs e) => await LoadTopicsAsync();
 
-    private async void OnUrlTapped(HelpTopicRow row)
+    private async void OnUrlTapped(object? sender, EventArgs e)
     {
+        if (sender is not Button { CommandParameter: HelpTopicRow row }) return;
         if (!string.IsNullOrWhiteSpace(row.Url))
         {
             try
@@ -80,12 +81,11 @@ public partial class HelpPage : ContentPage
 }
 
 /// <summary>One help topic row.</summary>
-public sealed class HelpTopicRow(MobileHelpTopicDto topic, Action<HelpTopicRow> onUrlTapped)
+public sealed class HelpTopicRow(MobileHelpTopicDto topic)
 {
     public string Id => topic.Id;
     public string Title => topic.Title;
     public string Category => topic.Category;
     public string Content => topic.Content;
     public string? Url => topic.Url;
-    public Action<HelpTopicRow> OnUrlTapped => onUrlTapped;
 }
