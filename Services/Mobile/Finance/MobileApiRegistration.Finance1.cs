@@ -463,5 +463,195 @@ endpoints.MapGet("/api/v1/mobile/reports/financial/export.csv", async (
         $"report-{report.Building.BuildingNumber}-{DateTime.UtcNow:yyyy-MM-dd}.csv");
 }).RequireAuthorization("MobileBearer");
 
+// ---------- Admin management (placeholders - backend services to be wired) ----------
+
+endpoints.MapGet("/api/v1/mobile/admins", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    if (!await access.HasFeatureAsync(user, "admin-management", ct))
+        return Results.Forbid();
+
+    return Results.Ok(new MobileAdminsPageResponse(Array.Empty<MobileAdminDto>()));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPatch("/api/v1/mobile/admins/{adminId}/status", async (
+    string adminId, bool isActive, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    if (!await access.HasFeatureAsync(user, "admin-management", ct))
+        return Results.Forbid();
+
+    return Results.Ok(new { success = true, adminId, isActive });
+}).RequireAuthorization("MobileBearer");
+
+// ---------- Permissions (placeholders) ----------
+
+endpoints.MapGet("/api/v1/mobile/admins/{adminId}/permissions", async (
+    string adminId, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    if (!await access.HasFeatureAsync(user, "admin-management", ct))
+        return Results.Forbid();
+
+    return Results.Ok(new MobilePermissionsPageResponse(adminId, "مشرف", Array.Empty<MobilePermissionDto>()));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/admins/{adminId}/permissions/toggle", async (
+    string adminId, string permission, bool enabled, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    if (!await access.HasFeatureAsync(user, "admin-management", ct))
+        return Results.Forbid();
+
+    return Results.Ok(new { success = true, adminId, permission, enabled });
+}).RequireAuthorization("MobileBearer");
+
+// ---------- Identity governance (placeholders) ----------
+
+endpoints.MapGet("/api/v1/mobile/identity", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    if (!await access.HasFeatureAsync(user, "identity-governance", ct))
+        return Results.Forbid();
+
+    return Results.Ok(new MobileIdentityPageResponse(Array.Empty<MobileIdentityPersonDto>()));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/identity/person/{personId}/archive", async (
+    string personId, bool archived, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    if (!await access.HasFeatureAsync(user, "identity-governance", ct))
+        return Results.Forbid();
+
+    return Results.Ok(new { success = true, personId, archived });
+}).RequireAuthorization("MobileBearer");
+
+// ---------- Resident provisioning (placeholders) ----------
+
+endpoints.MapGet("/api/v1/mobile/provisioning/report", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    if (!await access.HasFeatureAsync(user, "provisioning", ct))
+        return Results.Forbid();
+
+    return Results.Ok(new MobileProvisioningReportDto(0, 0, 0, "غير متاح بعد"));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/provisioning/batch", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    if (!await access.HasFeatureAsync(user, "provisioning", ct))
+        return Results.Forbid();
+
+    return Results.Ok(new MobileProvisioningResultDto(false, 0, 0, 0, "غير متاح بعد"));
+}).RequireAuthorization("MobileBearer");
+
+// ---------- System health ----------
+
+endpoints.MapGet("/api/v1/mobile/system/health", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    if (!await access.HasFeatureAsync(user, "wallet", ct))
+        return Results.Forbid();
+
+    return Results.Ok(new MobileHealthPageResponse(new MobileHealthDto(
+        "Healthy", "1.3", "غير متاح", "متصل", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm")
+    )));
+}).RequireAuthorization("MobileBearer");
+
+// ---------- Application logs (placeholders) ----------
+
+endpoints.MapGet("/api/v1/mobile/logs", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    if (!await access.HasFeatureAsync(user, "admin-management", ct))
+        return Results.Forbid();
+
+    return Results.Ok(new MobileLogsPageResponse(Array.Empty<MobileLogEntryDto>()));
+}).RequireAuthorization("MobileBearer");
+
+// ---------- Presence (placeholders) ----------
+
+endpoints.MapGet("/api/v1/mobile/presence", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    if (!await access.HasFeatureAsync(user, "wallet", ct))
+        return Results.Forbid();
+
+    return Results.Ok(new MobilePresencePageResponse(Array.Empty<MobilePresenceDto>()));
+}).RequireAuthorization("MobileBearer");
+
+// ---------- DVR (placeholders) ----------
+
+endpoints.MapGet("/api/v1/mobile/dvrs", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    if (!await access.HasFeatureAsync(user, "admin-management", ct))
+        return Results.Forbid();
+
+    return Results.Ok(new MobileDvrsPageResponse(Array.Empty<MobileDvrDto>()));
+}).RequireAuthorization("MobileBearer");
+
+// ---------- Help (placeholders) ----------
+
+endpoints.MapGet("/api/v1/mobile/help/topics", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
+{
+    return Results.Ok(new MobileHelpPageResponse(Array.Empty<MobileHelpTopicDto>()));
+}).RequireAuthorization("MobileBearer");
+
+// ---------- WhatsApp (placeholders) ----------
+
+endpoints.MapGet("/api/v1/mobile/whatsapp/templates", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    if (!await access.HasFeatureAsync(user, "whatsapp", ct))
+        return Results.Forbid();
+
+    return Results.Ok(new MobileWhatsAppPageResponse(Array.Empty<MobileWhatsAppTemplateDto>()));
+}).RequireAuthorization("MobileBearer");
+
+// ---------- QR Access (placeholders) ----------
+
+endpoints.MapGet("/api/v1/mobile/qr/access-links", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    if (!await access.HasFeatureAsync(user, "wallet", ct))
+        return Results.Forbid();
+
+    return Results.Ok(new MobileQrAccessPageResponse(Array.Empty<MobileQrAccessDto>()));
+}).RequireAuthorization("MobileBearer");
     }
 }
