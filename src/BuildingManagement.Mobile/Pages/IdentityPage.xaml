@@ -45,8 +45,8 @@
                                     <Label Grid.Column="2" Text="{Binding CreatedAt}" FontSize="11"
                                            TextColor="{StaticResource Gray500}" VerticalOptions="Center" />
                                 </Grid>
-                                <Switch Grid.Row="1" IsToggled="{Binding IsArchived}" Toggled="OnArchivedToggled"
-                                        CommandParameter="{Binding .}" HorizontalOptions="End" />
+                                <Switch Grid.Row="1" IsToggled="{Binding IsArchived}" Toggled="OnArchiveToggled"
+                                        HorizontalOptions="End" />
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>

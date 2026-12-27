@@ -36,7 +36,7 @@
                                 <Label Text="{Binding Content}" FontSize="13"
                                        TextColor="{StaticResource MidnightBlue}" LineBreakMode="WordWrap"
                                        MaxLines="3" />
-                                <Button Text="اقرأ المزيد" Clicked="OnReadMoreClicked" CommandParameter="{Binding .}"
+                                <Button Text="اقرأ المزيد" Clicked="OnUrlTapped" CommandParameter="{Binding .}"
                                         BackgroundColor="{StaticResource Primary}" TextColor="{StaticResource White}"
                                         CornerRadius="10" FontSize="11" Padding="10,6" HeightRequest="32"
                                         HorizontalOptions="Start" />
