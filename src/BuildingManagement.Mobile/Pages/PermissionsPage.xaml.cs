@@ -119,7 +119,7 @@ public partial class PermissionsPage : ContentPage
         }
     }
 
-    private Task DisplayAlertAsync(string title, string message, string cancel) =>
+    private new Task DisplayAlertAsync(string title, string message, string cancel) =>
         DisplayAlert(title, message, cancel);
 }
 
