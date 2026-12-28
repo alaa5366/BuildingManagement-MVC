@@ -73,7 +73,7 @@ public partial class IdentityPage : ContentPage
                         p.DisplayName,
                         $"الهاتف: {p.Phone ?? "—"} • البريد: {p.Email ?? "—"}",
                         p.IsArchived ? "مؤرشف" : $"نشط • إشغالات: {p.ActiveOccupancies} • أدوار: {p.ActiveRoles}",
-                        "تعديل", hasAccount ? (p.IsArchived ? "استعادة الهوية" : "أرشفة الهوية") : "إنشاء حساب", true, true));
+                        "تعديل", "إجراءات", true, true));
                 }
                 break;
             case "accounts":
@@ -194,24 +194,31 @@ public partial class IdentityPage : ContentPage
         try
         {
             var person = _page?.People.FirstOrDefault(x => x.PersonId == row.Id);
-            if (person is null) return;
-            if (row.SecondaryAction == "إنشاء حساب")
+            if (person is null || _page is null) return;
+            var hasAccount = _page.Accounts.Any(x => x.PersonId == row.Id);
+            var actions = new List<string>();
+            if (!hasAccount) actions.Add("إنشاء حساب مبدئي");
+            actions.Add(person.IsArchived ? "استعادة الهوية" : "أرشفة الهوية");
+            var selected = await DisplayActionSheetAsync(person.DisplayName, "إلغاء", null, actions.ToArray());
+            if (selected == "إنشاء حساب مبدئي")
             {
                 if (!await DisplayAlertAsync("إنشاء حساب", $"إنشاء حساب مبدئي للشخص {row.Title}؟", "إنشاء", "إلغاء")) return;
                 var created = await _api.CreatePendingIdentityAccountAsync(_token, Guid.Parse(row.Id));
                 await ShowMutationResultAsync(created, "تم إنشاء الحساب المبدئي.", "تعذر إنشاء الحساب.");
                 return;
             }
-
-            var archived = !person.IsArchived;
-            if (!await DisplayAlertAsync("حالة الهوية", archived ? "أرشفة هذه الهوية؟ ستظل سجلاتها التاريخية محفوظة." : "استعادة هذه الهوية؟", archived ? "أرشفة" : "استعادة", "إلغاء")) return;
-            var ok = await _api.SetPersonArchivedAsync(_token, row.Id, archived);
-            await ShowMutationResultAsync(ok, archived ? "تمت أرشفة الهوية." : "تمت استعادة الهوية.", "تعذر تغيير حالة الهوية.");
+            if (selected is "أرشفة الهوية" or "استعادة الهوية")
+            {
+                var archived = selected == "أرشفة الهوية";
+                if (!await DisplayAlertAsync("حالة الهوية", archived ? "أرشفة هذه الهوية؟ ستظل سجلاتها التاريخية محفوظة." : "استعادة هذه الهوية؟", archived ? "أرشفة" : "استعادة", "إلغاء")) return;
+                var ok = await _api.SetPersonArchivedAsync(_token, row.Id, archived);
+                await ShowMutationResultAsync(ok, archived ? "تمت أرشفة الهوية." : "تمت استعادة الهوية.", "تعذر تغيير حالة الهوية.");
+            }
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Pending account creation failed: {ex}");
-            await DisplayAlertAsync("إنشاء حساب", "تعذر إنشاء الحساب المبدئي.", "حسناً");
+            System.Diagnostics.Debug.WriteLine($"Identity secondary action failed: {ex}");
+            await DisplayAlertAsync("إدارة الهوية", "تعذر تنفيذ العملية.", "حسناً");
         }
     }
 
