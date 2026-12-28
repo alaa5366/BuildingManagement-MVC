@@ -554,8 +554,18 @@ endpoints.MapGet("/api/v1/mobile/identity", async (
 
     var page = await identity.GetPageAsync(q, ct);
     var people = page.Persons.Select(p => new MobileIdentityPersonDto(
-        p.PersonId.ToString(), p.DisplayName, p.LegalName, p.Phone, p.Email, p.IsArchived)).ToArray();
-    return Results.Ok(new MobileIdentityPageResponse(people));
+        p.PersonId.ToString("D"), p.DisplayName, p.LegalName, p.Phone, p.Email, p.IsArchived)).ToArray();
+    var accounts = page.Accounts.Select(x => new MobileIdentityAccountDto(
+        x.AccountId.ToString("D"), x.PersonId.ToString("D"), x.PersonName, x.Status, x.MustChangePin,
+        x.LastLoginAtUtc, x.ActiveCredentials, x.TwoFactorEnabled, x.UnusedRecoveryCodes, x.PreferenceCount)).ToArray();
+    var occupancies = page.Occupancies.Select(x => new MobileIdentityOccupancyDto(
+        x.OccupancyId.ToString("D"), x.PersonId.ToString("D"), x.PersonName, x.BuildingId, x.BuildingName,
+        x.ApartmentId, x.ApartmentNumber, x.OccupancyType, x.IsPrimary, x.ValidFromUtc, x.ValidToUtc, x.IsCurrent)).ToArray();
+    var roles = page.RoleAssignments.Select(x => new MobileIdentityRoleDto(
+        x.AssignmentId.ToString("D"), x.AccountId.ToString("D"), x.PersonName, x.RoleKey, x.ScopeType,
+        x.BuildingId, x.BuildingName, x.ApartmentId, x.ApartmentNumber, x.ValidFromUtc, x.ValidToUtc,
+        x.RevokedAtUtc, x.GrantReason)).ToArray();
+    return Results.Ok(new MobileIdentityPageResponse(people, accounts, occupancies, roles));
 }).RequireAuthorization("MobileBearer");
 
 endpoints.MapPost("/api/v1/mobile/identity/person", async (
