@@ -11,6 +11,8 @@ public partial class ApplicationLogsPage : ContentPage
     private int _currentPage = 1;
     private const int PageSize = 50;
     private int _total;
+    private string? _levelFilter;
+    private string? _searchFilter;
 
     public ApplicationLogsPage(MobileApiClient api)
     {
@@ -35,7 +37,7 @@ public partial class ApplicationLogsPage : ContentPage
             _token = await MobileSessionStorage.GetAccessTokenAsync() ?? "";
             if (string.IsNullOrWhiteSpace(_token)) throw new UnauthorizedAccessException();
 
-            var page = await Task.Run(() => _api.GetApplicationLogsAsync(_token, _currentPage, PageSize));
+            var page = await Task.Run(() => _api.GetApplicationLogsAsync(_token, _currentPage, PageSize, _levelFilter, _searchFilter));
             Rows.Clear();
 
             if (page is null)
@@ -80,6 +82,21 @@ public partial class ApplicationLogsPage : ContentPage
     {
         if (_currentPage * PageSize >= _total) return;
         _currentPage++;
+        await LoadLogsAsync();
+    }
+
+    private async void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        _searchFilter = e.NewTextValue?.Trim();
+        _currentPage = 1;
+        await LoadLogsAsync();
+    }
+
+    private async void OnLevelChanged(object? sender, EventArgs e)
+    {
+        var selected = LevelPicker.SelectedItem?.ToString();
+        _levelFilter = string.IsNullOrWhiteSpace(selected) || selected == "الكل" ? null : selected;
+        _currentPage = 1;
         await LoadLogsAsync();
     }
 
