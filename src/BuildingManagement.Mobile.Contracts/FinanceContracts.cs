@@ -50,6 +50,20 @@ public sealed record MobileIdentityPersonMutationRequest(string DisplayName, str
 
 /// <summary>Archives or restores a person identity without deleting its history.</summary>
 public sealed record MobileIdentityArchiveRequest(bool Archived);
+/// <summary>Creates an apartment occupancy for an existing canonical person.</summary>
+public sealed record MobileIdentityOccupancyMutationRequest(string BuildingId, string ApartmentId, byte OccupancyType,
+    bool IsPrimary, DateTime ValidFromUtc, string? Notes);
+
+/// <summary>Ends an existing occupancy while retaining its history.</summary>
+public sealed record MobileIdentityEndOccupancyRequest(DateTime ValidToUtc);
+
+/// <summary>Creates a scoped role assignment for an existing account.</summary>
+public sealed record MobileIdentityRoleMutationRequest(Guid AccountId, string RoleKey, byte ScopeType,
+    string? BuildingId, string? ApartmentId, DateTime ValidFromUtc, DateTime? ValidToUtc, string Reason);
+
+/// <summary>Revokes a role assignment with an audit reason.</summary>
+public sealed record MobileIdentityRevokeRoleRequest(string Reason);
+
 
 // ---------- Resident provisioning contracts ----------
 
