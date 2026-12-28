@@ -1061,6 +1061,32 @@ public sealed partial class MobileApiClient
         return response.IsSuccessStatusCode;
     }
 
+    public async Task<bool> CreateIdentityPersonAsync(string accessToken, MobileIdentityPersonMutationRequest request, CancellationToken ct = default)
+        => await SendIdentityMutationAsync(HttpMethod.Post, "api/v1/mobile/identity/person", accessToken, request, ct);
+
+    public async Task<bool> UpdateIdentityPersonAsync(string accessToken, string personId, MobileIdentityPersonMutationRequest request, CancellationToken ct = default)
+        => await SendIdentityMutationAsync(HttpMethod.Put, $"api/v1/mobile/identity/person/{Uri.EscapeDataString(personId)}", accessToken, request, ct);
+
+    private async Task<bool> SendIdentityMutationAsync(HttpMethod method, string path, string accessToken, object body, CancellationToken ct)
+    {
+        async Task<HttpResponseMessage> SendAsync(string token)
+        {
+            using var message = new HttpRequestMessage(method, path) { Content = JsonContent.Create(body) };
+            message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return await http.SendAsync(message, ct);
+        }
+
+        using var response = await SendAsync(accessToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refreshed = await RefreshStoredSessionAsync(ct);
+            if (refreshed is null) return false;
+            using var retry = await SendAsync(refreshed);
+            return retry.IsSuccessStatusCode;
+        }
+        return response.IsSuccessStatusCode;
+    }
+
     // ---------- Resident provisioning ----------
 
     public async Task<MobileProvisioningReportDto?> GetProvisioningReportAsync(
