@@ -740,17 +740,24 @@ endpoints.MapPost("/api/v1/mobile/provisioning/batch", async (
 // ---------- System health ----------
 
 endpoints.MapGet("/api/v1/mobile/system/health", async (
-    ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
+    ClaimsPrincipal user, MobileRequestAuthorizer access, HealthCheckService healthChecks,
+    TimeProvider timeProvider, CancellationToken ct) =>
 {
-    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) &&
-        !string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
-        return Results.Forbid();
-    if (!await access.HasFeatureAsync(user, "wallet", ct))
+    if (!await access.CanAccessSystemAsync(user, "system.health.view", ct))
         return Results.Forbid();
 
+    var report = await healthChecks.CheckHealthAsync(cancellationToken: ct);
+    using var process = System.Diagnostics.Process.GetCurrentProcess();
+    var startedAtUtc = process.StartTime.ToUniversalTime();
+    var uptime = (timeProvider.GetUtcNow().UtcDateTime - startedAtUtc).ToString("c", CultureInfo.InvariantCulture);
+    var database = report.Entries.TryGetValue("Database", out var databaseCheck)
+        ? databaseCheck.Status.ToString()
+        : "غير محدد";
+    var version = typeof(MobileApiRegistration).Assembly.GetName().Version?.ToString() ?? "غير محدد";
+    var lastCheck = timeProvider.GetUtcNow().ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture);
+
     return Results.Ok(new MobileHealthPageResponse(new MobileHealthDto(
-        "Healthy", "1.3", "غير متاح", "متصل", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm")
-    )));
+        report.Status.ToString(), version, uptime, database, lastCheck)));
 }).RequireAuthorization("MobileBearer");
 
 // ---------- Application logs (sanitized, paged) ----------
