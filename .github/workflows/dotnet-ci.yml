@@ -64,7 +64,7 @@ jobs:
       - name: Run mobile application tests
         run: dotnet test Tests/BuildingManagement.Mobile.Tests/BuildingManagement.Mobile.Tests.csproj --configuration Release
       - name: Install Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -111,7 +111,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Install Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
