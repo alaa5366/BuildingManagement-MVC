@@ -157,6 +157,12 @@ The following source actions were included in the audit. Actions not already mar
 - [ ] Final full test/build pass, reviewed diff, then push to main.
 - [ ] User-controlled production deployment; no production database changes from this work.
 
+## Identity governance implementation update
+
+- [x] MobileBearer-protected SuperAdmin API: identity directory read, create person, update person, archive and restore person.
+- [ ] Mobile identity governance screens and end-to-end account, occupancy and role-assignment workflows are still pending; do not mark the module complete until the UI and those APIs are implemented and tested.
+- [ ] Runtime build/API authorization tests are pending. The GitHub Actions query for the commits in this implementation returned no workflow runs, so this change is not build-certified.
+
 ## Current implementation note
 
 The mobile API and UI also include platform language administration (enable/disable, translations, source scan, CSV export and preview-confirmed Excel import), building-admin permission profiles and role templates, resident phone correction request/review, scheduled/manual backup and restore preview/execute, and authorized DVR/camera inventory and configuration. Camera live/HLS playback, visitor entry confirmation, full impersonation, broader SaaS plan/payment administration, and other unchecked items remain explicitly incomplete. The home launchpad remains lightweight; feature data is fetched on demand.
