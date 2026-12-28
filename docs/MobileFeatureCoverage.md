@@ -72,7 +72,7 @@ This checklist is the source-of-truth inventory for the single Android/iOS app. 
 - [x] Identity governance mobile UI: separate people, accounts, occupancies and scoped-role views; create/update/archive/restore people, create pending accounts, create/end occupancies, and grant/revoke scoped roles. The API returns readable person/building/apartment labels and selectable active role/building/apartment catalog options. All mutation routes retain SuperAdmin, MobileBearer, context, feature and impersonation checks. Build/runtime verification remains pending.
 - [x] Building-admin permission profiles and role templates managed by SuperAdmin; [ ] platform-wide system-role permission governance.
 - [x] SuperAdmin mobile language catalogue administration, enable/disable and translation workflows.
-- [ ] System health, application logs and audit logs.
+- [x] Mobile system health uses registered health checks, database readiness status, assembly version and real process uptime under the system.health.view permission; [x] application logs use the existing sanitized Serilog query service with system.logs.view permission, search/severity filters and server pagination; [ ] audit log export and full filter parity.
 - [x] Backup/restore and scheduled backup operations; [ ] remaining operational diagnostics.
 - [ ] Platform monitoring and tenant isolation diagnostics.
 
@@ -127,7 +127,7 @@ The following source actions were included in the audit. Actions not already mar
 - [ ] TenantBillingController.Index, StartNewSubscription, SubmitPayment, DownloadProof.
 - [ ] DemoRequestController.Index, Thanks.
 - [x] Mobile platform-admin permission catalogue, per-admin permission updates and role-template application; [ ] web-specific PermissionsController page parity.
-- [ ] SystemHealthController.Index, ApplicationLogsController.Index, ExportCsv; AuditLogController.Index, ExportCsv.
+- [x] SystemHealthController.Index and ApplicationLogsController.Index (mobile APIs/UI use registered health checks and sanitized logs); [ ] ApplicationLogsController.ExportCsv and AuditLogController.Index, ExportCsv mobile parity.
 - [x] SettingsController.Global, Building, Own (mobile settings API/UI added in this batch; remaining platform operational settings not represented by these three models remain under their owning controller).
 - [x] BackupController.Index, Create, RunNow, DeleteBackup, DownloadBackup, SaveScheduledSettings, PreviewRestore, ExecuteRestore; [ ] ExportAllJson, ExportJson, ExportExcel, DownloadTemplate, UploadExcel, ConfirmImport.
 - [x] LanguageManagementController.Index, SaveLanguage, SaveTranslation, ScanSources, ExportCsv, ImportCsv/Excel preview-confirm; [ ] LanguageController.Set parity.
