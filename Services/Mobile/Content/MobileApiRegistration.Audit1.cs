@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Globalization;
 using System.Text;
+using System.Text;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using BuildingManagement.Mobile.Application;
@@ -51,6 +52,41 @@ endpoints.MapGet("/api/v1/mobile/superadmin/audit", async (
         item.Details ?? "")).ToArray();
     return Results.Ok(new MobileAuditPageResponse(items, result.TotalItems, result.CurrentPage,
         result.PageSize, result.TotalPages));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapGet("/api/v1/mobile/superadmin/audit/export.csv", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, IAuditLogger audit,
+    HttpContext httpContext, string? action, string? severity, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "audit.view.all", ct)) return Results.Forbid();
+
+    var entries = await audit.QueryAsync(
+        buildingId: null, apartmentId: null, userId: null,
+        action: string.IsNullOrWhiteSpace(action) ? null : action.Trim(),
+        severity: string.IsNullOrWhiteSpace(severity) ? null : severity.Trim(),
+        limit: 50000);
+
+    var csv = new StringBuilder();
+    csv.Append('\\uFEFF');
+    void Row(params string[] cells) =>
+        csv.AppendLine(string.Join(",", cells.Select(CsvExportSafety.Cell)));
+
+    Row("Date", "Action", "Description", "Severity", "User", "Role", "Building", "Apartment", "Correlation ID");
+    foreach (var item in entries)
+    {
+        Row(item.EffectiveDate.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+            item.Action, AuditLogQueryService.LabelAr(item.Action), item.Severity,
+            item.UserId ?? "", item.UserRole ?? "", item.BuildingId ?? "",
+            item.ApartmentId ?? "", item.CorrelationId ?? "");
+    }
+
+    httpContext.Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+    httpContext.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    var bytes = Encoding.UTF8.GetBytes(csv.ToString());
+    return Results.File(bytes, "text/csv; charset=utf-8",
+        $"audit-log-{DateTime.UtcNow:yyyy-MM-dd-HHmm}.csv");
 }).RequireAuthorization("MobileBearer");
     }
 }
