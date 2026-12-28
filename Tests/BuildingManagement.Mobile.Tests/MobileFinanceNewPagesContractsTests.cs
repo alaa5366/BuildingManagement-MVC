@@ -109,7 +109,9 @@ public class MobileFinanceNewPagesContractsTests
             Array.Empty<MobileIdentityPersonDto>(),
             Array.Empty<MobileIdentityAccountDto>(),
             Array.Empty<MobileIdentityOccupancyDto>(),
-            Array.Empty<MobileIdentityRoleDto>());
+            Array.Empty<MobileIdentityRoleDto>(),
+            Array.Empty<MobileIdentityCatalogOptionDto>(),
+            Array.Empty<MobileIdentityCatalogOptionDto>());
         Assert.Empty(response.People);
         Assert.Empty(response.Accounts);
         Assert.Empty(response.Occupancies);
