@@ -51,7 +51,7 @@ public sealed record MobileIdentityPersonMutationRequest(string DisplayName, str
 /// <summary>Archives or restores a person identity without deleting its history.</summary>
 public sealed record MobileIdentityArchiveRequest(bool Archived);
 /// <summary>Creates an apartment occupancy for an existing canonical person.</summary>
-public sealed record MobileIdentityOccupancyMutationRequest(string BuildingId, string ApartmentId, byte OccupancyType,
+public sealed record MobileIdentityOccupancyMutationRequest(Guid PersonId, string BuildingId, string ApartmentId, byte OccupancyType,
     bool IsPrimary, DateTime ValidFromUtc, string? Notes);
 
 /// <summary>Ends an existing occupancy while retaining its history.</summary>
