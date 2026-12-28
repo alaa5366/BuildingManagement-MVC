@@ -7,7 +7,7 @@
              Title="سجلات التطبيق"
              Shell.NavBarIsVisible="False"
              BackgroundColor="{StaticResource Gray100}">
-    <Grid RowDefinitions="Auto,*,Auto" Padding="16,14,16,16" RowSpacing="12">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="16,14,16,16" RowSpacing="10">
         <Border BackgroundColor="{StaticResource MidnightBlue}" StrokeThickness="0"
                 StrokeShape="RoundRectangle 20" Padding="18">
             <VerticalStackLayout Spacing="8">
@@ -16,7 +16,20 @@
             </VerticalStackLayout>
         </Border>
 
-        <RefreshView x:Name="Refresh" Grid.Row="1" Refreshing="OnRefreshing">
+        <Grid Grid.Row="1" ColumnDefinitions="*,160" ColumnSpacing="8">
+            <SearchBar x:Name="SearchBar" Placeholder="بحث في السجلات" TextChanged="OnSearchTextChanged" />
+            <Picker x:Name="LevelPicker" Grid.Column="1" Title="مستوى السجل" SelectedIndexChanged="OnLevelChanged">
+                <Picker.Items>
+                    <x:String>الكل</x:String>
+                    <x:String>Error</x:String>
+                    <x:String>Warning</x:String>
+                    <x:String>Information</x:String>
+                    <x:String>Debug</x:String>
+                </Picker.Items>
+            </Picker>
+        </Grid>
+
+        <RefreshView x:Name="Refresh" Grid.Row="2" Refreshing="OnRefreshing">
             <CollectionView x:Name="ItemsView" SelectionMode="None">
                 <CollectionView.EmptyView>
                     <VerticalStackLayout Padding="30" Spacing="10" HorizontalOptions="Center" VerticalOptions="Center">
@@ -45,7 +58,7 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </RefreshView>
-        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
             <Button x:Name="PreviousButton" Text="السابق" Clicked="OnPreviousPageClicked" IsEnabled="False" />
             <Label x:Name="PageLabel" Grid.Column="1" Text="1" VerticalOptions="Center" HorizontalTextAlignment="Center" />
             <Button x:Name="NextButton" Grid.Column="2" Text="التالي" Clicked="OnNextPageClicked" IsEnabled="False" />
