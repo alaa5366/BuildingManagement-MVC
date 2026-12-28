@@ -753,17 +753,33 @@ endpoints.MapGet("/api/v1/mobile/system/health", async (
     )));
 }).RequireAuthorization("MobileBearer");
 
-// ---------- Application logs (placeholders) ----------
+// ---------- Application logs (sanitized, paged) ----------
 
 endpoints.MapGet("/api/v1/mobile/logs", async (
-    ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
+    int? page, int? pageSize, string? level, string? search, string? source, bool? hasException,
+    ClaimsPrincipal user, MobileRequestAuthorizer access, ApplicationLogQueryService logs, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
         return Results.Forbid();
     if (!await access.HasFeatureAsync(user, "admin-management", ct))
         return Results.Forbid();
 
-    return Results.Ok(new MobileLogsPageResponse(Array.Empty<MobileLogEntryDto>()));
+    var query = new ApplicationLogQuery
+    {
+        Page = Math.Clamp(page ?? 1, 1, 100),
+        PageSize = Math.Clamp(pageSize ?? 50, 10, 100),
+        Level = string.IsNullOrWhiteSpace(level) ? null : level.Trim(),
+        Search = string.IsNullOrWhiteSpace(search) ? null : search.Trim(),
+        Source = string.IsNullOrWhiteSpace(source) ? null : source.Trim(),
+        HasException = hasException
+    };
+    var result = await logs.QueryPageAsync(query, ct);
+    var entries = result.Items.Select((item, index) => new MobileLogEntryDto(
+        string.IsNullOrWhiteSpace(item.CorrelationId)
+            ? $"{item.Timestamp.UtcDateTime.Ticks}-{index}"
+            : item.CorrelationId,
+        item.Level, item.Message, item.SourceContext, item.Timestamp.UtcDateTime)).ToArray();
+    return Results.Ok(new MobileLogsPageResponse(entries, result.TotalItems, result.CurrentPage, result.PageSize));
 }).RequireAuthorization("MobileBearer");
 
 // ---------- Presence (real) ----------
