@@ -100,7 +100,7 @@ public sealed record MobileHealthPageResponse(MobileHealthDto Health);
 
 public sealed record MobileLogEntryDto(string Id, string Level, string Message, string Source, DateTime Timestamp);
 
-public sealed record MobileLogsPageResponse(IReadOnlyList<MobileLogEntryDto> Logs);
+public sealed record MobileLogsPageResponse(IReadOnlyList<MobileLogEntryDto> Logs, int Total = 0, int Page = 1, int PageSize = 50);
 
 // ---------- Presence contracts ----------
 
