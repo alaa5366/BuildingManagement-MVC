@@ -558,24 +558,51 @@ endpoints.MapGet("/api/v1/mobile/identity", async (
     return Results.Ok(new MobileIdentityPageResponse(people));
 }).RequireAuthorization("MobileBearer");
 
-endpoints.MapPost("/api/v1/mobile/identity/person/{personId}/archive", async (
-    string personId, bool archived, ClaimsPrincipal user, MobileRequestAuthorizer access,
+endpoints.MapPost("/api/v1/mobile/identity/person", async (
+    MobileIdentityPersonMutationRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
     [FromServices] IdentityGovernanceService identity, CancellationToken ct) =>
 {
-    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
+    if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId))
         return Results.Forbid();
-    if (!await access.HasFeatureAsync(user, "identity-governance", ct))
-        return Results.Forbid();
+    var result = await identity.CreatePersonAsync(request.DisplayName, request.LegalName,
+        request.Phone, request.Email, actorId, ct);
+    return result.Success ? Results.Ok(new { success = true, message = result.Message })
+        : Results.ValidationProblem(new Dictionary<string, string[]> { ["person"] = [result.Message] });
+}).RequireAuthorization("MobileBearer");
 
-    if (!Guid.TryParse(personId, out var parsedId)) return Results.BadRequest(new { error = "invalid_person_id" });
-    
-    // Use the mutation service via SetPersonArchivedAsync if available, or use mutations
-    var actorId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
-    
-    // We need to call a method on IdentityGovernanceService to archive/unarchive
-    // Since the mutations might have a different method name, let's check what's available
-    // For now, return a placeholder result indicating the feature needs implementation
-    return Results.Ok(new { success = false, personId, archived, message = "Archiving not yet implemented via mobile API" });
+endpoints.MapPut("/api/v1/mobile/identity/person/{personId}", async (
+    string personId, MobileIdentityPersonMutationRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, [FromServices] IdentityGovernanceService identity, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
+    if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId) ||
+        !Guid.TryParse(personId, out var parsedId)) return Results.BadRequest(new { error = "invalid_identity_or_actor" });
+    var result = await identity.UpdatePersonAsync(parsedId, request.DisplayName, request.LegalName,
+        request.Phone, request.Email, actorId, ct);
+    return result.Success ? Results.Ok(new { success = true, message = result.Message })
+        : Results.ValidationProblem(new Dictionary<string, string[]> { ["person"] = [result.Message] });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/identity/person/{personId}/archive", async (
+    string personId, MobileIdentityArchiveRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    [FromServices] IdentityGovernanceService identity, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
+    if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId) ||
+        !Guid.TryParse(personId, out var parsedId)) return Results.BadRequest(new { error = "invalid_identity_or_actor" });
+    var result = await identity.SetPersonArchivedAsync(parsedId, request.Archived, actorId, ct);
+    return result.Success ? Results.Ok(new { success = true, message = result.Message })
+        : Results.Conflict(new { success = false, message = result.Message });
 }).RequireAuthorization("MobileBearer");
 
 // ---------- Resident provisioning (real binding) ----------
