@@ -60,7 +60,8 @@ public sealed record MobileIdentityCatalogOptionDto(string Id, string Name, stri
 public sealed record MobileIdentityPageResponse(IReadOnlyList<MobileIdentityPersonDto> People,
     IReadOnlyList<MobileIdentityAccountDto> Accounts, IReadOnlyList<MobileIdentityOccupancyDto> Occupancies,
     IReadOnlyList<MobileIdentityRoleDto> Roles, IReadOnlyList<MobileIdentityCatalogOptionDto> Buildings,
-    IReadOnlyList<MobileIdentityCatalogOptionDto> Apartments);
+    IReadOnlyList<MobileIdentityCatalogOptionDto> Apartments,
+    IReadOnlyList<MobileIdentityCatalogOptionDto> RoleOptions);
 
 /// <summary>Creates or updates a canonical person identity through the mobile governance API.</summary>
 public sealed record MobileIdentityPersonMutationRequest(string DisplayName, string? LegalName, string? Phone, string? Email);
