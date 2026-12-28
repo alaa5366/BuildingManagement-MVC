@@ -45,6 +45,12 @@ public sealed record MobileIdentityPersonDto(string PersonId, string DisplayName
 
 public sealed record MobileIdentityPageResponse(IReadOnlyList<MobileIdentityPersonDto> People);
 
+/// <summary>Creates or updates a canonical person identity through the mobile governance API.</summary>
+public sealed record MobileIdentityPersonMutationRequest(string DisplayName, string? LegalName, string? Phone, string? Email);
+
+/// <summary>Archives or restores a person identity without deleting its history.</summary>
+public sealed record MobileIdentityArchiveRequest(bool Archived);
+
 // ---------- Resident provisioning contracts ----------
 
 public sealed record MobileProvisioningReportDto(int Eligible, int Provisionable, int TotalPersons, int TotalAccounts,
