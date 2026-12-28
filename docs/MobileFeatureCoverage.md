@@ -69,7 +69,7 @@ This checklist is the source-of-truth inventory for the single Android/iOS app. 
 - [ ] Subscription payments, proof download and payment review.
 - [x] SuperAdmin demo request inbox, paged contact details, and audited status updates (new/contacted/qualified/closed/spam).
 - [x] SuperAdmin account inventory, managed account status and one-time PIN reset with identity-verification confirmation; PIN is returned once over a no-store response.
-- [ ] Identity governance: people, pending accounts, occupancies, role grants/revokes, archive.
+- [ ] Identity governance mobile UI: dedicated account, occupancy and role lists/actions remain to be surfaced. [x] Mobile API now returns people, account/security metadata, occupancy records and scoped role assignments; create/update/archive people, create pending accounts, create/end occupancies and grant/revoke roles are exposed with SuperAdmin, MobileBearer, context and feature checks.
 - [x] Building-admin permission profiles and role templates managed by SuperAdmin; [ ] platform-wide system-role permission governance.
 - [x] SuperAdmin mobile language catalogue administration, enable/disable and translation workflows.
 - [ ] System health, application logs and audit logs.
