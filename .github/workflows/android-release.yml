@@ -1,15 +1,8 @@
 name: Android Release APK (signed and production upload)
 
-# Runs automatically for mobile changes (and can be dispatched manually).
+# Production APK releases are manual only. Ordinary code pushes must never upload to production.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'src/BuildingManagement.Mobile/**'
-      - 'src/BuildingManagement.Mobile.Contracts/**'
-      - 'src/BuildingManagement.Mobile.Application/**'
-      - '.github/workflows/android-release.yml'
 
 permissions:
   contents: read
