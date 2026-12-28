@@ -164,7 +164,7 @@ The following source actions were included in the audit. Actions not already mar
 - [x] Mobile API client handles the identity mutations and retries after a stored-session refresh.
 - [x] MobileBearer-protected APIs now expose occupancy creation/end, pending-account creation, and scoped role grant/revoke through the existing audited governance service.
 - [x] Mobile UI now surfaces separate account, occupancy and role inventories, with pending-account, occupancy-end, role-grant and role-revoke actions.
-- [ ] Automated build, UI, and API authorization tests remain pending. GitHub .NET build/test run 613 is queued; this implementation is not build-certified and must not be deployed to production yet.
+- [ ] Automated build, UI, and API authorization tests remain pending for the latest source state. Older GitHub .NET build/test runs are still executing and do not certify the newest commits; this implementation must not be deployed to production yet.
 - [x] Android production release workflow is now manual-dispatch only; normal pushes must not trigger a signed production APK upload.
 
 ## Current implementation note
