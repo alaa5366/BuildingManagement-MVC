@@ -565,8 +565,13 @@ endpoints.MapGet("/api/v1/mobile/identity", async (
         x.AssignmentId.ToString("D"), x.AccountId.ToString("D"), x.PersonName, x.RoleKey, x.ScopeType,
         x.BuildingId, x.BuildingName, x.ApartmentId, x.ApartmentNumber, x.ValidFromUtc, x.ValidToUtc,
         x.RevokedAtUtc, x.GrantReason)).ToArray();
-    var buildings = page.Buildings.Select(x => new MobileIdentityCatalogOptionDto(x.Key, x.Title, null)).ToArray();
-    var apartments = page.Apartments.Select(x => new MobileIdentityCatalogOptionDto(x.Key, x.Title, x.Detail)).ToArray();
+    var buildings = page.Buildings.Select(x => new MobileIdentityCatalogOptionDto(x.Key, x.Detail, null)).ToArray();
+    var apartments = page.Apartments.Select(x =>
+    {
+        var parts = x.Key.Split('|', 2);
+        return new MobileIdentityCatalogOptionDto(parts.Length == 2 ? parts[1] : x.Key, x.Title,
+            parts.Length == 2 ? parts[0] : x.Detail);
+    }).ToArray();
     return Results.Ok(new MobileIdentityPageResponse(people, accounts, occupancies, roles, buildings, apartments));
 }).RequireAuthorization("MobileBearer");
 
