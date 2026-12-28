@@ -547,10 +547,10 @@ endpoints.MapGet("/api/v1/mobile/identity", async (
     string? q, ClaimsPrincipal user, MobileRequestAuthorizer access,
     [FromServices] IdentityGovernanceService identity, CancellationToken ct) =>
 {
-    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
-        return Results.Forbid();
-    if (!await access.HasFeatureAsync(user, "identity-governance", ct))
-        return Results.Forbid();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
 
     var page = await identity.GetPageAsync(q, ct);
     var people = page.Persons.Select(p => new MobileIdentityPersonDto(
