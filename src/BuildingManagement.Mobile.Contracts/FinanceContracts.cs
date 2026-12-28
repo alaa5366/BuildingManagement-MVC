@@ -43,7 +43,21 @@ public sealed record MobilePermissionsPageResponse(string AdminId, string AdminN
 public sealed record MobileIdentityPersonDto(string PersonId, string DisplayName, string? LegalName, string? Phone,
     string? Email, bool IsArchived);
 
-public sealed record MobileIdentityPageResponse(IReadOnlyList<MobileIdentityPersonDto> People);
+public sealed record MobileIdentityAccountDto(string AccountId, string PersonId, string PersonName, byte Status,
+    bool MustChangePin, DateTime? LastLoginAtUtc, int ActiveCredentials, bool TwoFactorEnabled,
+    int UnusedRecoveryCodes, int PreferenceCount);
+
+public sealed record MobileIdentityOccupancyDto(string OccupancyId, string PersonId, string PersonName,
+    string BuildingId, string BuildingName, string ApartmentId, string ApartmentNumber, byte OccupancyType,
+    bool IsPrimary, DateTime ValidFromUtc, DateTime? ValidToUtc, bool IsCurrent);
+
+public sealed record MobileIdentityRoleDto(string AssignmentId, string AccountId, string PersonName, string RoleKey,
+    byte ScopeType, string? BuildingId, string? BuildingName, string? ApartmentId, string? ApartmentNumber,
+    DateTime ValidFromUtc, DateTime? ValidToUtc, DateTime? RevokedAtUtc, string? GrantReason);
+
+public sealed record MobileIdentityPageResponse(IReadOnlyList<MobileIdentityPersonDto> People,
+    IReadOnlyList<MobileIdentityAccountDto> Accounts, IReadOnlyList<MobileIdentityOccupancyDto> Occupancies,
+    IReadOnlyList<MobileIdentityRoleDto> Roles);
 
 /// <summary>Creates or updates a canonical person identity through the mobile governance API.</summary>
 public sealed record MobileIdentityPersonMutationRequest(string DisplayName, string? LegalName, string? Phone, string? Email);
