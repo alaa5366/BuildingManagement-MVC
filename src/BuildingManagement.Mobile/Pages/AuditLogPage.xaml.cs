@@ -65,6 +65,33 @@ public partial class AuditLogPage : ContentPage
         }
     }
 
+    private async void OnExportClicked(object? sender, EventArgs e)
+    {
+        try
+        {
+            ExportButton.IsEnabled = false;
+            var file = await Task.Run(() => _api.DownloadAuditCsvAsync(_token, _action, _severity));
+            if (file is null || file.Bytes.Length == 0)
+            {
+                await DisplayAlertAsync(MobileStrings.T("سجل التدقيق"), MobileStrings.T("لا توجد بيانات للتصدير أو تعذر تنزيل الملف."), "حسناً");
+                return;
+            }
+
+            var path = Path.Combine(FileSystem.CacheDirectory, $"audit-log-{DateTime.UtcNow:yyyyMMdd-HHmmss}.csv");
+            await File.WriteAllBytesAsync(path, file.Bytes);
+            await Share.Default.RequestAsync(new ShareFileRequest("سجل التدقيق CSV", new ShareFile(path, "text/csv")));
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Audit CSV export failed: {ex}");
+            await DisplayAlertAsync(MobileStrings.T("سجل التدقيق"), MobileStrings.T("تعذر تصدير سجل التدقيق."), "حسناً");
+        }
+        finally
+        {
+            ExportButton.IsEnabled = true;
+        }
+    }
+
     private async void OnRefreshing(object? sender, EventArgs e) => await LoadAsync();
 
     private async void OnPrevClicked(object? sender, EventArgs e)
