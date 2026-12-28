@@ -342,6 +342,25 @@ public sealed partial class MobileApiClient(HttpClient http)
             request.Headers.AcceptLanguage.Add(new StringWithQualityHeaderValue(cultureName));
         return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
     }
+    public async Task<MobileIdentityPageResponse?> GetIdentityGovernanceAsync(string accessToken, string? query = null, CancellationToken ct = default)
+    {
+        var path = "api/v1/mobile/identity";
+        if (!string.IsNullOrWhiteSpace(query)) path += "?q=" + Uri.EscapeDataString(query.Trim());
+        using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<MobileIdentityPageResponse>(cancellationToken: ct);
+    }
+
+    public Task<object?> CreateIdentityPersonAsync(string accessToken, MobileIdentityPersonMutationRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Post, "api/v1/mobile/identity/person", accessToken, request, ct);
+
+    public Task<object?> UpdateIdentityPersonAsync(string accessToken, Guid personId, MobileIdentityPersonMutationRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Put, $"api/v1/mobile/identity/person/{personId:D}", accessToken, request, ct);
+
+    public Task<object?> SetIdentityArchivedAsync(string accessToken, Guid personId, bool archived, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<object>(HttpMethod.Post, $"api/v1/mobile/identity/person/{personId:D}/archive",
+            accessToken, new MobileIdentityArchiveRequest(archived), ct);
+
 }
 
 public sealed class MobileApiException(int statusCode, string title, string? detail, string? validationMessage, string? traceId)
