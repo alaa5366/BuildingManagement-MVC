@@ -126,7 +126,7 @@ public sealed class MobileAuditCoverageS06Tests
                 new()
                 {
                     Id = "entry-export", Action = "login", Severity = "warning",
-                    UserId = "=HYPERLINK(""https://example.invalid"")",
+                    UserId = "=HYPERLINK(\"https://example.invalid\")",
                     UserRole = "admin", CreatedAt = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc),
                     Details = "private details"
                 }
