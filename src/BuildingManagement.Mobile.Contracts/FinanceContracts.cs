@@ -55,9 +55,12 @@ public sealed record MobileIdentityRoleDto(string AssignmentId, string AccountId
     byte ScopeType, string? BuildingId, string? BuildingName, string? ApartmentId, string? ApartmentNumber,
     DateTime ValidFromUtc, DateTime? ValidToUtc, DateTime? RevokedAtUtc, string? GrantReason);
 
+public sealed record MobileIdentityCatalogOptionDto(string Id, string Name, string? ParentId);
+
 public sealed record MobileIdentityPageResponse(IReadOnlyList<MobileIdentityPersonDto> People,
     IReadOnlyList<MobileIdentityAccountDto> Accounts, IReadOnlyList<MobileIdentityOccupancyDto> Occupancies,
-    IReadOnlyList<MobileIdentityRoleDto> Roles);
+    IReadOnlyList<MobileIdentityRoleDto> Roles, IReadOnlyList<MobileIdentityCatalogOptionDto> Buildings,
+    IReadOnlyList<MobileIdentityCatalogOptionDto> Apartments);
 
 /// <summary>Creates or updates a canonical person identity through the mobile governance API.</summary>
 public sealed record MobileIdentityPersonMutationRequest(string DisplayName, string? LegalName, string? Phone, string? Email);
