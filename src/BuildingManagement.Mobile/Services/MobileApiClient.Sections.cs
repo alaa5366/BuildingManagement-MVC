@@ -1185,9 +1185,17 @@ public sealed partial class MobileApiClient
     // ---------- Application logs ----------
 
     public async Task<MobileLogsPageResponse?> GetApplicationLogsAsync(
-        string accessToken, int page = 1, int pageSize = 50, CancellationToken ct = default)
+        string accessToken, int page = 1, int pageSize = 50, string? level = null,
+        string? search = null, CancellationToken ct = default)
     {
-        var path = $"api/v1/mobile/logs?page={Math.Max(1, page)}&pageSize={Math.Clamp(pageSize, 1, 100)}";
+        var query = new List<string>
+        {
+            $"page={Math.Max(1, page)}",
+            $"pageSize={Math.Clamp(pageSize, 10, 100)}"
+        };
+        if (!string.IsNullOrWhiteSpace(level)) query.Add("level=" + Uri.EscapeDataString(level.Trim()));
+        if (!string.IsNullOrWhiteSpace(search)) query.Add("search=" + Uri.EscapeDataString(search.Trim()));
+        var path = "api/v1/mobile/logs?" + string.Join("&", query);
         using var response = await SendAuthorizedAsync(HttpMethod.Get, path, accessToken, ct);
         if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
         {
