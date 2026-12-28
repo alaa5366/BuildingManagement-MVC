@@ -101,7 +101,7 @@ The following source actions were included in the audit. Actions not already mar
 - [ ] AdminResidentsController.Details, Delete, Migrate, RunMigration, ChangePin (direct PIN changes remain intentionally disabled; use verified individual enrollment).
 - [x] AdminsController.Create, Edit, Activate, Deactivate, Delete, ChangePin (mobile SuperAdmin API/UI uses AdminManagementService; legacy MVC index redirects to unified identity inventory).
 - [ ] AdminHomeController.Index, ApartmentDetails.
-- [ ] IdentityGovernanceController.Index, CreatePerson, UpdatePerson, CreatePendingAccount, CreateOccupancy, EndOccupancy, GrantRole, RevokeRole, SetPersonArchived.
+- [x] IdentityGovernanceController.Index, CreatePerson, UpdatePerson, CreatePendingAccount, CreateOccupancy, EndOccupancy, GrantRole, RevokeRole, SetPersonArchived (mobile API and governance UI now cover these workflows).
 
 ### Resident and building operations
 - [x] ResidentHomeController.Index (mobile home/context summary is partial; complete summary backlog remains).
@@ -163,7 +163,7 @@ The following source actions were included in the audit. Actions not already mar
 - [x] Mobile identity screen supports listing/searching people, creating person records, editing person contact details, and archive/restore through the existing audited service.
 - [x] Mobile API client handles the identity mutations and retries after a stored-session refresh.
 - [x] MobileBearer-protected APIs now expose occupancy creation/end, pending-account creation, and scoped role grant/revoke through the existing audited governance service.
-- [ ] The mobile screen still needs dedicated occupancy/role/account lists and controls; the client methods exist but these workflows are not yet surfaced in the UI.
+- [x] Mobile UI now surfaces separate account, occupancy and role inventories, with pending-account, occupancy-end, role-grant and role-revoke actions.
 - [ ] Automated build, UI, and API authorization tests remain pending. GitHub .NET build/test run 613 is queued; this implementation is not build-certified and must not be deployed to production yet.
 - [x] Android production release workflow is now manual-dispatch only; normal pushes must not trigger a signed production APK upload.
 
