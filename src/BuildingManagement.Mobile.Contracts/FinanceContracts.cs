@@ -26,14 +26,14 @@ public sealed record MobileFinancialPeriodsPageResponse(IReadOnlyList<MobileFina
 
 // ---------- Admin management contracts ----------
 
-public sealed record MobileAdminDto(string AdminId, string Name, string Phone, string BuildingId, string BuildingName,
-    string PinStatus, bool IsActive, int PermissionCount, string Role);
+public sealed record MobileAdminDto(string AdminId, string Name, string Phone, IReadOnlyList<string> BuildingIds,
+    bool IsActive, int PermissionCount, string Role, string? Email);
 
 public sealed record MobileAdminsPageResponse(IReadOnlyList<MobileAdminDto> Admins);
 
 // ---------- Permission contracts ----------
 
-public sealed record MobilePermissionDto(string Permission, string Group, string Description, bool Granted);
+public sealed record MobilePermissionDto(string Permission, bool Granted);
 
 public sealed record MobilePermissionsPageResponse(string AdminId, string AdminName,
     IReadOnlyList<MobilePermissionDto> Permissions);
@@ -41,13 +41,14 @@ public sealed record MobilePermissionsPageResponse(string AdminId, string AdminN
 // ---------- Identity governance contracts ----------
 
 public sealed record MobileIdentityPersonDto(string PersonId, string DisplayName, string? LegalName, string? Phone,
-    string? Email, bool IsArchived, DateTime? CreatedAt);
+    string? Email, bool IsArchived);
 
 public sealed record MobileIdentityPageResponse(IReadOnlyList<MobileIdentityPersonDto> People);
 
 // ---------- Resident provisioning contracts ----------
 
-public sealed record MobileProvisioningReportDto(int Created, int Skipped, int RemainingProvisionable, string Message);
+public sealed record MobileProvisioningReportDto(int Eligible, int Provisionable, int TotalPersons, int TotalAccounts,
+    int ActiveAccounts, int NonActiveAccounts, int AccountsRequiringPinChange, string Message);
 
 public sealed record MobileProvisioningResultDto(bool Success, int Created, int Skipped, int Remaining, string Message);
 
@@ -65,7 +66,7 @@ public sealed record MobileLogsPageResponse(IReadOnlyList<MobileLogEntryDto> Log
 
 // ---------- Presence contracts ----------
 
-public sealed record MobilePresenceDto(string ApartmentId, string ApartmentNumber, string ResidentName, bool IsPresent, DateTime? LastSeen);
+public sealed record MobilePresenceDto(string ApartmentId, string ResidentName, bool IsPresent, string LastSeen);
 
 public sealed record MobilePresencePageResponse(IReadOnlyList<MobilePresenceDto> Presences);
 

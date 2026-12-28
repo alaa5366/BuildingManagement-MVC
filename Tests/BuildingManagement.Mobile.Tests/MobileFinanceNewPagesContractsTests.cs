@@ -52,8 +52,8 @@ public class MobileFinanceNewPagesContractsTests
     [Fact]
     public void MobileAdminDto_HasExpectedFields()
     {
-        var dto = new MobileAdminDto("admin-1", "أحمد محمد", "01234567890", "bld-1", "عمارة الشروق",
-            "محدد", true, 5, "admin");
+        var dto = new MobileAdminDto("admin-1", "أحمد محمد", "01234567890", ["bld-1"],
+            true, 5, "admin", "ahmed@example.com");
 
         Assert.Equal("admin-1", dto.AdminId);
         Assert.Equal("أحمد محمد", dto.Name);
@@ -75,9 +75,8 @@ public class MobileFinanceNewPagesContractsTests
     [Fact]
     public void MobilePermissionDto_HasExpectedFields()
     {
-        var dto = new MobilePermissionDto("expense.read", "المالية", "قراءة المصروفات", true);
+        var dto = new MobilePermissionDto("expense.read", true);
         Assert.Equal("expense.read", dto.Permission);
-        Assert.Equal("المالية", dto.Group);
         Assert.True(dto.Granted);
     }
 
@@ -96,7 +95,7 @@ public class MobileFinanceNewPagesContractsTests
     public void MobileIdentityPersonDto_HasExpectedFields()
     {
         var dto = new MobileIdentityPersonDto("person-1", "سارة علي", null, "01000000000", "sara@example.com",
-            false, DateTime.UtcNow);
+            false);
 
         Assert.Equal("person-1", dto.PersonId);
         Assert.Equal("سارة علي", dto.DisplayName);
@@ -115,10 +114,10 @@ public class MobileFinanceNewPagesContractsTests
     [Fact]
     public void MobileProvisioningReportDto_HasExpectedFields()
     {
-        var dto = new MobileProvisioningReportDto(10, 2, 5, "تم إنشاء 10 حسابات وتخطي 2.");
-        Assert.Equal(10, dto.Created);
-        Assert.Equal(2, dto.Skipped);
-        Assert.Equal(5, dto.RemainingProvisionable);
+        var dto = new MobileProvisioningReportDto(10, 5, 15, 12, 10, 2, 3, "تم إنشاء 10 حسابات وتخطي 2.");
+        Assert.Equal(10, dto.Eligible);
+        Assert.Equal(5, dto.Provisionable);
+        Assert.Equal(10, dto.ActiveAccounts);
         Assert.Equal("تم إنشاء 10 حسابات وتخطي 2.", dto.Message);
     }
 
@@ -173,9 +172,8 @@ public class MobileFinanceNewPagesContractsTests
     [Fact]
     public void MobilePresenceDto_HasExpectedFields()
     {
-        var dto = new MobilePresenceDto("apt-1", "101", "أحمد محمد", true, DateTime.UtcNow);
-        Assert.Equal("apt-1", dto.ApartmentId);
-        Assert.Equal("101", dto.ApartmentNumber);
+        var dto = new MobilePresenceDto("101", "أحمد محمد", true, "الآن");
+        Assert.Equal("101", dto.ApartmentId);
         Assert.Equal("أحمد محمد", dto.ResidentName);
         Assert.True(dto.IsPresent);
     }
