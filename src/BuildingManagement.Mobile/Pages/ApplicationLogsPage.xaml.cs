@@ -8,6 +8,9 @@ public partial class ApplicationLogsPage : ContentPage
 {
     private readonly MobileApiClient _api;
     private string _token = "";
+    private int _currentPage = 1;
+    private const int PageSize = 50;
+    private int _total;
 
     public ApplicationLogsPage(MobileApiClient api)
     {
@@ -32,7 +35,7 @@ public partial class ApplicationLogsPage : ContentPage
             _token = await MobileSessionStorage.GetAccessTokenAsync() ?? "";
             if (string.IsNullOrWhiteSpace(_token)) throw new UnauthorizedAccessException();
 
-            var page = await Task.Run(() => _api.GetApplicationLogsAsync(_token));
+            var page = await Task.Run(() => _api.GetApplicationLogsAsync(_token, _currentPage, PageSize));
             Rows.Clear();
 
             if (page is null)
@@ -41,7 +44,12 @@ public partial class ApplicationLogsPage : ContentPage
                 return;
             }
 
-            SummaryLabel.Text = $"السجلات • العدد: {page.Logs.Count}";
+            _total = page.Total;
+            _currentPage = page.Page;
+            SummaryLabel.Text = $"السجلات • الإجمالي: {_total}";
+            PageLabel.Text = $"صفحة {_currentPage} من {Math.Max(1, (int)Math.Ceiling(_total / (double)PageSize))}";
+            PreviousButton.IsEnabled = _currentPage > 1;
+            NextButton.IsEnabled = _currentPage * PageSize < _total;
 
             foreach (var log in page.Logs)
                 Rows.Add(new LogEntryRow(log));
@@ -60,6 +68,20 @@ public partial class ApplicationLogsPage : ContentPage
     }
 
     private async void OnRefreshing(object? sender, EventArgs e) => await LoadLogsAsync();
+
+    private async void OnPreviousPageClicked(object? sender, EventArgs e)
+    {
+        if (_currentPage <= 1) return;
+        _currentPage--;
+        await LoadLogsAsync();
+    }
+
+    private async void OnNextPageClicked(object? sender, EventArgs e)
+    {
+        if (_currentPage * PageSize >= _total) return;
+        _currentPage++;
+        await LoadLogsAsync();
+    }
 
 }
 
