@@ -45,5 +45,10 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </RefreshView>
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
+            <Button x:Name="PreviousButton" Text="السابق" Clicked="OnPreviousPageClicked" IsEnabled="False" />
+            <Label x:Name="PageLabel" Grid.Column="1" Text="1" VerticalOptions="Center" HorizontalTextAlignment="Center" />
+            <Button x:Name="NextButton" Grid.Column="2" Text="التالي" Clicked="OnNextPageClicked" IsEnabled="False" />
+        </Grid>
     </Grid>
 </ContentPage>
