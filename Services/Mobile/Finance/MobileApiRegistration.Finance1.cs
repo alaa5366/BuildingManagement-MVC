@@ -572,7 +572,9 @@ endpoints.MapGet("/api/v1/mobile/identity", async (
         return new MobileIdentityCatalogOptionDto(parts.Length == 2 ? parts[1] : x.Key, x.Title,
             parts.Length == 2 ? parts[0] : x.Detail);
     }).ToArray();
-    return Results.Ok(new MobileIdentityPageResponse(people, accounts, occupancies, roles, buildings, apartments));
+    var roleOptions = page.RoleCatalog.Where(x => x.Status == "Active" && !string.Equals(x.Key, "superadmin", StringComparison.OrdinalIgnoreCase))
+        .Select(x => new MobileIdentityCatalogOptionDto(x.Key, x.Title, x.Detail)).ToArray();
+    return Results.Ok(new MobileIdentityPageResponse(people, accounts, occupancies, roles, buildings, apartments, roleOptions));
 }).RequireAuthorization("MobileBearer");
 
 endpoints.MapPost("/api/v1/mobile/identity/person", async (
