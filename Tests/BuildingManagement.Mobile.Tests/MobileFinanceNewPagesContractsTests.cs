@@ -105,8 +105,34 @@ public class MobileFinanceNewPagesContractsTests
     [Fact]
     public void MobileIdentityPageResponse_CanBeEmpty()
     {
-        var response = new MobileIdentityPageResponse(Array.Empty<MobileIdentityPersonDto>());
+        var response = new MobileIdentityPageResponse(
+            Array.Empty<MobileIdentityPersonDto>(),
+            Array.Empty<MobileIdentityAccountDto>(),
+            Array.Empty<MobileIdentityOccupancyDto>(),
+            Array.Empty<MobileIdentityRoleDto>());
         Assert.Empty(response.People);
+        Assert.Empty(response.Accounts);
+        Assert.Empty(response.Occupancies);
+        Assert.Empty(response.Roles);
+    }
+
+    [Fact]
+    public void MobileIdentityGovernanceDtos_ExposeReadableScopedInventory()
+    {
+        var account = new MobileIdentityAccountDto("account-guid", "person-guid", "سارة علي", 1,
+            true, null, 1, false, 0, 2);
+        var occupancy = new MobileIdentityOccupancyDto("occupancy-guid", "person-guid", "سارة علي",
+            "building-1", "عمارة النور", "apartment-4", "4", 1, true,
+            DateTime.UtcNow, null, true);
+        var role = new MobileIdentityRoleDto("assignment-guid", "account-guid", "سارة علي", "admin",
+            1, "building-1", "عمارة النور", null, null, DateTime.UtcNow, null, null, "إسناد إداري");
+
+        Assert.Equal("سارة علي", account.PersonName);
+        Assert.Equal("عمارة النور", occupancy.BuildingName);
+        Assert.Equal("4", occupancy.ApartmentNumber);
+        Assert.True(occupancy.IsCurrent);
+        Assert.Equal("admin", role.RoleKey);
+        Assert.Equal("عمارة النور", role.BuildingName);
     }
 
     // ---------- Provisioning contract tests ----------
