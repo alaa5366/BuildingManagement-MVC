@@ -10,7 +10,7 @@
     <Grid RowDefinitions="Auto,*,Auto" Padding="16,14,16,16" RowSpacing="12">
         <Border BackgroundColor="{StaticResource MidnightBlue}" StrokeThickness="0"
                 StrokeShape="RoundRectangle 20" Padding="18">
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
                 <VerticalStackLayout Spacing="4">
                     <Label Text="سجل التدقيق" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource White}" />
                     <Label x:Name="SummaryLabel" Text="جارٍ التحميل..." FontSize="12" TextColor="{StaticResource MistText}" />
@@ -19,6 +19,9 @@
                         VerticalOptions="Center" HeightRequest="36" BackgroundColor="{StaticResource Secondary}"
                         TextColor="{StaticResource Primary}" CornerRadius="12" FontSize="11" Padding="10,4" />
                 <Button x:Name="SeverityButton" Grid.Column="2" Text="الخطورة" Clicked="OnSeverityClicked"
+                        VerticalOptions="Center" HeightRequest="36" BackgroundColor="{StaticResource Secondary}"
+                        TextColor="{StaticResource Primary}" CornerRadius="12" FontSize="11" Padding="10,4" />
+                            <Button x:Name="ExportButton" Grid.Column="3" Text="CSV" Clicked="OnExportClicked"
                         VerticalOptions="Center" HeightRequest="36" BackgroundColor="{StaticResource Secondary}"
                         TextColor="{StaticResource Primary}" CornerRadius="12" FontSize="11" Padding="10,4" />
             </Grid>
