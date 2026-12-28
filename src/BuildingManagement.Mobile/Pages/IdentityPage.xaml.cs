@@ -73,7 +73,7 @@ public partial class IdentityPage : ContentPage
                         p.DisplayName,
                         $"الهاتف: {p.Phone ?? "—"} • البريد: {p.Email ?? "—"}",
                         p.IsArchived ? "مؤرشف" : $"نشط • إشغالات: {p.ActiveOccupancies} • أدوار: {p.ActiveRoles}",
-                        "تعديل", hasAccount ? "" : "إنشاء حساب", true, !hasAccount));
+                        "تعديل", hasAccount ? (p.IsArchived ? "استعادة الهوية" : "أرشفة الهوية") : "إنشاء حساب", true, true));
                 }
                 break;
             case "accounts":
@@ -193,9 +193,20 @@ public partial class IdentityPage : ContentPage
         if (sender is not Button { BindingContext: IdentityInventoryRow row } || row.Kind != "person") return;
         try
         {
-            if (!await DisplayAlertAsync("إنشاء حساب", $"إنشاء حساب مبدئي للشخص {row.Title}؟", "إنشاء", "إلغاء")) return;
-            var ok = await _api.CreatePendingIdentityAccountAsync(_token, Guid.Parse(row.Id));
-            await ShowMutationResultAsync(ok, "تم إنشاء الحساب المبدئي.", "تعذر إنشاء الحساب.");
+            var person = _page?.People.FirstOrDefault(x => x.PersonId == row.Id);
+            if (person is null) return;
+            if (row.SecondaryAction == "إنشاء حساب")
+            {
+                if (!await DisplayAlertAsync("إنشاء حساب", $"إنشاء حساب مبدئي للشخص {row.Title}؟", "إنشاء", "إلغاء")) return;
+                var created = await _api.CreatePendingIdentityAccountAsync(_token, Guid.Parse(row.Id));
+                await ShowMutationResultAsync(created, "تم إنشاء الحساب المبدئي.", "تعذر إنشاء الحساب.");
+                return;
+            }
+
+            var archived = !person.IsArchived;
+            if (!await DisplayAlertAsync("حالة الهوية", archived ? "أرشفة هذه الهوية؟ ستظل سجلاتها التاريخية محفوظة." : "استعادة هذه الهوية؟", archived ? "أرشفة" : "استعادة", "إلغاء")) return;
+            var ok = await _api.SetPersonArchivedAsync(_token, row.Id, archived);
+            await ShowMutationResultAsync(ok, archived ? "تمت أرشفة الهوية." : "تمت استعادة الهوية.", "تعذر تغيير حالة الهوية.");
         }
         catch (Exception ex)
         {
