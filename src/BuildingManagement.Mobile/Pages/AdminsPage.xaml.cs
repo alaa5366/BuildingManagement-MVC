@@ -101,8 +101,8 @@ public sealed class AdminRow(MobileAdminDto admin, Action<AdminRow> onPermission
     public string AdminId => admin.AdminId;
     public string Name => admin.Name;
     public string Phone => admin.Phone;
-    public string BuildingName => string.IsNullOrWhiteSpace(admin.BuildingName) ? "غير محدد" : admin.BuildingName;
-    public string PinStatus => admin.PinStatus;
+    public string BuildingName => admin.BuildingIds.Count > 0 ? string.Join(", ", admin.BuildingIds) : "غير محدد";
+    public string PinStatus => admin.IsActive ? "نشط" : "غير نشط";
     public bool IsActive { get; set; } = admin.IsActive;
     public string Role => admin.Role;
     public int PermissionCount => admin.PermissionCount;

@@ -125,8 +125,8 @@ public partial class PermissionsPage : ContentPage
 public sealed class PermissionRow(MobilePermissionDto perm, Action<PermissionRow> onToggle)
 {
     public string Permission => perm.Permission;
-    public string Group => perm.Group;
-    public string Description => perm.Description;
+    public string Group => " geral";
+    public string Description => perm.Permission;
     public bool Granted { get; set; } = perm.Granted;
     public Action<PermissionRow> OnToggle => onToggle;
 }

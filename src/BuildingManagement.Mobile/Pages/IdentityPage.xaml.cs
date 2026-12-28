@@ -103,6 +103,5 @@ public sealed class IdentityPersonRow(MobileIdentityPersonDto person, Action<Ide
     public bool IsArchived { get; set; } = person.IsArchived;
     public string ArchivalStatus => IsArchived ? "مؤرشف" : "نشط";
     public string ArchivalColor => IsArchived ? "#B42318" : "#176B5B";
-    public string CreatedAt => person.CreatedAt?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "";
     public Action<IdentityPersonRow> OnArchive => onArchive;
 }

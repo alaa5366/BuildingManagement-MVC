@@ -35,10 +35,10 @@ public partial class ProvisioningPage : ContentPage
                 return;
             }
 
-            SummaryLabel.Text = $"تفعيل حسابات السكان • تم إنشاء: {report.Created} • متبقٍ: {report.RemainingProvisionable}";
-            CreatedLabel.Text = report.Created.ToString();
-            SkippedLabel.Text = report.Skipped.ToString();
-            RemainingLabel.Text = report.RemainingProvisionable.ToString();
+            SummaryLabel.Text = $"تفعيل حسابات السكان • المؤهل: {report.Eligible} • متبقٍ للتفعيل: {report.Provisionable}";
+            CreatedLabel.Text = report.TotalAccounts.ToString();
+            SkippedLabel.Text = report.NonActiveAccounts.ToString();
+            RemainingLabel.Text = report.Provisionable.ToString();
             MessageLabel.Text = report.Message;
         }
         catch (Exception ex)

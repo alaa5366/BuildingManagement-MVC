@@ -67,10 +67,10 @@ public partial class PresencePage : ContentPage
 public sealed class PresenceRow(MobilePresenceDto p)
 {
     public string ApartmentId => p.ApartmentId;
-    public string ApartmentNumber => p.ApartmentNumber;
+    public string ApartmentNumber => p.ApartmentId;
     public string ResidentName => p.ResidentName;
     public bool IsPresent => p.IsPresent;
     public string PresenceStatus => IsPresent ? "حاضر" : "غائب";
     public string PresenceColor => IsPresent ? "#176B5B" : "#B42318";
-    public string LastSeen => p.LastSeen?.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) ?? "غير معروف";
+    public string LastSeen => p.LastSeen ?? "غير معروف";
 }
