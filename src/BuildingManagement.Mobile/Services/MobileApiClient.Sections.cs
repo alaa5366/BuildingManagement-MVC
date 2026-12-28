@@ -1067,6 +1067,23 @@ public sealed partial class MobileApiClient
     public async Task<bool> UpdateIdentityPersonAsync(string accessToken, string personId, MobileIdentityPersonMutationRequest request, CancellationToken ct = default)
         => await SendIdentityMutationAsync(HttpMethod.Put, $"api/v1/mobile/identity/person/{Uri.EscapeDataString(personId)}", accessToken, request, ct);
 
+    public Task<bool> CreatePendingIdentityAccountAsync(string accessToken, Guid personId, CancellationToken ct = default) =>
+        SendIdentityMutationAsync(HttpMethod.Post, $"api/v1/mobile/identity/person/{personId:D}/pending-account", accessToken, new { }, ct);
+
+    public Task<bool> CreateIdentityOccupancyAsync(string accessToken, MobileIdentityOccupancyMutationRequest request, CancellationToken ct = default) =>
+        SendIdentityMutationAsync(HttpMethod.Post, "api/v1/mobile/identity/occupancy", accessToken, request, ct);
+
+    public Task<bool> EndIdentityOccupancyAsync(string accessToken, Guid occupancyId, DateTime validToUtc, CancellationToken ct = default) =>
+        SendIdentityMutationAsync(HttpMethod.Post, $"api/v1/mobile/identity/occupancy/{occupancyId:D}/end",
+            accessToken, new MobileIdentityEndOccupancyRequest(validToUtc), ct);
+
+    public Task<bool> GrantIdentityRoleAsync(string accessToken, MobileIdentityRoleMutationRequest request, CancellationToken ct = default) =>
+        SendIdentityMutationAsync(HttpMethod.Post, "api/v1/mobile/identity/role", accessToken, request, ct);
+
+    public Task<bool> RevokeIdentityRoleAsync(string accessToken, Guid assignmentId, string reason, CancellationToken ct = default) =>
+        SendIdentityMutationAsync(HttpMethod.Post, $"api/v1/mobile/identity/role/{assignmentId:D}/revoke",
+            accessToken, new MobileIdentityRevokeRoleRequest(reason), ct);
+
     private async Task<bool> SendIdentityMutationAsync(HttpMethod method, string path, string accessToken, object body, CancellationToken ct)
     {
         async Task<HttpResponseMessage> SendAsync(string token)
