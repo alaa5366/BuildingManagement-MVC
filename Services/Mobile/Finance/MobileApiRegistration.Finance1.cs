@@ -766,9 +766,7 @@ endpoints.MapGet("/api/v1/mobile/logs", async (
     int? page, int? pageSize, string? level, string? search, string? source, bool? hasException,
     ClaimsPrincipal user, MobileRequestAuthorizer access, ApplicationLogQueryService logs, CancellationToken ct) =>
 {
-    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
-        return Results.Forbid();
-    if (!await access.HasFeatureAsync(user, "admin-management", ct))
+    if (!await access.CanAccessSystemAsync(user, "system.logs.view", ct))
         return Results.Forbid();
 
     var query = new ApplicationLogQuery
