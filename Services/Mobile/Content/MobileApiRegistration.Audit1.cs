@@ -37,7 +37,7 @@ endpoints.MapGet("/api/v1/mobile/superadmin/audit", async (
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true") ||
-        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+        !await access.CanAccessSystemAsync(user, "audit.view.all", ct)) return Results.Forbid();
     var safePage = Math.Clamp(page <= 0 ? 1 : page, 1, 10000);
     var safePageSize = Math.Clamp(pageSize <= 0 ? 25 : pageSize, 1, 50);
     var result = await audit.QueryPageAsync(null, null, null, null, null,
