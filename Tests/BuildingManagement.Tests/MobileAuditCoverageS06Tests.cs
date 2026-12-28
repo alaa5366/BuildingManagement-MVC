@@ -110,4 +110,40 @@ public sealed class MobileAuditCoverageS06Tests
         Assert.Equal(1, response.GetProperty("page").GetInt32());
         Assert.Equal(25, response.GetProperty("pageSize").GetInt32());
     }
+
+    [Fact]
+    public async Task Audit_csv_export_requires_superadmin_and_returns_formula_safe_csv()
+    {
+        await using var host = await MobileCoverageS06Host.StartAsync();
+        MobileCoverageS06Actors actors;
+        await using (var db = host.CreateDbContext())
+            actors = await MobileCoverageS06Seed.SeedAsync(db);
+
+        host.Audit.Setup(logger => logger.QueryAsync(null, null, null, null, null,
+                "login", "warning", 50000, null))
+            .ReturnsAsync(new List<AuditEntryDoc>
+            {
+                new()
+                {
+                    Id = "entry-export", Action = "login", Severity = "warning",
+                    UserId = "=HYPERLINK(""https://example.invalid"")",
+                    UserRole = "admin", CreatedAt = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc),
+                    Details = "private details"
+                }
+            });
+
+        var client = host.CreateClient(actors.SuperAdminId.ToString("D"), "superadmin",
+            stamp: MobileCoverageS06Actors.Stamp, email: MobileCoverageS06Host.SuperAdminEmail,
+            freshMfa: true);
+        var response = await client.GetAsync("/api/v1/mobile/superadmin/audit/export.csv?action=login&severity=warning");
+
+        var csv = await response.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("text/csv", response.Content.Headers.ContentType?.ToString());
+        Assert.Contains("login", csv);
+        Assert.Contains("'=HYPERLINK", csv);
+        Assert.DoesNotContain("private details", csv);
+        Assert.Equal("no-store, no-cache, must-revalidate", response.Headers.CacheControl?.ToString());
+    }
+
 }
