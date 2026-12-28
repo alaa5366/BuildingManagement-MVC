@@ -40,10 +40,10 @@
                                     <Label Grid.Column="1" Text="{Binding ArchivalStatus}" FontSize="12"
                                            TextColor="{Binding ArchivalColor}" VerticalOptions="Center" />
                                 </Grid>
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="8">
                                     <Label Text="{Binding Phone}" FontSize="12" TextColor="{StaticResource Gray900}" />
                                     <Label Text="{Binding Email}" FontSize="12" TextColor="{StaticResource Gray500}" />
-                                    <Button Grid.Column="1" Text="تعديل البيانات" Clicked="OnEditPersonClicked" Padding="12,5" FontSize="12" />
+                                    <Button Grid.Column="2" Text="تعديل البيانات" Clicked="OnEditPersonClicked" Padding="12,5" FontSize="12" />
                                 </Grid>
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                                     <Label Text="أرشفة الهوية" FontSize="12" VerticalOptions="Center" />
