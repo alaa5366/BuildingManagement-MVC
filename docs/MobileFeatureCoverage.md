@@ -159,9 +159,11 @@ The following source actions were included in the audit. Actions not already mar
 
 ## Identity governance implementation update
 
-- [x] MobileBearer-protected SuperAdmin API: identity directory read, create person, update person, archive and restore person.
-- [ ] Mobile identity governance screens and end-to-end account, occupancy and role-assignment workflows are still pending; do not mark the module complete until the UI and those APIs are implemented and tested.
-- [ ] Runtime build/API authorization tests are pending. The GitHub Actions query for the commits in this implementation returned no workflow runs, so this change is not build-certified.
+- [x] MobileBearer-protected SuperAdmin identity directory API with current-context validation and impersonation rejection.
+- [x] Mobile identity screen supports listing/searching people, creating person records, editing person contact details, and archive/restore through the existing audited service.
+- [x] Mobile API client handles the identity mutations and retries after a stored-session refresh.
+- [ ] Occupancy creation/end, account provisioning/linking, and scoped role grant/revoke are not yet exposed in the mobile identity screen/API.
+- [ ] Automated build, UI, and API authorization tests remain pending. No successful workflow run has been observed for these commits; this implementation is not build-certified and must not be deployed to production yet.
 
 ## Current implementation note
 
