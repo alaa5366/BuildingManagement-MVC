@@ -30,7 +30,7 @@ public static class MobileCoverageS06Seed
     [
         "buildings.manage", "settings.manage.global", "settings.manage.building",
         "backup.view", "backup.create", "backup.restore", "backup.download", "backup.delete",
-        "polls.manage"
+        "polls.manage", "audit.view.all", "system.health.view", "system.logs.view"
     ];
 
     /// <summary>Permissions granted to the seeded building administrator.</summary>
