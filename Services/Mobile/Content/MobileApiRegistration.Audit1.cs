@@ -69,7 +69,7 @@ endpoints.MapGet("/api/v1/mobile/superadmin/audit/export.csv", async (
         limit: 50000);
 
     var csv = new StringBuilder();
-    csv.Append('\\uFEFF');
+    csv.Append('\uFEFF');
     void Row(params string[] cells) =>
         csv.AppendLine(string.Join(",", cells.Select(CsvExportSafety.Cell)));
 
