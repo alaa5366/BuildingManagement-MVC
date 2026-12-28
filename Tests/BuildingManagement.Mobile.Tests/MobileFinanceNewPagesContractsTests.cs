@@ -194,6 +194,21 @@ public class MobileFinanceNewPagesContractsTests
     {
         var response = new MobileLogsPageResponse(Array.Empty<MobileLogEntryDto>());
         Assert.Empty(response.Logs);
+        Assert.Equal(0, response.Total);
+        Assert.Equal(1, response.Page);
+    }
+
+    [Fact]
+    public void MobileLogsPageResponse_ExposesServerPagingMetadata()
+    {
+        var response = new MobileLogsPageResponse(
+            [new MobileLogEntryDto("correlation-1", "Error", "فشل الاتصال", "Database", DateTime.UtcNow)],
+            125, 2, 50);
+
+        Assert.Single(response.Logs);
+        Assert.Equal(125, response.Total);
+        Assert.Equal(2, response.Page);
+        Assert.Equal(50, response.PageSize);
     }
 
     // ---------- Presence contract tests ----------
