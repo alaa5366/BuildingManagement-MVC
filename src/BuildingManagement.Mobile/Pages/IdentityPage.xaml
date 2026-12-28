@@ -12,6 +12,7 @@
                 StrokeShape="RoundRectangle 20" Padding="18">
             <VerticalStackLayout Spacing="8">
                 <Label Text="إدارة الهوية والحسابات" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource White}" />
+                <Button Text="إضافة هوية جديدة" Clicked="OnCreatePersonClicked" BackgroundColor="{StaticResource White}" TextColor="{StaticResource MidnightBlue}" CornerRadius="10" HorizontalOptions="Start" />
                 <Label x:Name="SummaryLabel" Text="جارٍ التحميل..." FontSize="12" TextColor="{StaticResource MistText}" />
             </VerticalStackLayout>
         </Border>
@@ -39,14 +40,16 @@
                                     <Label Grid.Column="1" Text="{Binding ArchivalStatus}" FontSize="12"
                                            TextColor="{Binding ArchivalColor}" VerticalOptions="Center" />
                                 </Grid>
-                                <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="8">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                     <Label Text="{Binding Phone}" FontSize="12" TextColor="{StaticResource Gray900}" />
                                     <Label Text="{Binding Email}" FontSize="12" TextColor="{StaticResource Gray500}" />
-                                    <Label Grid.Column="2" Text="{Binding CreatedAt}" FontSize="11"
-                                           TextColor="{StaticResource Gray500}" VerticalOptions="Center" />
+                                    <Button Grid.Column="1" Text="تعديل البيانات" Clicked="OnEditPersonClicked" Padding="12,5" FontSize="12" />
                                 </Grid>
-                                <Switch Grid.Row="1" IsToggled="{Binding IsArchived}" Toggled="OnArchiveToggled"
-                                        HorizontalOptions="End" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <Label Text="أرشفة الهوية" FontSize="12" VerticalOptions="Center" />
+                                    <Switch Grid.Column="1" IsToggled="{Binding IsArchived}" Toggled="OnArchiveToggled"
+                                            HorizontalOptions="End" />
+                                </Grid>
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>
