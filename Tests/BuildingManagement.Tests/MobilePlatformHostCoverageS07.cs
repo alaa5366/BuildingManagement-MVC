@@ -78,6 +78,7 @@ public sealed class MobilePlatformHostCoverageS07 : IAsyncDisposable
         builder.Services.AddSingleton(new TenantFeatureEntitlementService(dbFactory));
         builder.Services.AddSingleton(new TenantSubscriptionAdministrationService(dbFactory));
         builder.Services.AddSingleton(new TenantPlatformStatusService(dbFactory, NullLogger<TenantPlatformStatusService>.Instance));
+        builder.Services.AddSingleton(new TenantProvisioningService(dbFactory, NullLogger<TenantProvisioningService>.Instance));
         builder.Services.AddSingleton(Mock.Of<IPasswordHasher>());
         builder.Services.AddSingleton(serviceProvider => new IdentityAccountAuthenticationService(
             dbFactory, serviceProvider.GetRequiredService<IPasswordHasher>()));

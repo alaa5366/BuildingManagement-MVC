@@ -32,8 +32,8 @@ public static partial class MobileApiRegistration
     {
 
 endpoints.MapGet("/api/v1/mobile/media/cameras/{cameraId}/hls", async (
-    string cameraId, ClaimsPrincipal user, MobileRequestAuthorizer access, DvrService dvrs,
-    MobileStreamTokenService streamTokens, IConfiguration configuration, CancellationToken ct) =>
+    string cameraId, ClaimsPrincipal user, MobileRequestAuthorizer access, [FromServices] DvrService dvrs,
+    [FromServices] MobileStreamTokenService streamTokens, IConfiguration configuration, CancellationToken ct) =>
 {
     if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
     var record = await dvrs.GetCameraAsync(cameraId);
@@ -52,8 +52,8 @@ endpoints.MapGet("/api/v1/mobile/media/cameras/{cameraId}/hls", async (
 }).RequireAuthorization("MobileBearer");
 
 endpoints.MapGet("/api/v1/mobile/media/stream", async (
-    string token, string resource, MobileStreamTokenService streamTokens,
-    IHttpClientFactory httpClientFactory, IConfiguration configuration, CancellationToken ct) =>
+    string token, string resource, [FromServices] MobileStreamTokenService streamTokens,
+    [FromServices] IHttpClientFactory httpClientFactory, IConfiguration configuration, CancellationToken ct) =>
 {
     if (!streamTokens.TryValidate(token, out var cameraId)) return Results.Unauthorized();
     if (!HlsStreamResourcePolicy.TryNormalize(resource, out var normalized))

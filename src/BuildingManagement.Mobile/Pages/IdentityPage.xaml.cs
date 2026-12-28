@@ -68,10 +68,19 @@ public partial class IdentityPage : ContentPage
             case "people":
                 foreach (var p in _page.People)
                 {
+                    var activeOccupancies = _page.Occupancies.Count(o =>
+                        o.PersonId == p.PersonId && o.IsCurrent);
+                    var personAccountIds = _page.Accounts
+                        .Where(a => a.PersonId == p.PersonId)
+                        .Select(a => a.AccountId)
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    var activeRoles = _page.Roles.Count(r =>
+                        personAccountIds.Contains(r.AccountId) && r.RevokedAtUtc is null);
+
                     InventoryRows.Add(new IdentityInventoryRow(p.PersonId, "person",
                         p.DisplayName,
                         $"الهاتف: {p.Phone ?? "—"} • البريد: {p.Email ?? "—"}",
-                        p.IsArchived ? "مؤرشف" : $"نشط • إشغالات: {p.ActiveOccupancies} • أدوار: {p.ActiveRoles}",
+                        p.IsArchived ? "مؤرشف" : $"نشط • إشغالات: {activeOccupancies} • أدوار: {activeRoles}",
                         "تعديل", "إجراءات", true, true));
                 }
                 break;

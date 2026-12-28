@@ -121,13 +121,13 @@ The following source actions were included in the audit. Actions not already mar
 - [x] ReportsController.Index, ExportCsv (financial report and CSV export are available in the mobile report page); [ ] PresenceController.Heartbeat.
 
 ### SaaS and platform administration
-- [x] SuperAdminHomeController.Index and SaasPlatformController.Index, Plans, DemoRequests (mobile currently supports platform overview and subscription read only).
+- [x] SuperAdminHomeController.Index and SaasPlatformController.Index, Plans, DemoRequests (mobile supports platform overview and subscription read, plus audited tenant provisioning with active-plan, eligible-owner, explicit-building and SuperAdmin-selected trial-end-date choices).
 - [x] SaasPlatformController.DemoRequests, UpdateDemoRequestStatus (mobile paged inbox and audited status update).
-- [ ] SaasPlatformController.CreateTenant, Details, SetTenantStatus, CreatePlan, ClonePlan, TogglePlanStatus, AddMember, UpdateMemberRole, SetMemberStatus, ExtendSubscriptions, Payments, ReviewPayment, DownloadPaymentProof.
+- [ ] SaasPlatformController.Details, CreatePlan, ClonePlan, TogglePlanStatus, AddMember, UpdateMemberRole, SetMemberStatus, Payments, ReviewPayment, DownloadPaymentProof.
 - [ ] TenantBillingController.Index, StartNewSubscription, SubmitPayment, DownloadProof.
 - [ ] DemoRequestController.Index, Thanks.
 - [x] Mobile platform-admin permission catalogue, per-admin permission updates and role-template application; [ ] web-specific PermissionsController page parity.
-- [x] SystemHealthController.Index and ApplicationLogsController.Index (mobile APIs/UI use registered health checks and sanitized logs); [ ] ApplicationLogsController.ExportCsv and AuditLogController.Index, ExportCsv mobile parity.
+- [x] SystemHealthController.Index and ApplicationLogsController.Index (mobile APIs/UI use registered health checks and sanitized logs); [x] AuditLogController.ExportCsv (SuperAdmin-only, formula-safe CSV with no-store headers and mobile share action); [ ] ApplicationLogsController.ExportCsv and AuditLogController.Index.
 - [x] SettingsController.Global, Building, Own (mobile settings API/UI added in this batch; remaining platform operational settings not represented by these three models remain under their owning controller).
 - [x] BackupController.Index, Create, RunNow, DeleteBackup, DownloadBackup, SaveScheduledSettings, PreviewRestore, ExecuteRestore; [ ] ExportAllJson, ExportJson, ExportExcel, DownloadTemplate, UploadExcel, ConfirmImport.
 - [x] LanguageManagementController.Index, SaveLanguage, SaveTranslation, ScanSources, ExportCsv, ImportCsv/Excel preview-confirm; [ ] LanguageController.Set parity.

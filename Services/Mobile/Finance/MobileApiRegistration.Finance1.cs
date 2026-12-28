@@ -32,7 +32,7 @@ public static partial class MobileApiRegistration
     {
 endpoints.MapGet("/api/v1/mobile/finance/expenses", async (
     string? month, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    TargetWalletReadService wallet, TargetFinanceReadService finance, CancellationToken ct) =>
+    [FromServices] TargetWalletReadService wallet, [FromServices] TargetFinanceReadService finance, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase)) return Results.Forbid();
     var buildingId = user.FindFirstValue("building_id");
@@ -46,8 +46,8 @@ endpoints.MapGet("/api/v1/mobile/finance/expenses", async (
 
 endpoints.MapPost("/api/v1/mobile/finance/expenses", async (
     MobileFinanceRecordCreateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    TargetExpenseRevenueWorkflowService workflow, TargetAccountIdentityResolver identities,
-    TargetWalletReadService wallet, CancellationToken ct) =>
+    [FromServices] TargetExpenseRevenueWorkflowService workflow, [FromServices] TargetAccountIdentityResolver identities,
+    [FromServices] TargetWalletReadService wallet, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase)) return Results.Forbid();
     var buildingId = user.FindFirstValue("building_id");
@@ -69,7 +69,7 @@ endpoints.MapPost("/api/v1/mobile/finance/expenses", async (
 
 endpoints.MapPost("/api/v1/mobile/finance/expenses/{id}/reverse", async (
     string id, MobileFinanceRecordReverseRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    TargetExpenseRevenueWorkflowService workflow, TargetAccountIdentityResolver identities, CancellationToken ct) =>
+    [FromServices] TargetExpenseRevenueWorkflowService workflow, [FromServices] TargetAccountIdentityResolver identities, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase)) return Results.Forbid();
     var buildingId = user.FindFirstValue("building_id");
@@ -90,7 +90,7 @@ endpoints.MapPost("/api/v1/mobile/finance/expenses/{id}/reverse", async (
 
 endpoints.MapGet("/api/v1/mobile/finance/revenues", async (
     string? month, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    TargetWalletReadService wallet, TargetFinanceReadService finance, CancellationToken ct) =>
+    [FromServices] TargetWalletReadService wallet, [FromServices] TargetFinanceReadService finance, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase)) return Results.Forbid();
     var buildingId = user.FindFirstValue("building_id");
@@ -104,8 +104,8 @@ endpoints.MapGet("/api/v1/mobile/finance/revenues", async (
 
 endpoints.MapPost("/api/v1/mobile/finance/revenues", async (
     MobileFinanceRecordCreateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    TargetExpenseRevenueWorkflowService workflow, TargetAccountIdentityResolver identities,
-    TargetWalletReadService wallet, CancellationToken ct) =>
+    [FromServices] TargetExpenseRevenueWorkflowService workflow, [FromServices] TargetAccountIdentityResolver identities,
+    [FromServices] TargetWalletReadService wallet, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase)) return Results.Forbid();
     var buildingId = user.FindFirstValue("building_id");
@@ -127,7 +127,7 @@ endpoints.MapPost("/api/v1/mobile/finance/revenues", async (
 
 endpoints.MapPost("/api/v1/mobile/finance/revenues/{id}/reverse", async (
     string id, MobileFinanceRecordReverseRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    TargetExpenseRevenueWorkflowService workflow, TargetAccountIdentityResolver identities, CancellationToken ct) =>
+    [FromServices] TargetExpenseRevenueWorkflowService workflow, [FromServices] TargetAccountIdentityResolver identities, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase)) return Results.Forbid();
     var buildingId = user.FindFirstValue("building_id");
@@ -147,7 +147,7 @@ endpoints.MapPost("/api/v1/mobile/finance/revenues/{id}/reverse", async (
 }).RequireAuthorization("MobileBearer");
 
 endpoints.MapGet("/api/v1/mobile/finance/categories", async (
-    ClaimsPrincipal user, MobileRequestAuthorizer access, BuildingsService buildings,
+    ClaimsPrincipal user, MobileRequestAuthorizer access, [FromServices] BuildingsService buildings,
     [FromServices] CategoriesService categories, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
@@ -172,7 +172,7 @@ endpoints.MapGet("/api/v1/mobile/finance/categories", async (
 
 endpoints.MapPost("/api/v1/mobile/finance/categories", async (
     MobileFinanceCategoryRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    BuildingsService buildings, [FromServices] CategoriesService categories, CancellationToken ct) =>
+    [FromServices] BuildingsService buildings, [FromServices] CategoriesService categories, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
@@ -195,7 +195,7 @@ endpoints.MapPost("/api/v1/mobile/finance/categories", async (
 
 endpoints.MapPut("/api/v1/mobile/finance/categories/{id}", async (
     string id, MobileFinanceCategoryRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    BuildingsService buildings, [FromServices] CategoriesService categories, CancellationToken ct) =>
+    [FromServices] BuildingsService buildings, [FromServices] CategoriesService categories, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
@@ -218,7 +218,7 @@ endpoints.MapPut("/api/v1/mobile/finance/categories/{id}", async (
 
 endpoints.MapDelete("/api/v1/mobile/finance/categories/{id}", async (
     string id, bool isExpense, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    BuildingsService buildings, [FromServices] CategoriesService categories, CancellationToken ct) =>
+    [FromServices] BuildingsService buildings, [FromServices] CategoriesService categories, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
@@ -238,7 +238,7 @@ endpoints.MapDelete("/api/v1/mobile/finance/categories/{id}", async (
 
 endpoints.MapPut("/api/v1/mobile/finance/categories/order", async (
     MobileFinanceCategoryOrderRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    BuildingsService buildings, [FromServices] CategoriesService categories, CancellationToken ct) =>
+    [FromServices] BuildingsService buildings, [FromServices] CategoriesService categories, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
@@ -267,7 +267,7 @@ endpoints.MapPut("/api/v1/mobile/finance/categories/order", async (
 
 endpoints.MapGet("/api/v1/mobile/invoices", async (
     string? aptId, string? month, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    InvoiceService invoices, CancellationToken ct) =>
+    [FromServices] InvoiceService invoices, CancellationToken ct) =>
 {
     var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
     var buildingId = user.FindFirstValue("building_id");
@@ -292,7 +292,8 @@ endpoints.MapGet("/api/v1/mobile/invoices", async (
 
 endpoints.MapGet("/api/v1/mobile/invoices/{invoiceNo}/download", async (
     string invoiceNo, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    InvoiceService invoices, InvoicePdfService pdf, QrSecurityService qrSecurity,
+    [FromServices] InvoiceService invoices, [FromServices] InvoicePdfService pdf,
+    [FromServices] QrSecurityService qrSecurity,
     IConfiguration config, IWebHostEnvironment environment, CancellationToken ct) =>
 {
     var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
@@ -327,7 +328,7 @@ endpoints.MapGet("/api/v1/mobile/invoices/{invoiceNo}/download", async (
 // ---------- Financial periods ----------
 
 endpoints.MapGet("/api/v1/mobile/financial-periods", async (
-    ClaimsPrincipal user, MobileRequestAuthorizer access, TargetWalletReadService wallet,
+    ClaimsPrincipal user, MobileRequestAuthorizer access, [FromServices] TargetWalletReadService wallet,
     CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) &&
@@ -352,8 +353,8 @@ endpoints.MapGet("/api/v1/mobile/financial-periods", async (
 
 endpoints.MapPost("/api/v1/mobile/financial-periods/close", async (
     string periodId, string? month, string? reason, ClaimsPrincipal user,
-    MobileRequestAuthorizer access, FinancialPeriodCloseService periodClose,
-    TargetAccountIdentityResolver identityResolver, CancellationToken ct) =>
+    MobileRequestAuthorizer access, [FromServices] FinancialPeriodCloseService periodClose,
+    [FromServices] TargetAccountIdentityResolver identityResolver, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
         return Results.Forbid();
@@ -737,135 +738,7 @@ endpoints.MapPost("/api/v1/mobile/provisioning/batch", async (
         "تمت معالجة الدفعة بنجاح"));
 }).RequireAuthorization("MobileBearer");
 
-// ---------- System health ----------
+        MapMobileOperationsEndpoints24(endpoints);
 
-endpoints.MapGet("/api/v1/mobile/system/health", async (
-    ClaimsPrincipal user, MobileRequestAuthorizer access, Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckService healthChecks,
-    TimeProvider timeProvider, CancellationToken ct) =>
-{
-    if (!await access.CanAccessSystemAsync(user, "system.health.view", ct))
-        return Results.Forbid();
-
-    var report = await healthChecks.CheckHealthAsync(cancellationToken: ct);
-    using var process = System.Diagnostics.Process.GetCurrentProcess();
-    var startedAtUtc = process.StartTime.ToUniversalTime();
-    var uptime = (timeProvider.GetUtcNow().UtcDateTime - startedAtUtc).ToString("c", CultureInfo.InvariantCulture);
-    var database = report.Entries.TryGetValue("Database", out var databaseCheck)
-        ? databaseCheck.Status.ToString()
-        : "غير محدد";
-    var version = typeof(MobileApiRegistration).Assembly.GetName().Version?.ToString() ?? "غير محدد";
-    var lastCheck = timeProvider.GetUtcNow().ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture);
-
-    return Results.Ok(new MobileHealthPageResponse(new MobileHealthDto(
-        report.Status.ToString(), version, uptime, database, lastCheck)));
-}).RequireAuthorization("MobileBearer");
-
-// ---------- Application logs (sanitized, paged) ----------
-
-endpoints.MapGet("/api/v1/mobile/logs", async (
-    int? page, int? pageSize, string? level, string? search, string? source, bool? hasException,
-    ClaimsPrincipal user, MobileRequestAuthorizer access, ApplicationLogQueryService logs, CancellationToken ct) =>
-{
-    if (!await access.CanAccessSystemAsync(user, "system.logs.view", ct))
-        return Results.Forbid();
-
-    var query = new ApplicationLogQuery
-    {
-        Page = Math.Clamp(page ?? 1, 1, 100),
-        PageSize = Math.Clamp(pageSize ?? 50, 10, 100),
-        Level = string.IsNullOrWhiteSpace(level) ? null : level.Trim(),
-        Search = string.IsNullOrWhiteSpace(search) ? null : search.Trim(),
-        Source = string.IsNullOrWhiteSpace(source) ? null : source.Trim(),
-        HasException = hasException
-    };
-    var result = await logs.QueryPageAsync(query, ct);
-    var entries = result.Items.Select((item, index) => new MobileLogEntryDto(
-        string.IsNullOrWhiteSpace(item.CorrelationId)
-            ? $"{item.Timestamp.UtcDateTime.Ticks}-{index}"
-            : item.CorrelationId,
-        item.Level, item.Message, item.SourceContext, item.Timestamp.UtcDateTime)).ToArray();
-    return Results.Ok(new MobileLogsPageResponse(entries, result.TotalItems, result.CurrentPage, result.PageSize));
-}).RequireAuthorization("MobileBearer");
-
-// ---------- Presence (real) ----------
-
-endpoints.MapGet("/api/v1/mobile/presence", async (
-    ClaimsPrincipal user, MobileRequestAuthorizer access, PresenceService presence, CancellationToken ct) =>
-{
-    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) &&
-        !string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
-        return Results.Forbid();
-    var buildingId = user.FindFirstValue("building_id");
-    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
-    var byBuilding = await presence.GetByBuildingAsync(buildingId);
-    var dtos = byBuilding.Select(kvp => new MobilePresenceDto(
-        kvp.Key, kvp.Key, PresenceService.IsOnline(kvp.Value), kvp.Value.LastSeen
-    )).ToList();
-    return Results.Ok(new MobilePresencePageResponse(dtos));
-}).RequireAuthorization("MobileBearer");
-
-// ---------- DVR (real) ----------
-
-endpoints.MapGet("/api/v1/mobile/dvrs", async (
-    ClaimsPrincipal user, MobileRequestAuthorizer access, DvrService dvrs, CancellationToken ct) =>
-{
-    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
-        return Results.Forbid();
-    var buildingId = user.FindFirstValue("building_id");
-    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
-    var devices = await dvrs.GetByBuildingAsync(buildingId);
-    var dtos = devices.Select(d => new MobileDvrDto(
-        d.Id, d.Name, d.IpAddress, d.IsActive ? "متصل" : "غير متصل", d.IsActive
-    )).ToList();
-    return Results.Ok(new MobileDvrsPageResponse(dtos));
-}).RequireAuthorization("MobileBearer");
-
-// ---------- Help (static catalog) ----------
-
-endpoints.MapGet("/api/v1/mobile/help/topics", async () =>
-{
-    var topics = new[]
-    {
-        new MobileHelpTopicDto("help-1", "كيفية دفع الإيجار", "المالية",
-            "يمكنك دفع الإيجار عبر صفحة المحفظة في التطبيق.", null),
-        new MobileHelpTopicDto("help-2", "كيفية تحديث رقم الهاتف", "الحساب",
-            "راسل إدارة المبنى لتحديث رقم هاتفك المسجل.", null),
-        new MobileHelpTopicDto("help-3", "كيفية الدخول عبر رمز QR", "الأمن",
-            "امسح رمز QR الموجود على باب الشقة للدخول السريع.", null),
-    };
-    return Results.Ok(new MobileHelpPageResponse(topics));
-}).RequireAuthorization("MobileBearer");
-
-// ---------- WhatsApp (real) ----------
-
-endpoints.MapGet("/api/v1/mobile/whatsapp/templates", async (
-    ClaimsPrincipal user, MobileRequestAuthorizer access, TargetWhatsAppService whatsApp, CancellationToken ct) =>
-{
-    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
-        return Results.Forbid();
-    var buildingId = user.FindFirstValue("building_id");
-    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
-    var index = await whatsApp.GetIndexAsync(buildingId, ct);
-    if (index is null) return Results.NotFound();
-    var dtos = index.SavedTemplates.Select(t => new MobileWhatsAppTemplateDto(
-        t.Id.ToString("N"), t.Name, t.Message, true
-    )).ToList();
-    return Results.Ok(new MobileWhatsAppPageResponse(dtos));
-}).RequireAuthorization("MobileBearer");
-
-// ---------- QR Access links (real) ----------
-
-endpoints.MapGet("/api/v1/mobile/qr/access-links", async (
-    ClaimsPrincipal user, MobileRequestAuthorizer access, CancellationToken ct) =>
-{
-    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) &&
-        !string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
-        return Results.Forbid();
-    var buildingId = user.FindFirstValue("building_id");
-    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
-    // QrTokenStoreService لا exposes قائمة بالروابط النشطة per building،
-    // تُنشأ الروابط عبر endpoint /api/v1/mobile/qr/access-link وتُعرض في صفحة QR.
-    return Results.Ok(new MobileQrAccessPageResponse(Array.Empty<MobileQrAccessDto>()));
-}).RequireAuthorization("MobileBearer");
     }
 }

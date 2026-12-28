@@ -13,6 +13,11 @@
             <VerticalStackLayout Spacing="4">
                 <Label Text="منصة SaaS" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource White}" />
                 <Label x:Name="SummaryLabel" Text="جارٍ التحميل..." FontSize="12" TextColor="{StaticResource MistText}" />
+                <Button x:Name="CreateTenantButton" Text="إضافة عميل جديد"
+                        Clicked="OnCreateTenantClicked" IsVisible="False"
+                        BackgroundColor="{StaticResource White}" TextColor="{StaticResource MidnightBlue}"
+                        FontAttributes="Bold" FontSize="13" CornerRadius="12"
+                        HorizontalOptions="Start" Padding="18,9" Margin="0,8,0,0" />
             </VerticalStackLayout>
         </Border>
 

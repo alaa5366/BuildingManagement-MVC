@@ -353,6 +353,16 @@ public sealed partial class MobileApiClient
         return await response.Content.ReadFromJsonAsync<MobileSuperAdminSubscriptionsResponse>(cancellationToken: ct);
     }
 
+    public Task<MobileTenantProvisionOptionsResponse?> GetTenantProvisionOptionsAsync(
+        string accessToken, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileTenantProvisionOptionsResponse>(HttpMethod.Get,
+            "api/v1/mobile/superadmin/tenant-provisioning/options", accessToken, null, ct);
+
+    public Task<MobileTenantProvisionResponse?> ProvisionTenantAsync(
+        string accessToken, MobileTenantProvisionRequest request, CancellationToken ct = default) =>
+        SendAuthorizedJsonAsync<MobileTenantProvisionResponse>(HttpMethod.Post,
+            "api/v1/mobile/superadmin/tenant-provisioning", accessToken, request, ct);
+
     public Task<JsonElement?> SavePlatformLanguageAsync(
         string accessToken, object request, CancellationToken ct = default) =>
         SendAuthorizedJsonElementAsync(HttpMethod.Post, "api/v1/mobile/platform/languages", accessToken, request, ct);

@@ -73,7 +73,7 @@ endpoints.MapGet("/api/v1/mobile/superadmin/tenant-provisioning/options", async 
 
 endpoints.MapPost("/api/v1/mobile/superadmin/tenant-provisioning", async (
     MobileTenantProvisionRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    TenantProvisioningService provisioning, HttpContext context, IAuditLogger audit, CancellationToken ct) =>
+    [FromServices] TenantProvisioningService provisioning, HttpContext context, IAuditLogger audit, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true") ||
@@ -108,7 +108,7 @@ endpoints.MapPost("/api/v1/mobile/superadmin/tenant-provisioning", async (
 
 endpoints.MapPost("/api/v1/mobile/superadmin/tenants/{tenantId:guid}/extend", async (
     Guid tenantId, MobileTenantExtendRequest request, ClaimsPrincipal user,
-    MobileRequestAuthorizer access, TenantSubscriptionAdministrationService administration,
+    MobileRequestAuthorizer access, [FromServices] TenantSubscriptionAdministrationService administration,
     HttpContext context, IAuditLogger audit, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
@@ -125,7 +125,7 @@ endpoints.MapPost("/api/v1/mobile/superadmin/tenants/{tenantId:guid}/extend", as
 
 endpoints.MapPost("/api/v1/mobile/superadmin/tenants/{tenantId:guid}/status", async (
     Guid tenantId, MobileTenantStatusRequest request, ClaimsPrincipal user,
-    MobileRequestAuthorizer access, TenantPlatformStatusService statusService,
+    MobileRequestAuthorizer access, [FromServices] TenantPlatformStatusService statusService,
     HttpContext context, IAuditLogger audit, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||

@@ -33,7 +33,7 @@ public static partial class MobileApiRegistration
 
 endpoints.MapPost("/api/v1/mobile/invoices/issue", async (
     MobileInvoiceIssueRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    InvoiceService invoices, CancellationToken ct) =>
+    [FromServices] InvoiceService invoices, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "resident", StringComparison.OrdinalIgnoreCase))
         return Results.Forbid();
@@ -66,8 +66,8 @@ endpoints.MapPost("/api/v1/mobile/invoices/issue", async (
 
 endpoints.MapGet("/api/v1/mobile/invoices/{month}/pdf", async (
     string month, ClaimsPrincipal user, HttpRequest request, HttpResponse response, MobileRequestAuthorizer access,
-    InvoiceService invoices, InvoicePdfService pdf, QrSecurityService qrSecurity,
-    IAuditLogger audit, CancellationToken ct) =>
+    [FromServices] InvoiceService invoices, [FromServices] InvoicePdfService pdf,
+    [FromServices] QrSecurityService qrSecurity, IAuditLogger audit, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "resident", StringComparison.OrdinalIgnoreCase))
         return Results.Forbid();
@@ -133,8 +133,8 @@ endpoints.MapGet("/api/v1/mobile/invoices/{month}/pdf", async (
 
 endpoints.MapPost("/api/v1/mobile/deposits", async (
     MobileDepositCreateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    TargetWalletReadService wallet, TargetDepositWorkflowService deposits,
-    TargetAccountIdentityResolver identities, CancellationToken ct) =>
+    [FromServices] TargetWalletReadService wallet, [FromServices] TargetDepositWorkflowService deposits,
+    [FromServices] TargetAccountIdentityResolver identities, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "resident", StringComparison.OrdinalIgnoreCase))
         return Results.Forbid();
@@ -177,7 +177,7 @@ endpoints.MapPost("/api/v1/mobile/deposits", async (
 }).RequireAuthorization("MobileBearer");
 
 endpoints.MapGet("/api/v1/mobile/deposits/history", async (
-    ClaimsPrincipal user, MobileRequestAuthorizer access, TargetWalletReadService wallet, CancellationToken ct) =>
+    ClaimsPrincipal user, MobileRequestAuthorizer access, [FromServices] TargetWalletReadService wallet, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
         return Results.Forbid();
@@ -195,7 +195,7 @@ endpoints.MapGet("/api/v1/mobile/deposits/history", async (
     return Results.Ok(new MobileDepositHistoryResponse(items, items.Length));
 }).RequireAuthorization("MobileBearer");
 endpoints.MapGet("/api/v1/mobile/deposits/pending", async (
-    ClaimsPrincipal user, MobileRequestAuthorizer access, TargetWalletReadService wallet,
+    ClaimsPrincipal user, MobileRequestAuthorizer access, [FromServices] TargetWalletReadService wallet,
     CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
@@ -213,8 +213,8 @@ endpoints.MapGet("/api/v1/mobile/deposits/pending", async (
 
 endpoints.MapPost("/api/v1/mobile/deposits/{id:guid}/receipt", async (
     Guid id, HttpRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    TargetDepositWorkflowService deposits, TargetAccountIdentityResolver identities,
-    CloudinaryService cloudinary, CancellationToken ct) =>
+    [FromServices] TargetDepositWorkflowService deposits, [FromServices] TargetAccountIdentityResolver identities,
+    [FromServices] CloudinaryService cloudinary, CancellationToken ct) =>
 {
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "resident", StringComparison.OrdinalIgnoreCase))
         return Results.Forbid();
@@ -257,7 +257,7 @@ endpoints.MapPost("/api/v1/mobile/deposits/{id:guid}/receipt", async (
 
 endpoints.MapGet("/api/v1/mobile/deposits/{id:guid}/receipt", async (
     Guid id, ClaimsPrincipal user, HttpResponse response, MobileRequestAuthorizer access,
-    WalletReceiptAccessService receipts, CancellationToken ct) =>
+    [FromServices] WalletReceiptAccessService receipts, CancellationToken ct) =>
 {
     var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
     var buildingId = user.FindFirstValue("building_id");

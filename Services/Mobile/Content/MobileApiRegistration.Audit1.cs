@@ -3,7 +3,6 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Globalization;
 using System.Text;
-using System.Text;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using BuildingManagement.Mobile.Application;

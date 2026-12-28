@@ -32,7 +32,7 @@ public static partial class MobileApiRegistration
     {
 // Mobile DVR and camera management. All resources are scoped to the authenticated building.
 endpoints.MapGet("/api/v1/mobile/media/dvrs", async (
-    ClaimsPrincipal user, MobileRequestAuthorizer access, DvrService dvrs, CancellationToken ct) =>
+    ClaimsPrincipal user, MobileRequestAuthorizer access, [FromServices] DvrService dvrs, CancellationToken ct) =>
 {
     if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
@@ -50,7 +50,7 @@ endpoints.MapGet("/api/v1/mobile/media/dvrs", async (
 
 endpoints.MapPost("/api/v1/mobile/media/dvrs", async (
     MobileDvrCreateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    DvrService dvrs, CancellationToken ct) =>
+    [FromServices] DvrService dvrs, CancellationToken ct) =>
 {
     if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
@@ -81,7 +81,7 @@ endpoints.MapPost("/api/v1/mobile/media/dvrs", async (
 
 endpoints.MapPut("/api/v1/mobile/media/dvrs/{id}", async (
     string id, MobileDvrUpdateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    DvrService dvrs, MediaMtxService media, ILoggerFactory loggerFactory, CancellationToken ct) =>
+    [FromServices] DvrService dvrs, [FromServices] MediaMtxService media, ILoggerFactory loggerFactory, CancellationToken ct) =>
 {
     if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
@@ -143,7 +143,7 @@ endpoints.MapPut("/api/v1/mobile/media/dvrs/{id}", async (
 
 endpoints.MapPost("/api/v1/mobile/media/dvrs/{id}/cameras", async (
     string id, MobileCameraCreateRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    DvrService dvrs, MediaMtxService media, CancellationToken ct) =>
+    [FromServices] DvrService dvrs, [FromServices] MediaMtxService media, CancellationToken ct) =>
 {
     if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
@@ -193,7 +193,7 @@ endpoints.MapPost("/api/v1/mobile/media/dvrs/{id}/cameras", async (
 
 endpoints.MapPut("/api/v1/mobile/media/dvrs/{id}/cameras/{cameraId}", async (
     string id, string cameraId, MobileCameraUpdateRequest request, ClaimsPrincipal user,
-    MobileRequestAuthorizer access, DvrService dvrs, MediaMtxService media,
+    MobileRequestAuthorizer access, [FromServices] DvrService dvrs, [FromServices] MediaMtxService media,
     ILoggerFactory loggerFactory, CancellationToken ct) =>
 {
     if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
@@ -264,7 +264,7 @@ endpoints.MapPut("/api/v1/mobile/media/dvrs/{id}/cameras/{cameraId}", async (
 
 endpoints.MapDelete("/api/v1/mobile/media/dvrs/{id}/cameras/{cameraId}", async (
     string id, string cameraId, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    DvrService dvrs, MediaMtxService media, CancellationToken ct) =>
+    [FromServices] DvrService dvrs, [FromServices] MediaMtxService media, CancellationToken ct) =>
 {
     if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
@@ -283,8 +283,8 @@ endpoints.MapDelete("/api/v1/mobile/media/dvrs/{id}/cameras/{cameraId}", async (
 
 // ---------- Media stream ----------
 
-endpoints.MapGet("/api/v1/mobile/media/stream", async (
-    ClaimsPrincipal user, MobileRequestAuthorizer access, DvrService dvrs,
+endpoints.MapGet("/api/v1/mobile/media/stream-catalog", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, [FromServices] DvrService dvrs,
     CancellationToken ct) =>
 {
     if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
@@ -308,7 +308,7 @@ endpoints.MapGet("/api/v1/mobile/media/stream", async (
 
 endpoints.MapGet("/api/v1/mobile/media/dvrs/{cameraId}/hls", async (
     string cameraId, ClaimsPrincipal user, MobileRequestAuthorizer access,
-    DvrService dvrs, CancellationToken ct) =>
+    [FromServices] DvrService dvrs, CancellationToken ct) =>
 {
     if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))

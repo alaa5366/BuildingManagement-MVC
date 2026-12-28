@@ -143,7 +143,9 @@ public sealed class MobileAuditCoverageS06Tests
         Assert.Contains("login", csv);
         Assert.Contains("'=HYPERLINK", csv);
         Assert.DoesNotContain("private details", csv);
-        Assert.Equal("no-store, no-cache, must-revalidate", response.Headers.CacheControl?.ToString());
+        Assert.True(response.Headers.CacheControl?.NoStore == true);
+        Assert.True(response.Headers.CacheControl?.NoCache == true);
+        Assert.True(response.Headers.CacheControl?.MustRevalidate == true);
     }
 
 }
