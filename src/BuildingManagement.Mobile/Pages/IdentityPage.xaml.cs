@@ -68,7 +68,6 @@ public partial class IdentityPage : ContentPage
             case "people":
                 foreach (var p in _page.People)
                 {
-                    var hasAccount = _page.Accounts.Any(a => a.PersonId == p.PersonId);
                     InventoryRows.Add(new IdentityInventoryRow(p.PersonId, "person",
                         p.DisplayName,
                         $"الهاتف: {p.Phone ?? "—"} • البريد: {p.Email ?? "—"}",
@@ -276,7 +275,7 @@ public partial class IdentityPage : ContentPage
             await DisplayAlertAsync("منح دور", "لا توجد حسابات أو أدوار نشطة متاحة.", "حسناً");
             return;
         }
-        var account = await ChooseAsync(_page.Accounts.Select(x => ($"{x.PersonName} • {x.AccountId[..8]}", x.AccountId)).ToList(), "اختر الحساب");
+        var account = await ChooseAsync(_page.Accounts.Select(x => ($"{x.PersonName} • {_page.People.FirstOrDefault(p => p.PersonId == x.PersonId)?.Phone ?? "حساب"}", x.AccountId)).ToList(), "اختر الحساب");
         if (account is null) return;
         var role = await ChooseAsync(_page.RoleOptions.Select(x => ($"{x.Name} ({x.Id})", x.Id)).ToList(), "اختر الدور");
         if (role is null) return;
