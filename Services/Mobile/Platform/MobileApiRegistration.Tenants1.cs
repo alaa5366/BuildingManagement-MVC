@@ -31,6 +31,81 @@ public static partial class MobileApiRegistration
     private static void MapTenantsEndpoints16(IEndpointRouteBuilder endpoints)
     {
 
+endpoints.MapGet("/api/v1/mobile/superadmin/tenant-provisioning/options", async (
+    ClaimsPrincipal user, MobileRequestAuthorizer access, IDbContextFactory<AppDbContext> factory,
+    CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+
+    await using var db = await factory.CreateDbContextAsync(ct);
+    var plans = await db.SubscriptionPlans.AsNoTracking()
+        .Where(item => item.IsActive)
+        .OrderBy(item => item.SortOrder).ThenBy(item => item.Name)
+        .Select(item => new MobileTenantProvisionPlanOptionDto(
+            item.PlanId, item.Code, item.Name, item.CurrencyCode, item.MonthlyPrice, item.AnnualPrice))
+        .ToListAsync(ct);
+
+    var owners = await (
+        from account in db.UserAccounts.AsNoTracking()
+        join person in db.Persons.AsNoTracking() on account.PersonId equals person.PersonId
+        where account.AccountStatus == 1 && !person.IsArchived &&
+            person.PrimaryPhone != null && person.PrimaryPhone != "" &&
+            db.UserCredentials.Any(credential => credential.AccountId == account.AccountId &&
+                credential.CredentialType == 0 &&
+                (credential.HashAlgorithm == "BCrypt.Net-Next" || credential.HashAlgorithm == "bcrypt-v1") &&
+                credential.RevokedAtUtc == null &&
+                (credential.ExpiresAtUtc == null || credential.ExpiresAtUtc > DateTime.UtcNow))
+        orderby person.DisplayName, person.PrimaryPhone
+        select new MobileTenantProvisionOwnerOptionDto(
+            account.AccountId, person.DisplayName, person.PrimaryPhone!))
+        .Take(500).ToListAsync(ct);
+
+    var buildings = await db.Buildings.AsNoTracking()
+        .Where(item => item.TenantId == null)
+        .OrderBy(item => item.BuildingNumber)
+        .Select(item => new MobileTenantProvisionBuildingOptionDto(item.Id, item.BuildingNumber, item.Name))
+        .ToListAsync(ct);
+
+    return Results.Ok(new MobileTenantProvisionOptionsResponse(plans, owners, buildings));
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/superadmin/tenant-provisioning", async (
+    MobileTenantProvisionRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TenantProvisioningService provisioning, HttpContext context, IAuditLogger audit, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessSystemAsync(user, "buildings.manage", ct)) return Results.Forbid();
+    if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId)) return Results.Forbid();
+
+    var result = await provisioning.ProvisionAsync(actorId, new TenantProvisioningRequest
+    {
+        TenantKey = request.TenantKey ?? "",
+        Name = request.Name ?? "",
+        OwnerAccountId = request.OwnerAccountId,
+        PlanId = request.PlanId,
+        StartTrial = request.StartTrial,
+        TrialDays = request.TrialDays,
+        TrialEndDateUtc = request.TrialEndDateUtc,
+        BuildingIds = request.BuildingIds?.ToList() ?? new List<string>(),
+        CorrelationId = context.TraceIdentifier
+    }, ct);
+    if (!result.Success || !result.TenantId.HasValue)
+        return Results.Conflict(new { error = result.Error ?? "tenant_provisioning_failed" });
+
+    await audit.LogAsync("saas.tenant.provisioned", userId: user.FindFirstValue(ClaimTypes.NameIdentifier),
+        userRole: "superadmin", metadata: new
+        {
+            tenantId = result.TenantId, request.TenantKey, request.PlanId,
+            request.StartTrial, request.TrialDays, request.TrialEndDateUtc,
+            buildingCount = request.BuildingIds?.Count ?? 0
+        }, severity: "info");
+    return Results.Ok(new MobileTenantProvisionResponse(
+        result.TenantId.Value, result.SubscriptionId, result.LicenseId));
+}).RequireAuthorization("MobileBearer");
+
 endpoints.MapPost("/api/v1/mobile/superadmin/tenants/{tenantId:guid}/extend", async (
     Guid tenantId, MobileTenantExtendRequest request, ClaimsPrincipal user,
     MobileRequestAuthorizer access, TenantSubscriptionAdministrationService administration,
