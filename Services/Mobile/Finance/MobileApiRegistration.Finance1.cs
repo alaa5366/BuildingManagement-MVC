@@ -740,7 +740,7 @@ endpoints.MapPost("/api/v1/mobile/provisioning/batch", async (
 // ---------- System health ----------
 
 endpoints.MapGet("/api/v1/mobile/system/health", async (
-    ClaimsPrincipal user, MobileRequestAuthorizer access, HealthCheckService healthChecks,
+    ClaimsPrincipal user, MobileRequestAuthorizer access, Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckService healthChecks,
     TimeProvider timeProvider, CancellationToken ct) =>
 {
     if (!await access.CanAccessSystemAsync(user, "system.health.view", ct))
