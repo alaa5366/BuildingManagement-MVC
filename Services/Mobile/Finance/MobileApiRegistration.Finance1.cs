@@ -605,6 +605,85 @@ endpoints.MapPost("/api/v1/mobile/identity/person/{personId}/archive", async (
         : Results.Conflict(new { success = false, message = result.Message });
 }).RequireAuthorization("MobileBearer");
 
+endpoints.MapPost("/api/v1/mobile/identity/person/{personId}/pending-account", async (
+    string personId, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    [FromServices] IdentityGovernanceService identity, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
+    if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId) ||
+        !Guid.TryParse(personId, out var parsedId)) return Results.BadRequest(new { error = "invalid_identity_or_actor" });
+    var result = await identity.CreatePendingAccountAsync(parsedId, actorId, ct);
+    return result.Success ? Results.Ok(new { success = true, message = result.Message })
+        : Results.Conflict(new { success = false, message = result.Message });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/identity/occupancy", async (
+    MobileIdentityOccupancyMutationRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    [FromServices] IdentityGovernanceService identity, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
+    if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId))
+        return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.BuildingId) || string.IsNullOrWhiteSpace(request.ApartmentId))
+        return Results.BadRequest(new { error = "building_and_apartment_required" });
+    var result = await identity.CreateOccupancyAsync(request.PersonId, request.BuildingId, request.ApartmentId,
+        request.OccupancyType, request.IsPrimary, request.ValidFromUtc, request.Notes, actorId, ct);
+    return result.Success ? Results.Ok(new { success = true, message = result.Message })
+        : Results.ValidationProblem(new Dictionary<string, string[]> { ["occupancy"] = [result.Message] });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/identity/occupancy/{occupancyId}/end", async (
+    string occupancyId, MobileIdentityEndOccupancyRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, [FromServices] IdentityGovernanceService identity, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
+    if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId) ||
+        !Guid.TryParse(occupancyId, out var parsedId)) return Results.BadRequest(new { error = "invalid_occupancy_or_actor" });
+    var result = await identity.EndOccupancyAsync(parsedId, request.ValidToUtc, actorId, ct);
+    return result.Success ? Results.Ok(new { success = true, message = result.Message })
+        : Results.Conflict(new { success = false, message = result.Message });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/identity/role", async (
+    MobileIdentityRoleMutationRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    [FromServices] IdentityGovernanceService identity, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
+    if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId))
+        return Results.Forbid();
+    var result = await identity.GrantRoleAsync(request.AccountId, request.RoleKey, request.ScopeType,
+        request.BuildingId, request.ApartmentId, request.ValidFromUtc, request.ValidToUtc, request.Reason, actorId, ct);
+    return result.Success ? Results.Ok(new { success = true, message = result.Message })
+        : Results.ValidationProblem(new Dictionary<string, string[]> { ["role"] = [result.Message] });
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/identity/role/{assignmentId}/revoke", async (
+    string assignmentId, MobileIdentityRevokeRoleRequest request, ClaimsPrincipal user,
+    MobileRequestAuthorizer access, [FromServices] IdentityGovernanceService identity, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true")) return Results.Forbid();
+    if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
+    if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId) ||
+        !Guid.TryParse(assignmentId, out var parsedId)) return Results.BadRequest(new { error = "invalid_assignment_or_actor" });
+    var result = await identity.RevokeRoleAsync(parsedId, request.Reason, actorId, ct);
+    return result.Success ? Results.Ok(new { success = true, message = result.Message })
+        : Results.Conflict(new { success = false, message = result.Message });
+}).RequireAuthorization("MobileBearer");
+
 // ---------- Resident provisioning (real binding) ----------
 
 endpoints.MapGet("/api/v1/mobile/provisioning/report", async (
