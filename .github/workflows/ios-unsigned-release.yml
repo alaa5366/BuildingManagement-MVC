@@ -49,10 +49,10 @@ jobs:
           fi
 
       - name: Check out main
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install .NET 10 SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
@@ -169,7 +169,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the unsigned IPA as a build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: BuildingManagement-iOS-Unsigned-${{ github.run_number }}
           path: artifacts/mobile/ios-upload/
@@ -177,7 +177,7 @@ jobs:
           retention-days: 30
 
       - name: Publish the IPA to the production download folder
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.MONSTER_FTP_SERVER }}
           username: ${{ secrets.MONSTER_FTP_USERNAME }}

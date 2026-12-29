@@ -18,9 +18,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install .NET 10 SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - name: Build application
@@ -64,7 +64,7 @@ jobs:
       - name: Run mobile application tests
         run: dotnet test Tests/BuildingManagement.Mobile.Tests/BuildingManagement.Mobile.Tests.csproj --configuration Release
       - name: Install Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -105,13 +105,13 @@ jobs:
       ConnectionStrings__Default: "Server=localhost,1433;Database=BM_Playwright_E2E;User Id=sa;Password=Ci-Only-Passw0rd-123;TrustServerCertificate=True;MultipleActiveResultSets=True"
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install .NET 10 SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - name: Install Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -206,7 +206,7 @@ jobs:
         working-directory: Tests/JavaScript
       - name: Keep diagnostics when something failed
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: browser-test-diagnostics
           path: |
@@ -223,9 +223,9 @@ jobs:
       IOS_WORKLOAD_SET: 10.0.112
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install .NET 10 SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - name: Pin the build to the .NET 10 SDK band
@@ -279,7 +279,7 @@ jobs:
           shasum -a 256 artifacts/mobile/ios/BuildingManagement-ci.ipa
           rm -rf "$work"
       - name: Upload CI iOS IPA artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: BuildingManagement-iOS-Unsigned-CI
           path: artifacts/mobile/ios/BuildingManagement-ci.ipa

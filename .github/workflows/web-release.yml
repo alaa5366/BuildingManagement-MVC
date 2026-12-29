@@ -48,12 +48,12 @@ jobs:
           }
 
       - name: Check out the exact CI-validated commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Install .NET 10 SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
@@ -67,7 +67,7 @@ jobs:
           if (-not (Test-Path 'publish/web.config')) { throw 'Published web.config is missing.' }
 
       - name: Upload publish artifact for quick rollback
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: web-release-${{ github.event.workflow_run.head_sha || github.sha }}
           path: publish/
