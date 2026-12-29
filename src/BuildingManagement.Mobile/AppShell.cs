@@ -47,12 +47,8 @@ public sealed class AppShell : Shell
                 AddTab(L("المحفظة", "Wallet"), () => new Pages.WalletPage(api));
                 AddTab(L("الفواتير", "Invoices"), () => new Pages.InvoicePage(api));
                 AddTab(L("الفترات المالية", "Financial Periods"), () => new Pages.FinancialPeriodsPage(api));
-                AddTab(L("المشرفون", "Admins"), () => new Pages.AdminsPage(api));
-                AddTab(L("الصلاحيات", "Permissions"), () => new Pages.PermissionsPage(api));
-                AddTab(L("الهوية", "Identity"), () => new Pages.IdentityPage(api));
-                AddTab(L("تفعيل الحسابات", "Provisioning"), () => new Pages.ProvisioningPage(api));
-                AddTab(L("صحة النظام", "System Health"), () => new Pages.SystemHealthPage(api));
-                AddTab(L("السجلات", "Logs"), () => new Pages.ApplicationLogsPage(api));
+                // Account management, permissions, identity governance, provisioning,
+                // platform health and system logs are SuperAdmin-scoped.
                 AddTab(L("واتساب الأعمال", "WhatsApp"), () => new Pages.WhatsAppPage(api));
                 AddTab(L("أكواد الوصول QR", "QR Access"), () => new Pages.QrAccessPage(api));
                 break;
@@ -65,10 +61,10 @@ public sealed class AppShell : Shell
                 AddTab(L("المنصة", "Platform"), () => new Pages.PlatformPage(api));
                 AddTab(L("الفواتير", "Invoices"), () => new Pages.InvoicePage(api));
                 AddTab(L("الفترات المالية", "Financial Periods"), () => new Pages.FinancialPeriodsPage(api));
-                AddTab(L("المشرفون", "Admins"), () => new Pages.AdminsPage(api));
-                AddTab(L("الصلاحيات", "Permissions"), () => new Pages.PermissionsPage(api));
+                AddTab(L("إدارة الحسابات", "Account management"), () => new Pages.AccountsPage(api));
+                // Full administrator lifecycle and permission editing are available in AccountsPage.
                 AddTab(L("الهوية", "Identity"), () => new Pages.IdentityPage(api));
-                AddTab(L("تفعيل الحسابات", "Provisioning"), () => new Pages.ProvisioningPage(api));
+                AddTab(L("إنشاء حسابات انتظار", "Pending resident accounts"), () => new Pages.ProvisioningPage(api));
                 AddTab(L("صحة النظام", "System Health"), () => new Pages.SystemHealthPage(api));
                 AddTab(L("السجلات", "Logs"), () => new Pages.ApplicationLogsPage(api));
                 AddTab(L("الحضور", "Presence"), () => new Pages.PresencePage(api));

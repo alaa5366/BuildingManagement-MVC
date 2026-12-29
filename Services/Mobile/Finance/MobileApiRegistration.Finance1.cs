@@ -534,6 +534,10 @@ endpoints.MapPost("/api/v1/mobile/admins/{adminId}/permissions/toggle", async (
     var admin = await admins.GetAdminAsync(parsedId.ToString());
     if (admin is null) return Results.NotFound();
 
+    if (string.IsNullOrWhiteSpace(permission) || permission.Length > 120 ||
+        !AdminPermissions.All.Contains(permission, StringComparer.OrdinalIgnoreCase))
+        return Results.BadRequest(new { error = "unknown_permission" });
+
     var perms = new HashSet<string>(admin.Permissions, StringComparer.OrdinalIgnoreCase);
     if (enabled) perms.Add(permission); else perms.Remove(permission);
 
@@ -551,6 +555,7 @@ endpoints.MapGet("/api/v1/mobile/identity", async (
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
     if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct) ||
         !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
 
     var page = await identity.GetPageAsync(q, ct);
@@ -585,6 +590,7 @@ endpoints.MapPost("/api/v1/mobile/identity/person", async (
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
     if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct) ||
         !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
     if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId))
         return Results.Forbid();
@@ -601,6 +607,7 @@ endpoints.MapPut("/api/v1/mobile/identity/person/{personId}", async (
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
     if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct) ||
         !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
     if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId) ||
         !Guid.TryParse(personId, out var parsedId)) return Results.BadRequest(new { error = "invalid_identity_or_actor" });
@@ -617,6 +624,7 @@ endpoints.MapPost("/api/v1/mobile/identity/person/{personId}/archive", async (
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
     if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct) ||
         !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
     if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId) ||
         !Guid.TryParse(personId, out var parsedId)) return Results.BadRequest(new { error = "invalid_identity_or_actor" });
@@ -632,6 +640,7 @@ endpoints.MapPost("/api/v1/mobile/identity/person/{personId}/pending-account", a
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
     if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct) ||
         !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
     if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId) ||
         !Guid.TryParse(personId, out var parsedId)) return Results.BadRequest(new { error = "invalid_identity_or_actor" });
@@ -647,6 +656,7 @@ endpoints.MapPost("/api/v1/mobile/identity/occupancy", async (
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
     if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct) ||
         !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
     if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId))
         return Results.Forbid();
@@ -665,6 +675,7 @@ endpoints.MapPost("/api/v1/mobile/identity/occupancy/{occupancyId}/end", async (
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
     if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct) ||
         !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
     if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId) ||
         !Guid.TryParse(occupancyId, out var parsedId)) return Results.BadRequest(new { error = "invalid_occupancy_or_actor" });
@@ -680,6 +691,7 @@ endpoints.MapPost("/api/v1/mobile/identity/role", async (
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
     if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct) ||
         !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
     if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId))
         return Results.Forbid();
@@ -696,6 +708,7 @@ endpoints.MapPost("/api/v1/mobile/identity/role/{assignmentId}/revoke", async (
     if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
         user.HasClaim("impersonated", "true")) return Results.Forbid();
     if (!await access.IsCurrentContextValidAsync(user, ct) ||
+        !await access.CanAccessSystemAsync(user, AdminPermissions.ManageAdmins, ct) ||
         !await access.HasFeatureAsync(user, "identity-governance", ct)) return Results.Forbid();
     if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId) ||
         !Guid.TryParse(assignmentId, out var parsedId)) return Results.BadRequest(new { error = "invalid_assignment_or_actor" });
@@ -710,7 +723,8 @@ endpoints.MapGet("/api/v1/mobile/provisioning/report", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access,
     [FromServices] ResidentAccountProvisioningService provisioning, CancellationToken ct) =>
 {
-    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true"))
         return Results.Forbid();
     if (!await access.HasFeatureAsync(user, "provisioning", ct))
         return Results.Forbid();
@@ -723,16 +737,17 @@ endpoints.MapGet("/api/v1/mobile/provisioning/report", async (
 }).RequireAuthorization("MobileBearer");
 
 endpoints.MapPost("/api/v1/mobile/provisioning/batch", async (
-    ClaimsPrincipal user, MobileRequestAuthorizer access,
+    MobileProvisioningBatchRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
     [FromServices] ResidentAccountProvisioningService provisioning, CancellationToken ct) =>
 {
-    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase))
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "superadmin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true"))
         return Results.Forbid();
     if (!await access.HasFeatureAsync(user, "provisioning", ct))
         return Results.Forbid();
 
     var actorId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
-    var result = await provisioning.ProvisionBatchAsync(25, actorId, ct);
+    var result = await provisioning.ProvisionBatchAsync(request.BatchSize, actorId, ct);
     return Results.Ok(new MobileProvisioningResultDto(
         result.Created > 0, result.Created, result.Skipped, result.RemainingProvisionable,
         "تمت معالجة الدفعة بنجاح"));

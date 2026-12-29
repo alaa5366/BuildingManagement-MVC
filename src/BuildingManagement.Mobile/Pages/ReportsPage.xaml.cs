@@ -97,6 +97,13 @@ public partial class ReportsPage : ContentPage
                 }
             }
 
+            if (root.TryGetProperty("wallets", out var wallets) && wallets.ValueKind == JsonValueKind.Array)
+            {
+                Rows.Add(ReportRow.Section(MobileStrings.T("توزيع أرصدة المحافظ")));
+                foreach (var item in wallets.EnumerateArray())
+                    Rows.Add(ReportRow.Apartment(item, "balance"));
+            }
+
             if (root.TryGetProperty("debtors", out var debtors) && debtors.ValueKind == JsonValueKind.Array)
             {
                 Rows.Add(ReportRow.Section("الشقق المدينة"));
@@ -127,14 +134,18 @@ public partial class ReportsPage : ContentPage
 
     private async void OnRangeClicked(object? sender, EventArgs e)
     {
-        var selected = await DisplayActionSheetAsync(MobileStrings.T("الفترة الزمنية"), "إلغاء", null,
-            "آخر 6 أشهر", "آخر 12 شهرًا", "السنة الحالية", "كل الفترات");
+        var lastSix = MobileStrings.T("آخر 6 أشهر");
+        var lastTwelve = MobileStrings.T("آخر 12 شهرًا");
+        var currentYear = MobileStrings.T("السنة الحالية");
+        var allPeriods = MobileStrings.T("كل الفترات");
+        var selected = await DisplayActionSheetAsync(MobileStrings.T("الفترة الزمنية"), MobileStrings.T("إلغاء"), null,
+            lastSix, lastTwelve, currentYear, allPeriods);
         var nextRange = selected switch
         {
-            "آخر 6 أشهر" => "6m",
-            "آخر 12 شهرًا" => "12m",
-            "السنة الحالية" => "year",
-            "كل الفترات" => "all",
+            var value when value == lastSix => "6m",
+            var value when value == lastTwelve => "12m",
+            var value when value == currentYear => "year",
+            var value when value == allPeriods => "all",
             _ => null
         };
         if (nextRange is null) return;
@@ -167,10 +178,10 @@ public partial class ReportsPage : ContentPage
 
     private static string RangeLabel(string range) => range switch
     {
-        "12m" => "آخر 12 شهرًا",
-        "year" => "السنة الحالية",
-        "all" => "كل الفترات",
-        _ => "آخر 6 أشهر"
+        "12m" => MobileStrings.T("آخر 12 شهرًا"),
+        "year" => MobileStrings.T("السنة الحالية"),
+        "all" => MobileStrings.T("كل الفترات"),
+        _ => MobileStrings.T("آخر 6 أشهر")
     };
 
     private static string ReadMoney(JsonElement element, string property)

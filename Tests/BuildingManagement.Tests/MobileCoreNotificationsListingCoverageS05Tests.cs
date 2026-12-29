@@ -88,7 +88,7 @@ public sealed class MobileCoreNotificationsListingCoverageS05Tests
     }
 
     [Fact]
-    public async Task ListingNotifications_AdminWithoutDispatchPermission_IsForbidden()
+    public async Task ListingNotifications_AdminWithoutDispatchPermission_CanReadOwnBuildingInbox()
     {
         using var harness = MobileCoreHarnessCoverageS05.Create();
         harness.Mutate(db => db.RolePermissions.RemoveRange(
@@ -97,7 +97,7 @@ public sealed class MobileCoreNotificationsListingCoverageS05Tests
         var response = await harness.SendAsync("GET", "/api/v1/mobile/notifications",
             MobileCoreHarnessCoverageS05.Admin(), query: [new("page", "1"), new("pageSize", "20")]);
 
-        Assert.Equal((int)HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal((int)HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]
@@ -113,5 +113,19 @@ public sealed class MobileCoreNotificationsListingCoverageS05Tests
         using var json = JsonDocument.Parse(response.Body);
         Assert.Equal(1, json.RootElement.GetProperty("items").GetArrayLength());
         Assert.Equal(1, json.RootElement.GetProperty("unreadCount").GetInt32());
+    }
+
+
+    [Fact]
+    public async Task ListingNotifications_WithoutPlanFeature_IsForbidden()
+    {
+        using var harness = MobileCoreHarnessCoverageS05.Create();
+        harness.Mutate(db => db.PlanFeatures.RemoveRange(
+            db.PlanFeatures.Where(item => item.FeatureKey == "notifications")));
+
+        var response = await harness.SendAsync("GET", "/api/v1/mobile/notifications",
+            MobileCoreHarnessCoverageS05.Resident(), query: [new("page", "1"), new("pageSize", "20")]);
+
+        Assert.Equal((int)HttpStatusCode.Forbidden, response.StatusCode);
     }
 }

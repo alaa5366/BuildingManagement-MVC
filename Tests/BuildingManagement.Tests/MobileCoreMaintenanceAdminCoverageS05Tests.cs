@@ -234,4 +234,66 @@ public sealed class MobileCoreMaintenanceAdminCoverageS05Tests
 
         Assert.Equal((int)HttpStatusCode.Conflict, response.StatusCode);
     }
+
+    [Fact]
+    public async Task CreatingMaintenanceRecord_AsAdmin_PersistsBuildingScopedRecord()
+    {
+        using var harness = MobileCoreHarnessCoverageS05.Create();
+
+        var response = await harness.SendAsync("POST", "/api/v1/mobile/maintenance/records",
+            MobileCoreHarnessCoverageS05.Admin(),
+            body: new { title = "Elevator inspection", description = "Quarterly check",
+                date = "2026-12-29", vendor = "Lift Co", status = "open" });
+
+        Assert.Equal((int)HttpStatusCode.OK, response.StatusCode);
+        await using var db = harness.CreateDbContext();
+        var saved = await db.MaintenanceRequests.SingleAsync();
+        Assert.Equal("Elevator inspection", saved.Title);
+        Assert.Equal("Quarterly check", saved.Description);
+        Assert.Equal("bld-s05", saved.BuildingId);
+    }
+
+    [Fact]
+    public async Task CreatingMaintenanceRecord_AsResident_IsForbidden()
+    {
+        using var harness = MobileCoreHarnessCoverageS05.Create();
+
+        var response = await harness.SendAsync("POST", "/api/v1/mobile/maintenance/records",
+            MobileCoreHarnessCoverageS05.Resident(),
+            body: new { title = "Not allowed", date = "2026-12-29", status = "open" });
+
+        Assert.Equal((int)HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreatingMaintenanceRecord_WithInvalidDate_IsRejected()
+    {
+        using var harness = MobileCoreHarnessCoverageS05.Create();
+
+        var response = await harness.SendAsync("POST", "/api/v1/mobile/maintenance/records",
+            MobileCoreHarnessCoverageS05.Admin(),
+            body: new { title = "Invalid date", date = "29/12/2026", status = "open" });
+
+        Assert.Equal((int)HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdatingMaintenanceRecord_AsAdmin_PersistsMetadata()
+    {
+        using var harness = MobileCoreHarnessCoverageS05.Create();
+        Guid requestId = Guid.Empty;
+        harness.Mutate(db => requestId = MobileCoreHarnessCoverageS05.AddMaintenanceRequest(db));
+
+        var response = await harness.SendAsync("PUT", "/api/v1/mobile/maintenance/{id}/record",
+            MobileCoreHarnessCoverageS05.Admin(),
+            body: new { title = "Updated title", description = "Updated description",
+                date = "2026-12-28", vendor = "Updated vendor", status = "inprogress" },
+            routeValues: new Dictionary<string, string?> { ["id"] = requestId.ToString("N") });
+
+        Assert.Equal((int)HttpStatusCode.OK, response.StatusCode);
+        await using var db = harness.CreateDbContext();
+        var saved = await db.MaintenanceRequests.SingleAsync();
+        Assert.Equal("Updated title", saved.Title);
+        Assert.Equal("Updated description", saved.Description);
+    }
 }

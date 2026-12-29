@@ -41,6 +41,7 @@ public partial class MaintenancePage : ContentPage
             if (_profile is null) throw new UnauthorizedAccessException();
 
             NewRequestButton.IsVisible = IsResident;
+            NewRecordButton.IsVisible = IsAdmin && HasPermission("maintenance.manage");
 
             var canManage = IsAdmin && HasPermission("maintenance.manage");
             var canPostExpense = canManage && HasPermission("expense.post");
@@ -59,7 +60,8 @@ public partial class MaintenancePage : ContentPage
                     CanComplete = canManage && item.Status is not ("done" or "cancelled"),
                     CanPostExpense = canPostExpense && !item.AddedToExpense
                         && !string.Equals(item.Status, "cancelled", StringComparison.OrdinalIgnoreCase),
-                    CanDelete = canManage
+                    CanDelete = canManage,
+                    CanEdit = canManage
                 });
             SummaryLabel.Text = $"إجمالي الطلبات: {page.TotalItems}   •   المعروض: {page.Items.Count}";
         }
@@ -75,6 +77,58 @@ public partial class MaintenancePage : ContentPage
     }
 
     private async void OnRefreshing(object? sender, EventArgs e) => await LoadAsync();
+
+    private async void OnNewRecordClicked(object? sender, EventArgs e)
+    {
+        var title = await DisplayPromptAsync(MobileStrings.T("إضافة سجل صيانة"), MobileStrings.T("عنوان السجل"));
+        if (string.IsNullOrWhiteSpace(title)) return;
+        var description = await DisplayPromptAsync(MobileStrings.T("إضافة سجل صيانة"), MobileStrings.T("الوصف (اختياري)"));
+        var date = await DisplayPromptAsync(MobileStrings.T("إضافة سجل صيانة"), MobileStrings.T("التاريخ بصيغة YYYY-MM-DD"),
+            initialValue: DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+        {
+            await DisplayAlertAsync(MobileStrings.T("إضافة سجل صيانة"), MobileStrings.T("صيغة التاريخ غير صحيحة. استخدم YYYY-MM-DD."), "حسناً");
+            return;
+        }
+        var vendor = await DisplayPromptAsync(MobileStrings.T("إضافة سجل صيانة"), MobileStrings.T("اسم المورد (اختياري)"));
+        try
+        {
+            await Task.Run(() => _api.CreateMaintenanceRecordAsync(_token,
+                new MobileMaintenanceRecordRequest(title.Trim(), description, date!, vendor, "open")));
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Create maintenance record failed: {ex}");
+            await DisplayAlertAsync("الصيانة", MobileStrings.T("تعذر إضافة سجل الصيانة. تحقق من البيانات والصلاحية."), "حسناً");
+        }
+    }
+
+    private async void OnEditRecordClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: MaintenanceRow row }) return;
+        var title = await DisplayPromptAsync(MobileStrings.T("تعديل سجل الصيانة"), "العنوان", initialValue: row.Title);
+        if (string.IsNullOrWhiteSpace(title)) return;
+        var description = await DisplayPromptAsync(MobileStrings.T("تعديل سجل الصيانة"), "الوصف", initialValue: row.Description);
+        var date = await DisplayPromptAsync(MobileStrings.T("تعديل سجل الصيانة"), MobileStrings.T("التاريخ بصيغة YYYY-MM-DD"), initialValue: row.Date);
+        if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+        {
+            await DisplayAlertAsync(MobileStrings.T("تعديل سجل الصيانة"), MobileStrings.T("صيغة التاريخ غير صحيحة. استخدم YYYY-MM-DD."), "حسناً");
+            return;
+        }
+        var vendor = await DisplayPromptAsync(MobileStrings.T("تعديل سجل الصيانة"), MobileStrings.T("اسم المورد"), initialValue: row.Vendor);
+        try
+        {
+            await Task.Run(() => _api.UpdateMaintenanceRecordAsync(_token, row.Id,
+                new MobileMaintenanceRecordRequest(title.Trim(), description, date!, vendor, row.RawStatus)));
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Update maintenance record failed: {ex}");
+            await DisplayAlertAsync("الصيانة", MobileStrings.T("تعذر تحديث سجل الصيانة. قد يكون مرتبطاً بحركة مالية مرحّلة."), "حسناً");
+        }
+    }
 
     private async void OnNewRequestClicked(object? sender, EventArgs e)
     {
@@ -181,6 +235,8 @@ public sealed class MaintenanceRow
     public MaintenanceRow(MobileMaintenanceDto item)
     {
         Id = item.Id;
+        RawStatus = item.Status;
+        Vendor = item.Vendor;
         Title = item.Title;
         Description = item.Description;
         Date = item.Date;
@@ -206,6 +262,8 @@ public sealed class MaintenanceRow
     }
 
     public string Id { get; }
+    public string RawStatus { get; }
+    public string Vendor { get; }
     public string Title { get; }
     public string Description { get; }
     public string Date { get; }
@@ -217,5 +275,6 @@ public sealed class MaintenanceRow
     public bool CanComplete { get; init; }
     public bool CanPostExpense { get; init; }
     public bool CanDelete { get; init; }
-    public bool HasActions => CanStart || CanComplete || CanPostExpense || CanDelete;
+    public bool CanEdit { get; init; }
+    public bool HasActions => CanStart || CanComplete || CanPostExpense || CanDelete || CanEdit;
 }

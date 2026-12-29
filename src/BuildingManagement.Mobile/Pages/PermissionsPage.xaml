@@ -32,7 +32,7 @@
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                                 <CheckBox IsChecked="{Binding Granted}" CheckedChanged="OnPermissionChanged"
                                           CommandParameter="{Binding .}" VerticalOptions="Center" />
-                                <Label Grid.Column="1" Text="{Binding Permission}" FontSize="14"
+                                <Label Grid.Column="1" Text="{Binding Description}" FontSize="14"
                                        TextColor="{StaticResource MidnightBlue}" VerticalOptions="Center"
                                        LineBreakMode="WordWrap" />
                                 <Label Grid.Column="2" Text="{Binding Group}" FontSize="11"

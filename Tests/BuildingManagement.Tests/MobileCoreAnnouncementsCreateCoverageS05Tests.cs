@@ -23,6 +23,19 @@ public sealed class MobileCoreAnnouncementsCreateCoverageS05Tests
     }
 
     [Fact]
+    public async Task CreatingAnnouncement_WithoutNotificationsFeature_IsForbidden()
+    {
+        using var harness = MobileCoreHarnessCoverageS05.Create();
+        harness.Mutate(db => db.PlanFeatures.RemoveRange(
+            db.PlanFeatures.Where(item => item.FeatureKey == "notifications")));
+
+        var response = await harness.SendAsync("POST", "/api/v1/mobile/announcements",
+            MobileCoreHarnessCoverageS05.Admin(), body: new { title = "Title", body = "Body" });
+
+        Assert.Equal((int)HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
     public async Task CreatingAnnouncement_WithoutPermission_IsForbidden()
     {
         using var harness = MobileCoreHarnessCoverageS05.Create();

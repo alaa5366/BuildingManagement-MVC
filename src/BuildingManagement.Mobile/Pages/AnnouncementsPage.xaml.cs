@@ -79,12 +79,20 @@ public partial class AnnouncementsPage : ContentPage
         if (sender is not Button { CommandParameter: AnnouncementRow row }) return;
         try
         {
-            await Task.Run(() => _api.MarkNotificationReadAsync(_token, row.Id));
+            var marked = await Task.Run(() => _api.MarkNotificationReadAsync(_token, row.Id));
+            if (!marked)
+            {
+                await DisplayAlertAsync(MobileStrings.T("الإعلانات"),
+                    MobileStrings.T("تعذر تحديث حالة قراءة الإعلان."), "حسناً");
+                return;
+            }
             await LoadAsync();
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Mark announcement failed: {ex}");
+            await DisplayAlertAsync(MobileStrings.T("الإعلانات"),
+                MobileStrings.T("تعذر تحديث حالة قراءة الإعلان."), "حسناً");
         }
     }
 

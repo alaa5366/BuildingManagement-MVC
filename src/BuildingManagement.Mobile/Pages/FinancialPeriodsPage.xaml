@@ -62,7 +62,7 @@
         </RefreshView>
 
         <VerticalStackLayout Grid.Row="2" Spacing="8">
-            <Label Text="إغلاق فترة مالية يتطلب صلاحية المسؤول (admin) وت_verification_ إضافية من الخادم."
+            <Label Text="إغلاق فترة مالية يتطلب صلاحية المسؤول (admin) وتحقق إضافي من الخادم."
                    FontSize="11" TextColor="{StaticResource Gray500}" HorizontalTextAlignment="Center" />
         </VerticalStackLayout>
     </Grid>

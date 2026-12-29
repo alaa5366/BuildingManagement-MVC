@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using BuildingManagement.Mobile.Contracts;
 using BuildingManagement.Mobile.Services;
 
@@ -71,10 +72,21 @@ public partial class PollsPage : ContentPage
         var options = (optionsText ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (options.Length < 2) return;
         var description = await DisplayPromptAsync(MobileStrings.T("استطلاع جديد"), MobileStrings.T("وصف (اختياري)"));
+        var deadlineInput = await DisplayPromptAsync(MobileStrings.T("استطلاع جديد"), MobileStrings.T("آخر موعد للتصويت بصيغة YYYY-MM-DD (اختياري)"));
+        string? deadline = null;
+        if (!string.IsNullOrWhiteSpace(deadlineInput))
+        {
+            if (!DateOnly.TryParseExact(deadlineInput, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+            {
+                await DisplayAlertAsync(MobileStrings.T("استطلاع جديد"), MobileStrings.T("صيغة الموعد غير صحيحة. استخدم YYYY-MM-DD."), "حسناً");
+                return;
+            }
+            deadline = deadlineInput;
+        }
         try
         {
             await Task.Run(() => _api.CreatePollAsync(_token,
-                new MobilePollCreateRequest(question, description, options, null)));
+                new MobilePollCreateRequest(question, description, options, deadline)));
             await LoadAsync();
         }
         catch (Exception ex)
@@ -110,6 +122,8 @@ public partial class PollsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Toggle poll failed: {ex}");
+            await DisplayAlertAsync(MobileStrings.T("الاستطلاعات"),
+                MobileStrings.T("تعذر تغيير حالة الاستطلاع. تحقق من الصلاحيات وحالة الاستطلاع."), "حسناً");
         }
     }
 
@@ -133,6 +147,8 @@ public partial class PollsPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Delete poll failed: {ex}");
+            await DisplayAlertAsync(MobileStrings.T("الاستطلاعات"),
+                MobileStrings.T("تعذر حذف الاستطلاع. قد يكون عليه تصويت أو سجل سابق."), "حسناً");
         }
     }
 }
@@ -146,7 +162,7 @@ public sealed class PollRow
         Closed = poll.Closed;
         Question = poll.Question;
         Description = poll.Description;
-        Meta = $"الأصوات: {poll.TotalVotes}  •  {(poll.Closed ? "مغلق" : "مفتوح")}";
+        Meta = $"الأصوات: {poll.TotalVotes}  •  {(poll.Closed ? "مغلق" : "مفتوح")}" + (string.IsNullOrWhiteSpace(poll.Deadline) ? "" : $"  •  الموعد: {poll.Deadline}");
         Options = poll.Options
             .Select(option => new PollOptionRow(poll, option, isResident && !poll.HasVoted && !poll.Closed))
             .ToList();

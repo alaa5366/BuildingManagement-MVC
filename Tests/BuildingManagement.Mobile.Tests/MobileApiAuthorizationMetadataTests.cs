@@ -202,7 +202,7 @@ public sealed class MobileApiAuthorizationMetadataTests
             .OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/maintenance", StringComparison.OrdinalIgnoreCase) == true)
             .ToArray();
-        Assert.Equal(5, maintenanceEndpoints.Length);
+        Assert.Equal(7, maintenanceEndpoints.Length);
         foreach (var endpoint in maintenanceEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
 
@@ -279,6 +279,35 @@ public sealed class MobileApiAuthorizationMetadataTests
         Assert.Equal(8, backupEndpoints.Length);
         foreach (var endpoint in backupEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
+
+        // Every mobile API route must have the MobileBearer policy, except bootstrap,
+        // health and logout routes, plus the HLS proxy which requires its own short-lived
+        // signed camera token. This prevents accidental anonymous data endpoints.
+        var routesUsingDedicatedAuthentication = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "/api/v1/mobile/auth/login",
+            "/api/v1/mobile/auth/mfa/verify",
+            "/api/v1/mobile/auth/refresh",
+            "/api/v1/mobile/auth/logout",
+            "/api/v1/mobile/health/ready",
+            "/api/v1/mobile/info",
+            // HLS segment/playlist proxy is protected by its own short-lived camera token.
+            "/api/v1/mobile/media/stream"
+        };
+        var mobileEndpoints = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/", StringComparison.OrdinalIgnoreCase) == true)
+            .ToArray();
+        var unprotectedRoutes = mobileEndpoints
+            .Where(endpoint => !routesUsingDedicatedAuthentication.Contains(endpoint.RoutePattern.RawText ?? "")
+                && !endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>()
+                    .Any(metadata => metadata.Policy == "MobileBearer"))
+            .Select(endpoint => endpoint.RoutePattern.RawText)
+            .Distinct()
+            .OrderBy(route => route)
+            .ToArray();
+        Assert.Empty(unprotectedRoutes);
 
         var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
         var policy = await policyProvider.GetPolicyAsync("MobileBearer");

@@ -124,9 +124,68 @@ public partial class PermissionsPage : ContentPage
 /// <summary>One permission row.</summary>
 public sealed class PermissionRow(MobilePermissionDto perm, Action<PermissionRow> onToggle)
 {
+    private static readonly IReadOnlyDictionary<string, string> ArabicLabels =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["buildings.manage"] = "إدارة المباني",
+            ["admins.manage"] = "إدارة المشرفين",
+            ["residents.manage"] = "إدارة السكان",
+            ["apartment.disable"] = "تعطيل الشقق",
+            ["dvrs.manage"] = "إدارة أجهزة DVR",
+            ["cameras.view"] = "عرض الكاميرات",
+            ["cameras.manage"] = "إدارة الكاميرات",
+            ["template.import"] = "استيراد القوالب",
+            ["wallet.manage"] = "إدارة المحفظة",
+            ["expenses.manage"] = "إدارة المصروفات",
+            ["revenues.manage"] = "إدارة الإيرادات",
+            ["categories.manage"] = "إدارة التصنيفات المالية",
+            ["reports.view"] = "عرض التقارير",
+            ["polls.manage"] = "إدارة الاستطلاعات",
+            ["maintenance.manage"] = "إدارة الصيانة",
+            ["notifications.send"] = "إرسال الإشعارات",
+            ["whatsapp.use"] = "استخدام واتساب الأعمال",
+            ["audit.view.all"] = "عرض سجل التدقيق الكامل",
+            ["audit.view.building"] = "عرض سجل تدقيق المبنى",
+            ["audit.view.own"] = "عرض سجل العمليات الشخصية",
+            ["system.logs.view"] = "عرض سجلات النظام",
+            ["system.health.view"] = "عرض صحة النظام",
+            ["settings.manage.global"] = "إدارة الإعدادات العامة",
+            ["settings.manage.building"] = "إدارة إعدادات المبنى",
+            ["settings.manage.own"] = "إدارة الإعدادات الشخصية",
+            ["tools.manage"] = "إدارة أدوات النظام",
+            ["backup.manage"] = "إدارة النسخ الاحتياطية",
+            ["backup.view"] = "عرض النسخ الاحتياطية",
+            ["backup.create"] = "إنشاء نسخة احتياطية",
+            ["backup.download"] = "تنزيل نسخة احتياطية",
+            ["backup.restore"] = "استعادة نسخة احتياطية",
+            ["backup.delete"] = "حذف نسخة احتياطية",
+            ["sync.manage"] = "إدارة المزامنة",
+            ["secret.access"] = "الوصول إلى البيانات السرية"
+        };
+
     public string Permission => perm.Permission;
-    public string Group => " geral";
-    public string Description => perm.Permission;
+    public string Group
+    {
+        get
+        {
+            var group = perm.Permission.Split('.', 2)[0];
+            var arabic = group switch
+            {
+                "buildings" or "admins" or "residents" or "apartment" => "إدارة الحسابات والمباني",
+                "dvrs" or "cameras" => "الكاميرات والأجهزة",
+                "wallet" or "expenses" or "revenues" or "categories" => "المالية",
+                "reports" => "التقارير",
+                "polls" or "maintenance" or "notifications" or "whatsapp" => "التواصل والخدمات",
+                "audit" or "system" or "tools" or "secret" => "النظام والتدقيق",
+                "settings" => "الإعدادات",
+                "backup" or "sync" => "النسخ الاحتياطي والمزامنة",
+                _ => "عام"
+            };
+            return MobileStrings.T(arabic);
+        }
+    }
+    public string Description => MobileStrings.T(
+        ArabicLabels.TryGetValue(perm.Permission, out var label) ? label : perm.Permission);
     public bool Granted { get; set; } = perm.Granted;
     public Action<PermissionRow> OnToggle => onToggle;
 }

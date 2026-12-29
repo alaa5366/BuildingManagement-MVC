@@ -250,11 +250,13 @@ public class MobileApiIntegrationTests
             "/api/v1/mobile/reports/financial",
             "/api/v1/mobile/media/dvrs");
 
-        // Not part of a building admin's scope: the notifications permission is not in the
-        // catalog, global settings are SuperAdmin-only, and deposits are resident-scoped.
+        // The Admin inbox is building-scoped, like the MVC NotificationsController.Index action.
+        var notifications = await client.GetAsync("/api/v1/mobile/notifications?page=1&pageSize=20");
+        Assert.Equal(HttpStatusCode.OK, notifications.StatusCode);
+
+        // Global settings are SuperAdmin-only, and deposits are resident-scoped.
         foreach (var path in new[]
         {
-            "/api/v1/mobile/notifications?page=1&pageSize=20",
             "/api/v1/mobile/settings/buildings",
             "/api/v1/mobile/deposits/pending",
             "/api/v1/mobile/deposits/history"

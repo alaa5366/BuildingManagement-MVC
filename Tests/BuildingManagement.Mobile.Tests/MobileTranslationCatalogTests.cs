@@ -40,4 +40,31 @@ public sealed class MobileTranslationCatalogTests
     [Fact]
     public void Empty_text_returns_empty() =>
         Assert.Equal("", MobileTranslationCatalog.Resolve("", "en"));
+
+    [Fact]
+    public void Every_Arabic_static_text_in_mobile_pages_has_a_catalog_entry()
+    {
+        var root = new DirectoryInfo(Directory.GetCurrentDirectory());
+        while (root is not null &&
+               !Directory.Exists(Path.Combine(root.FullName, "src", "BuildingManagement.Mobile", "Pages")))
+        {
+            root = root.Parent;
+        }
+
+        Assert.NotNull(root);
+        var pagesPath = Path.Combine(root!.FullName, "src", "BuildingManagement.Mobile", "Pages");
+        var arabicTextPattern = new System.Text.RegularExpressions.Regex(
+            "Text=\\\"([^\\\"]*[\\u0600-\\u06FF][^\\\"]*)\\\"",
+            System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        var unmapped = Directory.GetFiles(pagesPath, "*.xaml", SearchOption.AllDirectories)
+            .Select(File.ReadAllText)
+            .SelectMany(content => arabicTextPattern.Matches(content).Cast<System.Text.RegularExpressions.Match>())
+            .Select(match => match.Groups[1].Value)
+            .Distinct(StringComparer.Ordinal)
+            .Where(text => !MobileTranslationCatalog.KnownTexts.Contains(text))
+            .ToArray();
+
+        Assert.Empty(unmapped);
+    }
 }

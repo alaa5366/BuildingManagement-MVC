@@ -90,6 +90,8 @@ public sealed record MobileProvisioningReportDto(int Eligible, int Provisionable
 
 public sealed record MobileProvisioningResultDto(bool Success, int Created, int Skipped, int Remaining, string Message);
 
+public sealed record MobileProvisioningBatchRequest(int BatchSize = 25);
+
 // ---------- System health contracts ----------
 
 public sealed record MobileHealthDto(string Status, string Version, string Uptime, string Database, string LastCheck);

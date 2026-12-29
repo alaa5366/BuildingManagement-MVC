@@ -18,6 +18,7 @@ public sealed record MobileMaintenancePageResponse(
     int TotalPages);
 
 public sealed record MobileMaintenanceCreateRequest(string Title, string? Description, string? Category);
+public sealed record MobileMaintenanceRecordRequest(string Title, string? Description, string Date, string? Vendor, string Status);
 public sealed record MobileMaintenanceStatusRequest(string Status, string? Reason);
 
 public sealed record MobileMaintenancePostExpenseRequest(decimal Amount);

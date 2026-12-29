@@ -36,7 +36,8 @@ endpoints.MapGet("/api/v1/mobile/notifications", async (
 {
     var role = user.FindFirstValue(ClaimTypes.Role) ?? "";
     var buildingId = user.FindFirstValue("building_id");
-    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(buildingId) || !await access.HasFeatureAsync(user, "notifications", ct))
+        return Results.Forbid();
 
     if (string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase))
     {
@@ -52,7 +53,7 @@ endpoints.MapGet("/api/v1/mobile/notifications", async (
 
     if (string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase))
     {
-        if (!await access.CanAccessAsync(user, "notification.dispatch", ct)) return Results.Forbid();
+        if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Forbid();
         var result = await notifications.GetPageForAdminAsync(buildingId, page, pageSize, ct);
         var unread = await notifications.GetUnreadCountForAdminAsync(buildingId, ct);
         return Results.Ok(ToNotificationPage(result, unread));
@@ -70,9 +71,9 @@ endpoints.MapPost("/api/v1/mobile/notifications/{id}/read", async (
     if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
     var recipientType = string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase) ? "resident" :
         string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase) ? "admin" : "";
-    var authorized = recipientType == "resident"
-        ? await access.IsCurrentContextValidAsync(user, ct)
-        : recipientType == "admin" && await access.CanAccessAsync(user, "notification.dispatch", ct);
+    var authorized = (recipientType == "resident" || recipientType == "admin") &&
+        await access.IsCurrentContextValidAsync(user, ct) &&
+        await access.HasFeatureAsync(user, "notifications", ct);
     if (!authorized)
         return Results.Forbid();
     var apartmentId = recipientType == "resident" ? user.FindFirstValue("apartment_id") : null;
@@ -90,9 +91,9 @@ endpoints.MapPost("/api/v1/mobile/notifications/read-all", async (
     if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
     var recipientType = string.Equals(role, "resident", StringComparison.OrdinalIgnoreCase) ? "resident" :
         string.Equals(role, "admin", StringComparison.OrdinalIgnoreCase) ? "admin" : "";
-    var authorized = recipientType == "resident"
-        ? await access.IsCurrentContextValidAsync(user, ct)
-        : recipientType == "admin" && await access.CanAccessAsync(user, "notification.dispatch", ct);
+    var authorized = (recipientType == "resident" || recipientType == "admin") &&
+        await access.IsCurrentContextValidAsync(user, ct) &&
+        await access.HasFeatureAsync(user, "notifications", ct);
     if (!authorized)
         return Results.Forbid();
     var apartmentId = recipientType == "resident" ? user.FindFirstValue("apartment_id") : null;
@@ -150,6 +151,7 @@ endpoints.MapPost("/api/v1/mobile/announcements", async (
         return Results.Forbid();
     var buildingId = user.FindFirstValue("building_id");
     if (string.IsNullOrWhiteSpace(buildingId) ||
+        !await access.HasFeatureAsync(user, "notifications", ct) ||
         !await access.CanAccessAsync(user, "notification.dispatch", ct))
         return Results.Forbid();
     if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Trim().Length > 250 ||
@@ -161,6 +163,65 @@ endpoints.MapPost("/api/v1/mobile/announcements", async (
             request.Title, request.Body, ct);
         return Results.Ok(new MobileAnnouncementCreatedResponse(result.MessageId.ToString("N"),
             result.RecipientCount, DateTimeOffset.UtcNow));
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.Conflict(new { error = ex.Message });
+    }
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPost("/api/v1/mobile/maintenance/records", async (
+    MobileMaintenanceRecordRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetMaintenanceService maintenance, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) ||
+        !await access.HasFeatureAsync(user, "maintenance", ct) ||
+        !await access.CanAccessAsync(user, "maintenance.manage", ct))
+        return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Length > 200 ||
+        (request.Description?.Length ?? 0) > 4000 || (request.Vendor?.Length ?? 0) > 200 ||
+        !DateOnly.TryParseExact(request.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["record"] = ["بيانات سجل الصيانة غير صحيحة."] });
+    try
+    {
+        var created = await maintenance.AddAsync(buildingId, request.Title, request.Description,
+            request.Date, 0m, request.Vendor, request.Status, user.Identity?.Name ?? "mobile-admin", ct);
+        return Results.Ok(ToMaintenanceDto(created));
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["record"] = [ex.Message] });
+    }
+}).RequireAuthorization("MobileBearer");
+
+endpoints.MapPut("/api/v1/mobile/maintenance/{id}/record", async (
+    string id, MobileMaintenanceRecordRequest request, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    TargetMaintenanceService maintenance, CancellationToken ct) =>
+{
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
+        return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId) ||
+        !await access.HasFeatureAsync(user, "maintenance", ct) ||
+        !await access.CanAccessAsync(user, "maintenance.manage", ct))
+        return Results.Forbid();
+    if (string.IsNullOrWhiteSpace(id) || id.Length > 80 ||
+        string.IsNullOrWhiteSpace(request.Title) || request.Title.Length > 200 ||
+        (request.Description?.Length ?? 0) > 4000 || (request.Vendor?.Length ?? 0) > 200 ||
+        !DateOnly.TryParseExact(request.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["record"] = ["بيانات سجل الصيانة غير صحيحة."] });
+    try
+    {
+        var updated = await maintenance.UpdateAsync(buildingId, id, request.Title, request.Description,
+            request.Date, 0m, request.Vendor, request.Status, ct);
+        return updated is null ? Results.NotFound() : Results.Ok(ToMaintenanceDto(updated));
+    }
+    catch (ArgumentException ex)
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["record"] = [ex.Message] });
     }
     catch (InvalidOperationException ex)
     {

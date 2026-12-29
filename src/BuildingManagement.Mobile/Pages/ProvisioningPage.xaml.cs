@@ -31,20 +31,20 @@ public partial class ProvisioningPage : ContentPage
             var report = await Task.Run(() => _api.GetProvisioningReportAsync(_token));
             if (report is null)
             {
-                SummaryLabel.Text = "تعذر تحميل تقرير التفعيل.";
+                SummaryLabel.Text = "تعذر تحميل تقرير حسابات الانتظار.";
                 return;
             }
 
-            SummaryLabel.Text = $"تفعيل حسابات السكان • المؤهل: {report.Eligible} • متبقٍ للتفعيل: {report.Provisionable}";
-            CreatedLabel.Text = report.TotalAccounts.ToString();
-            SkippedLabel.Text = report.NonActiveAccounts.ToString();
+            SummaryLabel.Text = $"إنشاء حسابات انتظار للسكان • المؤهل: {report.Eligible} • متبقٍ لإنشاء حساب انتظار: {report.Provisionable}";
+            TotalAccountsLabel.Text = report.TotalAccounts.ToString();
+            NonActiveAccountsLabel.Text = report.NonActiveAccounts.ToString();
             RemainingLabel.Text = report.Provisionable.ToString();
             MessageLabel.Text = report.Message;
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Provisioning load failed: {ex}");
-            SummaryLabel.Text = "تعذر تحميل تقرير التفعيل.";
+            SummaryLabel.Text = "تعذر تحميل تقرير حسابات الانتظار.";
         }
     }
 
@@ -58,21 +58,21 @@ public partial class ProvisioningPage : ContentPage
             var batchSizeText = BatchSizeEntry.Text?.Trim() ?? "25";
             if (!int.TryParse(batchSizeText, out var batchSize) || batchSize <= 0)
             {
-                await DisplayAlertAsync("تفعيل حسابات", "الرجاء إدخال حجم دفعة صحيح.", "حسناً");
+                await DisplayAlertAsync("إنشاء حسابات انتظار", "الرجاء إدخال حجم دفعة صحيح.", "حسناً");
                 return;
             }
 
             ProvisionButton.IsEnabled = false;
-            ProvisionButton.Text = "جارٍ التفعيل...";
+            ProvisionButton.Text = "جارٍ إنشاء الحسابات...";
 
             var result = await Task.Run(() => _api.ProvisionBatchAsync(_token, batchSize));
             if (result is null)
             {
-                await DisplayAlertAsync("تفعيل حسابات", "تعذر تفعيل الدفعة.", "حسناً");
+                await DisplayAlertAsync("إنشاء حسابات انتظار", "تعذر إنشاء الدفعة.", "حسناً");
                 return;
             }
 
-            await DisplayAlertAsync("تفعيل حسابات",
+            await DisplayAlertAsync("إنشاء حسابات انتظار",
                 $"تم إنشاء: {result.Created}\nتم تخطي: {result.Skipped}\nالمتبقي: {result.Remaining}\n{result.Message}",
                 "حسناً");
 
@@ -81,12 +81,12 @@ public partial class ProvisioningPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Provision batch failed: {ex}");
-            await DisplayAlertAsync("تفعيل حسابات", "حدث خطأ أثناء تفعيل الدفعة.", "حسناً");
+            await DisplayAlertAsync("إنشاء حسابات انتظار", "حدث خطأ أثناء إنشاء الدفعة.", "حسناً");
         }
         finally
         {
             ProvisionButton.IsEnabled = true;
-            ProvisionButton.Text = "تفعيل دفعة جديدة";
+            ProvisionButton.Text = "إنشاء دفعة حسابات انتظار";
         }
     }
 

@@ -79,17 +79,21 @@ public sealed class MobileCoreNotificationsReadCoverageS05Tests
     }
 
     [Fact]
-    public async Task MarkingNotificationRead_AdminWithoutPermission_IsForbidden()
+    public async Task MarkingNotificationRead_AdminWithoutDispatchPermission_IsAllowedForOwnInbox()
     {
         using var harness = MobileCoreHarnessCoverageS05.Create();
-        harness.Mutate(db => db.RolePermissions.RemoveRange(
-            db.RolePermissions.Where(item => item.PermissionKey == "notification.dispatch")));
+        Guid messageId = Guid.Empty;
+        harness.Mutate(db =>
+        {
+            db.RolePermissions.RemoveRange(db.RolePermissions.Where(item => item.PermissionKey == "notification.dispatch"));
+            messageId = MobileCoreHarnessCoverageS05.AddNotification(db, AdminRecipient, null);
+        });
 
         var response = await harness.SendAsync("POST", "/api/v1/mobile/notifications/{id}/read",
             MobileCoreHarnessCoverageS05.Admin(),
-            routeValues: new Dictionary<string, string?> { ["id"] = Guid.NewGuid().ToString("N") });
+            routeValues: new Dictionary<string, string?> { ["id"] = messageId.ToString("N") });
 
-        Assert.Equal((int)HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal((int)HttpStatusCode.NoContent, response.StatusCode);
     }
 
     [Fact]
@@ -139,7 +143,7 @@ public sealed class MobileCoreNotificationsReadCoverageS05Tests
     }
 
     [Fact]
-    public async Task ReadAll_AdminWithoutPermission_IsForbidden()
+    public async Task ReadAll_AdminWithoutDispatchPermission_IsAllowedForOwnInbox()
     {
         using var harness = MobileCoreHarnessCoverageS05.Create();
         harness.Mutate(db => db.RolePermissions.RemoveRange(
@@ -148,6 +152,24 @@ public sealed class MobileCoreNotificationsReadCoverageS05Tests
         var response = await harness.SendAsync("POST", "/api/v1/mobile/notifications/read-all",
             MobileCoreHarnessCoverageS05.Admin());
 
-        Assert.Equal((int)HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal((int)HttpStatusCode.OK, response.StatusCode);
+    }
+
+
+    [Fact]
+    public async Task ReadEndpoints_WithoutPlanFeature_AreForbidden()
+    {
+        using var harness = MobileCoreHarnessCoverageS05.Create();
+        harness.Mutate(db => db.PlanFeatures.RemoveRange(
+            db.PlanFeatures.Where(item => item.FeatureKey == "notifications")));
+
+        var single = await harness.SendAsync("POST", "/api/v1/mobile/notifications/{id}/read",
+            MobileCoreHarnessCoverageS05.Resident(),
+            routeValues: new Dictionary<string, string?> { ["id"] = Guid.NewGuid().ToString("N") });
+        var all = await harness.SendAsync("POST", "/api/v1/mobile/notifications/read-all",
+            MobileCoreHarnessCoverageS05.Resident());
+
+        Assert.Equal((int)HttpStatusCode.Forbidden, single.StatusCode);
+        Assert.Equal((int)HttpStatusCode.Forbidden, all.StatusCode);
     }
 }
