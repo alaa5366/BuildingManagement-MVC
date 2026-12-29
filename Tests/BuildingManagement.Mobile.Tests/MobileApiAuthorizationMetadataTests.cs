@@ -146,7 +146,8 @@ public sealed class MobileApiAuthorizationMetadataTests
             .OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.RoutePattern.RawText?.Contains("/qr/", StringComparison.OrdinalIgnoreCase) == true)
             .ToArray();
-        Assert.Equal(3, qrEndpoints.Length);
+        // Resident QR endpoints plus the admin QR access-link listing endpoint.
+        Assert.Equal(4, qrEndpoints.Length);
         foreach (var endpoint in qrEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
 
@@ -188,7 +189,8 @@ public sealed class MobileApiAuthorizationMetadataTests
             .OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/media/dvrs", StringComparison.OrdinalIgnoreCase) == true)
             .ToArray();
-        Assert.Equal(6, mediaEndpoints.Length);
+        // Includes DVR collection, DVR CRUD, camera CRUD, and camera stream endpoints.
+        Assert.Equal(7, mediaEndpoints.Length);
         foreach (var endpoint in mediaEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
 
