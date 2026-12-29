@@ -81,6 +81,100 @@ public partial class BuildingManagementPage : ContentPage
         }
     }
 
+    private async void OnQuickQrClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: BuildingRow row } || row.Apartment is null) return;
+        var minutesText = await DisplayPromptAsync(MobileStrings.T("QR دخول سريع"), MobileStrings.T("مدة الصلاحية بالدقائق (1 إلى 60)"), initialValue: "10", keyboard: Keyboard.Numeric);
+        if (!int.TryParse(minutesText, out var minutes) || minutes is < 1 or > 60) return;
+        var oneTime = await DisplayAlertAsync(MobileStrings.T("عدد مرات الاستخدام"), MobileStrings.T("هل يكون الرمز لمرة واحدة فقط؟"), MobileStrings.T("مرة واحدة"), MobileStrings.T("متعدد الاستخدام"));
+        var maxUses = 1;
+        if (!oneTime)
+        {
+            var usesText = await DisplayPromptAsync(MobileStrings.T("عدد مرات الاستخدام"), MobileStrings.T("أدخل العدد من 1 إلى 100"), initialValue: "5", keyboard: Keyboard.Numeric);
+            if (!int.TryParse(usesText, out maxUses) || maxUses is < 1 or > 100) return;
+        }
+        try
+        {
+            var result = await _api.GenerateApartmentQuickQrAsync(_token, row.Apartment.Id, new MobileQuickQrRequest(minutes, oneTime, maxUses));
+            if (result is null) throw new InvalidOperationException("QR generation failed.");
+            await ShowQrAsync(MobileStrings.T("QR دخول سريع"), result.Url, result.QrBase64, null);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Quick QR failed: {ex}");
+            await DisplayAlertAsync(MobileStrings.T("QR دخول سريع"), MobileStrings.T("تعذر إنشاء رمز الدخول. تحقق من صلاحية الشقة وإعدادات رابط الموقع."), "حسناً");
+        }
+    }
+
+    private async void OnRecoveryQrClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: BuildingRow row } || row.Apartment is null) return;
+        if (!await DisplayAlertAsync(MobileStrings.T("استعادة دخول الساكن"), MobileStrings.T("سيتم إنشاء QR لمرة واحدة صالح لمدة 5 دقائق بعد التحقق من رقم الهاتف. هل تريد المتابعة؟"), MobileStrings.T("إنشاء"), "إلغاء")) return;
+        try
+        {
+            var result = await _api.IssueApartmentRecoveryQrAsync(_token, row.Apartment.Id);
+            if (result is null) throw new InvalidOperationException("Recovery QR failed.");
+            await ShowQrAsync(MobileStrings.T("QR استعادة PIN"), result.QuickUrl, result.QrBase64, result.WhatsAppLink);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Recovery QR failed: {ex}");
+            await DisplayAlertAsync(MobileStrings.T("استعادة دخول الساكن"), MobileStrings.T("تعذر إصدار QR. راجع رقم هاتف الشقة وتطابقه مع حساب الساكن الأساسي وعدم تكراره."), "حسناً");
+        }
+    }
+
+    private async void OnCancelRecoveryQrClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: BuildingRow row } || row.Apartment is null) return;
+        if (!await DisplayAlertAsync(MobileStrings.T("إلغاء QR الاستعادة"), MobileStrings.T("هل تريد إلغاء رمز الاستعادة النشط لهذه الشقة؟"), MobileStrings.T("إلغاء الرمز"), MobileStrings.T("رجوع"))) return;
+        try
+        {
+            var result = await _api.CancelApartmentRecoveryQrAsync(_token, row.Apartment.Id);
+            var revoked = result.HasValue && result.Value.TryGetProperty("revoked", out var value) && value.ValueKind == System.Text.Json.JsonValueKind.True;
+            await DisplayAlertAsync(MobileStrings.T("إلغاء QR الاستعادة"), revoked ? MobileStrings.T("تم إلغاء الرمز النشط.") : MobileStrings.T("لا يوجد رمز استعادة نشط."), "حسناً");
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Cancel recovery QR failed: {ex}");
+            await DisplayAlertAsync(MobileStrings.T("إلغاء QR الاستعادة"), MobileStrings.T("تعذر إلغاء الرمز."), "حسناً");
+        }
+    }
+
+    private async void OnWelcomeClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: BuildingRow row } || row.Apartment is null) return;
+        var hoursText = await DisplayPromptAsync(MobileStrings.T("رسالة ترحيب"), MobileStrings.T("مدة صلاحية الروابط بالساعات (1 إلى 72)"), initialValue: "24", keyboard: Keyboard.Numeric);
+        if (!int.TryParse(hoursText, out var hours) || hours is < 1 or > 72) return;
+        try
+        {
+            var result = await _api.GenerateApartmentWelcomeAsync(_token, row.Apartment.Id, new MobileApartmentWelcomeRequest(hours));
+            if (result is null) throw new InvalidOperationException("Welcome generation failed.");
+            await DisplayAlertAsync("رسالة الترحيب", result.MessageText, "حسناً");
+            if (await DisplayAlertAsync(MobileStrings.T("إرسال رسالة الترحيب"), MobileStrings.T("تم تجهيز مسودة الرسالة. هل تريد فتح WhatsApp لمراجعتها وإرسالها؟"), MobileStrings.T("فتح WhatsApp"), MobileStrings.T("لاحقاً")))
+                await Launcher.Default.OpenAsync(new Uri(result.WhatsAppLink));
+            await ShowQrAsync(MobileStrings.T("QR الترحيب"), result.QuickUrl, result.QrBase64, null);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Welcome message failed: {ex}");
+            await DisplayAlertAsync(MobileStrings.T("رسالة ترحيب"), MobileStrings.T("تعذر إنشاء رسالة الترحيب."), "حسناً");
+        }
+    }
+
+    private async Task ShowQrAsync(string title, string url, string qrBase64, string? shareUrl)
+    {
+        var bytes = Convert.FromBase64String(qrBase64);
+        var image = new Image { Source = ImageSource.FromStream(() => new MemoryStream(bytes)), Aspect = Aspect.AspectFit, HeightRequest = 260 };
+        var link = new Label { Text = url, FontSize = 11, LineBreakMode = LineBreakMode.CharacterWrap, TextColor = Color.FromArgb("#344740") };
+        var copy = new Button { Text = MobileStrings.T("نسخ الرابط"), BackgroundColor = Color.FromArgb("#176B5B"), TextColor = Colors.White };
+        var share = new Button { Text = MobileStrings.T("مشاركة عبر WhatsApp"), BackgroundColor = Color.FromArgb("#E7F4ED"), TextColor = Color.FromArgb("#176B5B"), IsVisible = !string.IsNullOrWhiteSpace(shareUrl) };
+        var close = new Button { Text = MobileStrings.T("إغلاق"), BackgroundColor = Color.FromArgb("#E8ECEA"), TextColor = Color.FromArgb("#344740") };
+        var modal = new ContentPage { Title = title, FlowDirection = MobileLocalization.Direction, Content = new ScrollView { Content = new VerticalStackLayout { Padding = 20, Spacing = 12, Children = { new Label { Text = title, FontSize = 20, FontAttributes = FontAttributes.Bold, HorizontalTextAlignment = TextAlignment.Center }, image, link, copy, share, close } } } };
+        copy.Clicked += async (_, _) => { await Clipboard.Default.SetTextAsync(url); await DisplayAlertAsync(title, MobileStrings.T("تم نسخ الرابط."), "حسناً"); };
+        share.Clicked += async (_, _) => { if (!string.IsNullOrWhiteSpace(shareUrl)) await Launcher.Default.OpenAsync(new Uri(shareUrl)); };
+        close.Clicked += async (_, _) => await Navigation.PopModalAsync();
+        await Navigation.PushModalAsync(modal);
+    }
     private async void OnRefreshing(object? sender, EventArgs e) => await LoadAsync();
 
     private async void OnAddFloorClicked(object? sender, EventArgs e)
@@ -224,6 +318,7 @@ public sealed class BuildingRow
     public string ToggleDisabledText { get; private init; } = "";
     public Color TitleColor { get; private init; } = Color.FromArgb("#12433C");
     public bool CanEdit { get; private init; }
+    public bool CanManageAccess { get; private init; }
     public bool CanToggleClosed { get; private init; }
     public bool CanToggleDisabled { get; private init; }
     public bool CanDelete { get; private init; }
@@ -262,6 +357,7 @@ public sealed class BuildingRow
             ToggleClosedText = apartment.IsClosed ? "فتح الشقة" : "إغلاق الشقة",
             ToggleDisabledText = apartment.IsDisabled ? "إعادة تفعيل" : "تعطيل الحساب",
             CanEdit = canManage && !apartment.IsDeleted,
+            CanManageAccess = canManage && !apartment.IsDeleted && !apartment.IsClosed && !apartment.IsDisabled,
             CanToggleClosed = canManage && !apartment.IsDeleted,
             CanToggleDisabled = canManage && !apartment.IsDeleted,
             CanDelete = canManage && !apartment.IsDeleted,

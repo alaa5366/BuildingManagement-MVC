@@ -67,6 +67,7 @@ public partial class CamerasPage : ContentPage
                     CanEdit = canManageDvr,
                     CanToggle = canManageDvr,
                     CanAddCamera = _canManageCameras && device.IsActive,
+                    CanDelete = canManageDvr,
                     ToggleText = device.IsActive ? "تعطيل الجهاز" : "تفعيل الجهاز"
                 });
                 foreach (var camera in device.Cameras)
@@ -80,7 +81,8 @@ public partial class CamerasPage : ContentPage
                         Details = string.IsNullOrWhiteSpace(camera.RtspPath) ? "المسار الافتراضي للشركة" : camera.RtspPath,
                         State = camera.IsActive ? "نشطة" : "معطلة",
                         StateColor = camera.IsActive ? "#067647" : "#B42318",
-                        CanEdit = _canManageCameras
+                        CanEdit = _canManageCameras,
+                        CanDelete = _canManageCameras
                     });
                 }
             }
@@ -99,6 +101,28 @@ public partial class CamerasPage : ContentPage
 
     private async void OnRefreshing(object? sender, EventArgs e) => await LoadAsync();
 
+    private async void OnDeleteClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: MediaRow row } || !row.CanDelete) return;
+        var isCamera = row.Kind == "camera";
+        var prompt = isCamera
+            ? string.Format(MobileStrings.T("هل تريد تعطيل/حذف الكاميرا {0}؟ سيتم إبطال جلسات البث المرتبطة بها."), row.Title)
+            : string.Format(MobileStrings.T("هل تريد تعطيل جهاز DVR {0} وإلغاء بيانات اعتماده وإيقاف كل كاميراته؟"), row.Title);
+        if (!await DisplayAlertAsync(MobileStrings.T("تأكيد الحذف"), prompt, MobileStrings.T("تأكيد"), MobileStrings.T("إلغاء"))) return;
+        try
+        {
+            if (isCamera)
+                await _api.DeleteCameraAsync(_token, row.Id, row.CameraId ?? "");
+            else
+                await _api.DeleteDvrAsync(_token, row.Id);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Delete media resource failed: {ex}");
+            await DisplayAlertAsync(MobileStrings.T("الكاميرات و DVR"), MobileStrings.T("تعذر تنفيذ الحذف. تحقق من الصلاحيات وحالة الجهاز."), MobileStrings.T("حسناً"));
+        }
+    }
     private async void OnLiveClicked(object? sender, EventArgs e) =>
         await Navigation.PushAsync(new LiveCamerasPage(_api));
 
@@ -197,7 +221,7 @@ public partial class CamerasPage : ContentPage
             }
             var path = await DisplayPromptAsync(MobileStrings.T("مسار RTSP"), MobileStrings.T("اتركه فارغاً لاستخدام المسار الافتراضي للشركة."),
                 initialValue: camera.RtspPath);
-            var status = await DisplayActionSheetAsync(MobileStrings.T("حالة الكاميرا"), "إلغاء", null, "نشطة", "معطلة");
+            var status = await DisplayActionSheetAsync(MobileStrings.T("حالة الكاميرا"), MobileStrings.T("إلغاء"), null, "نشطة", "معطلة");
             if (status is not ("نشطة" or "معطلة")) return;
             var result = await Task.Run(() => _api.UpdateCameraAsync(_token, row.Id, camera.Id,
                 new MobileCameraUpdateRequest(name.Trim(), channel, path?.Trim(),
@@ -223,9 +247,9 @@ public partial class CamerasPage : ContentPage
             var devices = await Task.Run(() => _api.GetDvrDevicesAsync(_token));
             var device = devices?.Items.FirstOrDefault(item => item.Id == row.Id);
             if (device is null) return;
-            var confirm = await DisplayAlertAsync("تأكيد", device.IsActive
+            var confirm = await DisplayAlertAsync(MobileStrings.T("تأكيد"), device.IsActive
                 ? "سيتم إيقاف مسارات كاميرات هذا الجهاز. هل تريد المتابعة؟"
-                : "هل تريد إعادة تفعيل الجهاز؟", "متابعة", "إلغاء");
+                : "هل تريد إعادة تفعيل الجهاز؟", "متابعة", MobileStrings.T("إلغاء"));
             if (!confirm) return;
             var result = await Task.Run(() => _api.UpdateDvrAsync(_token, device.Id, new MobileDvrUpdateRequest(
                 device.Name, device.IpAddress, device.Port, device.Brand, device.Username, null, !device.IsActive)));
@@ -280,7 +304,7 @@ public partial class CamerasPage : ContentPage
             ClearButtonVisibility = ClearButtonVisibility.WhileEditing
         };
         var save = new Button { Text = "حفظ", BackgroundColor = Color.FromArgb("#176B5B"), TextColor = Colors.White };
-        var cancel = new Button { Text = "إلغاء", BackgroundColor = Color.FromArgb("#E8ECEA"), TextColor = Color.FromArgb("#344740") };
+        var cancel = new Button { Text = MobileStrings.T("إلغاء"), BackgroundColor = Color.FromArgb("#E8ECEA"), TextColor = Color.FromArgb("#344740") };
         var modal = new ContentPage
         {
             Title = title,
@@ -331,5 +355,6 @@ public sealed class MediaRow
     public bool CanEdit { get; init; }
     public bool CanToggle { get; init; }
     public bool CanAddCamera { get; init; }
+    public bool CanDelete { get; init; }
     public bool HasMeta => !string.IsNullOrWhiteSpace(Meta);
 }

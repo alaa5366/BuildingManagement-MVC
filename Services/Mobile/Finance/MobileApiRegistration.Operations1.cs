@@ -115,16 +115,16 @@ endpoints.MapGet("/api/v1/mobile/help/topics", async () =>
 endpoints.MapGet("/api/v1/mobile/whatsapp/templates", async (
     ClaimsPrincipal user, MobileRequestAuthorizer access, [FromServices] TargetWhatsAppService whatsApp, CancellationToken ct) =>
 {
-    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase))
-        return Results.Forbid();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) || user.HasClaim("impersonated", "true")) return Results.Forbid();
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!await access.CanAccessAsync(user, "integration.whatsapp.send", ct) || !await access.HasFeatureAsync(user, "whatsapp", ct)) return Results.Forbid();
     var buildingId = user.FindFirstValue("building_id");
     if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
     var index = await whatsApp.GetIndexAsync(buildingId, ct);
     if (index is null) return Results.NotFound();
-    var dtos = index.SavedTemplates.Select(t => new MobileWhatsAppTemplateDto(
-        t.Id.ToString("N"), t.Name, t.Message, true
-    )).ToList();
-    return Results.Ok(new MobileWhatsAppPageResponse(dtos));
+    var dtos = WhatsAppTemplateService.Templates.Select(t => new MobileWhatsAppTemplateDto(t.Key, t.Value.Name, t.Value.Text, true)).ToList();
+    dtos.AddRange(index.SavedTemplates.Select(t => new MobileWhatsAppTemplateDto("saved:" + t.Id.ToString("D"), t.Name, t.Message, true)));
+    return Results.Ok(new MobileWhatsAppPageResponse(dtos, index.Apartments.Select(a => new MobileWhatsAppApartmentDto(a.Id, a.Number, a.Owner)).ToArray()));
 }).RequireAuthorization("MobileBearer");
 
 // ---------- QR Access links (real) ----------

@@ -34,6 +34,9 @@ public sealed class MobileApiAuthorizationMetadataTests
         builder.Services.AddSingleton<IDbContextFactory<AppDbContext>>(_ => null!);
         builder.Services.AddSingleton<MobileRequestAuthorizer>(_ => null!);
         builder.Services.AddSingleton<TargetQrService>(_ => null!);
+        builder.Services.AddSingleton<ApartmentRecoveryService>(_ => null!);
+        builder.Services.AddSingleton<ApartmentWelcomeService>(_ => null!);
+        builder.Services.AddSingleton<TargetWhatsAppService>(_ => null!);
         builder.Services.AddSingleton<QrGeneratorService>(_ => null!);
         builder.Services.AddSingleton<QrAuthService>(_ => null!);
         builder.Services.AddSingleton<QrTokenStoreService>(_ => null!);
@@ -171,9 +174,8 @@ public sealed class MobileApiAuthorizationMetadataTests
             .OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.RoutePattern.RawText?.Contains("/building-management", StringComparison.OrdinalIgnoreCase) == true)
             .ToArray();
-        // GET, apartment update, apartment status, create floor,
-        // apartment delete/restore, floor delete/restore.
-        Assert.Equal(8, buildingManagementEndpoints.Length);
+        // Existing building-management routes plus quick QR, recovery QR issue/revoke, and welcome draft.
+        Assert.Equal(12, buildingManagementEndpoints.Length);
         foreach (var endpoint in buildingManagementEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
         var residentManagementEndpoints = ((IEndpointRouteBuilder)app).DataSources
@@ -181,7 +183,8 @@ public sealed class MobileApiAuthorizationMetadataTests
             .OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/admin/residents", StringComparison.OrdinalIgnoreCase) == true)
             .ToArray();
-        Assert.Equal(5, residentManagementEndpoints.Length);
+        // Includes the newly added building-scoped resident delete route.
+        Assert.Equal(6, residentManagementEndpoints.Length);
         foreach (var endpoint in residentManagementEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
         var mediaEndpoints = ((IEndpointRouteBuilder)app).DataSources
@@ -189,8 +192,8 @@ public sealed class MobileApiAuthorizationMetadataTests
             .OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/api/v1/mobile/media/dvrs", StringComparison.OrdinalIgnoreCase) == true)
             .ToArray();
-        // Includes DVR collection, DVR CRUD, camera CRUD, and camera stream endpoints.
-        Assert.Equal(7, mediaEndpoints.Length);
+        // Includes DVR collection, DVR CRUD/delete, camera CRUD, and camera stream endpoints.
+        Assert.Equal(8, mediaEndpoints.Length);
         foreach (var endpoint in mediaEndpoints)
             Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), metadata => metadata.Policy == "MobileBearer");
 

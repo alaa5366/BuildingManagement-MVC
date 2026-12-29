@@ -121,17 +121,63 @@ public partial class WalletPage : ContentPage
     {
         try
         {
-            var amountText = await DisplayPromptAsync(MobileStrings.T("إيداع جديد"), MobileStrings.T("المبلغ"), keyboard: Keyboard.Numeric);
+            FileResult? receiptFile = null;
+            MobileReceiptParseResponse? parsedReceipt = null;
+            if (await DisplayAlertAsync(MobileStrings.T("إيصال الدفع"),
+                MobileStrings.T("هل تريد اختيار صورة الإيصال وقراءة بياناتها تلقائياً؟"), MobileStrings.T("اختيار صورة"), MobileStrings.T("إدخال يدوي")))
+            {
+                receiptFile = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = MobileStrings.T("اختر صورة الإيصال") });
+                if (receiptFile is not null)
+                {
+                    try
+                    {
+                        await using var parseStream = await receiptFile.OpenReadAsync();
+                        parsedReceipt = await _api.ParseReceiptImageAsync(_token, parseStream, receiptFile.FileName);
+                        if (parsedReceipt?.Success == true)
+                        {
+                            await DisplayAlertAsync(MobileStrings.T("قراءة الإيصال"),
+                                parsedReceipt.Message ?? MobileStrings.T("تم استخراج البيانات. راجعها قبل الإرسال."), MobileStrings.T("حسناً"));
+                        }
+                        else
+                        {
+                            await DisplayAlertAsync(MobileStrings.T("قراءة الإيصال"),
+                                parsedReceipt?.Message ?? MobileStrings.T("تعذرت قراءة الإيصال. يمكنك إدخال البيانات يدوياً."), MobileStrings.T("حسناً"));
+                        }
+                    }
+                    catch (Exception ocrError)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"Receipt OCR unavailable; continue with manual entry: {ocrError}");
+                        await DisplayAlertAsync(MobileStrings.T("قراءة الإيصال"),
+                            MobileStrings.T("تعذرت قراءة الإيصال. يمكنك إدخال البيانات يدوياً."), MobileStrings.T("حسناً"));
+                    }
+                }
+            }
+
+            var amountText = await DisplayPromptAsync(MobileStrings.T("إيداع جديد"), MobileStrings.T("راجع المبلغ المستخرج أو أدخل المبلغ"),
+                initialValue: parsedReceipt?.Amount?.ToString(CultureInfo.InvariantCulture) ?? "",
+                keyboard: Keyboard.Numeric);
             if (!decimal.TryParse(amountText, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount) || amount <= 0) return;
             var month = await DisplayPromptAsync(MobileStrings.T("إيداع جديد"), MobileStrings.T("الشهر بصيغة YYYY-MM"), initialValue: DateTime.Now.ToString("yyyy-MM"));
             if (string.IsNullOrWhiteSpace(month)) return;
-            var note = await DisplayPromptAsync(MobileStrings.T("إيداع جديد"), MobileStrings.T("ملاحظة (اختياري)"));
+            var note = await DisplayPromptAsync(MobileStrings.T("إيداع جديد"), MobileStrings.T("ملاحظة (اختياري)"),
+                initialValue: parsedReceipt?.Note ?? "");
             var deposit = await Task.Run(() => _api.CreateDepositAsync(
                 _token, new MobileDepositCreateRequest(amount, note, month, Guid.NewGuid().ToString("N"))));
             if (deposit is null) throw new InvalidOperationException("Deposit was not created.");
-            if (await DisplayAlertAsync(MobileStrings.T("إيصال الدفع"), MobileStrings.T("هل تريد إرفاق صورة إيصال الآن؟"), "إرفاق", "لاحقاً"))
+
+            if (receiptFile is not null)
             {
-                var file = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = "اختر صورة الإيصال" });
+                await using var uploadStream = await receiptFile.OpenReadAsync();
+                var uploaded = await Task.Run(() => _api.UploadDepositReceiptAsync(
+                    _token, deposit.Id, uploadStream, receiptFile.FileName));
+                if (!uploaded)
+                    await DisplayAlertAsync(MobileStrings.T("إيصال الدفع"),
+                        MobileStrings.T("تم تسجيل الإيداع لكن تعذر رفع الإيصال."), "حسناً");
+            }
+            else if (await DisplayAlertAsync(MobileStrings.T("إيصال الدفع"),
+                MobileStrings.T("هل تريد إرفاق صورة إيصال الآن؟"), MobileStrings.T("إرفاق"), MobileStrings.T("لاحقاً")))
+            {
+                var file = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = MobileStrings.T("اختر صورة الإيصال") });
                 if (file is not null)
                 {
                     await using var stream = await file.OpenReadAsync();
@@ -147,7 +193,6 @@ public partial class WalletPage : ContentPage
             await DisplayAlertAsync(MobileStrings.T("إيداع جديد"), MobileStrings.T("تعذر تسجيل الإيداع. تحقق من البيانات ثم حاول مجدداً."), "حسناً");
         }
     }
-
     private async void OnInvoiceClicked(object? sender, EventArgs e)
     {
         try
@@ -175,7 +220,16 @@ public partial class WalletPage : ContentPage
             }
             var path = Path.Combine(FileSystem.CacheDirectory, $"invoice-{invoice.InvoiceNumber}.pdf");
             await File.WriteAllBytesAsync(path, pdf);
-            await Share.Default.RequestAsync(new ShareFileRequest("فاتورة المبنى", new ShareFile(path, "application/pdf")));
+            await Share.Default.RequestAsync(new ShareFileRequest("فاتورة المبنى", new ShareFile(path, "application/pdf")));            if (await DisplayAlertAsync(MobileStrings.T("رمز التحقق من الفاتورة"), MobileStrings.T("هل تريد تنزيل ومشاركة QR للتحقق من صحة الفاتورة؟"), MobileStrings.T("مشاركة QR"), MobileStrings.T("لاحقاً")))
+            {
+                var qr = await Task.Run(() => _api.DownloadInvoiceQrAsync(_token, invoice.Month));
+                if (qr is { Length: > 0 })
+                {
+                    var qrPath = Path.Combine(FileSystem.CacheDirectory, $"invoice-{invoice.InvoiceNumber}-qr.png");
+                    await File.WriteAllBytesAsync(qrPath, qr);
+                    await Share.Default.RequestAsync(new ShareFileRequest(MobileStrings.T("رمز التحقق من الفاتورة"), new ShareFile(qrPath, "image/png")));
+                }
+            }
         }
         catch (Exception ex)
         {

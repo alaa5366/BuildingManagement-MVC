@@ -92,22 +92,43 @@ public partial class InvoicePage : ContentPage
 
     private async void OnVerifyClicked(object? sender, EventArgs e)
     {
-        var invoiceNo = await DisplayPromptAsync("تحقق من فاتورة", "أدخل رقم الفاتورة");
+        var invoiceNo = await DisplayPromptAsync(MobileStrings.T("تحقق من فاتورة"), MobileStrings.T("أدخل رقم الفاتورة"));
         if (string.IsNullOrWhiteSpace(invoiceNo)) return;
+        await LoadInvoiceQrAsync(invoiceNo.Trim());
+    }
 
+    private async void OnQrClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: InvoiceRow row }) return;
+        await LoadInvoiceQrAsync(row.InvoiceNo);
+    }
+
+    private async Task LoadInvoiceQrAsync(string invoiceNo)
+    {
         try
         {
-            // Open public verification page in browser (no auth needed)
-            var url = $"https://building-management.runasp.net/Invoice/Verify?invoiceNo={Uri.EscapeDataString(invoiceNo.Trim())}";
-            await Launcher.Default.OpenAsync(url);
+            var result = await _api.GetIssuedInvoiceQrAsync(_token, invoiceNo);
+            if (result is null) throw new InvalidOperationException("Invoice verification QR unavailable.");
+            var bytes = Convert.FromBase64String(result.QrBase64);
+            var image = new Image { Source = ImageSource.FromStream(() => new MemoryStream(bytes)), Aspect = Aspect.AspectFit, HeightRequest = 260 };
+            var url = new Label { Text = result.VerificationUrl, FontSize = 11, LineBreakMode = LineBreakMode.CharacterWrap, TextColor = Color.FromArgb("#344740") };
+            var copy = new Button { Text = MobileStrings.T("نسخ رابط التحقق"), BackgroundColor = Color.FromArgb("#176B5B"), TextColor = Colors.White };
+            var open = new Button { Text = MobileStrings.T("فتح صفحة التحقق"), BackgroundColor = Color.FromArgb("#E7F4ED"), TextColor = Color.FromArgb("#176B5B") };
+            var close = new Button { Text = MobileStrings.T("إغلاق"), BackgroundColor = Color.FromArgb("#E8ECEA"), TextColor = Color.FromArgb("#344740") };
+            var modal = new ContentPage { Title = MobileStrings.T("QR التحقق من الفاتورة"), FlowDirection = MobileLocalization.Direction,
+                Content = new ScrollView { Content = new VerticalStackLayout { Padding = 20, Spacing = 12,
+                    Children = { new Label { Text = MobileStrings.T("QR التحقق من الفاتورة"), FontSize = 20, FontAttributes = FontAttributes.Bold, HorizontalTextAlignment = TextAlignment.Center }, image, url, copy, open, close } } } };
+            copy.Clicked += async (_, _) => { await Clipboard.Default.SetTextAsync(result.VerificationUrl); await DisplayAlertAsync(MobileStrings.T("التحقق من الفاتورة"), MobileStrings.T("تم نسخ رابط التحقق."), "حسناً"); };
+            open.Clicked += async (_, _) => await Launcher.Default.OpenAsync(new Uri(result.VerificationUrl));
+            close.Clicked += async (_, _) => await Navigation.PopModalAsync();
+            await Navigation.PushModalAsync(modal);
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Invoice verify failed: {ex}");
-            await DisplayAlertAsync("تحقق من فاتورة", "تعذر فتح صفحة التحقق.", "حسناً");
+            System.Diagnostics.Debug.WriteLine($"Invoice QR verification failed: {ex}");
+            await DisplayAlertAsync(MobileStrings.T("تحقق من فاتورة"), MobileStrings.T("تعذر إنشاء رابط التحقق. تأكد من رقم الفاتورة وصلاحية حسابك."), "حسناً");
         }
     }
-
     // Helper wrappers to keep async event handlers clean.
 }
 

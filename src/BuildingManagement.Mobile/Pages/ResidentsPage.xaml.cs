@@ -53,7 +53,7 @@ public partial class ResidentsPage : ContentPage
                 item => item.Id, item => $"شقة {item.Number} • {item.FloorLabel}", StringComparer.Ordinal);
 
             foreach (var resident in residents.Residents)
-                Rows.Add(new ResidentRow(resident, _apartmentNames));
+                Rows.Add(new ResidentRow(resident, _apartmentNames, canManage));
 
             var active = residents.Residents.Count(r => r.AccountStatus == 1 && r.IsActive);
             var pending = residents.Residents.Count(r => r.AccountStatus == 0);
@@ -82,7 +82,7 @@ public partial class ResidentsPage : ContentPage
             return null;
         }
         var choices = targets.Select(item => $"{item.Number} - {item.FloorLabel}").ToArray();
-        var selected = await DisplayActionSheetAsync(title, "إلغاء", null, choices);
+        var selected = await DisplayActionSheetAsync(title, MobileStrings.T("إلغاء"), null, choices);
         var index = Array.IndexOf(choices, selected);
         if (index < 0) return null;
         return (targets[index].Number.ToString(), targets[index].FloorLabel, targets[index].Id);
@@ -144,7 +144,7 @@ public partial class ResidentsPage : ContentPage
         var resident = row.Source;
         var target = await ChooseApartmentAsync("اختر الشقة الجديدة", resident.ApartmentId);
         if (target is null) return;
-        if (!await DisplayAlertAsync("تأكيد النقل", $"نقل {resident.Name} إلى شقة {target.Value.Number}؟", "نقل", "إلغاء"))
+        if (!await DisplayAlertAsync("تأكيد النقل", $"نقل {resident.Name} إلى شقة {target.Value.Number}؟", "نقل", MobileStrings.T("إلغاء")))
             return;
         try
         {
@@ -159,6 +159,22 @@ public partial class ResidentsPage : ContentPage
         }
     }
 
+    private async void OnDeleteClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: ResidentRow row }) return;
+        var resident = row.Source;
+        if (!await DisplayAlertAsync(MobileStrings.T("حذف الساكن"), string.Format(MobileStrings.T("هل تريد حذف سجل {0}؟ سيطبق النظام قواعد إلغاء/إنهاء ارتباط الحساب الحالية."), resident.Name), MobileStrings.T("حذف"), MobileStrings.T("إلغاء"))) return;
+        try
+        {
+            await _api.DeleteResidentAsync(_token, resident.Id);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Delete resident failed: {ex}");
+            await DisplayAlertAsync(MobileStrings.T("السكان"), MobileStrings.T("تعذر حذف الساكن. قد يكون السجل مرتبطاً ببيانات لا تسمح بالحذف."), "حسناً");
+        }
+    }
     private async void OnToggleStatusClicked(object? sender, EventArgs e)
     {
         if (sender is not Button { CommandParameter: ResidentRow row }) return;
@@ -181,9 +197,10 @@ public partial class ResidentsPage : ContentPage
 /// <summary>One managed resident prepared for display.</summary>
 public sealed class ResidentRow
 {
-    public ResidentRow(MobileResidentManagementDto resident, IReadOnlyDictionary<string, string> apartmentNames)
+    public ResidentRow(MobileResidentManagementDto resident, IReadOnlyDictionary<string, string> apartmentNames, bool canManage)
     {
         Source = resident;
+        CanDelete = canManage;
         Name = resident.Name;
         Apartment = apartmentNames.TryGetValue(resident.ApartmentId, out var label)
             ? label
@@ -227,4 +244,5 @@ public sealed class ResidentRow
     public bool HasContact => !string.IsNullOrWhiteSpace(Contact);
     public bool HasStatusNote => !string.IsNullOrWhiteSpace(StatusNote);
     public bool CanToggleStatus { get; }
+    public bool CanDelete { get; }
 }

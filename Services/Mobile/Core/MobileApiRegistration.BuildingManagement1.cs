@@ -423,5 +423,29 @@ endpoints.MapPatch("/api/v1/mobile/admin/residents/{id}/status", async (
         updated.Email, updated.IsPrimary, updated.IsOwner, updated.IsActive,
         updated.IsDisabled, updated.DisabledReason, updated.AccountStatus));
 }).RequireAuthorization("MobileBearer");
+
+endpoints.MapDelete("/api/v1/mobile/admin/residents/{id}", async (
+    string id, ClaimsPrincipal user, MobileRequestAuthorizer access,
+    [FromServices] ResidentsService residents, IAuditLogger audit, CancellationToken ct) =>
+{
+    if (!await access.IsCurrentContextValidAsync(user, ct)) return Results.Unauthorized();
+    if (!string.Equals(user.FindFirstValue(ClaimTypes.Role), "admin", StringComparison.OrdinalIgnoreCase) ||
+        user.HasClaim("impersonated", "true") ||
+        !await access.CanAccessAsync(user, AdminPermissions.ManageResidents, ct) ||
+        !await access.HasFeatureAsync(user, "resident_management", ct)) return Results.Forbid();
+    var buildingId = user.FindFirstValue("building_id");
+    if (string.IsNullOrWhiteSpace(buildingId)) return Results.Forbid();
+    var resident = await residents.GetByIdAsync(id);
+    if (resident is null || !string.Equals(resident.BuildingId, buildingId, StringComparison.Ordinal)) return Results.NotFound();
+    try
+    {
+        await residents.DeleteAsync(id, user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "mobile-admin");
+        await audit.LogAsync("resident.deleted", buildingId, resident.ApartmentId,
+            user.FindFirstValue(ClaimTypes.NameIdentifier), "admin",
+            new { residentId = id, residentName = resident.Name }, "warning");
+        return Results.Ok(new { residentId = id, deleted = true });
+    }
+    catch (InvalidOperationException ex) { return Results.Conflict(new { error = ex.Message }); }
+}).RequireAuthorization("MobileBearer");
     }
 }

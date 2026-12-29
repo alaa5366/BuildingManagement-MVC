@@ -1,4 +1,4 @@
-﻿namespace BuildingManagement.Mobile.Contracts;
+namespace BuildingManagement.Mobile.Contracts;
 
 public sealed record MobileFinanceRecordCreateRequest(
     string Month, string CategoryId, string Note, decimal Amount, string Date, string CommandId);
@@ -124,7 +124,8 @@ public sealed record MobileHelpPageResponse(IReadOnlyList<MobileHelpTopicDto> To
 
 public sealed record MobileWhatsAppTemplateDto(string Id, string Name, string Message, bool Active);
 
-public sealed record MobileWhatsAppPageResponse(IReadOnlyList<MobileWhatsAppTemplateDto> Templates);
+public sealed record MobileWhatsAppApartmentDto(string Id, int Number, string Owner);
+public sealed record MobileWhatsAppPageResponse(IReadOnlyList<MobileWhatsAppTemplateDto> Templates, IReadOnlyList<MobileWhatsAppApartmentDto>? Apartments = null);
 
 // ---------- QR Access contracts ----------
 

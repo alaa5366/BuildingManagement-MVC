@@ -56,6 +56,7 @@
                                             CommandParameter="{Binding .}" Clicked="OnToggleStatusClicked"
                                             BackgroundColor="{StaticResource DangerSoft}" TextColor="{StaticResource Danger}"
                                             FontSize="10" Padding="9,4" CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />
+                                    <Button Text="حذف الساكن" IsVisible="{Binding CanDelete}" CommandParameter="{Binding .}" Clicked="OnDeleteClicked" BackgroundColor="{StaticResource DangerSoft}" TextColor="{StaticResource Danger}" FontSize="10" Padding="9,4" CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />
                                 </FlexLayout>
                             </VerticalStackLayout>
                         </Border>

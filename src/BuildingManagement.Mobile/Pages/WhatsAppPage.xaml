@@ -39,11 +39,23 @@
                                 <Label Text="{Binding Message}" FontSize="13"
                                        TextColor="{StaticResource MidnightBlue}" LineBreakMode="WordWrap"
                                        MaxLines="3" />
+                                                            <FlexLayout Wrap="Wrap" JustifyContent="Start">
+                                    <Button Text="إنشاء رسالة" IsVisible="{Binding CanGenerate}" CommandParameter="{Binding .}" Clicked="OnGenerateClicked" BackgroundColor="{StaticResource SuccessSoft}" TextColor="{StaticResource Success}" FontSize="10" Padding="9,4" CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />
+                                    <Button Text="تعديل القالب" IsVisible="{Binding CanEdit}" CommandParameter="{Binding .}" Clicked="OnEditClicked" BackgroundColor="{StaticResource Secondary}" TextColor="{StaticResource Primary}" FontSize="10" Padding="9,4" CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />
+                                    <Button Text="حذف القالب" IsVisible="{Binding CanEdit}" CommandParameter="{Binding .}" Clicked="OnDeleteClicked" BackgroundColor="{StaticResource DangerSoft}" TextColor="{StaticResource Danger}" FontSize="10" Padding="9,4" CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />
+                                </FlexLayout>
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </RefreshView>
-    </Grid>
+        <VerticalStackLayout Grid.Row="2" Spacing="8">
+            <Button x:Name="InvoiceWhatsAppButton" Text="إرسال إشعار فاتورة عبر WhatsApp" Clicked="OnInvoiceClicked"
+                    IsVisible="False" BackgroundColor="{StaticResource SuccessSoft}" TextColor="{StaticResource Success}"
+                    CornerRadius="14" HeightRequest="44" FontSize="13" />
+            <Button x:Name="AddTemplateButton" Text="إضافة قالب جديد" Clicked="OnAddClicked"
+                    IsVisible="False" BackgroundColor="{StaticResource Primary}" TextColor="{StaticResource White}"
+                    CornerRadius="14" HeightRequest="48" FontSize="14" FontAttributes="Bold" />
+        </VerticalStackLayout>    </Grid>
 </ContentPage>

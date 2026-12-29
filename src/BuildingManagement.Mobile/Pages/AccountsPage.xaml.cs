@@ -158,7 +158,7 @@ public partial class AccountsPage : ContentPage
             var admins = await Task.Run(() => _api.GetSuperAdminManagedAdminsAsync(_token));
             var labels = new List<string> { "➕ إنشاء مسؤول جديد" };
             if (admins is not null)
-                labels.AddRange(admins.Items.Select(item => $"{item.Name} • {(item.IsActive ? "نشط" : "موقوف")}"));
+                labels.AddRange(admins.Items.Select(item => $"{item.Name} • {(item.IsActive ? MobileStrings.T("نشط") : "موقوف")}"));
             var selected = await DisplayActionSheetAsync(MobileStrings.T("مسؤولو المباني"), "إلغاء", null, labels.ToArray());
             if (selected == "➕ إنشاء مسؤول جديد")
             {
@@ -170,8 +170,13 @@ public partial class AccountsPage : ContentPage
             if (index < 0 || index >= admins.Items.Count) return;
             var admin = admins.Items[index];
             if (!Guid.TryParse(admin.AccountId, out var adminAccountId)) return;
-            var actions = new List<string> { "تعديل الصلاحيات", admin.IsActive ? "إيقاف المسؤول" : "تفعيل المسؤول", "تغيير PIN", "حذف المسؤول" };
+            var actions = new List<string> { "تعديل البيانات", "تعديل الصلاحيات", admin.IsActive ? "إيقاف المسؤول" : "تفعيل المسؤول", "تغيير PIN", "حذف المسؤول" };
             var action = await DisplayActionSheetAsync(admin.Name, "إلغاء", null, actions.ToArray());
+            if (action == "تعديل البيانات")
+            {
+                await EditAdminDetailsAsync(admin);
+                return;
+            }
             if (action == "تعديل الصلاحيات")
             {
                 await EditPermissionsAsync(adminAccountId);
@@ -207,6 +212,27 @@ public partial class AccountsPage : ContentPage
         }
     }
 
+    private async Task EditAdminDetailsAsync(MobileManagedAdminDto admin)
+    {
+        if (!Guid.TryParse(admin.AccountId, out var adminId)) return;
+        var name = await DisplayPromptAsync(MobileStrings.T("تعديل المسؤول"), MobileStrings.T("الاسم"), initialValue: admin.Name);
+        if (string.IsNullOrWhiteSpace(name)) return;
+        var phone = await DisplayPromptAsync(MobileStrings.T("تعديل المسؤول"), MobileStrings.T("رقم الهاتف"), initialValue: admin.Phone);
+        if (string.IsNullOrWhiteSpace(phone)) return;
+        var isActive = await DisplayAlertAsync(MobileStrings.T("حالة المسؤول"), MobileStrings.T("هل تريد أن يظل الحساب نشطاً؟"), MobileStrings.T("نشط"), MobileStrings.T("إيقاف"));
+        try
+        {
+            var result = await _api.UpdateSuperAdminManagedAdminAsync(_token, adminId,
+                new MobileManagedAdminUpdateRequest(name.Trim(), phone.Trim(), admin.Permissions, isActive));
+            await DisplayAlertAsync(MobileStrings.T("تعديل المسؤول"), result?.Message ?? MobileStrings.T("تعذر تحديث بيانات المسؤول."), "حسناً");
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Update managed admin failed: {ex}");
+            await DisplayAlertAsync(MobileStrings.T("تعديل المسؤول"), MobileStrings.T("تعذر تحديث بيانات المسؤول. تحقق من رقم الهاتف والصلاحيات."), "حسناً");
+        }
+    }
     private async Task CreateAdminAsync()
     {
         var name = await DisplayPromptAsync(MobileStrings.T("مسؤول جديد"), MobileStrings.T("الاسم"));
@@ -223,14 +249,24 @@ public partial class AccountsPage : ContentPage
         var selected = await DisplayActionSheetAsync(MobileStrings.T("اختر العمارة"), "إلغاء", null, choices);
         var buildingIndex = Array.IndexOf(choices, selected);
         if (buildingIndex < 0) return;
-        var pin = await DisplayPromptAsync(MobileStrings.T("مسؤول جديد"), MobileStrings.T("PIN من 6 إلى 12 رقماً"), keyboard: Keyboard.Numeric);
-        if (string.IsNullOrWhiteSpace(pin)) return;
+        var linkExistingResident = await DisplayAlertAsync(MobileStrings.T("ربط حساب موجود"),
+            MobileStrings.T("هل تريد ربط حساب ساكن موجود بنفس رقم الهاتف بدلاً من إنشاء حساب جديد؟"),
+            MobileStrings.T("ربط حساب موجود"), MobileStrings.T("إنشاء حساب جديد"));
+        string? pin = null;
+        if (!linkExistingResident)
+        {
+            pin = await DisplayPromptAsync(MobileStrings.T("مسؤول جديد"), MobileStrings.T("PIN من 6 إلى 12 رقماً"), keyboard: Keyboard.Numeric);
+            if (string.IsNullOrWhiteSpace(pin)) return;
+            pin = pin.Trim();
+        }
         try
         {
             var created = await Task.Run(() => _api.CreateSuperAdminManagedAdminAsync(_token,
                 new MobileManagedAdminCreateRequest(name.Trim(), phone.Trim(),
-                    buildings.Items[buildingIndex].Id, pin.Trim(), [], false)));
-            await DisplayAlertAsync("مسؤول جديد", created?.Message ?? "تعذر إنشاء المسؤول.", "حسناً");
+                    buildings.Items[buildingIndex].Id, pin, [], linkExistingResident)));
+            await DisplayAlertAsync(MobileStrings.T("مسؤول جديد"), created?.Message ?? MobileStrings.T("تعذر إنشاء المسؤول."), MobileStrings.T("حسناً"));
+            if (created?.Success == true && Guid.TryParse(created.AccountId, out var createdAdminId))
+                await EditPermissionsAsync(createdAdminId);
             await LoadAsync();
         }
         catch (Exception ex)

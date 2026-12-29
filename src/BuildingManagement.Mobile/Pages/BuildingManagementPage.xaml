@@ -65,7 +65,10 @@
                                             Clicked="OnRestoreClicked" BackgroundColor="{StaticResource SuccessSoft}"
                                             TextColor="{StaticResource Success}" FontSize="10" Padding="9,4"
                                             CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />
-                                </FlexLayout>
+                                    <Button Text="QR دخول سريع" IsVisible="{Binding CanManageAccess}" CommandParameter="{Binding .}" Clicked="OnQuickQrClicked" BackgroundColor="{StaticResource Secondary}" TextColor="{StaticResource Primary}" FontSize="10" Padding="9,4" CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />
+                                    <Button Text="QR استعادة PIN" IsVisible="{Binding CanManageAccess}" CommandParameter="{Binding .}" Clicked="OnRecoveryQrClicked" BackgroundColor="{StaticResource WarningSoft}" TextColor="{StaticResource Warning}" FontSize="10" Padding="9,4" CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />
+                                    <Button Text="إلغاء QR الاستعادة" IsVisible="{Binding CanManageAccess}" CommandParameter="{Binding .}" Clicked="OnCancelRecoveryQrClicked" BackgroundColor="{StaticResource DangerSoft}" TextColor="{StaticResource Danger}" FontSize="10" Padding="9,4" CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />
+                                    <Button Text="رسالة ترحيب" IsVisible="{Binding CanManageAccess}" CommandParameter="{Binding .}" Clicked="OnWelcomeClicked" BackgroundColor="{StaticResource SuccessSoft}" TextColor="{StaticResource Success}" FontSize="10" Padding="9,4" CornerRadius="9" HeightRequest="30" Margin="0,0,6,4" />                                </FlexLayout>
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>
