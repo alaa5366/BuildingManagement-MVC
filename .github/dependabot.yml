@@ -8,6 +8,9 @@ updates:
     groups:
       dotnet-dependencies:
         patterns: ["*"]
+        update-types:
+          - "minor"
+          - "patch"
 
   - package-ecosystem: nuget
     directory: "/Tests/BuildingManagement.Tests"
