@@ -12,7 +12,6 @@ on:
       - 'src/BuildingManagement.Mobile/**'
       - 'src/BuildingManagement.Mobile.Contracts/**'
       - 'src/BuildingManagement.Mobile.Application/**'
-      - '.github/workflows/ios-unsigned-release.yml'
 
 permissions:
   contents: read
