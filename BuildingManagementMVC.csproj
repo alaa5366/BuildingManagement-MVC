@@ -54,7 +54,7 @@
     <PackageReference Include="Tesseract" Version="5.2.0" />
     <PackageReference Include="SkiaSharp" Version="4.153.1" />
     <PackageReference Include="CloudinaryDotNet" Version="1.26.2" />
-    <PackageReference Include="ClosedXML" Version="0.104.1" />
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="System.IO.Packaging" Version="8.0.1" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="9.0.21" />
